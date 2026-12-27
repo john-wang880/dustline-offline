@@ -1,0 +1,309 @@
+extends Node
+
+# Original, non-musical one-shots. Generate the mono PCM bank once, then only
+# schedule voices during combat. Noise uses its own RNG, independent of gameplay.
+const RATE := 22050
+const VOICE_COUNT := 16
+const PAN_STEPS := 4
+
+var _bank := {}
+var _mix := PackedFloat32Array()
+var _rng := RandomNumberGenerator.new()
+var _voices: Array[AudioStreamPlayer] = []
+var _cursor := 0
+var _main_bus: StringName
+var _pan_buses: Array[StringName] = []
+
+
+func _ready() -> void:
+	_rng.seed = 49371
+	_weapons()
+	_movement()
+	_combat()
+	_interface()
+	_rng.randomize()
+
+	# Only the effects from this instance go through this limiter. All buses
+	# are placed after their destinations, as required by Godot's mix order.
+	_main_bus = StringName("DustlineSFX" + str(get_instance_id()))
+	var master := _add_bus(_main_bus, &"Master")
+	var limiter := AudioEffectLimiter.new()
+	limiter.ceiling_db = -1.0
+	limiter.threshold_db = -1.0
+	AudioServer.add_bus_effect(master, limiter)
+	for i in range(-PAN_STEPS, PAN_STEPS + 1):
+		if i == 0:
+			_pan_buses.append(_main_bus)
+			continue
+		var bus := StringName(str(_main_bus) + "_" + str(i))
+		var panner := AudioEffectPanner.new()
+		panner.pan = float(i) / PAN_STEPS
+		AudioServer.add_bus_effect(_add_bus(bus, _main_bus), panner)
+		_pan_buses.append(bus)
+	for i in VOICE_COUNT:
+		var voice := AudioStreamPlayer.new()
+		add_child(voice)
+		_voices.append(voice)
+
+
+func _add_bus(bus: StringName, destination: StringName) -> int:
+	var index := AudioServer.bus_count
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(index, bus)
+	AudioServer.set_bus_send(index, destination)
+	return index
+
+
+func _exit_tree() -> void:
+	for voice in _voices:
+		voice.stop()
+		voice.stream = null
+	for bus in _pan_buses:
+		if bus != _main_bus and AudioServer.get_bus_index(bus) > 0:
+			AudioServer.remove_bus(AudioServer.get_bus_index(bus))
+	if AudioServer.get_bus_index(_main_bus) > 0:
+		AudioServer.remove_bus(AudioServer.get_bus_index(_main_bus))
+
+
+func play(id: String, loudness: float = 1.0, pan: float = 0.0) -> void:
+	if DisplayServer.get_name() == "headless": return
+	if loudness <= 0.0 or not _bank.has(id) or _voices.is_empty():
+		return
+	# Prefer idle channels. Under heavy fire replace the quietest active one.
+	var slot := _cursor
+	for i in VOICE_COUNT:
+		var j := (_cursor + i) % VOICE_COUNT
+		if not _voices[j].playing:
+			slot = j
+			break
+		if _voices[j].volume_db < _voices[slot].volume_db:
+			slot = j
+	_cursor = (slot + 1) % VOICE_COUNT
+	var voice := _voices[slot]
+	voice.stop()
+	voice.bus = _pan_buses[PAN_STEPS + roundi(clampf(pan, -1.0, 1.0) * PAN_STEPS)]
+	voice.stream = _bank[id]
+	voice.volume_db = linear_to_db(minf(loudness, 1.0))
+	match id:
+		"step", "slash", "hit", "roar", "hurt":
+			voice.pitch_scale = _rng.randf_range(0.9, 1.1)
+		"rifle", "pistol":
+			voice.pitch_scale = _rng.randf_range(0.965, 1.035)
+		_:
+			voice.pitch_scale = 1.0
+	voice.play()
+
+
+# Add a band of turbulence. A moving two-pole filter gives a passing blade,
+# grinding metal and the pressure wave of a shot different spectral profiles.
+func _noise(at: float, length: float, gain: float, low: float, high: float, attack: float = 0.0, sweep: float = 1.0) -> void:
+	var offset := roundi(at * RATE)
+	var count := roundi(length * RATE)
+	if _mix.size() < offset + count:
+		_mix.resize(offset + count)
+	var rise := maxi(1, roundi(attack * RATE))
+	var fall := 1.0 / maxi(1, count - rise)
+	var hi := 1.0 - exp(-TAU * high / RATE)
+	var lo := 1.0 - exp(-TAU * low / RATE)
+	var hi_delta := (1.0 - exp(-TAU * high * sweep / RATE) - hi) / count
+	var lo_delta := (1.0 - exp(-TAU * low * sweep / RATE) - lo) / count
+	var fast := 0.0
+	var slow := 0.0
+	for i in count:
+		var white := _rng.randf_range(-1.0, 1.0)
+		fast += hi * (white - fast)
+		slow += lo * (white - slow)
+		var env := float(i) / rise if i < rise else (count - i) * fall
+		_mix[offset + i] += (fast - slow) * gain * env * env
+		hi += hi_delta
+		lo += lo_delta
+
+
+# Single damped resonance with a continuous pitch bend, in Hz.
+func _ring(at: float, length: float, gain: float, start: float, finish: float, attack: float = 0.0) -> void:
+	var offset := roundi(at * RATE)
+	var count := roundi(length * RATE)
+	if _mix.size() < offset + count:
+		_mix.resize(offset + count)
+	var rise := maxi(1, roundi(attack * RATE))
+	var fall := 1.0 / maxi(1, count - rise)
+	var phase := 0.0
+	var base := TAU * finish / RATE
+	var bend := TAU * (start - finish) / RATE
+	for i in count:
+		var env := float(i) / rise if i < rise else (count - i) * fall
+		var f := 1.0 - float(i) / count
+		phase += base + bend * f * f * f
+		_mix[offset + i] += sin(phase) * gain * env * env
+
+
+func _save(id: String, gain: float) -> void:
+	var bytes := PackedByteArray()
+	bytes.resize(_mix.size() * 2)
+	var dc := 0.0
+	for i in _mix.size():
+		var x := _mix[i]
+		dc += 0.005 * (x - dc)
+		x -= dc
+		# Gentle soft clipping keeps the crack clear over the bass transient.
+		var value := x * gain / (1.0 + absf(x))
+		bytes.encode_s16(i * 2, roundi(value * 32767.0))
+	var wav := AudioStreamWAV.new()
+	wav.mix_rate = RATE
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.stereo = false
+	wav.data = bytes
+	_bank[id] = wav
+	_mix.clear()
+
+
+func _clack(at: float, gain: float, pitch: float) -> void:
+	_noise(at, 0.026, 1.8 * gain, 1200, 9600)
+	_ring(at, 0.026, 0.40 * gain, pitch * 2.34, pitch * 2.32)
+	_ring(at + 0.003, 0.055, 0.6 * gain, pitch, pitch * 0.92)
+	_noise(at + 0.005, 0.055, 1.8 * gain, 135, 1300)
+
+
+func _weapons() -> void:
+	# Muzzle transient, low barrel report, short outdoor slapback and bolt.
+	_noise(0, 0.044, 3.1, 980, 9800)
+	_noise(0, 0.128, 4.6, 180, 2800, 0.001, 0.28)
+	_ring(0.001, 0.145, 1.0, 190, 56, 0.002)
+	_noise(0.021, 0.205, 2.3, 60, 890)
+	_noise(0.067, 0.27, 0.67, 110, 2400, 0.002, 0.38)
+	_clack(0.078, 0.19, 965)
+	_save("rifle", 0.82)
+
+	_noise(0, 0.024, 4.5, 1650, 10200)
+	_noise(0.001, 0.079, 3.1, 425, 4200, 0, 0.35)
+	_ring(0.002, 0.105, 0.96, 310, 77)
+	_noise(0.016, 0.174, 2.2, 65, 1250)
+	_clack(0.05, 0.40, 1654)
+	_noise(0.112, 0.219, 0.82, 120, 2100, 0.002, 0.4)
+	_save("pistol", 0.79)
+
+	_noise(0, 0.275, 2.1, 200, 2600, 0.086, 0.22)
+	_noise(0.044, 0.16, 0.66, 2100, 8900, 0.034, 0.36)
+	_ring(0.037, 0.144, 0.31, 920, 93, 0.035)
+	_ring(0.06, 0.168, 0.075, 3810, 2530, 0.023)
+	_save("slash", 0.56)
+
+	# Magazine release, withdrawal, insertion and action closing.
+	_noise(0, 0.19, 0.64, 375, 3400, 0.078)
+	_clack(0.135, 0.52, 1360)
+	_noise(0.19, 0.256, 0.82, 420, 2150, 0.055, 2.22)
+	_clack(0.29, 0.73, 618)
+	_noise(0.49, 0.26, 1.15, 330, 2450, 0.16, 0.58)
+	_clack(0.712, 0.81, 822)
+	_clack(0.752, 0.92, 474)
+	_ring(0.75, 0.108, 0.49, 290, 129)
+	_noise(0.915, 0.161, 0.91, 800, 6600, 0.035, 0.45)
+	_clack(1.032, 0.8, 1842)
+	_clack(1.094, 1.0, 695)
+	_save("reload", 0.54)
+
+	_clack(0, 0.79, 1450)
+	_noise(0.026, 0.12, 0.76, 970, 7300, 0.05)
+	_clack(0.105, 0.97, 721)
+	_ring(0.11, 0.18, 0.14, 3588, 3580)
+	_save("ammo", 0.49)
+
+
+func _movement() -> void:
+	# Two-part boot contact and short sand scuff.
+	_noise(0, 0.094, 2.1, 85, 710, 0.004)
+	_ring(0.002, 0.092, 0.39, 146, 62)
+	_noise(0.012, 0.122, 0.45, 680, 6400, 0.016, 0.45)
+	_noise(0.043, 0.107, 1.32, 115, 1720, 0.006, 0.44)
+	_save("step", 0.35)
+
+	_noise(0, 0.124, 1.8, 97, 985, 0.012)
+	_noise(0.012, 0.21, 0.89, 580, 5400, 0.034, 0.23)
+	_noise(0.028, 0.305, 1.56, 80, 650, 0.091, 2.2)
+	_save("jump", 0.39)
+
+	_noise(0, 0.36, 2.15, 59, 1030, 0.06, 0.21)
+	_noise(0, 0.22, 0.64, 830, 8400, 0.054, 0.31)
+	_ring(0, 0.31, 0.5, 251, 34, 0.033)
+	_save("dash", 0.58)
+
+
+func _combat() -> void:
+	_noise(0, 0.046, 2.2, 350, 8900)
+	_ring(0, 0.068, 0.65, 1480, 277)
+	_noise(0.012, 0.092, 1.55, 126, 1850)
+	_save("hit", 0.55)
+
+	_clack(0, 0.82, 1020)
+	_ring(0.006, 0.206, 0.53, 2933, 2857)
+	_ring(0.006, 0.14, 0.25, 4791, 4784)
+	_noise(0.02, 0.117, 1.55, 355, 2440, 0.006, 0.37)
+	_save("headshot", 0.54)
+
+	_noise(0, 0.05, 2.25, 820, 8500)
+	_ring(0.003, 0.145, 1.02, 474, 69)
+	_noise(0.029, 0.18, 1.59, 180, 2750, 0.011, 0.61)
+	_ring(0.039, 0.215, 0.31, 1984, 2093)
+	_ring(0.039, 0.161, 0.11, 3358, 3490)
+	_save("kill", 0.63)
+
+	_noise(0, 0.151, 2.8, 130, 1810, 0.007, 0.18)
+	_ring(0.007, 0.252, 1.38, 175, 42)
+	_noise(0.024, 0.3, 1.12, 215, 1150, 0.018)
+	_ring(0.044, 0.205, 0.29, 402, 137)
+	_save("hurt", 0.72)
+
+	# Irregular larynx pulses excite breath noise for a rasping creature cry.
+	_noise(0, 0.73, 2.34, 122, 1720, 0.109, 0.31)
+	_noise(0.086, 0.53, 0.61, 418, 4600, 0.11, 0.37)
+	var phase := 0.0
+	for i in _mix.size():
+		var t := float(i) / RATE
+		var env := minf(t * 11.0, 1.0) * (1.0 - t / 0.73)
+		phase += TAU / RATE * (112 - 89 * t + 9 * sin(52 * t) + _rng.randf_range(-20, 20))
+		var throat := sin(phase + sin(phase * 0.47)) + 0.51 * sin(3.04 * phase)
+		_mix[i] = _mix[i] * (0.75 + 0.32 * throat) + env * throat * 0.88
+	_save("roar", 0.69)
+
+	_noise(0, 0.46, 1.58, 87, 1420, 0.142, 2.85)
+	_ring(0, 0.33, 0.52, 77, 340, 0.129)
+	_noise(0.156, 0.45, 2.26, 68, 2240, 0.004, 0.16)
+	_ring(0.164, 0.47, 1.18, 176, 43)
+	_noise(0.184, 0.49, 0.56, 2300, 9300, 0.016, 0.23)
+	_save("transform", 0.66)
+
+	_clack(0, 0.67, 1320)
+	_noise(0.028, 0.41, 0.71, 1510, 8120, 0.017, 0.57)
+	_ring(0.078, 0.35, 0.26, 460, 1720, 0.056)
+	_save("heal", 0.46)
+
+
+func _interface() -> void:
+	_ring(0, 0.053, 0.58, 1260, 1170)
+	_noise(0, 0.024, 0.25, 2600, 8910)
+	_save("tick", 0.44)
+
+	_clack(0, 0.67, 1310)
+	_ring(0.009, 0.067, 0.28, 2135, 1893)
+	_save("select", 0.37)
+
+	_noise(0, 0.247, 1.41, 180, 1920, 0.102, 2.3)
+	_clack(0.121, 0.95, 920)
+	_ring(0.123, 0.286, 0.82, 245, 61)
+	_noise(0.148, 0.24, 0.91, 190, 1920)
+	_save("start", 0.58)
+
+	# Win and loss are contrasting mechanical stings, without a tune.
+	_noise(0, 0.35, 1.64, 160, 1400, 0.153, 3.9)
+	_clack(0.161, 1.05, 721)
+	_ring(0.162, 0.38, 0.85, 205, 69)
+	_noise(0.172, 0.55, 0.73, 630, 6900, 0.019, 0.67)
+	_ring(0.17, 0.486, 0.27, 1760, 1802)
+	_ring(0.17, 0.421, 0.12, 3141, 3188)
+	_save("win", 0.63)
+
+	_clack(0, 0.79, 411)
+	_noise(0.01, 0.67, 1.94, 70, 1520, 0.047, 0.16)
+	_ring(0.01, 0.64, 0.74, 243, 39, 0.036)
+	_ring(0.025, 0.52, 0.38, 392, 66, 0.032)
+	_save("lose", 0.63)

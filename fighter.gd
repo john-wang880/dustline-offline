@@ -1,0 +1,207 @@
+extends CharacterBody3D
+const Model = preload("res://characters.gd")
+const UP = Vector3.UP
+const MASK_XZ = Vector3(1,0,1)
+var model
+var game
+var id := 0
+var title := ""
+var infected := false
+var alpha := false
+var hero := false
+var hp := 100.0
+var max_hp := 100.0
+var respawn := 0.0
+var protection := 0.0
+var hurt := 0.0
+var attack := 0.0
+var push := Vector3.ZERO
+var guard := Vector3.ZERO
+var destination := Vector3.ZERO
+var path := PackedVector3Array()
+var path_index := 0
+var think := 0.0
+var foe
+var aim := false
+var ammo := 24
+var special := 0.0
+var run_time := 0.0
+var cooldown := 0.0
+var step_time := 0.0
+var stats := [0,0,0] # kills, infections, damage dealt
+var time_alive := 0.0
+var stuck := 0.0
+var last_pos := Vector3.ZERO
+
+func init(match_game, number:int, label:String, start:Vector3, post:Vector3):
+	game=match_game
+	id=number
+	title=label
+	guard=post
+	position=start
+	collision_layer=2
+	collision_mask=1
+	floor_snap_length=.45
+	floor_max_angle=deg_to_rad(48)
+	floor_constant_speed=true
+	var shape=CollisionShape3D.new()
+	shape.shape=CapsuleShape3D.new()
+	shape.shape.radius=.345
+	shape.shape.height=1.78
+	shape.position=UP*.89
+	add_child(shape)
+	if id!=0:
+		model=Model.new()
+		add_child(model)
+	change(false)
+
+func change(mut:bool,leader:bool=false):
+	infected=mut
+	alpha=mut and leader
+	hero=not mut and leader
+	max_hp=(1080. if alpha else 690.) if mut else (260. if hero else 100.)
+	if id==0 and mut: max_hp*=1.25
+	hp=max_hp
+	respawn=0
+	cooldown=0.48
+	protection=1.2
+	hurt=0
+	attack=0
+	run_time=0
+	special=0
+	push=Vector3.ZERO
+	think=0
+	foe=null
+	time_alive=0
+	aim=false
+	path.clear()
+	visible=true
+	if model:
+		model.setup(("alpha" if alpha else "mutant") if mut else ("hero" if hero else "soldier"),id)
+	else:
+		game.on_change()
+
+func tick(dt:float):
+	cooldown=maxf(cooldown-dt,0)
+	protection=maxf(protection-dt,0)
+	attack=maxf(attack-dt,0)
+	hurt=maxf(hurt-dt*4,0)
+	special=maxf(special-dt,0)
+	run_time=maxf(run_time-dt,0)
+	if respawn>0:
+		respawn=maxf(0,respawn-dt)
+		if is_zero_approx(respawn):
+			position=game.spawn_for(self)
+			velocity=Vector3.ZERO
+			change(true,alpha)
+		return
+	time_alive+=dt
+	if not infected and id==0: game.survival+=dt
+	if infected and hurt<=0 and time_alive>4: hp=minf(hp+dt*6,max_hp)
+	if id!=0: _bot(dt)
+
+func simulate(dt:float,direction:Vector3,speed:float,jump:bool):
+	var walk=direction*speed+push
+	for other in game.fighters:
+		if other==self or other.respawn>0 or absf(other.position.y-position.y)>1.35: continue
+		var offset:Vector3=(position-other.position)*MASK_XZ
+		if offset.length_squared()<.81:
+			walk+=offset.normalized()*(.9-offset.length())*(12. if id>0 else 3.)
+	push=push.move_toward(Vector3.ZERO,dt*23)
+	velocity.x=move_toward(velocity.x,walk.x,dt*46)
+	velocity.z=move_toward(velocity.z,walk.z,dt*46)
+	if is_on_floor() and jump:
+		velocity.y=9.85 if infected else 8.1
+		if id==0: game.sfx.play("jump",.35)
+	elif not is_on_floor():
+		velocity.y-=dt*22
+	else:
+		velocity.y=-.5
+	move_and_slide()
+	if position.y< -4: position=game.spawn_for(self)
+
+func _plan():
+	think=randf_range(.18,.32)
+	var best=INF
+	foe=null
+	aim=false
+	for other in game.fighters:
+		if other.infected==infected or other.respawn>0: continue
+		var dist=position.distance_to(other.position)
+		if not infected and dist>23: continue
+		var clear=game.clear(position+UP*1.42,other.position+UP*1.2)
+		if not clear and not infected: continue
+		var rank=dist+(0. if clear else 9.)
+		if other==game.player and infected: rank*=.88
+		if rank<best:
+			best=rank
+			foe=other
+			aim=clear
+	if infected and foe!=null:
+		destination=foe.position
+	else:
+		destination=guard
+	path=NavigationServer3D.map_get_path(get_world_3d().navigation_map,position,destination,true)
+	path_index=1 if path.size()>1 else 0
+	if position.distance_to(last_pos)<.12 and position.distance_to(destination)>1.8:
+		stuck+=think
+	else:
+		stuck=0
+	last_pos=position
+
+func _bot(dt:float):
+	think-=dt
+	if think<=0 or (foe!=null and (foe.infected==infected or foe.respawn>0)): _plan()
+	var dir=Vector3.ZERO
+	while path_index<path.size() and ((path[path_index]-position)*MASK_XZ).length_squared()<.26:
+		path_index+=1
+	if path_index<path.size():
+		dir=((path[path_index]-position)*MASK_XZ).normalized()
+	var jump=stuck>.52 and is_on_floor()
+	var face=dir
+	if aim and foe!=null:
+		var delta:Vector3=foe.position-position
+		var dist=delta.length()
+		face=(delta*MASK_XZ).normalized()
+		if infected:
+			if (dist<4.4 and abs(delta.y)<1.38) or (delta.y<=.5 and dist<7.0):
+				dir=face
+			if dist<1.05: dir=Vector3.ZERO
+			if dist<2.35 and delta.y>1.05: jump=true
+			if dist>5.0 and dist<11.0 and special<=0 and time_alive>1.5:
+				run_time=1.4
+				special=11.
+			if cooldown<=0 and dist<1.83 and game.clear(position+UP*1.25,foe.position+UP*1.04):
+				attack=.46
+				cooldown=.94
+				game.strike(self,foe,48 if alpha else 42,false)
+		else:
+			if dist<6.6 and (position.y-foe.position.y)<1.25 and position.y<1.2:
+				dir=(-face+face.cross(UP)*sin(game.clock*1.35+id)*.72).normalized()
+			elif position.distance_to(guard)<2.1: dir=Vector3.ZERO
+			if cooldown<=0 and game.clear(position+UP*1.44,foe.position+UP*1.31):
+				attack=.17
+				ammo-=1
+				cooldown=randf_range(.15,.235)
+				if ammo<=0:
+					ammo=24
+					cooldown=1.95
+				game.bot_shot(self,foe,dist)
+	elif not infected and position.distance_to(guard)<1.6:
+		dir=Vector3.ZERO
+		face=(-position*MASK_XZ).normalized()
+	if face.length_squared()>.01:
+		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),minf(1.,dt*14))
+	var speed=(4.55 if not alpha else 4.95) if infected else 3.96
+	if game.finale and infected: speed+=.42
+	if run_time>0: speed*=1.35
+	if hurt>.35: speed*=.7
+	simulate(dt,dir,speed,jump)
+
+func draw_actor(t:float):
+	if model:
+		visible=respawn<.01 or respawn>game.respawn_delay-1.
+		if not visible: return
+		var death=minf(1.,(game.respawn_delay-respawn)*1.65) if respawn>0 else 0.
+		var swing=1.-attack/(.46 if infected else .17) if attack>0 else 0.
+		model.animate(t,clampf((velocity*MASK_XZ).length()/4.,0,1),swing,hurt,death)
