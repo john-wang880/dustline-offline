@@ -4,9 +4,9 @@
 
 ## 1.2.0
 
-- [下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Windows-x64.zip)
-- [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Linux-x64.zip)
-- [跳箱演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Jumps.mp4) · [源码包](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Source.zip)
+- [下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Windows-x64.zip?build=2)
+- [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Linux-x64.zip?build=2)
+- [跳箱演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Jumps.mp4) · [源码包](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Source.zip?build=2)
 - [SHA-256 校验值](v1.2.0/SHA256SUMS.txt)
 
 ## 1.1.0
