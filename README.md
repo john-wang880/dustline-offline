@@ -2,6 +2,13 @@
 
 本分支保存已构建的原生桌面游戏。[主分支](https://github.com/john-wang880/dustline-offline)包含 Godot 源码、截图和操作说明。
 
+## 1.4.0
+
+- [下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.4.0/Dustline-1.4-Windows-x64.zip)
+- [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.4.0/Dustline-1.4-Linux-x64.zip)
+- [新旧版本切刀与斩杀有声对比](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.4.0/Dustline-1.4-Impact.mp4) · [源码包](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.4.0/Dustline-1.4-Source.zip)
+- [SHA-256 校验值](v1.4.0/SHA256SUMS.txt)
+
 ## 1.3.0
 
 - [下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.3.0/Dustline-1.3-Windows-x64.zip)
