@@ -22,6 +22,7 @@ func _ready() -> void:
 	_combat()
 	_interface()
 	_hero_effects()
+	_blades()
 	_rng.randomize()
 
 	# Only the effects from this instance go through this limiter. All buses
@@ -66,7 +67,7 @@ func _exit_tree() -> void:
 		AudioServer.remove_bus(AudioServer.get_bus_index(_main_bus))
 
 
-func play(id: String, loudness: float = 1.0, pan: float = 0.0) -> void:
+func play(id: String, loudness: float = 1.0, pan: float = 0.0, pitch: float = 1.0) -> void:
 	if DisplayServer.get_name() == "headless": return
 	if loudness <= 0.0 or not _bank.has(id) or _voices.is_empty():
 		return
@@ -86,12 +87,12 @@ func play(id: String, loudness: float = 1.0, pan: float = 0.0) -> void:
 	voice.stream = _bank[id]
 	voice.volume_db = linear_to_db(minf(loudness, 1.0))
 	match id:
-		"step", "slash", "claw", "hit", "roar", "hurt", "distant":
+		"step", "claw", "hit", "roar", "hurt", "distant":
 			voice.pitch_scale = _rng.randf_range(0.9, 1.1)
 		"rifle", "carbine", "pistol", "heavy", "shield":
 			voice.pitch_scale = _rng.randf_range(0.955, 1.045)
 		_:
-			voice.pitch_scale = 1.0
+			voice.pitch_scale = pitch
 	voice.play()
 
 
@@ -238,16 +239,72 @@ func _weapons() -> void:
 	_save("ammo", 0.49)
 
 
-func _melee() -> void:
-	# A bright edge cutting air, followed by the blade's brief vibration.
-	_noise(0, 0.113, 1.3, 315, 1960, 0.054, 2.3)
-	_noise(0.032, 0.214, 2.35, 208, 2680, 0.047, 0.18)
-	_noise(0.049, 0.124, 0.75, 2300, 9480, 0.028, 0.36)
-	_ring(0.044, 0.125, 0.38, 991, 143, 0.027)
-	_ring(0.07, 0.173, 0.13, 3384, 2940, 0.007)
-	_ring(0.073, 0.122, 0.054, 5615, 5372, 0.009)
-	_save("slash", 0.6)
+# Speed changes character without moving a swing crest away from its hit.
+# Give the air pass a subtle stereo bias; keep impacts solid in the centre.
+func blade(cue: String, weapon: String, strong: bool = true) -> void:
+	var tone := .87 if weapon=="axe" else (1.13 if weapon=="knife" else 1.)
+	match cue:
+		"draw": play(cue,.81,.22,tone)
+		"swing","flick": play(cue,.84,-.19,lerpf(1.,tone,.32))
+		"finish": play(cue,1.,0.,tone)
+		_: play(cue,.92 if strong else .76,0.,tone*(1. if strong else 1.09))
 
+
+func _blades() -> void:
+	# Release, polished metal sliding past the guard, catch at full extension.
+	_clack(0.,.62,692)
+	_noise(.006,.108,1.83,850,4350,.044,2.1)
+	_noise(.025,.089,1.39,2080,9600,.032,.45)
+	_ring(.029,.083,.24,2230,4680,.024)
+	_ring(.043,.236,.32,3586,3421,.015)
+	_ring(.052,.129,.19,5540,5233,.008)
+	_clack(.082,.82,1095)
+	_ring(.085,.108,.39,396,108)
+	_save("draw",.69)
+
+	# Glove tension and moving air only. These sounds play on misses too.
+	_noise(0.,.106,.83,147,1180,.022,1.6)
+	_noise(.051,.203,1.33,290,3010,.101,1.54)
+	_noise(.098,.206,3.85,82,1483,.078,.19)
+	_noise(.129,.132,1.15,1250,7910,.042,.13)
+	_ring(.109,.187,.32,635,136,.057)
+	_ring(.141,.116,.18,2010,322,.031)
+	_save("swing",.69)
+	_noise(0.,.151,2.19,179,2341,.061,.47)
+	_noise(.021,.119,1.48,960,8650,.038,.28)
+	_ring(.022,.107,.24,1352,346,.035)
+	_save("flick",.58)
+
+	# Armour deflection is brittle and pitched higher than a solid strike.
+	_clack(0.,1.66,1250)
+	_noise(0.,.075,2.65,2000,9400,0.,.45)
+	_ring(.001,.186,.74,2196,2075)
+	_ring(.004,.152,.36,3529,3210)
+	_ring(.008,.141,.53,424,109)
+	_save("guard",.79)
+
+	# Start the edge crack and weight together, then let the steel resonate
+	# only on the finishing blow. No extra generic hit or kill sample.
+	for lethal in [false,true]:
+		_noise(0.,.035,4.95,850,10600)
+		_noise(.001,.096,3.61,165,2990,.003,.21)
+		_ring(.001,.079,1.04,668,136)
+		_ring(.003,.161,1.34,217,52,.003)
+		_noise(.006,.172,2.61,87,1170,.006,.22)
+		_noise(.032,.105,1.02,345,4360,.004,.28)
+		if lethal:
+			_ring(.001,.236,1.48,142,41,.004)
+			_noise(.002,.085,1.57,1710,7520,.007,.16)
+			_ring(.002,.153,.51,3970,2131)
+			_ring(.006,.384,.41,1828,1627,.011)
+			_ring(.009,.292,.22,2752,2724,.009)
+			_noise(.039,.317,1.12,160,2240,.02,.15)
+			_noise(.078,.358,.49,762,6900,.026,.27)
+			_reflections()
+		_save("finish" if lethal else "bite",.96 if lethal else .78)
+
+
+func _melee() -> void:
 	# Three staggered, rough passes through the air, no metal.
 	_noise(0, 0.306, 2.93, 66, 1220, 0.089, 0.24)
 	_ring(0.02, 0.216, 0.64, 360, 58, 0.049)
@@ -426,15 +483,6 @@ func _hero_effects():
 	_ring(.008,.17,.92,352,67)
 	_clack(.058,.74,1140)
 	_save("jade",.68)
-	_noise(0.,.11,2.14,190,1670,.033,2.6)
-	_noise(.04,.16,2.3,630,8100,.012,.15)
-	_ring(.058,.42,.57,3941,2411)
-	_ring(.061,.36,.49,1834,1318)
-	_ring(.064,.27,1.62,182,32)
-	_noise(.068,.31,2.9,117,1520,.002,.134)
-	_clack(.079,1.2,834)
-	_noise(.22,.43,.74,614,7300,.032,.28)
-	_save("finish",.73)
 	_clack(.004,.81,1160)
 	_ring(.011,.126,.52,2632,2144)
 	_save("clink",.5)

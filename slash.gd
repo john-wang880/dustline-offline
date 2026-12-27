@@ -35,6 +35,8 @@ const WASH := """
 <path fill="#0f0809" d="M44 164L162 125 145 117 193 93 228 80 202 61 257 69 288 59 333 78 368 65 359 79 450 48 437 59 498 44 423 72 439 80 367 94 388 111 307 141 333 143 251 155 319 174 241 161 155 186 184 158 68 186 133 158Z"/>
 <path fill="#ff3817" d="M22 190L138 150 117 161ZM50 168L119 149 103 159ZM380 76L567 16 514 36ZM78 191L190 163 113 179ZM339 142L491 91 432 115Z"/>
 <path fill="none" stroke="#220708" stroke-width="2.8" d="M57 159L149 118M64 183L129 169M162 182L219 164M389 49L445 32M467 59L546 35M379 129L426 115"/>
+<path fill="#ff7612" d="M60 175Q160 143 251 110L235 124ZM344 87L534 31 365 91Z"/>
+<path fill="#ffe081" d="M83 168L227 121 202 132ZM354 86L473 50 406 73Z"/>
 """
 static var _glyph: Texture2D
 static var _dot: Texture2D
@@ -93,7 +95,7 @@ static func _glint(hud,p:Vector2,r:float,alpha:float) -> void:
 
 
 static func _edge(t:float) -> Vector2:
-	return Vector2(504.*t-255.,65.-159.*t+29.*sin(t*PI))
+	return Vector2(506.*t-253.,67.-146.*t+12.*sin(t*PI))
 
 
 static func _stroke(hud,head:float,tail:float,wide:float,offset:float,color:Color) -> void:
@@ -112,73 +114,86 @@ static func _stroke(hud,head:float,tail:float,wide:float,offset:float,color:Colo
 	hud.draw_polyline(points, Color(color,color.a*.58),.75,true)
 
 
-static func _fragments(hud,t:float,strength:int,fade:float) -> void:
-	# A deterministic spread gives frame-rate independent flight without
-	# consuming the match's RNG. Heavy drops fall, fine sparks catch the light.
-	var flight:=1.-exp(-t*6.1)
-	for i in 71+strength*10:
+# A short, tapered wake follows each spark. Ink is heavier and arcs down.
+# Use a fixed spread so repeated HUD draws never advance the game's RNG.
+static func _fragments(hud,t:float,strength:int) -> void:
+	if t>=.42: return
+	for i in 53+strength*9:
 		var u:=fposmod(i*.61803399+.11,1.)
 		var v:=fposmod(i*.41421356+.28+u*.19,1.)
-		var s:=1. if i%2 else -1.
-		var ray:=Vector2(s*(.75+u*1.3),v*1.65-.86-s*.49)
-		var life:=fade*(1.-smoothstep(.25+.33*u,.62+.59*u,t))
-		if life<.01: continue
-		var pos:=ray*(15.+flight*(42.+u*56.))
-		pos.y+=t*t*(62.+v*58.)
-		if pos.y>72. and absf(pos.x)<75.: continue
+		var side:=1. if i%2 else -1.
+		var age:=t+.012-.035*v
+		if age<0.: continue
+		var life:=1.-smoothstep(.072+.105*u,.19+.19*u,age)
+		if life<.005: continue
+		var ink:=i%3==0
+		var flight:=1.-exp(-age*(10. if ink else 15.))
+		var ray:=Vector2(side*(.87+u*1.31),v*1.61-.84-side*.46)
+		var pos:=ray*(31.+flight*(42.+u*49.))
+		pos.y+=age*age*(171. if ink else 78.)
+		# Keep the head, hit marker and mode banner clear even at high combos.
+		life*=1.-smoothstep(61.,83.,absf(pos.y))*(1.-smoothstep(90.,156.,absf(pos.x)))
+		if life<.005: continue
 		var dir:=ray.normalized()
-		if i%3==0:
-			var r:=(.86+3.5*v*v)*(1.1-.43*t)
-			var ink:=Color(.065,.018,.014,life) if i%4 else Color(.86,.035,.012,life)
-			_sprite(hud,_dot,pos,Vector2.ONE*r*2.,life,ink)
+		if ink:
+			var r:=(.85+3.6*v*v)*(1.02-.55*age)
+			var tint:=Color(.055,.012,.009,life) if i%4 else Color(.86,.035,.012,life)
+			_sprite(hud,_dot,pos,Vector2.ONE*r*2.,life,tint)
 			if i%5>1:
-				var side:=dir.orthogonal()*r*.9
+				var span:=dir.orthogonal()*r*.9
 				var point:=pos-dir*r*(2.+2.7*u)
-				hud.draw_primitive(PackedVector2Array([pos-side,point,pos+side]),PackedColorArray([ink]),PackedVector2Array())
-				_sprite(hud,_dot,point-dir*2.4,Vector2.ONE*r*.5,life,ink)
+				hud.draw_primitive(PackedVector2Array([pos-span,point,pos+span]),PackedColorArray([tint]),PackedVector2Array())
+				_sprite(hud,_dot,point-dir*2.4,Vector2.ONE*r*.57,life,tint)
 		else:
-			var length:=(5.+17.*u*v)*(1.-smoothstep(.08,.67,t))+.61
-			if i%4==1: dir=dir.rotated((t-.18)*s*4.*v)
-			var side:=dir.orthogonal()*(.55+1.68*v)
-			var shaft:=dir*length
-			var tint:=Color(1.,.2,.033,life) if i%4==2 else Color(1.,.76+.23*u,.26+.46*u,life)
-			hud.draw_primitive(PackedVector2Array([pos-side,pos-shaft,pos+side]),PackedColorArray([tint]),PackedVector2Array())
-			if i%8==1:
-				_sprite(hud,_halo,pos,Vector2.ONE*(11.+u*18.),life*.84)
+			var span:=dir.orthogonal()*(.64+1.32*v)
+			var tail:=pos-dir*(3.+(14.+34.*u)*(1.-flight))
+			var hot:=Color(1.,.93,.56,life) if i%4 else Color(1.,.43,.06,life)
+			var cool:=Color(1.,.10,.015,life*.1)
+			hud.draw_primitive(PackedVector2Array([pos-span,tail,pos+span]),PackedColorArray([hot,cool,hot]),PackedVector2Array())
+			if i%5==1:
+				_sprite(hud,_halo,pos,Vector2.ONE*(15.+u*18.),life*.85)
 
 
-static func draw(hud, center:Vector2, elapsed:float, combo:int) -> void:
-	if elapsed<0. or elapsed>=1.25: return
+# A red split and a thin, bright bevel run up the same curved blade path.
+# They stay behind the opaque letter so the first frame already reads clearly.
+static func _cut(hud,t:float,level:int) -> void:
+	if t>=.24: return
+	var head:=lerpf(.37,1.,1.-pow(1.-minf(t/.09,1.),1.43))
+	var tail:=.083*(1.-smoothstep(.0,.055,t))+.5*smoothstep(.105,.24,t)
+	var shine:=1.-smoothstep(.065,.24,t)
+	var split:=smoothstep(.0,.061,t)*(1.-smoothstep(.061,.21,t))
+	var flare:=1.+level*.055
+	_stroke(hud,head,tail,23.*flare,3.+split*5.,Color(.135,.018,.023,.96*shine))
+	_stroke(hud,head,tail,16.*flare,4.+split*5.,Color(.93,.038,.01,shine))
+	_stroke(hud,head,tail,7.*flare,0.,Color(1.,.49,.035,shine))
+	_stroke(hud,head,tail,2.65*flare,-1.,Color(1.,.99,.85,shine))
+	_stroke(hud,head-.025,tail+.08,1.6,-7.-split*9.,Color(1.,.71,.31,shine))
+	_glint(hud,_edge(head),(27.+17.*smoothstep(.0,.05,t))*flare,shine)
+
+
+static func draw(hud,center:Vector2,elapsed:float,combo:int) -> void:
+	if elapsed<0. or elapsed>=1.10: return
 	var t:=elapsed
 	var level:=clampi(combo-1,0,3)
 	var unit:=clampf(center.y/405.,.7,1.32)
-	var fade:=1.-smoothstep(.87,1.25,t)
-	var enter:=1.-exp(-t*24.)
-	var exit:=smoothstep(.97,1.25,t)
-	var flash:=exp(-t*7.)
-	var p:=center+Vector2(-5.+exit*23.,-154.-t*6.-exit*13.)*unit
-	var head:=minf(1.,.24+8.3*t)
-	var ink_width:=(.45+.55*enter)*(1.+level*.033)
-	var tint:=Color(1.,.95,.78)
+	# One compression, then a single recovery. Everything is anchored at
+	# rest from 420 to 920 ms, including the brush, glints and last spark.
+	var strike:=1.-smoothstep(0.,.05,t)
+	var press:=(1.-strike)*(1.-smoothstep(.05,.125,t))
+	var leave:=smoothstep(.92,1.10,t)
+	var fade:=1.-leave
+	var p:=center+Vector2(-5.+36.*leave,-196.-12.*strike+3.*press-11.*leave)*unit
+	var bloom:=1.-smoothstep(.04,.21,t)
+	var open:=smoothstep(0.,.09,t)
 	hud.draw_set_transform(p,0.,Vector2.ONE*unit)
-	_sprite(hud,_halo,Vector2.ZERO,Vector2(424,227),fade*(.46+flash*.48))
-	_sprite(hud,_ink,Vector2(0,1),Vector2(395*ink_width,147+flash*38.),fade*(1.-exit)*enter)
-	_stroke(hud,head,.0,16.+flash*22.,1.,Color(.79,.02,.007,fade*(.84-.75*t)))
-	_stroke(hud,head,.0,6.5+flash*12.,-1.,Color(1.,.36,.03,fade*(.88-.68*t)))
-	_stroke(hud,head,.0,2.+flash*7.,-1.,Color(1.,.94,.62,fade*(.96-.73*t)))
-	_stroke(hud,head,.18,1.+flash*5.,-11.,Color(1.,.67,.18,fade*(.74-.66*t)))
-	_fragments(hud,t,level,fade)
-	_glint(hud,_edge(head),29.+flash*28.,1.-smoothstep(.075,.24,t))
-	# Ink slams in with a single short overshoot, then catches the light
-	# before the final streak leaves the reticle area.
-	var slam:=1.+.43*exp(-t*16.)*cos((t-.024)*34.)
-	var size:=Vector2.ONE*154.*slam*(1.+level*.018-.033*t)
-	var alpha:=fade*smoothstep(.002,.045,t)
-	hud.draw_set_transform(p,flash*-.107+.031*exit,Vector2.ONE*unit)
-	_sprite(hud,_glyph,Vector2(-14.,5.)*flash,size*1.1,alpha*flash*.73,Color("ff3612"))
-	_sprite(hud,_glyph,Vector2.ZERO,size,alpha)
-	_glint(hud,Vector2(39.,-51.),27.,alpha*(1.-smoothstep(.11,.43,t)))
-	_glint(hud,Vector2(-36.,27.),21.,alpha*(1.-smoothstep(.0,.18,absf(t-.522))))
-	if t>.94:
-		_stroke(hud,1.,exit,5.5*exit,-3.,Color(tint,.82*fade))
+	_sprite(hud,_halo,Vector2.ZERO,Vector2(394,162),fade*(.29+.50*bloom))
+	var width:=(356.+open*52.)*(1.+level*.031)*(1.-leave*.28)
+	_sprite(hud,_ink,Vector2.ZERO,Vector2(width,146.+press*21.),fade)
+	_cut(hud,t,level)
+	_fragments(hud,t,level)
+	var size:=Vector2(1.+.20*strike-.028*press,1.+.20*strike-.07*press)
+	size*=154.*(1.+level*.018)*(1.-leave*.10)
+	hud.draw_set_transform(p,-.043*strike,Vector2.ONE*unit)
+	_sprite(hud,_glyph,Vector2.ZERO,size,fade)
+	_glint(hud,Vector2(37.,-51.),23.,smoothstep(.018,.06,t)*(1.-smoothstep(.074,.17,t)))
 	hud.draw_set_transform(Vector2.ZERO)

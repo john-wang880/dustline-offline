@@ -2,9 +2,9 @@
 
 一款使用 Godot 4 开发的单机第一人称变异生存游戏。你与 11 名电脑角色在「沙港货场」或「日灼要塞」作战，可以在人类和变异体两个阵营间转换。无需网络或账号。
 
-**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.3.0/Dustline-1.3-Windows-x64.zip) · [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.3.0/Dustline-1.3-Linux-x64.zip) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.3.0)**
+**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.4.0/Dustline-1.4-Windows-x64.zip) · [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.4.0/Dustline-1.4-Linux-x64.zip) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.4.0)**
 
-[观看 10 秒刀战演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.3.0/Dustline-1.3-Blades.mp4) · [三条跳箱路线演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/95c0012c63478fa634b016619788ad6fcd2af296/v1.2.0/Dustline-1.2-Jumps.mp4) · [下载工程源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.3.0/Dustline-1.3-Source.zip)
+[观看 1.3 与 1.4 有声对比和半速回放](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.4.0/Dustline-1.4-Impact.mp4) · [三条跳箱路线演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/95c0012c63478fa634b016619788ad6fcd2af296/v1.2.0/Dustline-1.2-Jumps.mp4) · [下载工程源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.4.0/Dustline-1.4-Source.zip)
 
 ![赤霆近战击杀](docs/finish.png)
 
@@ -16,7 +16,16 @@
 
 ![游戏主菜单](docs/title.png)
 
-## 1.3 刀战特训与英雄武器
+## 1.4 切刀与斩杀
+
+在「刀战特训」里先按 **1** 拿枪，等变异体靠近时按 **3**，紧接着点**右键**。想听清差别，可以先对空地挥一刀，再对准胸口。对比视频前 3.35 秒为 1.3 版，随后是同一场景的 1.4 版，最后一段将新版画面和声音一起放慢一倍。
+
+- **切刀**　手腕翻刃时出现刃光和金属出鞘声。切刀约 110 毫秒后就能攻击，切刀时或上一次攻击冷却的最后 120 毫秒内点按会保留一次输入。暂停或切枪时清除。
+- **挥刀**　重击先抬手再向左下劈，起手 200 毫秒后判定距离和方向。轻击改为向上挑，判定点为 75 毫秒。实际命中在达到判定点的首个物理帧处理。
+- **命中**　挥空时刀刃顺势划过。破盾、砍中和斩杀各有独立声音。重刀斩杀会在落刀时亮出「斩」，刀刃停约 50 毫秒，变异体甩肩后仰。走位、瞄准和复活计时继续运行。斧头同时扫中多个目标只播放一次最强的命中声。
+- **镜头**　挥刀时镜头轻微倾斜，命中后短暂收紧再回弹，不改变准星方向。在「游戏设置」里关掉「镜头动效」可以去掉这组镜头变化。
+
+## 刀战特训与英雄武器
 
 点「刀战特训」，用初始背包的赤霆迎战从拱门冲来的变异体。右键重击有约 0.2 秒前摇，在刀刃挥下时判定距离。近战击杀会触发「斩」字动画与音效。变异体被刀杀后 **4 秒复活**，特训中失守会自动复位，方便反复试出刀时机。
 
@@ -95,6 +104,7 @@
 
 ```sh
 godot --headless --path . --import
+godot --headless --path . --fixed-fps 60 --script res://tests/impact.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/combat.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/smoke.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/depot.gd
@@ -117,6 +127,7 @@ godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 - `characters.gd` 与 `arsenal.gd` 生成角色骨骼和第一人称武器。
 - `loadouts.gd` 定义作战背包与武器参数，`locker.gd`、`showroom.gd` 和 `relics.gd` 提供装备选择和模型预览。
 - `ordnance.gd` 模拟手雷投掷、反弹和爆炸，`slash.gd` 绘制斩杀动画。
+- `blade_feedback.gd` 处理近战输入、命中停顿和镜头。`tests/impact.gd` 包含 33 项检查，覆盖时机、方向、护盾、复活保护、取消攻击、多目标横扫及生成音效的峰值时间。
 - `tests/combat.gd` 包含 48 项检查，覆盖武器特性、近战、复活、攻击力、切包、镜头与手雷。
 - `hud.gd` 与 `sfx.gd` 负责中文菜单、战斗信息和程序化音效。
 - `tests/smoke.gd` 包含 59 项自动检查，涵盖两种模式、原地图路线、武器、技能和结算。

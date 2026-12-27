@@ -1,6 +1,11 @@
 extends Node3D
 
 const Relics = preload("res://relics.gd")
+const HEAVY_LENGTH := .54
+const LIGHT_LENGTH := .32
+const HEAVY_HIT := .20 / HEAVY_LENGTH
+const LIGHT_HIT := .075 / LIGHT_LENGTH
+const DRAW_RATE := 5.2
 var _parts := {}
 var _old_rig: Node3D
 var _old_p := Vector3.ZERO
@@ -50,6 +55,7 @@ var _normals := PackedVector3Array()
 var _normal := Y
 var _chamfer := false
 var _opaque := ShaderMaterial.new()
+var _blade_finish: ShaderMaterial
 var _carbine_mag: MeshInstance3D
 var _charging_handle: MeshInstance3D
 
@@ -60,6 +66,7 @@ const SURFACE_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform vec2 blade_glint = vec2(0.0);
 varying vec3 obj;
 varying vec3 face;
 void vertex() {
@@ -167,6 +174,11 @@ void fragment() {
 		col=paint*(.41+.39*pulse+.45*k+.32*n.y+.44*edge)+reflected*1.55;
 		col+=vec3(.19,.22,.29)*(seam*.34+.54+edge*.93);
 	}
+	if (blade_glint.y > 0.0 && p.y > .18) {
+		float band = abs(p.y-.42*p.z-blade_glint.x);
+		float rim = .82*exp2(-5.2*band)+.48*exp2(-2.4*band*band);
+		col += vec3(.93,.97,1.)*rim*blade_glint.y;
+	}
 	if (!OUTPUT_IS_SRGB){col=pow(max(col,vec3(0)),vec3(2.2));}
 	ALBEDO = col;
 }
@@ -216,6 +228,11 @@ func _ready() -> void:
 			"knife": _knife(rig)
 			"claws": _claws(rig)
 			_: heroes.build(id,rig)
+	# The active blade catches its own reflection during the draw and strike.
+	# The shared gun and locker finish stays independent of animation.
+	_blade_finish = _opaque.duplicate()
+	for hand in [_knife_hand,_parts.thunder_hand,_parts.axe_hand]:
+		hand.material_override = _blade_finish
 	update_view(0.0, 0.0, "carbine", 0, 0, 0, 0, 0, 0)
 
 # Store the surface class in the vertex alpha byte. Flat chamfers take
@@ -588,9 +605,10 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 	# Keep the muzzle inside the collision radius even at full zoom.
 	var unit := minf(0.023,0.023/z_fix)
 	scale = Vector3(unit,unit,unit*z_fix)
-	_draw = maxf(0,_draw - dt*5.2)
+	var blade := weapon in ["knife","thunder","axe"]
+	_draw = maxf(0,_draw - dt*DRAW_RATE)
 	if _old_rig:
-		var drop := smoothstep(0.0,.333,1.0-_draw)
+		var drop := smoothstep(0.0,.126 if blade else .333,1.0-_draw)
 		_old_rig.position = _old_p+Vector3(.338,-3.172,.389)*drop
 		_old_rig.rotation = _old_r+Vector3(-.635,.12,.376)*drop
 		if drop >= .999:
@@ -691,10 +709,13 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 		if fire.visible:
 			fire.rotation.z = time*135.0
 			fire.scale = Vector3.ONE * (recoil - 0.695) * (3.7 - 1.26*ads)
-	var draw := smoothstep(0.,.824,_draw)
+	var draw := 0.0 if blade else smoothstep(0.,.824,_draw)
 	p += Vector3(.619,-3.226,.187)*draw
 	r += Vector3(-.438,-.27,-.495)*draw
 	var shake := (1.0-ads*0.941)
+	if blade and melee > 0.:
+		# Keep idle sway from sliding the point of contact during a hit stop.
+		shake *= smoothstep(.004,.093,absf(melee-(HEAVY_HIT if heavy else LIGHT_HIT)))
 	p.x += (sin(_phase)*move*0.112+sin(time*1.54)*0.019)*shake
 	p.y += (cos(_phase*2)*move*0.061+sin(time*1.973)*0.035)*shake
 	rig.rotation = r
@@ -1001,36 +1022,103 @@ func _carbine(rig: Node3D) -> void:
 	_flash("carbine",rig,Vector3(0,0,-8.747))
 
 func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:float) -> void:
-	var long_blade := weapon != "knife"
-	var hand: MeshInstance3D = _parts[weapon+"_hand"] if long_blade else _knife_hand
-	var sleeve: MeshInstance3D = _parts[weapon+"_arm"] if long_blade else _sword_arm
-	var left: MeshInstance3D = _parts[weapon+"_left"] if long_blade else _left_hands.knife
-	# Time the fast part of the cut to the strike window. Let the arm travel
-	# beyond the target and return along a lower arc, not the strike path.
-	var wind := .261 if heavy else .117
-	var finish := .535 if heavy else .407
-	var chamber := smoothstep(0.,wind,t)-smoothstep(wind,finish,t)
-	var sweep := smoothstep(wind,finish,t)-smoothstep(finish+.072,1.,t)
-	var pass_by := sin(PI*smoothstep(wind,finish,t))
-	var recover := sin(PI*smoothstep(finish+.023,1.,t))
-	var idle := Vector3(3.046*wide,-1.527,-.284) if long_blade else Vector3(2.826*wide,-1.594,-.161)
-	var tilt := Vector3(-1.133,.071*wide,.179) if long_blade else Vector3(-1.087,.166*wide,.234)
-	if weapon == "axe":
+	var knife := weapon == "knife"
+	var axe := weapon == "axe"
+	var hand: MeshInstance3D = _knife_hand if knife else _parts[weapon+"_hand"]
+	var sleeve: MeshInstance3D = _sword_arm if knife else _parts[weapon+"_arm"]
+	var left: MeshInstance3D = _left_hands.knife if knife else _parts[weapon+"_left"]
+	# Local point on the sharpened bevel that crosses the sight line. This
+	# also keeps the wider axe head beside the target when a hit is held.
+	var bevel := Vector3(0,3.72,-.716)
+	var idle := Vector3(3.046*wide,-1.527,-.284)
+	var tilt := Vector3(-1.133,.071*wide,.179)
+	if knife:
+		bevel = Vector3(0,2.321,-.386)
+		idle = Vector3(2.826*wide,-1.594,-.161)
+		tilt = Vector3(-1.087,.166*wide,.234)
+	elif axe:
+		bevel = Vector3(0,3.809,-2.043)
 		idle = Vector3(3.152*wide,-1.843,-.314)
 		tilt = Vector3(-1.194,.110*wide,.12)
-	idle += Vector3(.893,-1.044,-.61)*lower+Vector3(0,-.113,0)*move
+	idle += Vector3(.893,-1.044,-.61)*lower - Y*.113*move
 	tilt.x -= lower*.23
-	if heavy:
-		hand.position = idle+Vector3(.723,2.214,.357)*chamber+Vector3(-3.448,-.194,-1.87)*sweep
-		hand.position += Vector3(-1.46,-.513,-1.486)*pass_by+Vector3(0,-.856,.173)*recover
-		hand.rotation = tilt+Vector3(.591,-.678,-.412)*chamber+Vector3(-.689,.872,.624)*sweep
-	else:
-		hand.position = idle+Vector3(.886,.64,.491)*chamber+Vector3(-4.45,-.411,-.891)*sweep
-		hand.position += Vector3(-.132,.119,-1.437)*pass_by+Vector3(0,-.931,.296)*recover
-		hand.rotation = tilt+Vector3(.246,-.746,-.361)*chamber+Vector3(-.292,.932,1.039)*sweep
-	hand.rotation.z += recover*.471
-	left.position = Vector3(-.182*wide,-.264-.831*lower,-.147)+Vector3(-1.176,-1.825,.447)*(chamber*.43+sweep+pass_by*.349)
-	_anchor(sleeve,hand.transform*GRIP_WRIST,Vector3(3.894,-4.593,1.42))
+	var pose := Transform3D(Basis.from_euler(tilt),idle)
+	var offhand := Vector3(-.182*wide,-.264-.831*lower,-.147)
+	var elbow := Vector3(4.241*wide,-4.593,1.42)
+	var glint := Vector2.ZERO
+	var age := (1.0-_draw)/DRAW_RATE
+	if t > 0.:
+		# Pull up and back for an overhand chop, or dip right for a rising
+		# snap cut. The axe has a wider swing and a slower change of direction.
+		var hit := HEAVY_HIT if heavy else LIGHT_HIT
+		var release := hit*(.71 if heavy else .405)
+		var stop := (.611 if axe else .573) if heavy else (.496 if axe else .449)
+		var pull := smoothstep(0.,release,t)
+		var drive := clampf((t-release)/(hit-release),0.,1.)
+		drive = drive*drive*(2.-drive)
+		var follow := clampf((t-hit-.008)/(stop-hit-.008),0.,1.)
+		follow = 1.-pow(1.-follow,2.1)
+		var reset := smoothstep(stop+.039,1.,t)
+		var loop := sin(reset*PI)
+		var loaded := pull*(1.-drive)
+		var carried := follow*(1.-reset)
+		var wind := Vector3(3.471*wide,.413,.314) if heavy else Vector3(3.304*wide,-2.087,.107)
+		var cock := Vector3(-.781,.351,-.51) if heavy else Vector3(-1.502,-.284,.236)
+		var strike := Vector3(-1.012,1.33,-.39) if heavy else Vector3(-.781,1.323,-.09)
+		var finish := Vector3(-1.792,.939,.352) if heavy else Vector3(-1.189 if axe else -1.062,.835,.369)
+		var reach := -1.581 if heavy else -1.026
+		if knife:
+			reach += .619
+			wind.x -= .394
+			cock.x += .218
+			finish.y += .207
+		elif axe:
+			cock.z -= .213
+			strike.x -= .112 if heavy else .154
+			finish.z += .154
+			reach -= .4
+		var ready := Transform3D(Basis.from_euler(cock),wind)
+		var impact := Transform3D(Basis.from_euler(strike),O)
+		impact.origin = Vector3(.063,-.038,reach) - impact.basis*bevel
+		var across := Vector3(-1.32,-2.348,-1.307) if heavy else Vector3(-1.306,-1.464,-1.412)
+		across.x -= .438 if axe or knife else 0.
+		var end := Transform3D(Basis.from_euler(finish),across)
+		var cut := pose.interpolate_with(ready,pull).interpolate_with(impact,drive)
+		cut = cut.interpolate_with(end,follow)
+		pose = cut.interpolate_with(pose,reset)
+		# Momentum brings the forearm around the bottom of the screen. The
+		# wrist rolls back after the elbow has started to retract.
+		pose.origin += Vector3(.423,-1.033,.827)*loop
+		pose.basis *= Basis(Y,-.84*loop)
+		offhand += Vector3(-.472,.415,-.245)*loaded
+		offhand += Vector3(-1.031,-1.893,.215)*drive*(1.-reset)
+		elbow += Vector3(.484,.763,.429)*loaded+Vector3(-2.442,-.281,.514)*carried
+		var center := bevel.y-.42*bevel.z
+		glint = Vector2(center+(t-hit)*22.,(.61 if heavy else .38)*drive*(1.-follow))
+	elif _draw > 0.:
+		# Roll the edge out beside the lowering gun, then let the weighted
+		# guard settle. The blade is ready to attack at 110 ms.
+		var flip := smoothstep(.0,.108,age)
+		var raise := smoothstep(.00,.086,age)
+		var settle := sin(PI*smoothstep(.071,.181,age))
+		var start := Vector3(4.566*wide,-3.369,-.311)
+		var cock := Vector3(-.658,.08,-.463)
+		if knife:
+			start += Vector3(-.518,.271,.521)
+			cock.x += .251
+		elif axe:
+			cock.z += .161
+			start.y -= .429
+		pose.origin = start.lerp(idle,raise)+Vector3(-.074,.21,-.13)*settle
+		pose.basis = Basis.from_euler(cock.lerp(tilt,flip))
+		pose.basis *= Basis(Y,1.418*(1.-flip)-.211*settle)
+		offhand += Vector3(-.559,-2.512,.285)*(1.-smoothstep(.022,.133,age))
+		glint.x = bevel.y*lerpf(.04,1.77,smoothstep(.028,.099,age))
+		glint.y = smoothstep(.029,.049,age)-smoothstep(.075,.104,age)
+	_blade_finish.set_shader_parameter("blade_glint",glint)
+	hand.transform = pose
+	left.position = offhand
+	_anchor(sleeve,pose*GRIP_WRIST,elbow)
 
 func _throw_pose(t:float,wide:float,lower:float) -> void:
 	var back := smoothstep(0.,.212,t)-smoothstep(.212,.367,t)

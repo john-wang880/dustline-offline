@@ -711,7 +711,23 @@ func _step(s: int, cycle: float, speed: float, hip: float, fall: float) -> void:
 	_pose(leg+2,lerpf(ankle+flex-angle,-.21 if lead else .02,_air),-s*.164)
 
 
-func animate(time: float, move: float, attack: float, hit: float, dead: float, is_airborne: bool = false) -> void:
+# Layer the hit onto this frame's animated joints. The stance and the
+# existing fall still drive the pelvis, feet and final resting position.
+func _blade_reaction(dead: float, force: float) -> void:
+	var impact := force * smoothstep(-.045,.11,dead) * (1.-smoothstep(.16,.63,dead))
+	var follow := force * smoothstep(.018,.186,dead) * (1.-smoothstep(.24,.69,dead))
+	var chest := Quaternion(Vector3.BACK,-.10*impact-.23*follow) * Quaternion(Vector3.RIGHT,.46*impact) * Quaternion(Vector3.UP,-.53*impact)
+	_skeleton.set_bone_pose_rotation(Joint.CHEST,chest*_skeleton.get_bone_pose_rotation(Joint.CHEST))
+	# The head lags the leading shoulder, then snaps back as the arms open.
+	var head := Quaternion.from_euler(Vector3(.31*follow-.14*impact,.16*impact-.27*follow,-.16*follow))
+	_skeleton.set_bone_pose_rotation(Joint.HEAD,head*_skeleton.get_bone_pose_rotation(Joint.HEAD))
+	for s in SIDES:
+		var arm := Joint.L_ARM if s<0 else Joint.R_ARM
+		var swing := Quaternion.from_euler(Vector3(.20*impact-.39*follow,0,s*.40*follow-.12*impact))
+		_skeleton.set_bone_pose_rotation(arm,swing*_skeleton.get_bone_pose_rotation(arm))
+
+
+func animate(time: float, move: float, attack: float, hit: float, dead: float, is_airborne: bool = false, blade_impact: float = 0.) -> void:
 	var fall := smoothstep(.0,.93,dead)
 	var dt := minf(.2,absf(time-_last_time))
 	_air = move_toward(_air,1.0 if is_airborne and dead<=0 else 0.0,dt*8.7)
@@ -749,6 +765,8 @@ func animate(time: float, move: float, attack: float, hit: float, dead: float, i
 				_pose(arm,-.106+wind-.59*slash+.05*breath+.569*_air,0,s*(.412+.417*kick+.351*_air))
 				_pose(arm+1,.653-.226*wind+.346*speed,.38*s,-.06*s)
 				_pose(arm+2,.053+.149*breath)
+		if blade_impact>0. and dead<.69:
+			_blade_reaction(dead,blade_impact)
 	else:
 		# The braced rifle stays attached to both hands through recoil and jumps.
 		var recoil := smoothstep(0,.164,attack)*(1-smoothstep(.164,.865,attack))*aim

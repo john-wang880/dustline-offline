@@ -29,6 +29,7 @@ var grace := 0.0
 var climbing := false
 var approach := {}
 var respawn := 0.0
+var _blade_impact := 0.0
 var protection := 0.0
 var hurt := 0.0
 var chill := 0.0
@@ -102,6 +103,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	if ascended and mut: max_hp*=1.32
 	hp=max_hp
 	respawn=0
+	_blade_impact=0.
 	cooldown=0.48
 	protection=1.2
 	hurt=0
@@ -382,10 +384,14 @@ func _bot(dt:float):
 	if hurt>.35: speed*=.7
 	simulate(dt,dir,speed,jump)
 
+func react_to_blade(heavy:bool) -> void:
+	if infected and model:
+		_blade_impact=1. if heavy else .64
+
 func draw_actor(t:float):
 	if model:
 		visible=respawn<.01 or respawn>game.respawn_delay-1.
 		if not visible: return
 		var death=minf(1.,(game.respawn_delay-respawn)*1.65) if respawn>0 else 0.
 		var swing=1.-attack/(.46 if infected else .17) if attack>0 else 0.
-		model.animate(t,clampf((velocity*MASK_XZ).length()/4.,0,1),swing,hurt,death,not is_on_floor())
+		model.animate(t,clampf((velocity*MASK_XZ).length()/4.,0,1),swing,hurt,death,not is_on_floor(),_blade_impact if respawn>0. else 0.)
