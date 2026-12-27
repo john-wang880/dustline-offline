@@ -2,7 +2,7 @@
 
 一款使用 Godot 4 开发的单机第一人称变异生存游戏。你与 11 名电脑角色在原创地图「日灼要塞」作战，可以在人类和变异体两个阵营间转换。无需网络或账号。
 
-**[下载 Windows 64 位版](https://github.com/john-wang880/dustline-offline/releases/download/v1.0.0/Dustline-1.0-Windows-x64.zip) · [下载 Linux 64 位版](https://github.com/john-wang880/dustline-offline/releases/download/v1.0.0/Dustline-1.0-Linux-x64.zip) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.0.0)**
+**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.0.0/Dustline-1.0-Windows-x64.zip) · [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.0.0/Dustline-1.0-Linux-x64.zip) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.0.0)**
 
 ![游戏主菜单](docs/title.png)
 
