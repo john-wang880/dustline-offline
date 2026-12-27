@@ -145,6 +145,10 @@ func activate(key):
 	match key:
 		"play": g.start()
 		"again": g.start()
+		"train": g.start(true)
+		"map":
+			g.change_map(not g.depot)
+			g.apply_options()
 		"resume": g.resume()
 		"menu": g.go_menu()
 		"exit": get_tree().quit()
@@ -240,7 +244,11 @@ func _menu():
 		var label_text=["人类","母体","随机"][g.initial_team] if j==0 else ("木托步枪" if g.primary=="carbine" else "瞄具步枪")
 		txt(label_text,left+77,yy+18,17,GOLD if over else WHITE)
 		icon("next",left+182,yy+20,TEXT,.58)
-	action("play","开始战斗",x-5,by+173,432,70)
+	if g.depot:
+		action("play","开始战斗",x-5,by+173,278,70)
+		action("train","跳箱练习",x+279,by+173,148,70,false)
+	else:
+		action("play","开始战斗",x-5,by+173,432,70)
 	var opts=[["help","keys","操作说明",0],["settings","gear","游戏设置",156],["exit","exit","退出游戏",310]]
 	for op in opts:
 		var xx=x+op[3]
@@ -248,11 +256,14 @@ func _menu():
 		var color=WHITE if not button(op[0],xx-4,yy-17,121,39) else RED
 		icon(op[1],xx+12,yy,color,.88)
 		txt(op[2],xx+36,yy-1,17,color)
-	var px=width-241
-	cut(px,height-79,188,43,Color("091522bd"),7)
+	var px=width-306
+	var over_map=button("map",px,height-79,253,43)
+	cut(px,height-79,253,43,Color("35475c") if over_map else Color("091522df"),7)
 	icon("pin",px+29,height-57,RED,.87)
-	txt("日灼要塞",px+50,height-59,18,WHITE)
-	for i in 3: cut(px+141+i*9,height-64,10,14,Color(1,1,1,.25+i*.27),5)
+	txt(g.map_title,px+50,height-59,18,WHITE)
+	line(px+141,height-70,px+141,height-46,SOFT)
+	txt("切换地图",px+155,height-59,15,GOLD if over_map else TEXT)
+	icon("next",px+230,height-58,TEXT,.62)
 
 func pane(title,w,h):
 	var x=center.x-w*.5
@@ -271,7 +282,7 @@ func _options():
 	var y=p.y
 	icon("close",x+692,y+52,RED if button("close",x+670,y+31,44,44) else WHITE)
 	if help:
-		var rows=[["W A S D","移动"],["鼠标左键","射击或近战"],["Shift","冲刺"],["鼠标右键","瞄准 / 近战重击"],["Space","跳跃"],["R","装填弹药"],["1 / 2 / 3","步枪 / 手枪 / 战术刀"],["Q / 滚轮","切回上把 / 轮换"],["F","强化或疾袭"],["E","血清 / 终局变身"],["Tab","战绩面板"],["Esc","暂停游戏"]]
+		var rows=[["W A S D","移动"],["鼠标左键","射击或近战"],["Shift","冲刺"],["鼠标右键","瞄准 / 近战重击"],["空格 / Ctrl","按住连跳 / 空中收腿"],["R","装填弹药"],["1 / 2 / 3","步枪 / 手枪 / 战术刀"],["Q / 滚轮","切回上把 / 轮换"],["F","强化或疾袭"],["E","血清 / 终局变身"],["Tab","战绩面板"],["Esc","暂停游戏"]]
 		for i in rows.size():
 			var xx=x+41+(i%2)*352
 			var yy=y+131+(i/2)*46
@@ -314,7 +325,7 @@ func _result():
 	var x=p.x
 	var y=p.y
 	txt(("人类" if g.human_win else "变异体")+"胜利",center.x,y+162,58,CYAN if g.human_win else RED,.5)
-	txt("日灼要塞   /   "+("终极变异" if g.ultimate else "经典变异")+"   /   "+("已变异" if g.player.infected else "人类幸存"),center.x,y+224,17,TEXT,.5)
+	txt(g.map_title+"   /   "+("终极变异" if g.ultimate else "经典变异")+"   /   "+("已变异" if g.player.infected else "人类幸存"),center.x,y+224,17,TEXT,.5)
 	for i in 4:
 		var xx=x+107+i*153
 		txt(["击杀","感染","总伤害","存活时间"][i],xx,y+281,17,TEXT,.5)
@@ -362,6 +373,7 @@ func _radar():
 		if pos.z>16.: loc="南墙栈道"
 		elif abs(pos.x)<8 and pos.z< -5: loc="北木桥"
 		elif pos.y>4.3 and abs(pos.x)<10: loc="拱门顶"
+	if g.depot: loc=g.map.location(pos)
 	txt(loc,p.x,197,15,WHITE,.5,true)
 
 func _scoreboard():
@@ -375,6 +387,29 @@ func _scoreboard():
 		txt(f.title,p.x+83,yy,17,WHITE,.5)
 		txt("变异体" if f.infected else "人类",p.x+245,yy,17,c,.5)
 		for k in 3: txt(f.stats[k],p.x+[403,501,615][k],yy,17,WHITE,.5)
+
+func _drill_hud():
+	var data=g.Depot.DRILLS[g.drill]
+	var total=data.heights.size()
+	var done=g.progress==total
+	var cx=center.x
+	var end=height-30
+	_crosshair()
+	cut(cx-165,15,330,47,PLATE,8)
+	txt("0%d  /  03"%(g.drill+1),cx-139,37,16,TEXT)
+	txt(data.title,cx,36,22,WHITE,.5)
+	txt("%d  /  %d"%[g.progress,total],cx+135,36,19,GOLD if done else CYAN,1)
+	for i in total:
+		var w=312./total
+		rect(cx-156+i*w,61,w-4,4,(GOLD if done else CYAN) if i<g.progress else SOFT)
+	cut(cx-226,end-52,452,64,PLATE,8)
+	txt("已登顶！按 Y 继续练习下一条路线" if done else data.hint,cx,end-34,17,GOLD if done else WHITE,.5)
+	txt("T   回到起点          Y   换路线          Esc   暂停",cx,end-8,15,TEXT,.5)
+	cut(29,end-49,195,60,PLATE,8)
+	txt("落脚高度",49,end-32,15,TEXT)
+	txt("%.2f m"%g.landed,199,end-33,18,CYAN,1)
+	txt("移动速度",49,end-8,15,TEXT)
+	txt("%.1f m/s"%Vector2(g.player.velocity.x,g.player.velocity.z).length(),199,end-9,17,WHITE,1)
 
 func _game():
 	var p=g.player
@@ -409,6 +444,9 @@ func _game():
 				rect(x-27,y+1,54*f.hp/f.max_hp,4,c)
 				if f.shield>0: rect(x-27,y-4,54*f.shield/180.,3,Color("83bbff"))
 	_radar()
+	if g.practice:
+		_drill_hud()
+		return
 	cut(cx-149,9,93,39,Color("0c3145d1"),8)
 	cut(cx+56,9,93,39,Color("621c18c9"),8)
 	cut(cx-62,9,125,39,Color("0d131adb"),8)

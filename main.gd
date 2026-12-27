@@ -1,5 +1,7 @@
 extends Node3D
 
+const Depot=preload("res://depot.gd")
+const Fort=preload("res://fort.gd")
 const Fighter=preload("res://fighter.gd")
 const Character=preload("res://characters.gd")
 const Equipment=preload("res://arsenal.gd")
@@ -19,6 +21,13 @@ const STOCK=[36,14]
 const DURATION=75.
 const respawn_delay=4.
 var map
+var depot=true
+var practice=false
+var drill=0
+var progress=0
+var landed=0.
+var map_title:String:
+	get: return "沙港货场" if depot else "日灼要塞"
 var cam=Camera3D.new()
 var arms=Equipment.new()
 var sfx=preload("res://sfx.gd").new()
@@ -95,8 +104,6 @@ var options=ConfigFile.new()
 func _ready():
 	randomize()
 	DisplayServer.window_set_min_size(Vector2i(900,540))
-	map=preload("res://fort.gd").new()
-	add_child(map)
 	add_child(cam)
 	cam.near=.025
 	cam.far=165.
@@ -115,15 +122,27 @@ func _ready():
 		ultimate=options.get_value("game","ultimate",true)
 		primary=options.get_value("game","primary","carbine")
 		initial_team=options.get_value("game","team",0)
+		depot=options.get_value("game","depot",true)
+	change_map(depot)
 	apply_options()
 	for i in 3:
 		var actor=Character.new()
 		add_child(actor)
-		actor.position=[Vector3(-.74,0,9.66),Vector3(5.68,0,-2.95),Vector3(7.14,1.75,5.10)][i]
 		actor.rotation.y=PI+[-.13,.25,.75][i]
 		actor.setup("alpha" if i==0 else "mutant",i)
 		gallery.append(actor)
 	go_menu()
+
+func change_map(use_depot:bool):
+	if map and depot==use_depot: return
+	if map:
+		remove_child(map)
+		map.queue_free()
+	depot=use_depot
+	map=Depot.new() if depot else Fort.new()
+	add_child(map)
+	map.sun.shadow_enabled=quality
+	if not gallery.is_empty(): go_menu()
 
 func apply_options():
 	map.sun.shadow_enabled=quality
@@ -140,6 +159,7 @@ func apply_options():
 	options.set_value("game","ultimate",ultimate)
 	options.set_value("game","primary",primary)
 	options.set_value("game","team",initial_team)
+	options.set_value("game","depot",depot)
 	options.save("user://prefs.cfg")
 
 func cleanup():
@@ -158,19 +178,31 @@ func go_menu():
 	panel=""
 	_input_mode(false)
 	cleanup()
-	cam.position=Vector3(-.65,1.15,13.4)
+	practice=false
+	arms.position=Vector3.ZERO
+	var poses=[Vector3(-.74,0,9.66),Vector3(5.68,0,-2.95),Vector3(7.14,1.75,5.10)]
+	if depot: poses=[Vector3(-2.39,0,17.5),Vector3(3.54,0,11.8),Vector3(.24,2.44,14.75)]
+	for i in gallery.size(): gallery[i].position=poses[i]
+	cam.position=Vector3(-2.3,1.15,21.24) if depot else Vector3(-.65,1.15,13.4)
 	cam.rotation=Vector3(.143,0,0)
 	cam.fov=61
 	arms.visible=true
 	for actor in gallery: actor.visible=true
 
-func start():
+func start(training:bool=false,route:int=0):
+	if training and not depot: change_map(true)
+	var training_weapon=weapon if practice else 2
+	practice=training
+	drill=route
+	progress=0
+	landed=0.
+	bob=0.
 	cleanup()
 	for actor in gallery: actor.visible=false
 	clock=0.
 	remain=DURATION
 	phased=false
-	countdown=7.
+	countdown=0. if practice else 7.
 	finale=false
 	warning=false
 	combo=0
@@ -186,18 +218,26 @@ func start():
 	harm_time=0.
 	hit_time=0.
 	arms.visible=true
-	for i in NAMES.size():
+	var starts=Depot.START if depot else START
+	var posts=Depot.POSTS if depot else POSTS
+	for i in range(1 if practice else NAMES.size()):
 		var f=Fighter.new()
 		add_child(f)
 		fighters.append(f)
 		if i==0: player=f
-		f.init(self,i,NAMES[i],START[i],POSTS[i])
-	for pos in [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]:
-		spawn_ammo(pos)
+		var spawn=Depot.DRILLS[drill].start if practice else starts[i]
+		f.init(self,i,NAMES[i],spawn,posts[i])
+	var ammo=Depot.AMMO if depot else [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]
+	if not practice:
+		for pos in ammo: spawn_ammo(pos)
+	else:
+		weapon=training_weapon
+		previous=0 if weapon==2 else 2
+		pitch=-.09
 	humans=fighters.size()
 	mutants=0
 	_input_mode(true)
-	sfx.play("start")
+	if not practice: sfx.play("start")
 	_camera(0.)
 
 func _input_mode(capture):
@@ -283,6 +323,10 @@ func _input(event):
 			select_weapon(posmod(weapon+(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),3))
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
+			KEY_T:
+				if practice: start(true,drill)
+			KEY_Y:
+				if practice: start(true,(drill+1)%Depot.DRILLS.size())
 			KEY_R: reload_gun()
 			KEY_1: select_weapon(0)
 			KEY_2: select_weapon(1)
@@ -354,10 +398,12 @@ func _process(dt):
 func _camera(dt:float):
 	var movement=clampf((player.velocity*Vector3(1,0,1)).length()*.21,0.,1.)
 	var target=player.position+UP*(1.59 if not player.infected else 1.64)
+	target.y-=player.tuck_ratio*Fighter.TUCK_HEIGHT+player.landing_impact*.053
+	arms.position.y=-.019*player.landing_impact-.01*player.tuck_ratio
 	arms.visible=player.respawn<=0
 	if player.respawn>0: target.y-=.97
 	if not is_zero_approx(dt):
-		bob+=movement*dt*(10.+sprint*3.)
+		if player.has_footing(): bob+=movement*dt*(10.+sprint*3.)
 		target.y+=sin(bob)*.025*movement*(1.-ads)
 	var shake=kick*(.016 if weapon==0 and primary=="carbine" else .010)*(.45 if ads>.5 else 1.)
 	cam.position=target
@@ -368,6 +414,12 @@ func _camera(dt:float):
 func _physics_process(dt):
 	if state!="active": return
 	clock+=dt
+	if practice:
+		player.tick(dt)
+		_local(dt)
+		_update_items(dt)
+		_check_drill()
+		return
 	if not phased:
 		var before=ceili(countdown)
 		countdown-=dt
@@ -406,6 +458,21 @@ func _physics_process(dt):
 		sfx.play("win" if win else "lose")
 		_input_mode(false)
 
+func _check_drill():
+	if not player.has_footing(): return
+	var pos=player.position
+	landed=maxf(0.,pos.y)
+	var route=Depot.DRILLS[drill]
+	if progress==route.heights.size(): return
+	if landed<.1:
+		progress=0
+		return
+	if absf(landed-route.heights[progress])>.06: return
+	if absf(pos.x-route.start.x)>1.63: return
+	if absf(pos.z-route.centers[progress])>3.1: return
+	progress+=1
+	sfx.play("ammo" if progress==route.heights.size() else "tick",.38)
+
 func _local(dt):
 	announce_time=maxf(0.,announce_time-dt)
 	hit_time=maxf(0.,hit_time-dt)
@@ -430,10 +497,14 @@ func _local(dt):
 	var speed=[4.92,5.55,6.28,6.4][weapon]*(1.+sprint*.38)*(1.-ads*.4)
 	if player.run_time>0: speed*=1.55
 	if cure_time>0: speed*=.35
-	player.simulate(dt,dir,speed,jumping)
+	var grounded=player.has_footing()
+	player.simulate(dt,dir,speed,jumping or Input.is_physical_key_pressed(KEY_SPACE),Input.is_physical_key_pressed(KEY_CTRL))
+	if not grounded and player.has_footing() and player.landing_impact>.05:
+		player.step_time=.19
+		sfx.play("step",.26+player.landing_impact*.58)
 	jumping=false
 	player.step_time-=dt
-	if player.is_on_floor() and dir.length()>0 and player.step_time<=0:
+	if player.has_footing() and dir.length()>0 and player.step_time<=0:
 		player.step_time=.36-sprint*.114
 		sfx.play("step",.24)
 	recoil=maxf(0.,recoil-dt*7.6)
@@ -462,8 +533,9 @@ func clear(a:Vector3,b:Vector3):
 
 func spawn_for(f):
 	var best=-INF
-	var choice=RESERVES.front()
-	for p in RESERVES:
+	var points=Depot.RESERVES if depot else RESERVES
+	var choice=points.front()
+	for p in points:
 		var score=32.
 		for other in fighters:
 			if other==f or other.infected or other.respawn>0: continue

@@ -2,6 +2,7 @@ extends Node3D
 
 # Terrain coordinates are in metres. The same solids drive cover, collision, radar
 # and the navigation mesh. Ornament and the distant skyline are visual only.
+const Cargo=preload("res://cargo.gd")
 const X = Vector3.RIGHT
 const Y = Vector3.UP
 const Z = Vector3.BACK
@@ -19,19 +20,35 @@ const IVORY = 0xFFF5E3
 const METAL = 0x505052
 const CRATE = 0xFDE9CB
 const STEEL = 0x83898B
+const ROCK = 0xD7C8BD
+const IRON = 0xDBD7D5
+const ROOF = 0x97C0CF
+const LIME = 0xE6E4DF
+const PALE = 0xF9FAFF
+const PAVING = 0xC8C7C9
+const FIELD = 0xFFF1DD
 const TEXTURES = [
 	null, preload("res://textures/seaworn_stone_tiles.jpg"),
 	preload("res://textures/plaster_stone_wall_01.jpg"),
 	preload("res://textures/sandstone_blocks_05.jpg"),
 	preload("res://textures/weathered_brown_planks.jpg"),
 	preload("res://textures/wood_planks_dirt.jpg"),
-	preload("res://textures/concrete_wall_007.jpg")]
-const UV_SCALE = [1.0,.174,.136,.31,.36,.47,.23]
+	preload("res://textures/concrete_wall_007.jpg"),
+	preload("res://textures/cliff_side.jpg"),
+	preload("res://textures/metal_plate_02.jpg"),
+	preload("res://textures/worn_corrugated_iron.jpg"),
+	preload("res://textures/white_sandstone_blocks_02.jpg"),
+	preload("res://textures/plastered_wall_05.jpg"),
+	preload("res://textures/sandstone_blocks_08.jpg"),
+	preload("res://textures/stone_tiles_02.jpg")]
+const UV_SCALE = [1.0,.174,.136,.31,.36,.47,.23,.046,.49,.19,.23,.135,.14,.18]
 const MATERIALS = {
+	ROCK:7, IRON:8, ROOF:9, LIME:10, PALE:11, PAVING:12, FIELD:13,
 	SAND:1, WALL:2, CLAY:3, TRIM:3, DARK:4, WOOD:4, SEA:5, BLUE:5, CRATE:5,
 	0xCED2CA:6, 0xE3D9C9:6, 0xE4BE98:2, 0xEDD4B3:2, 0xE0C5A0:3,
 	0x977D62:3, 0x989797:6, 0xCEAA86:5, 0xFFDEAC:4, 0x98A9AD:4}
 var batches := []
+var used := {}
 var ladders := []
 var rng := RandomNumberGenerator.new()
 var body := StaticBody3D.new()
@@ -92,11 +109,13 @@ func _light():
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 53
 	sun.directional_shadow_split_1 = 0.32
+	return e
 
 func _finish():
 	var mesh := MeshInstance3D.new()
 	var result := ArrayMesh.new()
 	for i in batches.size():
+		if not used.has(i): continue
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
 		mat.vertex_color_is_srgb = true
@@ -138,6 +157,7 @@ func quad(a:Vector3,b:Vector3,c:Vector3,d:Vector3,col:int):
 	var uvx := X if abs(normal.x)<0.7 else Z
 	var uvy := -Y if abs(normal.y)<0.7 else Z
 	var kind:int=MATERIALS.get(col,0)
+	used[kind]=true
 	var geometry:SurfaceTool=batches[kind]
 	var tint=_color(col)
 	geometry.set_normal(normal)
@@ -298,21 +318,7 @@ func ramp(x:float,z:float,w:float,length:float,h:float,dir:float,base:float=0):
 		bar(p+b.x*side*w*.5+b.z*length*.5+Y*.08,p+b.x*side*w*.5-b.z*length*.5+Y*(h+.08),.19,CLAY)
 
 func crate(x:float,z:float,s:float=1.6,y:float=0,blue:bool=false):
-	var p=Vector3(x,y+s*.5,z)
-	var col=SEA if blue else CRATE
-	slab(x,z,s,s,s,col,y)
-	for i in 4:
-		var b=Basis(Y,PI*i/2.0)
-		var q=p+b.z*(s*.5+.015)
-		for k in [-1,1]:
-			box(q+b.x*k*(s*.5-.08),Vector3(.16,s,.1),0xFFDEAC,b)
-			box(q+Y*k*(s*.5-.08),Vector3(s,.16,.12),0xFFDEAC,b)
-			box(q+b.x*k*s*.2,Vector3(.02,s-.26,.02),DARK,b)
-		box(q,Vector3(.14,s*1.22,.095),0x98A9AD if blue else 0xFFDEAC,b*Basis(Z,PI/4))
-		box(q+Y*s*.21+b.x*.18*s+b.z*.056,Vector3(.31,.19,.014),IVORY,b)
-		for k in 3:
-			box(q+Y*s*.21+b.x*(.18*s+(k-1)*.06)+b.z*.067,Vector3(.033,.125,.015),DARK,b)
-		box(p+Y*s*.5+b.z*s*.42,Vector3(s,.075,.17),0xFFDEAC,b)
+	Cargo.build(self,x,z,s,s,s,y,1 if blue else 0)
 
 func bridge(a:Vector3,b:Vector3,w:float):
 	var d=b-a

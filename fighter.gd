@@ -2,6 +2,16 @@ extends CharacterBody3D
 const Model = preload("res://characters.gd")
 const UP = Vector3.UP
 const MASK_XZ = Vector3(1,0,1)
+const GRAVITY := 22.
+const BODY_HEIGHT := 1.78
+const TUCK_HEIGHT := .34
+var landing_impact := 0.
+var tuck_ratio := 0.
+var _can_tuck := false
+var _jump_down := false
+var _ladder_lock := false
+var _ladder_delay := 0.
+var _collider: CollisionShape3D
 var model
 var game
 var id := 0
@@ -52,10 +62,12 @@ func init(match_game, number:int, label:String, start:Vector3, post:Vector3):
 	floor_max_angle=deg_to_rad(48)
 	floor_constant_speed=true
 	var shape=CollisionShape3D.new()
-	shape.shape=CapsuleShape3D.new()
-	shape.shape.radius=.345
-	shape.shape.height=1.78
-	shape.position=UP*.89
+	# Flat soles keep a narrow foothold from turning into a ramp at box edges.
+	shape.shape=CylinderShape3D.new() if id==0 else CapsuleShape3D.new()
+	shape.shape.radius=.325 if id==0 else .345
+	shape.shape.height=BODY_HEIGHT
+	shape.position=UP*(BODY_HEIGHT*.5)
+	_collider=shape
 	add_child(shape)
 	if id!=0:
 		model=Model.new()
@@ -67,6 +79,12 @@ func evolve():
 	change(infected,true,true)
 
 func change(mut:bool,leader:bool=false,final_form:bool=false):
+	landing_impact=0.
+	_can_tuck=false
+	_jump_down=false
+	_ladder_lock=false
+	_ladder_delay=0.
+	if tuck_ratio>0.: _set_tuck(1.,false,has_footing())
 	ascended=final_form
 	shield=0.
 	safe_time=0.
@@ -127,48 +145,108 @@ func tick(dt:float):
 			shield=minf(180.,shield+dt*100.)
 	if id!=0: _bot(dt)
 
-func simulate(dt:float,direction:Vector3,speed:float,jump:bool):
-	if jump: jump_buffer=.125
-	else: jump_buffer=maxf(0.,jump_buffer-dt)
-	if is_on_floor(): grace=.085
-	else: grace=maxf(0.,grace-dt)
-	if _climb(dt,direction): return
+func has_footing() -> bool:
+	# A swept side contact can also report an upward normal while the
+	# player's flat sole is still rising past the lip of a crate.
+	return is_on_floor() and velocity.y<=.05
+
+func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
+	landing_impact=move_toward(landing_impact,0.,dt*5.4)
+	var grounded=has_footing()
+	var jump_pressed=jump and not _jump_down
+	_jump_down=jump
+	if not jump: _ladder_lock=false
+	_ladder_delay=maxf(0.,_ladder_delay-dt)
+	# Buffer a tap, not the sustained repeat. Releasing a held key at the
+	# last landing should never commit the player to one extra jump.
+	jump_buffer=.12 if jump_pressed and not _ladder_lock else maxf(0.,jump_buffer-dt)
+	if grounded: grace=.085
+	if _climb(direction,jump_pressed):
+		# A held auto-jump must not eject us during a climb or on the top rung.
+		_ladder_lock=jump
+		jump_buffer=0.
+		_can_tuck=false
+		if tuck_ratio>0.: _set_tuck(dt,false,true)
+		grace=0.
+		return
 	var walk=direction*speed
 	for other in game.fighters:
 		if other==self or other.respawn>0 or absf(other.position.y-position.y)>1.35: continue
 		var offset:Vector3=(position-other.position)*MASK_XZ
 		if offset.length_squared()<.81:
 			walk+=offset.normalized()*(.9-offset.length())*(12. if id>0 else 3.)
-	var accel=51. if is_on_floor() else (18. if direction.length_squared()>.1 else 4.)
-	velocity.x=move_toward(velocity.x,walk.x,dt*accel)
-	velocity.z=move_toward(velocity.z,walk.z,dt*accel)
-	if jump_buffer>0. and grace>0.:
+	var steering=direction.length_squared()>.1
+	if id==0:
+		# Accelerate the horizontal vector as a whole so diagonal strafes
+		# turn at the same rate as head-on jumps. Release brakes on landing.
+		var accel=(54. if steering else 89.) if grounded else (38. if steering else 13.)
+		var planar=(velocity*MASK_XZ).move_toward(walk,dt*accel)
+		velocity.x=planar.x
+		velocity.z=planar.z
+	else:
+		var accel=51. if grounded else (18. if steering else 4.)
+		velocity.x=move_toward(velocity.x,walk.x,dt*accel)
+		velocity.z=move_toward(velocity.z,walk.z,dt*accel)
+	var launch=grace>0. and (jump_buffer>0. or (jump and not _ladder_lock))
+	if launch:
 		grace=0.
 		jump_buffer=0.
-		velocity.y=10.45 if infected else 8.58
+		_can_tuck=id==0 and not infected
+		# Integrate the first step at mid-tick velocity for a consistent apex.
+		velocity.y=(10.45 if infected else 8.26)-.5*GRAVITY*dt
 		if id==0: game.sfx.play("jump",.35)
-	elif not is_on_floor():
-		velocity.y-=dt*22
+	elif not grounded:
+		grace=maxf(0.,grace-dt)
+		velocity.y-=dt*GRAVITY
 	else:
 		velocity.y=-.5
+	if id==0:
+		if grounded:
+			_set_tuck(1. if launch else dt,false,true)
+		if not grounded or launch:
+			_set_tuck(dt,tuck and _can_tuck,false)
 	# The impact is separate from movement, so holding forward cannot cancel it.
 	velocity+=push
+	var descent=-velocity.y
 	move_and_slide()
 	velocity-=push
 	push=push.move_toward(Vector3.ZERO,dt*25.)
+	if has_footing():
+		_can_tuck=false
+		if not grounded and descent>1.:
+			landing_impact=clampf((descent-.7)/8.,0.,1.)
 	if position.y< -4: position=game.spawn_for(self)
 
-func _climb(dt:float,direction:Vector3) -> bool:
+# Only the feet move when tucking in flight. On contact, keep the soles
+# planted and stand up. Test the expansion path against ledges and ceilings.
+func _set_tuck(dt:float,hold:bool,planted:bool):
+	var target=move_toward(tuck_ratio,1. if hold else 0.,dt*10.)
+	var shift=(target-tuck_ratio)*TUCK_HEIGHT
+	if target==tuck_ratio: return
+	if shift<0:
+		var dir=UP if planted else -UP
+		var limit=KinematicCollision3D.new()
+		if test_move(global_transform,dir*(-shift),limit):
+			shift=-clampf(limit.get_travel().dot(dir),0.,-shift)
+			target=tuck_ratio+shift/TUCK_HEIGHT
+	if not planted: position.y+=shift
+	tuck_ratio=clampf(target,0.,1.)
+	var height=BODY_HEIGHT-tuck_ratio*TUCK_HEIGHT
+	_collider.shape.height=height
+	_collider.position.y=height*.5
+
+func _climb(direction:Vector3,jump_pressed:bool) -> bool:
 	var on_ladder=climbing
 	climbing=false
-	if push.length_squared()>1.: return false
+	if push.length_squared()>1. or _ladder_delay>0.: return false
 	for ladder in game.map.ladders:
 		var n:Vector3=ladder.normal
 		var off:Vector3=position-ladder.foot
 		var depth=off.dot(n)
 		if depth<-.04 or depth>.57 or absf(off.dot(n.cross(UP)))>.56: continue
 		if position.y>ladder.top+.04 or direction.dot(n)>-.48: continue
-		if on_ladder and jump_buffer>0:
+		if on_ladder and jump_pressed:
+			_ladder_delay=.28
 			velocity=UP*6.+n*4.
 			jump_buffer=0.
 		else:
@@ -283,11 +361,20 @@ func _bot(dt:float):
 			jump=false
 		elif off.length()<2.6:
 			dir=(off+approach.normal*.48).normalized()
+	var bounding=false
+	if infected and foe!=null and game.depot and not climbing:
+		var lane=game.map.jump_lane(position,foe.position)
+		if not lane.is_zero_approx():
+			dir=lane
+			face=lane
+			jump=has_footing() and foe.position.y>position.y+.35
+			bounding=true
 	if face.length_squared()>.01:
 		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),minf(1.,dt*14))
 	var speed=(4.55 if not alpha else 4.95) if infected else 3.96
 	if game.finale and infected: speed+=.42
 	if run_time>0: speed*=1.35
+	if bounding: speed=minf(speed,4.2)
 	if hurt>.35: speed*=.7
 	simulate(dt,dir,speed,jump)
 

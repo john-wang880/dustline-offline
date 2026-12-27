@@ -1,8 +1,8 @@
 # 赤砂防线 · Dustline
 
-一款使用 Godot 4 开发的单机第一人称变异生存游戏。你与 11 名电脑角色在原创地图「日灼要塞」作战，可以在人类和变异体两个阵营间转换。无需网络或账号。
+一款使用 Godot 4 开发的单机第一人称变异生存游戏。你与 11 名电脑角色在「沙港货场」或「日灼要塞」作战，可以在人类和变异体两个阵营间转换。无需网络或账号。
 
-**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.1.0/Dustline-1.1-Windows-x64.zip) · [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.1.0/Dustline-1.1-Linux-x64.zip) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.1.0)**
+**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Windows-x64.zip) · [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Linux-x64.zip) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.2.0)**
 
 ![游戏主菜单](docs/title.png)
 
@@ -12,7 +12,27 @@
 
 主菜单点「开局」可选人类、母体或随机，点「主枪」可选木托步枪或瞄具步枪。点击「开始战斗」或按回车进入对局。准备 7 秒后，两人变为母体。战斗持续 75 秒。到时仍有人类幸存，人类获胜。全部人类被感染，变异体获胜。
 
-**第一次玩**可以选「终极变异 · 人类 · 木托步枪」。开局切刀向左跑，沿楼梯上西侧平台，继续上行到拱门顶。守住正面的梯子，留意身后的木桥。按 Q 切回主枪，把冲上来的变异体打退。想从第一轮就练抓人，在菜单把「开局」改成母体。
+**先试一把跳箱**　默认地图「沙港货场」的出生点正对一排货箱。主菜单点「跳箱练习」，按 W 先跑约半秒，再按住空格。上卸货台后松开移动和跳跃键，向左看，可以起跳跨过缺口去西侧仓库。点主菜单右下角「切换地图」可回到「日灼要塞」。
+
+![沙港货场的货箱连跳](docs/training.png)
+
+## 1.2 版的三条路线
+
+[看三条路线的游戏内演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Jumps.mp4) · [下载工程源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Source.zip)
+
+|路线|操作要点|登顶高度|
+|---|---|---|
+|货箱连跳|正对箱堆连续起跳，登上卸货台后守住通道，留意背面的梯子。|3.65 米|
+|贴墙踏板|保持贴左墙，接近最后一级时松开空格，落地松开方向键。|4.80 米|
+|高箱收腿|起跳后按住 Ctrl，双脚收起时越过箱沿。第二个高箱也要收腿。|4.85 米|
+
+练习中没有对手和倒计时，屏幕会显示最近落脚的高度、移动速度和通过的台阶数。按 **T** 回到起点，按 **Y** 循环换路线，按 **1** 或 **3** 比较步枪与持刀的移动速度。练习路线和正式战斗共用碰撞体，变异体也会从低处跳上来。
+
+空格可点按起跳或按住连跳。允许落地前 120 毫秒预按和离开边缘后约 85 毫秒补跳。平地实测人类普通跳的脚底最高约 1.55 米，空中收腿约 1.89 米。收腿缩短碰撞体，视线保持连续。以上数值是本作的调校参数。
+
+![转运广场与廊桥](docs/depot.png)
+
+## 变异对局
 
 - **经典变异**　人类用枪械和战术刀防守。绿色补给箱能恢复生命并补充备用弹药。感染后继续以变异体身份作战，被击倒 4 秒后重生。
 - **终极变异**　变异体 9 秒未受伤后开始恢复护盾。普通变异体感染他人后，可在 10 秒内按 E 注射血清恢复为人类，每局限成功一次。注射耗时 2 秒，倒下或进入终局会中断。
@@ -31,7 +51,8 @@
 |按键|作用|按键|作用|
 |---|---|---|---|
 |W A S D|移动，面向梯子按 W 攀爬|鼠标|转动视角|
-|Shift|冲刺|空格|跳跃|
+|Shift|冲刺|空格|跳跃，按住连跳|
+|Ctrl|人类跳起后收腿|T / Y|练习中重置 / 换路线|
 |左键|开火或轻击|右键|瞄准或近战重击|
 |1 / 2 / 3|步枪、手枪、战术刀|R|换弹|
 |Q|切回上一把武器|滚轮|循环切换武器|
@@ -52,6 +73,8 @@
 ```sh
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script res://tests/smoke.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/depot.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/jumps.gd
 ```
 
 安装相同版本的官方导出模板后，可以在编辑器中选择 Windows Desktop 或 Linux，也可以指定输出路径。
@@ -66,10 +89,11 @@ godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 
 - `main.gd` 负责回合、瞄准射击、物品、变异和结算。
 - `fighter.gd` 负责移动、寻路、目标选择和重生。
-- `fort.gd` 构造地图、碰撞体和导航网格。
+- `fort.gd` 构造要塞和通用场景几何，`depot.gd` 提供货场、跳跃路线和追击路径，`cargo.gd` 构造货箱。
 - `characters.gd` 与 `arsenal.gd` 生成角色骨骼和第一人称武器。
 - `hud.gd` 与 `sfx.gd` 负责中文菜单、战斗信息和程序化音效。
-- `tests/smoke.gd` 包含 59 项自动检查，涵盖两种模式、主要路线、武器、技能和结算。
+- `tests/smoke.gd` 包含 59 项自动检查，涵盖两种模式、原地图路线、武器、技能和结算。
+- `tests/depot.gd` 的 34 项检查覆盖出生、导航、追击、练习按键和切图。`tests/jumps.gd` 的 23 项检查覆盖两档速度、收腿、高台、梯子和跳跃时机。
 
 在 Linux 上验证场景渲染和逻辑，在 Wine 10 中验证 Windows 版启动和基本操作。Windows 版未签名，尚未在原生 Windows 电脑上测试。项目当前仅支持一名本地玩家与电脑角色对战。
 
@@ -79,3 +103,5 @@ godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 
 
 地图使用 [Poly Haven 的 CC0 纹理](https://polyhaven.com/license)，具体包括 [石板路](https://polyhaven.com/a/seaworn_stone_tiles)、[旧灰泥墙](https://polyhaven.com/a/plaster_stone_wall_01)、[砂岩砖](https://polyhaven.com/a/sandstone_blocks_05)、[风化木板](https://polyhaven.com/a/weathered_brown_planks)、[旧木板](https://polyhaven.com/a/wood_planks_dirt) 和 [混凝土墙](https://polyhaven.com/a/concrete_wall_007)。
+
+沙港货场新增 [不规则石地](https://polyhaven.com/a/stone_tiles_02)、[岩壁](https://polyhaven.com/a/cliff_side)、[金属板](https://polyhaven.com/a/metal_plate_02)、[旧波纹板](https://polyhaven.com/a/worn_corrugated_iron)、[浅色石砖](https://polyhaven.com/a/white_sandstone_blocks_02)、[灰泥](https://polyhaven.com/a/plastered_wall_05)、[台面石板](https://polyhaven.com/a/sandstone_blocks_08)，同样采用 CC0 许可。

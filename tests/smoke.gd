@@ -35,6 +35,8 @@ func test():
 	await frames(4)
 	seed(173)
 	var g=game
+	g.change_map(false)
+	await frames(3)
 	check(g.state=="menu","title screen")
 	g.initial_team=0
 	g.primary="carbine"
