@@ -255,6 +255,7 @@ func close_locker(accept:bool):
 	if state=="paused": resume()
 
 func cleanup():
+	sfx.cancel_blade()
 	ordnance.clear()
 	for f in fighters: f.queue_free()
 	fighters.clear()
@@ -379,6 +380,7 @@ func resume():
 	_input_mode(true)
 
 func on_change():
+	sfx.cancel_blade()
 	edge.reset()
 	if clock>0.: _remember_ammo()
 	weapon=3 if player.infected else 0
@@ -485,6 +487,7 @@ func select_weapon(slot:int):
 			return
 		grenade_back=weapon
 	spin=0.
+	if weapon==2: sfx.cancel_blade()
 	previous=weapon if weapon!=4 or grenades>0 else (0 if slot==2 else 2)
 	weapon=slot
 	heavy=false
@@ -546,9 +549,14 @@ func _process(dt):
 		_camera(dt)
 	hud.queue_redraw()
 
+# Melee is resolved in a physics tick. Mouse input and movement can both
+# change between that tick and the last rendered camera transform.
+func _eye() -> Vector3:
+	return player.position+UP*((1.64 if player.infected else 1.59)-player.tuck_ratio*Fighter.TUCK_HEIGHT)
+
 func _camera(dt:float):
 	var movement=clampf((player.velocity*Vector3(1,0,1)).length()*.21,0.,1.)
-	var target=player.position+UP*(1.59 if not player.infected else 1.64)
+	var target=_eye()
 	# Only the weapon lags behind a mouse turn. The aiming ray stays centred.
 	var weight=1. if motion else 0.
 	var anim=weight*(1.-ads)
@@ -556,7 +564,7 @@ func _camera(dt:float):
 	lean=lerpf(lean,clampf(-lateral*.0018,-.013,.013),1.-exp(-dt*12.))
 	lift=lerpf(lift,clampf(player.velocity.y*.0009,-.009,.008),1.-exp(-dt*13.))
 	sway*=exp(-dt*12.)
-	target.y-=player.tuck_ratio*Fighter.TUCK_HEIGHT+player.landing_impact*.053*weight
+	target.y-=player.landing_impact*.053*weight
 	arms.position=Vector3(-sway.x*.09,-.012*player.landing_impact-.009*player.tuck_ratio-lift+sway.y*.09,0.)*anim
 	arms.rotation=Vector3(sway.y*.49,sway.x*.65,lean*1.6+sway.x*.44)*anim
 	arms.visible=player.respawn<=0
@@ -566,10 +574,16 @@ func _camera(dt:float):
 		target.y+=sin(bob)*.025*movement*anim
 	var shake=kick*(.016 if weapon==0 and primary=="carbine" else .010)*(.45 if ads>.5 else 1.)
 	var phase=1.-melee/melee_length if melee>0 else 0.
-	var cut=Vector2.ZERO
+	var cut=Vector3.ZERO
 	if weapon==2:
 		phase=edge.pose(phase,clock,heavy)
-		if motion: cut=edge.camera(clock,phase,heavy)
+		var contact_phase=Equipment.HEAVY_HIT if heavy else Equipment.LIGHT_HIT
+		var sway_weight=smoothstep(.037,.15,absf(phase-contact_phase))
+		arms.position*=sway_weight
+		arms.rotation*=sway_weight
+		if motion:
+			cut=edge.camera(clock,phase,heavy,blade)
+			target+=Vector3.FORWARD.rotated(Vector3.RIGHT,pitch).rotated(UP,yaw)*cut.z
 	shake+=sin(clock*71)*blast_kick*.026*weight
 	cam.position=target
 	cam.rotation=Vector3(pitch+shake,yaw,cut.x+(sin(clock*54)*blast_kick*.022-.018*player.hurt)*weight+(sin(bob*.5)*.006*movement+lean)*anim)
@@ -821,12 +835,14 @@ func _contact():
 	if player.infected and player.ascended: damage*=1.4
 	if heavy: damage*=2.05
 	var sweep=not player.infected and heavy and blade=="axe"
+	var eye=_eye()
+	var facing=Vector3.FORWARD.rotated(Vector3.RIGHT,pitch).rotated(UP,yaw)
 	var result=Blade.MISS
 	var shown_damage=0
 	for f in fighters:
 		if f.infected==player.infected or f.respawn>0 or f.protection>0: continue
-		var delta=f.position+UP*1.2-cam.position
-		if delta.length()<reach and delta.normalized().dot(-cam.basis.z)>(.41 if sweep else (.72 if heavy else .47)) and clear(cam.position,f.position+UP*1.2):
+		var delta=f.position+UP*1.2-eye
+		if delta.length()<reach and delta.normalized().dot(facing)>(.41 if sweep else (.72 if heavy else .47)) and clear(eye,f.position+UP*1.2):
 			if sweep: f.chill=1.2
 			var shielded=f.shield>0.
 			strike(player,f,damage,false,weapon_id())

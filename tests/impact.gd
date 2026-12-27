@@ -60,6 +60,18 @@ func sample_peak(id:String) -> float:
 	print(id," crest at ",snappedf(peak_time,.001)," s, RMS ",snappedf(sqrt(peak/width),.001))
 	return peak_time if peak>.04 else -1.
 
+func rms(id:String, start:float, end:float) -> float:
+	var wav:AudioStreamWAV=g.sfx._bank[id]
+	var pcm=wav.data
+	var power=0.
+	var first=roundi(start*wav.mix_rate)
+	var last=roundi(end*wav.mix_rate)
+	for i in range(first,last):
+		if i*2>=pcm.size(): break
+		var sample=pcm.decode_s16(i*2)/32768.
+		power+=sample*sample
+	return sqrt(power/(last-first))
+
 func run():
 	await physics_frame
 	await physics_frame
@@ -87,10 +99,17 @@ func run():
 	expect(target.respawn==4. and target._blade_impact==1.,"heavy reaction and four seconds until respawn")
 	expect(g.cam.fov<65. and g.cam.rotation.z<-.02,"camera lands on contact")
 	expect(look.is_equal_approx(-g.cam.basis.z),"camera accents preserve aim")
+	var point=g.edge.pose(Arms.HEAVY_HIT,g.clock,true)
+	expect(is_equal_approx(point,Arms.HEAVY_HIT),"edge meets the target on the contact frame")
+	g.sway=Vector2(.057,-.016)
+	g.player.landing_impact=.84
+	g._camera(0.)
+	expect(g.arms.position.is_zero_approx() and g.arms.rotation.is_zero_approx(),"turn and landing sway release the hand at contact")
 	g.motion=false
 	tick(.033)
 	expect(is_equal_approx(g.cam.fov,67.) and absf(g.cam.rotation.z)<.0001,"camera setting suppresses all knife motion")
-	expect(is_equal_approx(g.edge.pose(1.-g.melee/.54,g.clock,true),Arms.HEAVY_HIT),"blade catches without stopping the clock")
+	var caught=g.edge.pose(1.-g.melee/.54,g.clock,true)
+	expect(caught>Arms.HEAVY_HIT and is_equal_approx(caught,g.edge.pose(.45,g.clock+.015,true)),"blade catches beyond the sight without stopping time")
 	g.motion=true
 	var previous=Arms.HEAVY_HIT
 	var monotonic=true
@@ -123,7 +142,7 @@ func run():
 	tick(.001)
 	expect(g.edge.result==Edge.GUARD and target.shield<1400. and target.hp==690.,"shield blocks light cut at 75 ms")
 	tick(.021)
-	expect(is_equal_approx(g.edge.pose(.3,g.clock,false),Arms.LIGHT_HIT),"brief catch on a guarded cut")
+	expect(g.edge.pose(.3,g.clock,false)>Arms.LIGHT_HIT and is_equal_approx(g.edge.pose(.3,g.clock,false),g.edge.pose(.28,g.clock-.007,false)),"brief catch beyond a guarded cut")
 	tick(.35)
 	target.shield=180.
 	target.hp=910.
@@ -179,6 +198,22 @@ func run():
 	for id in ["guard","bite","finish"]:
 		var at=sample_peak(id)
 		expect(at>=0. and at<.02,id+" accent starts on impact")
+	expect(rms("swing",.197,.221)<rms("swing",.142,.177)*.4,"air leaves room for the strike")
+	var accent=rms("finish",.097,.138)
+	expect(accent>1.45*rms("finish",.068,.083),"metallic accent follows the dry impact")
+	expect(accent>4.*rms("bite",.097,.138),"nonlethal contact has no reward accent")
+	for fps in [30,60,144]:
+		var cut=Edge.new()
+		cut.land(0.,Edge.FINISH)
+		var ok=true
+		var previous_phase=0.
+		for frame in range(0,ceili(.34*fps)):
+			var t=float(frame)/fps
+			var phase=cut.pose(Arms.HEAVY_HIT+t/Arms.HEAVY_LENGTH,t,true)
+			var move=cut.camera(t,phase,true,"axe")
+			if phase<previous_phase or phase>1. or absf(move.x)>.05 or absf(move.z)>.09: ok=false
+			previous_phase=phase
+		expect(ok,"monotone swing and bounded camera at %d fps"%fps)
 	g.go_menu()
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

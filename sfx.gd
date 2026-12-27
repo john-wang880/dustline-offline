@@ -239,69 +239,102 @@ func _weapons() -> void:
 	_save("ammo", 0.49)
 
 
-# Speed changes character without moving a swing crest away from its hit.
-# Give the air pass a subtle stereo bias; keep impacts solid in the centre.
+# Stop the pre-impact layers when switching out. The impact and the
+# resulting ring belong to the hit and can finish over the next weapon.
+func cancel_blade() -> void:
+	for voice in _voices:
+		if voice.playing and voice.stream in [_bank.draw,_bank.swing,_bank.flick]:
+			voice.stop()
+
+
 func blade(cue: String, weapon: String, strong: bool = true) -> void:
 	var tone := .87 if weapon=="axe" else (1.13 if weapon=="knife" else 1.)
 	match cue:
-		"draw": play(cue,.81,.22,tone)
-		"swing","flick": play(cue,.84,-.19,lerpf(1.,tone,.32))
-		"finish": play(cue,1.,0.,tone)
+		"draw": play(cue,.82,.22,tone)
+		"swing","flick": play(cue,.91,-.18,lerpf(1.,tone,.28))
+		"finish": play(cue,.98,0.,tone)
 		_: play(cue,.92 if strong else .76,0.,tone*(1. if strong else 1.09))
 
 
+# Turbulent air through a swept band of pressure. A resonator keeps the
+# displacement in the low mids even when the edge is moving quickly.
+func _air(at:float, length:float, peak:float, start:float, end:float, level:float) -> void:
+	var offset := roundi(at*RATE)
+	var count := roundi(length*RATE)
+	if _mix.size()<offset+count: _mix.resize(offset+count)
+	var low := 0.
+	var band := 0.
+	for i in count:
+		var u := float(i)/count
+		var freq := lerpf(start,end,smoothstep(.08,.93,u))
+		var step := TAU*freq/RATE
+		var pressure := _rng.randf_range(-1.,1.)
+		band += step*(pressure-low-.46*band)
+		low += step*band
+		var env := smoothstep(0.,peak,u)*(1.-smoothstep(peak,1.,u))
+		_mix[offset+i] += level*env*band
+
+
 func _blades() -> void:
-	# Release, polished metal sliding past the guard, catch at full extension.
-	_clack(0.,.62,692)
-	_noise(.006,.108,1.83,850,4350,.044,2.1)
-	_noise(.025,.089,1.39,2080,9600,.032,.45)
-	_ring(.029,.083,.24,2230,4680,.024)
-	_ring(.043,.236,.32,3586,3421,.015)
-	_ring(.052,.129,.19,5540,5233,.008)
-	_clack(.082,.82,1095)
-	_ring(.085,.108,.39,396,108)
-	_save("draw",.69)
+	# Thumb release, sliding steel, then the guard hitting the palm.
+	_clack(0.,.84,541)
+	_noise(.003,.116,1.73,218,1830,.039,.44)
+	_noise(.011,.091,1.45,680,6760,.041,.52)
+	_ring(.018,.139,.26,1410,2670,.043)
+	_ring(.032,.124,.17,3094,4075,.028)
+	_clack(.066,1.32,856)
+	_ring(.068,.101,.72,278,96)
+	_ring(.071,.207,.25,2409,2210)
+	_ring(.073,.146,.14,4314,4130)
+	_noise(.078,.127,.95,142,1950,.011,.31)
+	_save("draw",.76)
 
-	# Glove tension and moving air only. These sounds play on misses too.
-	_noise(0.,.106,.83,147,1180,.022,1.6)
-	_noise(.051,.203,1.33,290,3010,.101,1.54)
-	_noise(.098,.206,3.85,82,1483,.078,.19)
-	_noise(.129,.132,1.15,1250,7910,.042,.13)
-	_ring(.109,.187,.32,635,136,.057)
-	_ring(.141,.116,.18,2010,322,.031)
-	_save("swing",.69)
-	_noise(0.,.151,2.19,179,2341,.061,.47)
-	_noise(.021,.119,1.48,960,8650,.038,.28)
-	_ring(.022,.107,.24,1352,346,.035)
-	_save("flick",.58)
+	# Keep a small valley between the rush of air and the impact crack.
+	_noise(0.,.098,.73,175,1350,.024,.78)
+	_air(.058,.165,.62,538.,129.,3.02)
+	_air(.089,.129,.63,341.,74.,2.29)
+	_noise(.107,.102,.84,392,2780,.049,.17)
+	_noise(.139,.067,.48,1150,6120,.022,.16)
+	_save("swing",.72)
+	_air(.0,.113,.49,915.,210.,2.03)
+	_noise(.004,.103,1.44,362,4406,.049,.24)
+	_noise(.032,.064,.7,1200,6350,.018,.3)
+	_save("flick",.64)
 
-	# Armour deflection is brittle and pitched higher than a solid strike.
-	_clack(0.,1.66,1250)
-	_noise(0.,.075,2.65,2000,9400,0.,.45)
-	_ring(.001,.186,.74,2196,2075)
-	_ring(.004,.152,.36,3529,3210)
-	_ring(.008,.141,.53,424,109)
+	_clack(0.,1.53,1165)
+	_noise(0.,.057,2.6,1970,9450,0.,.45)
+	_ring(.001,.159,.69,2172,2032)
+	_ring(.004,.127,.42,3403,3276)
+	_ring(.008,.141,.64,398,111)
 	_save("guard",.79)
 
-	# Start the edge crack and weight together, then let the steel resonate
-	# only on the finishing blow. No extra generic hit or kill sample.
+	# The contact is short and dry. Only a finish adds the expanding
+	# metal wash, timed to the rebound of the brush stroke. Bake both
+	# into a single voice so dropped frames cannot move the second attack.
 	for lethal in [false,true]:
-		_noise(0.,.035,4.95,850,10600)
-		_noise(.001,.096,3.61,165,2990,.003,.21)
-		_ring(.001,.079,1.04,668,136)
-		_ring(.003,.161,1.34,217,52,.003)
-		_noise(.006,.172,2.61,87,1170,.006,.22)
-		_noise(.032,.105,1.02,345,4360,.004,.28)
+		_noise(0.,.024,3.65,1050,9710)
+		_noise(.001,.048,3.3,330,3260,.002,.14)
+		_ring(.0,.053,1.31,653,125)
+		_ring(.002,.103,1.67,215,72,.002)
+		_ring(.003,.121,.90,142,52,.004)
+		_noise(.004,.122,2.48,81,968,.007,.22)
+		_noise(.019,.049,1.16,718,4961,.002,.34)
+		_clack(.026,.56,426)
 		if lethal:
-			_ring(.001,.236,1.48,142,41,.004)
-			_noise(.002,.085,1.57,1710,7520,.007,.16)
-			_ring(.002,.153,.51,3970,2131)
-			_ring(.006,.384,.41,1828,1627,.011)
-			_ring(.009,.292,.22,2752,2724,.009)
-			_noise(.039,.317,1.12,160,2240,.02,.15)
-			_noise(.078,.358,.49,762,6900,.026,.27)
+			_noise(.064,.186,1.93,1248,9230,.041,.35)
+			_noise(.078,.217,1.34,480,3840,.024,.17)
+			_noise(.096,.276,1.16,98,1825,.018,.21)
+			_clack(.099,.64,764)
+			_ring(.094,.164,.48,1852,556,.008)
+			_ring(.088,.353,.35,2257,2030,.013)
+			_ring(.095,.293,.24,3647,3294,.006)
+			_ring(.099,.347,.15,5298,5132,.004)
+			_ring(.105,.438,.17,1481,1439,.006)
+			_air(.088,.177,.21,445.,111.,1.06)
+			_ring(.117,.153,.47,126,59,.008)
+			_noise(.123,.428,.55,532,5790,.016,.46)
 			_reflections()
-		_save("finish" if lethal else "bite",.96 if lethal else .78)
+		_save("finish" if lethal else "bite",.89 if lethal else .81)
 
 
 func _melee() -> void:

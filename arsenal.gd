@@ -1100,7 +1100,7 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		# guard settle. The blade is ready to attack at 110 ms.
 		var flip := smoothstep(.0,.108,age)
 		var raise := smoothstep(.00,.086,age)
-		var settle := sin(PI*smoothstep(.071,.181,age))
+		var settle := sin(PI*smoothstep(.055,.11,age))
 		var start := Vector3(4.566*wide,-3.369,-.311)
 		var cock := Vector3(-.658,.08,-.463)
 		if knife:
@@ -1112,7 +1112,7 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		pose.origin = start.lerp(idle,raise)+Vector3(-.074,.21,-.13)*settle
 		pose.basis = Basis.from_euler(cock.lerp(tilt,flip))
 		pose.basis *= Basis(Y,1.418*(1.-flip)-.211*settle)
-		offhand += Vector3(-.559,-2.512,.285)*(1.-smoothstep(.022,.133,age))
+		offhand += Vector3(-.559,-2.512,.285)*(1.-smoothstep(.022,.11,age))
 		glint.x = bevel.y*lerpf(.04,1.77,smoothstep(.028,.099,age))
 		glint.y = smoothstep(.029,.049,age)-smoothstep(.075,.104,age)
 	_blade_finish.set_shader_parameter("blade_glint",glint)
