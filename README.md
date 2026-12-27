@@ -2,7 +2,7 @@
 
 一款使用 Godot 4 开发的单机第一人称变异生存游戏。你与 11 名电脑角色在「沙港货场」或「日灼要塞」作战，可以在人类和变异体两个阵营间转换。无需网络或账号。
 
-**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Windows-x64.zip) · [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Linux-x64.zip) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.2.0)**
+**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Windows-x64.zip?build=2) · [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Linux-x64.zip?build=2) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.2.0)**
 
 ![游戏主菜单](docs/title.png)
 
@@ -18,7 +18,7 @@
 
 ## 1.2 版的三条路线
 
-[看三条路线的游戏内演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Jumps.mp4) · [下载工程源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Source.zip)
+[看三条路线的游戏内演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Jumps.mp4) · [下载工程源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.2.0/Dustline-1.2-Source.zip?build=2)
 
 |路线|操作要点|登顶高度|
 |---|---|---|
@@ -93,7 +93,7 @@ godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 - `characters.gd` 与 `arsenal.gd` 生成角色骨骼和第一人称武器。
 - `hud.gd` 与 `sfx.gd` 负责中文菜单、战斗信息和程序化音效。
 - `tests/smoke.gd` 包含 59 项自动检查，涵盖两种模式、原地图路线、武器、技能和结算。
-- `tests/depot.gd` 的 34 项检查覆盖出生、导航、追击、练习按键和切图。`tests/jumps.gd` 的 23 项检查覆盖两档速度、收腿、高台、梯子和跳跃时机。
+- `tests/depot.gd` 的 37 项检查覆盖视角、出生、导航、追击、练习按键和切图。`tests/jumps.gd` 的 23 项检查覆盖两档速度、收腿、高台、梯子和跳跃时机。
 
 在 Linux 上验证场景渲染和逻辑，在 Wine 10 中验证 Windows 版启动和基本操作。Windows 版未签名，尚未在原生 Windows 电脑上测试。项目当前仅支持一名本地玩家与电脑角色对战。
 

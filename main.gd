@@ -70,6 +70,7 @@ var sprint=0.
 var yaw=0.
 var pitch=0.
 var bob=0.
+var mouse_capture_frame=-10
 var jumping=false
 var fire=false
 var zoom=false
@@ -245,6 +246,10 @@ func _input_mode(capture):
 	zoom=false
 	scores=false
 	jumping=false
+	# Window systems can report the pointer warp to the centre as real motion.
+	# Filter the initial capture only. T / Y never recapture a locked cursor.
+	if capture and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
+		mouse_capture_frame=Engine.get_process_frames()
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
 
 func pause():
@@ -313,6 +318,7 @@ func _input(event):
 		hud.menu_input(event)
 		return
 	if event is InputEventMouseMotion:
+		if Engine.get_process_frames()-mouse_capture_frame<=2: return
 		var f=.0022*sensitivity*(1.-ads*.4)
 		yaw-=event.screen_relative.x*f
 		pitch=clampf(pitch-event.screen_relative.y*f,-1.46,1.46)

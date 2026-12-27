@@ -71,6 +71,15 @@ func run():
 	g.fighters=everyone
 	g.go_menu()
 	g.hud.activate("train")
+	var warp=InputEventMouseMotion.new()
+	warp.screen_relative=Vector2(430,325)
+	g._input(warp)
+	check(is_zero_approx(g.yaw) and is_equal_approx(g.pitch,-.09),"mouse capture preserves practice heading")
+	g.mouse_capture_frame=Engine.get_process_frames()-3
+	warp.screen_relative=Vector2(5,10)
+	g._input(warp)
+	check(g.yaw<0 and g.pitch<-.09,"aim responds after capture")
+	g.start(true)
 	for route in Yard.DRILLS.size():
 		var goal=Yard.DRILLS[route]
 		check(g.practice and g.drill==route and g.fighters.size()==1 and g.player.position==goal.start,"practice spawn "+goal.title)
@@ -89,6 +98,11 @@ func run():
 	send_key(KEY_1)
 	send_key(KEY_T)
 	check(g.weapon==0,"reset keeps selected practice weapon")
+	send_key(KEY_Y)
+	g.pause()
+	g.hud.activate("again")
+	check(g.practice and g.drill==1 and g.fighters.size()==1,"pause restart preserves current drill")
+	g.start(true)
 	g.clock=90.
 	g._physics_process(.1)
 	check(g.practice and not g.phased and g.state=="active" and g.drill==0,"route wrap and untimed practice")

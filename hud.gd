@@ -144,7 +144,7 @@ func activate(key):
 	g.sfx.play("select",.6)
 	match key:
 		"play": g.start()
-		"again": g.start()
+		"again": g.start(g.practice,g.drill)
 		"train": g.start(true)
 		"map":
 			g.change_map(not g.depot)
@@ -318,7 +318,7 @@ func _options():
 func _paused():
 	var p=pane("游戏暂停",460,502)
 	for i in 5:
-		action(["resume","help","settings","again","menu"][i],["继续战斗","操作说明","游戏设置","重新开始","返回主菜单"][i],p.x+44,p.y+117+73*i,372,56,i==0)
+		action(["resume","help","settings","again","menu"][i],["继续练习" if g.practice else "继续战斗","操作说明","游戏设置","重新开始","返回主菜单"][i],p.x+44,p.y+117+73*i,372,56,i==0)
 
 func _result():
 	var p=pane("本局战报",674,486)
