@@ -39,6 +39,8 @@ func test():
 	await frames(3)
 	check(g.state=="menu","title screen")
 	g.initial_team=0
+	g.bags=g.Kit.BASES.duplicate(true)
+	g.equip(2)
 	g.primary="carbine"
 	g.ultimate=true
 	g.start()

@@ -31,6 +31,7 @@ var approach := {}
 var respawn := 0.0
 var protection := 0.0
 var hurt := 0.0
+var chill := 0.0
 var attack := 0.0
 var push := Vector3.ZERO
 var guard := Vector3.ZERO
@@ -104,6 +105,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	cooldown=0.48
 	protection=1.2
 	hurt=0
+	chill=0.
 	attack=0
 	run_time=0
 	special=0
@@ -124,6 +126,7 @@ func tick(dt:float):
 	protection=maxf(protection-dt,0)
 	attack=maxf(attack-dt,0)
 	hurt=maxf(hurt-dt*4,0)
+	chill=maxf(0.,chill-dt)
 	special=maxf(special-dt,0)
 	run_time=maxf(run_time-dt,0)
 	if respawn>0:
@@ -375,6 +378,7 @@ func _bot(dt:float):
 	if game.finale and infected: speed+=.42
 	if run_time>0: speed*=1.35
 	if bounding: speed=minf(speed,4.2)
+	if chill>0: speed*=.65
 	if hurt>.35: speed*=.7
 	simulate(dt,dir,speed,jump)
 

@@ -21,6 +21,7 @@ func _ready() -> void:
 	_movement()
 	_combat()
 	_interface()
+	_hero_effects()
 	_rng.randomize()
 
 	# Only the effects from this instance go through this limiter. All buses
@@ -405,3 +406,46 @@ func _interface() -> void:
 	_ring(0.01, 0.64, 0.74, 243, 39, 0.036)
 	_ring(0.025, 0.52, 0.38, 392, 66, 0.032)
 	_save("lose", 0.63)
+
+func _hero_effects():
+	# Percussive transients are synthesised locally from the same noise bank.
+	for i in 4:
+		var pitch=[1.,1.15,.81,.73][i]
+		_noise(0.,.062,3.7,418,9600)
+		_noise(.01,.245,3.1,80,1800*pitch,.007,.26)
+		_ring(0.,.135,.91,310*pitch,42)
+		_ring(.006,.22,.85,150*pitch,36)
+		_ring(.014,.096,.39,[1821,2553,1361,964][i],428)
+		_clack(.046,.76,940)
+		if i>=2:
+			_noise(.036,.36,2.15,80,730,.004,.17)
+			_ring(.027,.27,.82,169,31)
+		_save(["ember","frost","comet","surge"][i],.75)
+	_noise(.001,.052,3.16,630,8400)
+	_noise(.006,.12,1.79,240,1890,.002,.27)
+	_ring(.008,.17,.92,352,67)
+	_clack(.058,.74,1140)
+	_save("jade",.68)
+	_noise(0.,.11,2.14,190,1670,.033,2.6)
+	_noise(.04,.16,2.3,630,8100,.012,.15)
+	_ring(.058,.42,.57,3941,2411)
+	_ring(.061,.36,.49,1834,1318)
+	_ring(.064,.27,1.62,182,32)
+	_noise(.068,.31,2.9,117,1520,.002,.134)
+	_clack(.079,1.2,834)
+	_noise(.22,.43,.74,614,7300,.032,.28)
+	_save("finish",.73)
+	_clack(.004,.81,1160)
+	_ring(.011,.126,.52,2632,2144)
+	_save("clink",.5)
+	_noise(0.,.23,1.9,175,2260,.042,.16)
+	_clack(.062,.61,592)
+	_save("throw",.57)
+	_noise(0.,.11,3.12,240,9700)
+	_noise(.008,.52,4.08,94,1740,.012,.15)
+	_ring(.012,.46,1.59,173,25)
+	_noise(.034,.86,2.7,45,566,.015,.13)
+	_noise(.102,.55,1.37,420,3280,.04,.36)
+	for i in 9:
+		_clack(.127+_rng.randf_range(.03,.46),.25,_rng.randf_range(750,2860))
+	_save("blast",.89)

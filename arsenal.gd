@@ -1,5 +1,13 @@
 extends Node3D
 
+const Relics = preload("res://relics.gd")
+var _parts := {}
+var _old_rig: Node3D
+var _old_p := Vector3.ZERO
+var _old_r := Vector3.ZERO
+var _rotor_speed := 0.0
+
+
 # All dimensions below are in model space. The rig scales with vertical FOV
 # so a change in camera zoom brings the sight up without crossing the near plane.
 const BLACK := 0x111922
@@ -139,6 +147,26 @@ void fragment() {
 	vec3 reflected = vec3(.86,.93,1.)*(max(r.y,0.)*.106+strip + edge*.103);
 	vec3 col = paint * diffuse * (1.+variation) + shine*(reflected+vec3(1.,.93,.81)*gloss)+chipping;
 	if (id==8){col=paint;}
+	// Hard-enamel shells, polished alloys and internal crystal light.
+	float pulse = .5+.5*sin(TIME*4.1-p.z*3.21-p.y*2.6);
+	if (id == 9 || id == 12) {
+		float band=pow(max(0.,1.-abs(r.y-.21)),12.);
+		float bright=pow(max(0.,dot(n,h)),22.);
+		vec3 light=mix(vec3(.48,.27,.16),vec3(1.11,1.27,1.47),smoothstep(-.16,.64,r.y));
+		vec3 enamel=paint*(.44+.37*n.y+.49*k);
+		vec3 alloy=paint*(.65*light+.38+.23*k+band*.4);
+		col=mix(enamel,alloy,id==9 ? .94:.3);
+		col=col*(1.+.14*(grit-.5))+.43*reflected+vec3(.92,.88,.77)*(.41*bright+.22*band+.19*edge);
+		if (id == 9) { col = min(col,vec3(.76)) + .29 * max(col-.76,vec3(0.)); }
+	}
+	if (id == 10) {
+		col=paint*(.98+.57*pulse)+vec3(.13,.13,.09)*pulse*pulse;
+	}
+	if (id == 11) {
+		float seam=sin(dot(p,vec3(13.8,9.7,17.4))+2.3*dirt+TIME*1.91);
+		col=paint*(.41+.39*pulse+.45*k+.32*n.y+.44*edge)+reflected*1.55;
+		col+=vec3(.19,.22,.29)*(seam*.34+.54+edge*.93);
+	}
 	if (!OUTPUT_IS_SRGB){col=pow(max(col,vec3(0)),vec3(2.2));}
 	ALBEDO = col;
 }
@@ -175,7 +203,8 @@ func _ready() -> void:
 	var noise := Image.create_from_data(512,512,false,Image.FORMAT_R8,grain)
 	noise.generate_mipmaps()
 	_opaque.set_shader_parameter("grain",ImageTexture.create_from_image(noise))
-	for id in ["carbine","rifle", "pistol", "knife", "claws"]:
+	var heroes := Relics.new(self,_parts)
+	for id in ["carbine","rifle","pistol","knife","claws","ember","frost","comet","jade","thunder","axe","grenade"]:
 		var rig := Node3D.new()
 		add_child(rig)
 		_weapons[id] = rig
@@ -186,6 +215,7 @@ func _ready() -> void:
 			"pistol": _pistol(rig)
 			"knife": _knife(rig)
 			"claws": _claws(rig)
+			_: heroes.build(id,rig)
 	update_view(0.0, 0.0, "carbine", 0, 0, 0, 0, 0, 0)
 
 # Store the surface class in the vertex alpha byte. Flat chamfers take
@@ -200,6 +230,10 @@ func _shade(rgb: int, n: Vector3) -> Color:
 		HIDE,SINEW,INFECTION: kind = 6
 		TUSK,BLADE,POLISH: kind = 7
 		CYAN,0xFF4C29: kind = 8
+		Relics.GOLD,Relics.BRASS,Relics.WHITE,Relics.TITANIUM: kind = 9
+		Relics.LAVA,Relics.FIRE,Relics.CYAN,Relics.ICE,Relics.PLASMA,Relics.BOLT,Relics.MINT: kind = 10
+		Relics.RUBY,Relics.GLACIER,Relics.NEBULA,Relics.JADE: kind = 11
+		Relics.SCARLET,Relics.WINE,Relics.BLUE,Relics.INDIGO,Relics.VIOLET,Relics.OBSIDIAN,Relics.GREEN,Relics.PINE: kind = 12
 	if rgb >= 0xFFFA00 or rgb == 0xFFCD71:
 		kind = 8
 	return Color.hex((rgb << 8) | kind)
@@ -379,6 +413,11 @@ func _rifle(rig: Node3D) -> void:
 	_mag = _commit(rig)
 	_box(GUN,0,-0.55,0.49,0.59,0.29,1.52)
 	_panel(CARBON,0.594,[0.01,-0.61,0.65,-2.09,1.452,-2.09,0.87,-0.61],0.052)
+	_panel(BLACK,.284,[-1.03,-.483,-.768,-1.182,.477,-1.182,.287,-1.041,-.67,-1.041,-.923,-.465],.037)
+	_panel(GUN,.117,[-.706,-.549,-.456,-.92,-.334,-.927,-.426,-.577],.024)
+	_panel(GUN,.632,[.184,-.701,.741,-1.954,1.29,-1.954,.738,-.726],.032)
+	for i in 6:
+		_slash(BLACK,-.317,-1.907+i*.171,.838-i*.078,.17,.316,-.212)
 	_panel(GUN,0.988,[1.29,0.42,1.19,-0.354,4.44,-1.04,4.44,0.42],0.087)
 	_panel(BLACK,1.061,[1.98,0.32,2.32,-0.264,4.48,-0.33,4.48,0.34],0.057)
 	_panel(RED,1.137,[1.46,0.403,1.627,0.058,2.21,0.058,2.54,0.568,1.635,0.568],0.049)
@@ -512,10 +551,11 @@ func _sleeve(wrist: Vector3, elbow: Vector3) -> void:
 		_tube(STRAP,wrist+d*.338+n*.69,wrist+d*.704+n*.772,.024,.022,8)
 
 func _flash(id: String, rig: Node3D, p: Vector3) -> void:
-	_tube(0xFFCD71,O,-Z*1.61,0.451,0.014,6)
+	var glow: int = {"ember":Relics.LAVA,"frost":Relics.CYAN,"comet":Relics.PLASMA,"jade":Relics.MINT}.get(id,0xFFCD71)
+	_tube(glow,O,-Z*1.61,0.451,0.014,6)
 	for i in 7:
 		var dir := Vector3(cos(i*TAU/7),sin(i*TAU/7),0)
-		_tube(0xFFFA84,O,dir*(1.09+0.31*sin(i*2.3))-Z*0.28,0.177,0,4)
+		_tube(glow,O,dir*(1.09+0.31*sin(i*2.3))-Z*0.28,0.177,0,4)
 		_tube(0xFFFA25,dir*0.788-Z*0.101,dir*1.196-Z*1.574,0.068,0,4)
 	_tube(0xFFFFDF,Z*0.096,-Z*0.63,0.565,0.118,8)
 	var fire := _commit(rig)
@@ -528,7 +568,13 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 		weapon = "rifle"
 	if _current != weapon:
 		if _weapons.has(_current):
-			_weapons[_current].visible = false
+			if _old_rig:
+				_old_rig.visible = false
+			_old_rig = _weapons[_current]
+			_old_p = _old_rig.position
+			_old_r = _old_rig.rotation
+			if _flashes.has(_current):
+				_flashes[_current].visible = false
 			_draw = 1.0
 		_current = weapon
 		_weapons[weapon].visible = true
@@ -542,7 +588,15 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 	# Keep the muzzle inside the collision radius even at full zoom.
 	var unit := minf(0.023,0.023/z_fix)
 	scale = Vector3(unit,unit,unit*z_fix)
-	_draw = maxf(0,_draw - dt*5)
+	_draw = maxf(0,_draw - dt*5.2)
+	if _old_rig:
+		var drop := smoothstep(0.0,.333,1.0-_draw)
+		_old_rig.position = _old_p+Vector3(.338,-3.172,.389)*drop
+		_old_rig.rotation = _old_r+Vector3(-.635,.12,.376)*drop
+		if drop >= .999:
+			_old_rig.visible = false
+			_old_rig = null
+	var lower := smoothstep(.193,1.224,-cam.rotation.x) if cam else 0.0
 	_phase += dt * (8.0 + sprint * 4.04)
 	var p := Vector3(2.61*wide,-2.16,-5)
 	var r := Vector3(0.148,0.18*wide,-0.086)
@@ -550,6 +604,32 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 	var q := sin(PI*reload_progress)
 	var slash := pow(sin(PI*clampf(melee,0.0,1.0)),2)
 	match weapon:
+		"ember", "frost", "comet", "jade":
+			var mag_out := smoothstep(.175,.442,reload_progress) - smoothstep(.531,.784,reload_progress)
+			var reach := smoothstep(0,.187,reload_progress)-smoothstep(.76,.966,reload_progress)
+			var mag: MeshInstance3D = _parts[weapon+"_mag"]
+			var core: MeshInstance3D = _parts[weapon+"_core"]
+			core.rotation.x = time*.73 + recoil*.692 + q*TAU
+			if weapon == "comet" or weapon == "jade":
+				var green := weapon == "jade"
+				p = Vector3(2.156*wide,-1.783,-5.291) if green else Vector3(2.098*wide,-1.682,-5.412)
+				r = Vector3(.123,.201*wide,-.071)
+				aim = Vector3(0,-1.124 if green else -1.038,-4.348)
+				mag.position = Vector3(0,-2.72,.647)*mag_out
+				var slide: MeshInstance3D = _parts[weapon+"_slide"]
+				slide.position.z = recoil*(.307 if green else .468)+q*.211
+				core.position.z = (-2.613 if green else -1.653)+slide.position.z
+			else:
+				var cold := weapon == "frost"
+				p = Vector3(2.807*wide,-2.188,-5.732) if cold else Vector3(2.631*wide,-2.004,-5.474)
+				r = Vector3(.136,.177*wide,-.092)
+				aim = Vector3(0,-1.331,-4.176) if cold else Vector3(0,-1.039,-4.578)
+				mag.position = Vector3(-.504 if cold else 0.,-3.136,-.421)*mag_out
+				mag.rotation.z = -.137*mag_out
+				_parts[weapon+"_arm"].position = Vector3(-.296 if cold else 0.,-.837,1.943)*reach + mag.position
+				if cold:
+					_rotor_speed = move_toward(_rotor_speed,24.0 if recoil>.27 else 0.0,dt*(151. if recoil>.27 else 27.))
+					_parts.frost_rotor.rotation.z += dt*_rotor_speed
 		"carbine", "rifle":
 			var mag_out := smoothstep(0.19,0.454,reload_progress) - smoothstep(0.529,0.78,reload_progress)
 			var reach := smoothstep(0,0.182,reload_progress) - smoothstep(0.783,1.0,reload_progress)
@@ -571,17 +651,14 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 			_slide.position.z = recoil*0.436+q*0.298
 			var mag_out := smoothstep(0.12,0.422,reload_progress) - smoothstep(0.572,0.79,reload_progress)
 			_pistol_mag.position = Vector3(0,-2.73,0.614)*mag_out
-		"knife":
-			p = Vector3(0,0,-5.66)
+		"knife", "thunder", "axe":
+			p = Vector3(0,0,-6.0)
 			r = O
-			var arc := sin(TAU*melee)
-			_knife_hand.position = Vector3(2.547*wide,-1.34,0)+Vector3(-3.984*slash,-0.43*slash+0.338*arc,-1.577*slash)
-			_knife_hand.rotation = Vector3(-1.047-0.346*slash+0.234*arc,0.23*wide+0.81*slash,0.28+0.812*slash)
-			if heavy:
-				_knife_hand.position += Vector3(1.76,1.11*arc+0.43,-0.792)*slash
-				_knife_hand.rotation += Vector3(.113,-.69,.628)*slash
-			_left_hands["knife"].position = Vector3(-1.272,-1.911,0.46)*slash
-			_anchor(_sword_arm, _knife_hand.transform * GRIP_WRIST,Vector3(3.494,-4.593,1.42))
+			_blade_pose(weapon,melee,heavy,wide,lower,move)
+		"grenade":
+			p = Vector3(0,0,-5.341)
+			r = O
+			_throw_pose(melee,wide,lower)
 		"claws":
 			p = Vector3(0,0,-5.67)
 			r = O
@@ -614,9 +691,12 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 		if fire.visible:
 			fire.rotation.z = time*135.0
 			fire.scale = Vector3.ONE * (recoil - 0.695) * (3.7 - 1.26*ads)
+	var draw := smoothstep(0.,.824,_draw)
+	p += Vector3(.619,-3.226,.187)*draw
+	r += Vector3(-.438,-.27,-.495)*draw
 	var shake := (1.0-ads*0.941)
 	p.x += (sin(_phase)*move*0.112+sin(time*1.54)*0.019)*shake
-	p.y += (cos(_phase*2)*move*0.061+sin(time*1.973)*0.035)*shake - _draw*3.1
+	p.y += (cos(_phase*2)*move*0.061+sin(time*1.973)*0.035)*shake
 	rig.rotation = r
 	rig.position = p
 
@@ -651,6 +731,11 @@ func _pistol(rig: Node3D) -> void:
 	_panel(CARBON,0.63,[-2.81,0.038,-2.81,-0.376,-2.593,-0.574,-1.562,-0.574,-1.354,-0.343,0.431,-0.343,0.566,0.056],0.044)
 	_panel(GUN,0.604,[-0.741,-0.218,-0.281,-2.463,0.666,-2.463,0.215,-0.181],0.064)
 	_panel(BLACK,0.324,[-1.684,-0.381,-1.349,-1.0,-0.374,-1.0,-0.374,-0.895,-1.281,-0.895,-1.53,-0.381],0.022)
+	_panel(BLACK,.118,[-1.215,-.323,-1.016,-.648,-1.041,-.799,-.918,-.675,-.978,-.331],.021)
+	_panel(CARBON,.659,[-.571,-.526,-.198,-2.247,.519,-2.247,.103,-.489],.041)
+	for i in 8:
+		_slash(RUBBER,-.335,-2.144+i*.168,-.151-i*.039,.177,.386,.148)
+	_bolt(-.333,-.672,-.252,.102)
 	_box(GUN,0,-0.469,-1.949,0.567,0.224,1.218)
 	for i in 6:
 		_box(BLACK,0,-0.614,-1.534-i*0.182,0.638,0.13,0.117)
@@ -713,6 +798,10 @@ func _knife(rig: Node3D) -> void:
 	_knife_hand = _commit(rig)
 	_sleeve(O,Y*3.6)
 	_sword_arm = _commit(rig)
+	_free_hand()
+	_left_hands["knife"] = _commit(rig)
+
+func _free_hand() -> void:
 	# Free hand held forward for balance.
 	var wrist := Vector3(-2.954,-2.516,-1.555)
 	_sleeve(wrist,wrist+Vector3(-1.338,-0.952,2.097))
@@ -725,7 +814,7 @@ func _knife(rig: Node3D) -> void:
 		_tube(RUBBER,joint,joint+Vector3(0.127,-0.124,-0.467),0.157,0.12)
 	_tube(SUEDE,wrist+Vector3(0.414,0.249,-0.282),wrist+Vector3(0.97,0.365,-0.552),0.225,0.189)
 	_tube(RUBBER,wrist+Vector3(0.97,0.365,-0.552),wrist+Vector3(1.247,0.631,-0.971),0.192,0.148)
-	_left_hands["knife"] = _commit(rig)
+
 
 func _anatomy(rgb: int, a: Vector3, b: Vector3, r: float, r2: float, sides: int) -> void:
 	var proportions := Vector3(1,3.6,1)
@@ -891,7 +980,8 @@ func _carbine(rig: Node3D) -> void:
 	_tube(BLUED,Vector3(-.581,-.179,-5.546),Vector3(-.581,-.67,-5.552),.034)
 	_tube(BLUED,Vector3(-.581,-.66,-5.552),Vector3(-.314,-.66,-5.552),.034)
 	_tube(BLUED,Vector3(-.323,-.66,-5.552),Vector3(-.323,-.272,-5.552),.037)
-	_panel(STRAP,.219,[-5.605,-.618,-5.483,-1.557,-5.101,-2.393,-3.548,-4.757,-1.114,-6.598,-1.084,-6.485,-3.427,-4.682,-4.988,-2.302,-5.361,-1.53,-5.46,-.619],.024,-.471)
+	_panel(STRAP,.219,[-5.605,-.618,-5.483,-1.557,-5.101,-2.393,-4.346,-3.116,-3.454,-3.504,-2.132,-3.517,.371,-2.991,3.862,-.424,3.796,-.341,.252,-2.852,-2.142,-3.381,-3.412,-3.36,-4.208,-3.029,-4.988,-2.302,-5.361,-1.53,-5.46,-.619],.024,-.471)
+	_bolt(-.458,-.358,3.821,.139)
 	_box(IRON,-.478,-1.054,-5.478,.316,.132,.234,.012)
 	_commit(rig)
 	_box(BLUED,-.576,.067,-2.132,.241,.136,.436,.042)
@@ -909,3 +999,51 @@ func _carbine(rig: Node3D) -> void:
 	_grip()
 	_left_hands["carbine"] = _commit(rig)
 	_flash("carbine",rig,Vector3(0,0,-8.747))
+
+func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:float) -> void:
+	var long_blade := weapon != "knife"
+	var hand: MeshInstance3D = _parts[weapon+"_hand"] if long_blade else _knife_hand
+	var sleeve: MeshInstance3D = _parts[weapon+"_arm"] if long_blade else _sword_arm
+	var left: MeshInstance3D = _parts[weapon+"_left"] if long_blade else _left_hands.knife
+	# Time the fast part of the cut to the strike window. Let the arm travel
+	# beyond the target and return along a lower arc, not the strike path.
+	var wind := .261 if heavy else .117
+	var finish := .535 if heavy else .407
+	var chamber := smoothstep(0.,wind,t)-smoothstep(wind,finish,t)
+	var sweep := smoothstep(wind,finish,t)-smoothstep(finish+.072,1.,t)
+	var pass_by := sin(PI*smoothstep(wind,finish,t))
+	var recover := sin(PI*smoothstep(finish+.023,1.,t))
+	var idle := Vector3(3.046*wide,-1.527,-.284) if long_blade else Vector3(2.826*wide,-1.594,-.161)
+	var tilt := Vector3(-1.133,.071*wide,.179) if long_blade else Vector3(-1.087,.166*wide,.234)
+	if weapon == "axe":
+		idle = Vector3(3.152*wide,-1.843,-.314)
+		tilt = Vector3(-1.194,.110*wide,.12)
+	idle += Vector3(.893,-1.044,-.61)*lower+Vector3(0,-.113,0)*move
+	tilt.x -= lower*.23
+	if heavy:
+		hand.position = idle+Vector3(.723,2.214,.357)*chamber+Vector3(-3.448,-.194,-1.87)*sweep
+		hand.position += Vector3(-1.46,-.513,-1.486)*pass_by+Vector3(0,-.856,.173)*recover
+		hand.rotation = tilt+Vector3(.591,-.678,-.412)*chamber+Vector3(-.689,.872,.624)*sweep
+	else:
+		hand.position = idle+Vector3(.886,.64,.491)*chamber+Vector3(-4.45,-.411,-.891)*sweep
+		hand.position += Vector3(-.132,.119,-1.437)*pass_by+Vector3(0,-.931,.296)*recover
+		hand.rotation = tilt+Vector3(.246,-.746,-.361)*chamber+Vector3(-.292,.932,1.039)*sweep
+	hand.rotation.z += recover*.471
+	left.position = Vector3(-.182*wide,-.264-.831*lower,-.147)+Vector3(-1.176,-1.825,.447)*(chamber*.43+sweep+pass_by*.349)
+	_anchor(sleeve,hand.transform*GRIP_WRIST,Vector3(3.894,-4.593,1.42))
+
+func _throw_pose(t:float,wide:float,lower:float) -> void:
+	var back := smoothstep(0.,.212,t)-smoothstep(.212,.367,t)
+	var cast := smoothstep(.213,.394,t)-smoothstep(.54,.877,t)
+	var fold := smoothstep(.491,.84,t)
+	var hand := Transform3D.IDENTITY
+	hand.origin = Vector3(2.328*wide,-1.562-lower*.552,-.071) + Vector3(1.732,1.277,1.144)*back
+	hand.origin += Vector3(-1.729,1.289,-3.041)*cast + Vector3(.546,-3.218,.132)*fold
+	hand.basis = Basis.from_euler(Vector3(-.19,.419,-.156)+Vector3(.782,-.27,-.847)*back+Vector3(-.591,.312,.628)*cast)
+	_parts.shell.visible = t < .37
+	_parts.fist.visible = t < .37
+	_parts.palm.visible = t >= .37
+	_parts.shell.transform = hand
+	_parts.fist.transform = hand
+	_parts.palm.transform = hand
+	_anchor(_parts.throw_arm,hand*Vector3(.381,-.689,.712),Vector3(3.473,-4.379,1.493))

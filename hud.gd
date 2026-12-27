@@ -1,4 +1,8 @@
 extends Control
+const Slash=preload("res://slash.gd")
+const Locker=preload("res://locker.gd")
+const Kit=preload("res://loadouts.gd")
+var viewer=preload("res://showroom.gd").new()
 const WHITE=Color("fffaf1")
 const TEXT=Color("c9d5d8")
 const RED=Color("ff4927")
@@ -20,6 +24,7 @@ var shade=GradientTexture2D.new()
 
 func init(match_game):
 	g=match_game
+	add_child(viewer)
 	for i in 48: rim.append(Vector2.from_angle(i*TAU/48.)*78.)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -142,10 +147,18 @@ func menu_input(event):
 
 func activate(key):
 	g.sfx.play("select",.6)
+	if g.panel=="locker":
+		if key=="equip" or key=="discard": g.close_locker(key=="equip")
+		elif key.begins_with("bag"): g.pending_bag=int(key.right(1))
+		elif key.begins_with("cat"): g.locker_tab=int(key.right(1))
+		elif key.begins_with("gear") and g.locker_tab<3:
+			g.draft[g.pending_bag][g.locker_tab]=Kit.OPTIONS[g.locker_tab][int(key.right(1))]
+		return
 	match key:
 		"play": g.start()
-		"again": g.start(g.practice,g.drill)
+		"again": g.start(g.practice,g.drill,g.duel)
 		"train": g.start(true)
+		"duel": g.start(false,0,true)
 		"map":
 			g.change_map(not g.depot)
 			g.apply_options()
@@ -155,22 +168,23 @@ func activate(key):
 		"close": g.panel=""
 		"settings","help": g.panel=key
 		"team": g.initial_team=(g.initial_team+1)%3
-		"primary": g.primary="rifle" if g.primary=="carbine" else "carbine"
+		"locker": g.locker()
 		"ultimate","classic": g.ultimate=key=="ultimate"
 		"sound": g.volume=0. if g.volume>0. else .72
 		"full": g.fullscreen=not g.fullscreen
 		"quality": g.quality=not g.quality
+		"motion": g.motion=not g.motion
 		"aim": g.reticle=1-g.reticle
 		"vol+","vol-": g.volume=clampf(snappedf(g.volume+(.1 if key=="vol+" else -.1),.1),0.,1.)
 		"sens+","sens-": g.sensitivity=clampf(snappedf(g.sensitivity+(.1 if key=="sens+" else -.1),.1),.2,2.5)
-	if key in ["primary","team","ultimate","classic","sound","full","quality","aim","vol+","vol-","sens+","sens-"]: g.apply_options()
+	if key in ["team","ultimate","classic","sound","full","quality","motion","aim","vol+","vol-","sens+","sens-"]: g.apply_options()
 
 func action(id,label,x,y,w,h,primary=true):
 	var hover=button(id,x,y,w,h)
 	cut(x,y,w,h, (Color("ff6c36") if hover else RED) if primary else (Color("3c515e") if hover else Color("203341")),h*.15)
-	txt(label,x+w*.5,y+h*.46,30 if h>65 else 22,WHITE,.5)
+	txt(label,x+w*.5,y+h*.46,(24 if w<220 else 30) if h>65 else 22,WHITE,.5)
 	if primary:
-		for i in 2: icon("next",x+w-61+i*16+(5 if hover else 0),y+h*.5,Color(1,1,1,.5+.5*i),1.04)
+		for i in 2: icon("next",x+w-(43 if w<220 else 61)+i*16+(5 if hover else 0),y+h*.5,Color(1,1,1,.5+.5*i),1.04)
 		line(x+13,y+1,x+w-1,y+1,Color("ff9d6c"),1.8)
 
 func _draw():
@@ -180,12 +194,14 @@ func _draw():
 	center=size*.5
 	pointer=get_local_mouse_position()
 	buttons.clear()
+	if g.panel!="locker": viewer.render_target_update_mode=SubViewport.UPDATE_DISABLED
 	if g.state=="menu": _menu()
 	else: _game()
 	if g.state in ["paused","end"] or g.panel!="":
 		buttons.clear()
 		rect(0,0,width,height,Color("05101cbe"))
-		if g.panel!="": _options()
+		if g.panel=="locker": Locker.draw(self,g)
+		elif g.panel!="": _options()
 		elif g.state=="paused": _paused()
 		else: _result()
 	var hover=false
@@ -238,17 +254,21 @@ func _menu():
 	for j in 2:
 		var left=x+j*217
 		var yy=by+111
-		var over=button("team" if j==0 else "primary",left,yy,204,40)
+		var over=button("team" if j==0 else "locker",left,yy,204,40)
 		rect(left,yy,204,40,Color("345063df") if over else Color("192a38eb"))
-		txt("开局" if j==0 else "主枪",left+13,yy+19,15,TEXT)
-		var label_text=["人类","母体","随机"][g.initial_team] if j==0 else ("木托步枪" if g.primary=="carbine" else "瞄具步枪")
+		txt("开局" if j==0 else ("背包 0"+str(g.bag+1)),left+13,yy+19,15,TEXT)
+		var label_text=["人类","母体","随机"][g.initial_team] if j==0 else Kit.LABELS[g.primary]
 		txt(label_text,left+77,yy+18,17,GOLD if over else WHITE)
 		icon("next",left+182,yy+20,TEXT,.58)
-	if g.depot:
-		action("play","开始战斗",x-5,by+173,278,70)
-		action("train","跳箱练习",x+279,by+173,148,70,false)
-	else:
-		action("play","开始战斗",x-5,by+173,432,70)
+	var play_w=216 if g.depot else 278
+	action("play","开始战斗",x-5,by+173,play_w,70)
+	var left_play=x+play_w+3
+	var sub_w=103 if g.depot else 146
+	for id in (["train","duel"] if g.depot else ["duel"]):
+		var hot=button(id,left_play,by+173,sub_w,70)
+		cut(left_play,by+173,sub_w,70,Color("3e5363") if hot else Color("1c3143"),8)
+		txt("跳箱练习" if id=="train" else "刀战特训",left_play+sub_w*.5,by+206,20,WHITE,.5)
+		left_play+=sub_w+5
 	var opts=[["help","keys","操作说明",0],["settings","gear","游戏设置",156],["exit","exit","退出游戏",310]]
 	for op in opts:
 		var xx=x+op[3]
@@ -282,10 +302,10 @@ func _options():
 	var y=p.y
 	icon("close",x+692,y+52,RED if button("close",x+670,y+31,44,44) else WHITE)
 	if help:
-		var rows=[["W A S D","移动"],["鼠标左键","射击或近战"],["Shift","冲刺"],["鼠标右键","瞄准 / 近战重击"],["空格 / Ctrl","按住连跳 / 空中收腿"],["R","装填弹药"],["1 / 2 / 3","步枪 / 手枪 / 战术刀"],["Q / 滚轮","切回上把 / 轮换"],["F","强化或疾袭"],["E","血清 / 终局变身"],["Tab","战绩面板"],["Esc","暂停游戏"]]
+		var rows=[["W A S D","移动"],["鼠标左键","射击或近战"],["Shift","冲刺"],["鼠标右键","瞄准 / 近战重击"],["空格 / Ctrl","按住连跳 / 空中收腿"],["R","装填弹药"],["1 / 2 / 3","主武器 / 副武器 / 近战"],["Q / 滚轮","切回上把 / 轮换"],["F","强化或疾袭"],["E","血清 / 终局变身"],["Tab / Esc","战绩面板 / 暂停游戏"],["B","切换与配置背包"],["4 / G","手雷，左远投右近投"],["空格","爬梯时蹬离"]]
 		for i in rows.size():
 			var xx=x+41+(i%2)*352
-			var yy=y+131+(i/2)*46
+			var yy=y+120+(i/2)*41
 			rect(xx,yy-16,109,33,Color("233748"))
 			txt(rows[i][0],xx+54,yy-1,16,WHITE,.5)
 			txt(rows[i][1],xx+127,yy-1,17,TEXT)
@@ -298,9 +318,9 @@ func _options():
 		txt("普通变异体感染他人后 10 秒内按 E 注射血清，耗时 2 秒。",x+119,y+519,17)
 		txt("血清每局一次。最后 30 秒血清失效，按 E 变身。",x+119,y+552,17)
 	else:
-		var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["全屏显示    F11","full","开" if g.fullscreen else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["准星颜色","aim","青色" if g.reticle else "白色"]]
+		var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["全屏显示    F11","full","开" if g.fullscreen else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["镜头动效","motion","开" if g.motion else "关"],["准星颜色","aim","青色" if g.reticle else "白色"]]
 		for i in opts.size():
-			var yy=y+147+i*79
+			var yy=y+135+i*66
 			txt(opts[i][0],x+48,yy,21)
 			if i<2:
 				for j in 2:
@@ -312,7 +332,7 @@ func _options():
 				var hover=button(opts[i][1],x+469,yy-19,222,42)
 				rect(x+469,yy-19,222,42,RED if hover else Color("243644"))
 			txt(opts[i][2],x+580,yy,20,WHITE,.5)
-			line(x+45,yy+42,x+697,yy+42,SOFT)
+			line(x+45,yy+33,x+697,yy+33,SOFT)
 		txt("设置自动保存在本机",center.x,y+545,16,TEXT,.5)
 
 func _paused():
@@ -419,6 +439,7 @@ func _game():
 	var col=RED if p.infected else (GOLD if p.hero else CYAN)
 	var low=p.hp<=p.max_hp*.33
 	draw_texture_rect(shade,Rect2(Vector2.ZERO,size),false,Color(1.,.06,.01,.78*g.harm_time+(.32 if low else 0.)))
+	Slash.draw(self,center,g.clock-g.slash_time,g.combo)
 	if g.harm_time>0 and p.respawn<=0:
 		var a=g.harm_angle-PI*.5
 		draw_arc(center,111,a-.42,a+.42,24,Color(1.,.16,.05,g.harm_time*1.65),7,true)
@@ -439,24 +460,34 @@ func _game():
 			if f.infected==p.infected:
 				txt(f.title,x,y-9,14,WHITE,.5,true)
 				poly([Vector2(x-5,y+3),Vector2(x+5,y+3),Vector2(x,y+9)],c)
-			elif f.hurt>0. or f.position.distance_to(p.position)<13.:
+			elif f.hurt>0. or f.chill>0. or f.position.distance_to(p.position)<13.:
 				rect(x-28,y,56,6,INK)
 				rect(x-27,y+1,54*f.hp/f.max_hp,4,c)
+				if f.chill>0: txt("减速",x,y-16,14,CYAN,.5,true)
 				if f.shield>0: rect(x-27,y-4,54*f.shield/180.,3,Color("83bbff"))
 	_radar()
 	if g.practice:
 		_drill_hud()
 		return
-	cut(cx-149,9,93,39,Color("0c3145d1"),8)
-	cut(cx+56,9,93,39,Color("621c18c9"),8)
-	cut(cx-62,9,125,39,Color("0d131adb"),8)
-	icon("shield",cx-122,28,CYAN,.73)
-	icon("bio",cx+122,28,RED,.73)
-	txt("%02d"%g.humans,cx-88,27,21,WHITE,.5)
-	txt("%02d"%g.mutants,cx+88,27,21,WHITE,.5)
-	var sec=ceili(maxf(0.,g.remain))
-	txt("%02d:%02d"%[sec/60,sec%60],cx,26,24,RED if sec<=10 else WHITE,.5)
-	txt(("终极时刻" if g.finale else "终极变异") if g.ultimate else "经典变异",cx,64,14,GOLD if g.finale else WHITE,.5,true)
+	if g.duel:
+		cut(cx-194,10,388,44,PLATE,7)
+		txt("刀战特训",cx-166,31,19,GOLD)
+		txt("斩杀  %02d"%g.knife_kills,cx-37,31,18,CYAN)
+		txt("失守  %02d"%g.defeats,cx+80,31,18,WHITE)
+		var wait=g.fighters[1].respawn
+		if wait>0: txt("变异体复活    %.1f 秒"%wait,cx,78,17,WHITE,.5,true)
+		else: txt("左键轻击    右键重击    B 换背包",cx,78,16,WHITE,.5,true)
+	else:
+		cut(cx-149,9,93,39,Color("0c3145d1"),8)
+		cut(cx+56,9,93,39,Color("621c18c9"),8)
+		cut(cx-62,9,125,39,Color("0d131adb"),8)
+		icon("shield",cx-122,28,CYAN,.73)
+		icon("bio",cx+122,28,RED,.73)
+		txt("%02d"%g.humans,cx-88,27,21,WHITE,.5)
+		txt("%02d"%g.mutants,cx+88,27,21,WHITE,.5)
+		var sec=ceili(maxf(0.,g.remain))
+		txt("%02d:%02d"%[sec/60,sec%60],cx,26,24,RED if sec<=10 else WHITE,.5)
+		txt(("终极时刻" if g.finale else "终极变异") if g.ultimate else "经典变异",cx,64,14,GOLD if g.finale else WHITE,.5,true)
 	for i in g.feed.size():
 		var f=g.feed[i]
 		if f[3]<g.clock: continue
@@ -471,7 +502,7 @@ func _game():
 		txt("变异倒计时",cx-23,159,23,WHITE,.5)
 		txt(ceili(g.countdown),cx+77,157,32,GOLD,.5)
 		txt(["抢占高台，保护队友","即将成为母体，靠近人群","随机阵营，留意身边的队友"][g.initial_team],cx,210,17,WHITE,.5,true)
-	elif g.announce_time>0:
+	elif g.announce_time>0 and g.clock-g.slash_time>1.1:
 		cut(cx-208,132,416,48,PLATE)
 		txt(g.announcement,cx,154,20,WHITE,.5)
 	if p.respawn>0:
@@ -494,6 +525,15 @@ func _game():
 		var blue=Color("90caff")
 		icon("shield",48,h-68,blue,.69)
 		txt("护盾  "+str(ceili(p.shield)),68,h-68,16,blue,0,true)
+	if not p.infected:
+		cut(25,h-85,223,34,PLATE,6)
+		txt("攻击力",42,h-70,16,TEXT)
+		txt("%d%%"%g.attack_percent,108,h-70,19,GOLD)
+		for k in 5:
+			cut(172+k*12,h-75,11,13,GOLD if g.attack_percent>=130+k*30 else SOFT,3)
+		cut(width-284,h-85,250,34,PLATE,6)
+		txt("B  背包 0%d"%(g.bag+1),width-265,h-69,16,TEXT)
+		txt("4  手雷   × %d"%g.grenades,width-51,h-69,16,GOLD if g.grenades>0 else TEXT,1.)
 	cut(cx-96,h-27,192,40,Color("0a1420ba"),6)
 	rect(cx-80,h-19,23,23,WHITE)
 	txt("F",cx-68,h-8,16,INK,.5)
@@ -512,19 +552,30 @@ func _game():
 			cut(cx-145,h-85,290,39,PLATE)
 			txt("[ E ]   血清复原     %.1f s"%g.serum,cx,h-68,18,GOLD,.5)
 	cut(width-290,h-46,265,62,Color("0a1420c9"),8)
-	txt(["M36   木托步枪" if g.primary=="carbine" else "K-07   瞄具步枪","P-14   手枪","战术短刀","变异利爪"][g.weapon],width-263,h-22,16,WHITE)
+	var id=g.weapon_id()
+	txt(Kit.nameplate(id),width-263,h-22,16,GOLD if id in Kit.HERO else WHITE)
 	if g.weapon<2:
+		if id in ["ember","frost"]:
+			var n=5 if id=="ember" else 8
+			var heat=g.ember_shots%5 if id=="ember" else roundi(g.spin*8)
+			var tone=Color("ff934f") if id=="ember" else CYAN
+			cut(width-220,h-119,186,28,PLATE,6)
+			txt(("燃爆就绪" if heat==4 else "燃爆弹") if id=="ember" else "预热",width-207,h-106,14,tone)
+			for i in n:
+				var on=i<heat or (heat==4 and id=="ember")
+				cut(width-136+float(i)*87./n,h-111,87./n-1,11,tone if on else SOFT,2)
 		var current=g.mag[g.weapon]
 		txt(current,width-111,h-25,31,RED if current<8 else WHITE,1.)
 		txt("/  %d"%g.reserve[g.weapon],width-54,h-21,16,TEXT,1.)
 		rect(width-265,h+1,211,5,SOFT)
-		rect(width-265,h+1,211.*current/g.STOCK[g.weapon],5,RED if current<8 else col)
+		rect(width-265,h+1,211.*current/g.stock[g.weapon],5,RED if current<8 else col)
 		if g.reload_time>0:
 			txt("换弹中",cx,cy+72,16,WHITE,.5,true)
 			rect(cx-72,cy+92,144,6,PLATE)
 			rect(cx-72,cy+92,144.*(1.-g.reload_time/g.reload_max),6,CYAN)
 		elif current<8:
 			txt("[ R ]  换弹" if g.reserve[g.weapon]>0 else "寻找绿色补给箱",cx,cy+71,16,GOLD,.5,true)
+	elif g.weapon==4: txt("左远投   右近投",width-55,h-23,15,GOLD,1.)
 	else: txt("右键重击",width-55,h-23,16,col,1.)
 	if g.scores and g.state=="active": _scoreboard()
 
