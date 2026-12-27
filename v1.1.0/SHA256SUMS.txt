@@ -1,0 +1,3 @@
+a9d77f3ff4b5b32d79bc1fadea390ae420dc2c6d56240b2f1598937c6a7e6aa0  Dustline-1.1-Linux-x64.zip
+2b91440d5ae62aff1d6c7bbca96e4b4f1e09c680ba0c46443525f21b809af50c  Dustline-1.1-Source.zip
+78ed7d2d04d5f23f1a39037f28d0d202463e135a5bc634ac797ff72426e75d4c  Dustline-1.1-Windows-x64.zip
