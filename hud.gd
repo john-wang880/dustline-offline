@@ -439,7 +439,8 @@ func _game():
 	var col=RED if p.infected else (GOLD if p.hero else CYAN)
 	var low=p.hp<=p.max_hp*.33
 	draw_texture_rect(shade,Rect2(Vector2.ZERO,size),false,Color(1.,.06,.01,.78*g.harm_time+(.32 if low else 0.)))
-	Slash.draw(self,center,g.clock-g.slash_time,g.combo)
+	var stamp_age=g.stamp_age()
+	Slash.draw(self,center,stamp_age,g.combo)
 	if g.harm_time>0 and p.respawn<=0:
 		var a=g.harm_angle-PI*.5
 		draw_arc(center,111,a-.42,a+.42,24,Color(1.,.16,.05,g.harm_time*1.65),7,true)
@@ -510,9 +511,11 @@ func _game():
 		txt("重生倒计时     %d"%ceili(p.respawn),cx,cy-8,28,RED,.5)
 	else:
 		_crosshair()
+	# Keep the strike clear. The feed already names the defeated target.
 	for i in g.toasts.size():
 		var msg=g.toasts[i]
-		if msg[1]>g.clock: txt(msg[0],cx,cy+119+i*31,21,GOLD,.5,true)
+		if msg[1]>g.clock and stamp_age>=Slash.DURATION:
+			txt(msg[0],cx,cy+119+i*31,21,GOLD,.5,true)
 	var h=height-34
 	cut(21,h-46,255,62,Color("0a1420c9"),8)
 	icon("cross",52,h-21,RED if low else col,.88)

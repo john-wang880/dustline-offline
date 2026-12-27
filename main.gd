@@ -112,6 +112,7 @@ var announcement=""
 var announce_time=0.
 var feed=[]
 var FX=[]
+var burst_texture:GradientTexture2D
 var supply=[]
 var serum=0.
 var cured=false
@@ -861,12 +862,38 @@ func _contact():
 		hit_fatal=result==Blade.FINISH
 		sfx.blade(["","guard","bite","finish"][result],blade,heavy)
 
+# A short bloom in world space follows the point of impact, not the HUD.
+# Depth testing keeps it behind cover when the player turns or moves past.
+const BURST_LIFE := .145
+
+func _edge_burst(pos:Vector3):
+	if not burst_texture:
+		burst_texture=GradientTexture2D.new()
+		burst_texture.width=128
+		burst_texture.height=128
+		burst_texture.fill=GradientTexture2D.FILL_RADIAL
+		burst_texture.fill_from=Vector2(.5,.5)
+		burst_texture.fill_to=Vector2(1.,.5)
+		burst_texture.gradient=Gradient.new()
+		burst_texture.gradient.offsets=PackedFloat32Array([0.,.09,.26,.54,1.])
+		burst_texture.gradient.colors=PackedColorArray([Color("ffffecff"),Color("ecffb7ed"),Color("a5ff6f93"),Color("46efa93f"),Color("00e39600")])
+	var pulse=Sprite3D.new()
+	pulse.texture=burst_texture
+	pulse.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	pulse.pixel_size=.014
+	pulse.position=pos
+	add_child(pulse)
+	FX.append({"node":pulse,"end":clock+BURST_LIFE,"burst":true})
+
 func _edge_sparks(pos:Vector3,outcome:int):
 	var side=Vector3.RIGHT.rotated(UP,yaw)
 	var forward=Vector3.BACK.rotated(UP,yaw)
 	var tangent=(side+UP*(.84 if heavy else -.31)).normalized()
 	var along=tangent.cross(forward)
 	var tint=Color("7bdcff") if outcome==Blade.GUARD else Color("ffa22b")
+	if outcome==Blade.FINISH:
+		_edge_burst(pos+forward*.38)
+		tint=Color("adff85")
 	# Thin hot shards leave in the plane of the edge. Fixed offsets avoid
 	# changing bot choices by consuming random numbers during a hit.
 	for i in (13 if outcome==Blade.FINISH else 7):
@@ -968,9 +995,13 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	feed.push_front([a.title,b.title,a.infected,clock+4.1])
 	if feed.size()>4: feed.pop_back()
 
+func stamp_age() -> float:
+	return clock-slash_time-Blade.STAMP_DELAY
+
 func reward(action,victim):
 	combo=combo+1 if clock-last_kill<4.2 else 1
 	last_kill=clock
+	if action=="斩杀": return # The dedicated emblem and kill feed cover this result.
 	var lead=(str(combo)+" 连击   ") if combo>1 else ""
 	toasts.push_front([lead+action+"   "+victim,clock+1.54])
 	if toasts.size()>3: toasts.pop_back()
@@ -1030,6 +1061,10 @@ func _update_items(dt):
 		if fx.end<=clock:
 			fx.node.queue_free()
 			FX.remove_at(i)
+		elif fx.has("burst"):
+			var remaining=(fx.end-clock)/BURST_LIFE
+			fx.node.modulate.a=remaining*remaining
+			fx.node.scale=Vector3.ONE*(1.+.64*(1.-remaining))
 		elif not fx.vel.is_zero_approx():
 			fx.vel.y-=dt*9.8
 			fx.node.position+=fx.vel*dt

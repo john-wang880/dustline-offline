@@ -2,6 +2,7 @@ extends Node
 
 # Original, non-musical one-shots. Generate the mono PCM bank once, then only
 # schedule voices during combat. Noise uses its own RNG, independent of gameplay.
+const STAMP_DELAY := preload("res://blade_feedback.gd").STAMP_DELAY
 const RATE := 22050
 const VOICE_COUNT := 16
 const PAN_STEPS := 4
@@ -250,9 +251,9 @@ func cancel_blade() -> void:
 func blade(cue: String, weapon: String, strong: bool = true) -> void:
 	var tone := .87 if weapon=="axe" else (1.13 if weapon=="knife" else 1.)
 	match cue:
-		"draw": play(cue,.82,.22,tone)
+		"draw": play(cue,.82,.22,lerpf(1.,tone,.53))
 		"swing","flick": play(cue,.91,-.18,lerpf(1.,tone,.28))
-		"finish": play(cue,.98,0.,tone)
+		"finish": play(cue,.98) # The confirmation is locked to the HUD for all blades.
 		_: play(cue,.92 if strong else .76,0.,tone*(1. if strong else 1.09))
 
 
@@ -276,26 +277,28 @@ func _air(at:float, length:float, peak:float, start:float, end:float, level:floa
 
 
 func _blades() -> void:
-	# Thumb release, sliding steel, then the guard hitting the palm.
-	_clack(0.,.84,541)
-	_noise(.003,.116,1.73,218,1830,.039,.44)
-	_noise(.011,.091,1.45,680,6760,.041,.52)
-	_ring(.018,.139,.26,1410,2670,.043)
-	_ring(.032,.124,.17,3094,4075,.028)
-	_clack(.066,1.32,856)
-	_ring(.068,.101,.72,278,96)
-	_ring(.071,.207,.25,2409,2210)
-	_ring(.073,.146,.14,4314,4130)
-	_noise(.078,.127,.95,142,1950,.011,.31)
-	_save("draw",.76)
+	# Two close, muted fittings around a low friction pull. No long
+	# high-pitched note over the first strike if the player taps early.
+	_clack(0.,.25,381)
+	_air(.004,.11,.52,448.,110.,2.78)
+	_noise(.009,.096,1.14,176,1940,.035,.25)
+	_noise(.024,.067,.65,1050,6280,.029,.48)
+	_ring(.033,.072,.16,1884,2142,.019)
+	_clack(.078,.75,584)
+	_ring(.078,.089,1.13,258,84)
+	_ring(.079,.096,.11,2450,2410)
+	_air(.073,.12,.17,328.,98.,1.16)
+	_noise(.081,.102,.94,91,1660,.009,.32)
+	_save("draw",.62)
 
-	# Keep a small valley between the rush of air and the impact crack.
-	_noise(0.,.098,.73,175,1350,.024,.78)
-	_air(.058,.165,.62,538.,129.,3.02)
-	_air(.089,.129,.63,341.,74.,2.29)
-	_noise(.107,.102,.84,392,2780,.049,.17)
-	_noise(.139,.067,.48,1150,6120,.022,.16)
-	_save("swing",.72)
+	# A fast sweep with a concentrated low-mid crest as the wrist turns.
+	_noise(0.,.09,.61,145,1170,.039,.42)
+	_air(.053,.176,.64,493.,128.,3.99)
+	_air(.081,.137,.62,365.,65.,3.35)
+	_air(.115,.094,.51,306.,88.,1.92)
+	_noise(.094,.12,.49,234,1520,.062,.14)
+	_noise(.136,.059,.20,780,3700,.016,.2)
+	_save("swing",.68)
 	_air(.0,.113,.49,915.,210.,2.03)
 	_noise(.004,.103,1.44,362,4406,.049,.24)
 	_noise(.032,.064,.7,1200,6350,.018,.3)
@@ -308,33 +311,53 @@ func _blades() -> void:
 	_ring(.008,.141,.64,398,111)
 	_save("guard",.79)
 
-	# The contact is short and dry. Only a finish adds the expanding
-	# metal wash, timed to the rebound of the brush stroke. Bake both
-	# into a single voice so dropped frames cannot move the second attack.
+	# Both contacts have the same dry attack. Leave a gap, then print
+	# the confirmation into the same PCM buffer as the hit. Even a slow
+	# frame cannot turn the two into a chord or double-trigger the strike.
 	for lethal in [false,true]:
-		_noise(0.,.024,3.65,1050,9710)
-		_noise(.001,.048,3.3,330,3260,.002,.14)
-		_ring(.0,.053,1.31,653,125)
-		_ring(.002,.103,1.67,215,72,.002)
-		_ring(.003,.121,.90,142,52,.004)
-		_noise(.004,.122,2.48,81,968,.007,.22)
-		_noise(.019,.049,1.16,718,4961,.002,.34)
-		_clack(.026,.56,426)
+		_noise(0.,.020,2.45,980,7680)
+		_noise(.001,.044,2.75,245,2440,.002,.17)
+		_ring(.0,.038,1.08,546,194)
+		_ring(.002,.099,1.72,229,82,.002)
+		_ring(.004,.142,1.37,146,55,.006)
+		_noise(.004,.123,2.78,66,867,.007,.29)
+		_noise(.015,.048,1.17,707,4468,.003,.31)
+		_clack(.021,.49,346)
 		if lethal:
-			_noise(.064,.186,1.93,1248,9230,.041,.35)
-			_noise(.078,.217,1.34,480,3840,.024,.17)
-			_noise(.096,.276,1.16,98,1825,.018,.21)
-			_clack(.099,.64,764)
-			_ring(.094,.164,.48,1852,556,.008)
-			_ring(.088,.353,.35,2257,2030,.013)
-			_ring(.095,.293,.24,3647,3294,.006)
-			_ring(.099,.347,.15,5298,5132,.004)
-			_ring(.105,.438,.17,1481,1439,.006)
-			_air(.088,.177,.21,445.,111.,1.06)
-			_ring(.117,.153,.47,126,59,.008)
-			_noise(.123,.428,.55,532,5790,.016,.46)
-			_reflections()
-		_save("finish" if lethal else "bite",.89 if lethal else .81)
+			_stamp()
+		_save("finish" if lethal else "bite",.74 if lethal else .70)
+
+
+func _stamp() -> void:
+	# A short scrape opens into a steel impact with a deeper aftershock.
+	# The tonal partials decay at different rates. The top dies first.
+	var at := STAMP_DELAY
+	_air(at,.106,.58,392.,143.,.70)
+	_noise(at,.175,.95,1210,7810,.052,.48)
+	_noise(at+.025,.211,.89,395,4680,.038,.22)
+	_air(at+.018,.187,.29,581.,112.,1.21)
+	_clack(at+.055,.58,713)
+	_ring(at+.046,.138,.19,2916,835,.015)
+	_ring(at+.055,.264,.24,2320,2256,.006)
+	_ring(at+.057,.198,.16,3721,3621,.003)
+	_ring(at+.061,.101,.082,5500,5277,.002)
+	_ring(at+.065,.381,.15,1511,1480,.005)
+	_ring(at+.063,.387,.12,1056,1033,.008)
+	_noise(at+.057,.343,1.51,76,1320,.027,.13)
+	_ring(at+.062,.256,.72,187,68,.016)
+	_ring(at+.083,.301,.68,126,56,.023)
+	_noise(at+.094,.411,.63,345,4420,.017,.31)
+	# Quiet, uneven reflections of just the metal accent. Keep the dry
+	# contact out of the delay so there is a clean break before the seal.
+	var first := roundi(at*RATE)
+	var dry := _mix.slice(first)
+	for echo in [Vector2(.029,.17),Vector2(.071,-.12),Vector2(.113,.061)]:
+		var offset := first+roundi(echo.x*RATE)
+		_mix.resize(offset+dry.size())
+		var wall := 0.
+		for i in dry.size():
+			wall += .43*(dry[i]-wall)
+			_mix[offset+i] += wall*echo.y
 
 
 func _melee() -> void:

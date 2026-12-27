@@ -88,16 +88,20 @@ func run():
 	tap(MOUSE_BUTTON_RIGHT)
 	tick(.066)
 	expect(g.edge.pending==2 and g.melee==0. and not g.zoom,"quick tap survives the draw")
-	expect(absf(g.cam.rotation.z)>.005 and g.cam.fov>67.,"draw has its own camera cue")
+	expect(absf(g.cam.rotation.z)<.002 and is_equal_approx(g.cam.fov,67.),"draw keeps the field of view steady")
+	expect(g.cam.position.distance_to(g._eye())>.002 and g.cam.position.distance_to(g._eye())<.008,"a sub-centimetre draw cue accompanies the wrist")
 	tick(.045)
 	expect(g.heavy and g.edge.pending==0 and is_equal_approx(g.windup,.2),"tap triggers one heavy cut when ready")
 	for i in 11: tick(1./60.)
 	expect(g.windup>0. and target.hp==690. and g.slash_time<0.,"no damage before frame twelve")
 	var look=-g.cam.basis.z
 	tick(1./60.)
-	expect(g.knife_kills==1 and g.slash_time==g.clock and g.edge.contact==g.clock,"letter and impact on the damage tick")
+	expect(g.knife_kills==1 and g.slash_time==g.clock and g.edge.contact==g.clock,"kill and contact registered on the damage tick")
 	expect(target.respawn==4. and target._blade_impact==1.,"heavy reaction and four seconds until respawn")
-	expect(g.cam.fov<65. and g.cam.rotation.z<-.02,"camera lands on contact")
+	expect(g.cam.fov>66.8 and g.cam.fov<67. and g.cam.rotation.z<-.002 and g.cam.rotation.z>-.006,"subtle camera cue lands on contact")
+	expect(g.stamp_age()<0. and g.hit_time>0. and g.hit_fatal and g.toasts.is_empty(),"instant hit marker but no early award or duplicate toast")
+	var pulse=g.FX.filter(func(fx):return fx.has("burst"))
+	expect(pulse.size()==1 and pulse[0].node is Sprite3D,"one local flash on a lethal hit")
 	expect(look.is_equal_approx(-g.cam.basis.z),"camera accents preserve aim")
 	var point=g.edge.pose(Arms.HEAVY_HIT,g.clock,true)
 	expect(is_equal_approx(point,Arms.HEAVY_HIT),"edge meets the target on the contact frame")
@@ -108,16 +112,24 @@ func run():
 	g.motion=false
 	tick(.033)
 	expect(is_equal_approx(g.cam.fov,67.) and absf(g.cam.rotation.z)<.0001,"camera setting suppresses all knife motion")
+	g._update_items(.033)
+	expect(pulse[0].node.modulate.a<.8 and pulse[0].node.scale.x>1.,"impact bloom expands and fades")
 	var caught=g.edge.pose(1.-g.melee/.54,g.clock,true)
 	expect(caught>Arms.HEAVY_HIT and is_equal_approx(caught,g.edge.pose(.45,g.clock+.015,true)),"blade catches beyond the sight without stopping time")
 	g.motion=true
 	var previous=Arms.HEAVY_HIT
 	var monotonic=true
+	var first_stamp=-1.
 	for i in 18:
 		tick(1./60.)
+		g._update_items(1./60.)
+		if first_stamp<0. and g.stamp_age()>=0.:
+			first_stamp=g.clock-g.slash_time
+			expect(g.FX.is_empty(),"contact effects clear before the emblem")
 		var next=g.edge.pose(1.-g.melee/.54,g.clock,true)
 		monotonic=monotonic and next+.00001>=previous and next<=1.00001
 		previous=next
+	expect(first_stamp>=.16 and first_stamp<.16+1./60.,"emblem appears one beat after the impact")
 	expect(monotonic and previous>.98,"smooth recovery on the original timeline")
 	tick(.31)
 	expect(g.melee==0. and g.windup==0. and g.knife_kills==1,"a released tap cannot attack twice")
@@ -199,9 +211,11 @@ func run():
 		var at=sample_peak(id)
 		expect(at>=0. and at<.02,id+" accent starts on impact")
 	expect(rms("swing",.197,.221)<rms("swing",.142,.177)*.4,"air leaves room for the strike")
-	var accent=rms("finish",.097,.138)
-	expect(accent>1.45*rms("finish",.068,.083),"metallic accent follows the dry impact")
-	expect(accent>4.*rms("bite",.097,.138),"nonlethal contact has no reward accent")
+	var accent=rms("finish",Edge.STAMP_DELAY+.05,Edge.STAMP_DELAY+.09)
+	expect(rms("finish",.125,.158)<.01,"quiet gap between contact and the award")
+	expect(rms("finish",.32,.44)>.025 and rms("finish",.64,.685)<.01,"brief audible ring fades away")
+	expect(accent>4.*rms("finish",.125,.158),"metallic accent follows the dry impact")
+	expect(accent>4.*rms("bite",Edge.STAMP_DELAY+.05,Edge.STAMP_DELAY+.09),"nonlethal contact has no reward accent")
 	for fps in [30,60,144]:
 		var cut=Edge.new()
 		cut.land(0.,Edge.FINISH)
@@ -211,7 +225,7 @@ func run():
 			var t=float(frame)/fps
 			var phase=cut.pose(Arms.HEAVY_HIT+t/Arms.HEAVY_LENGTH,t,true)
 			var move=cut.camera(t,phase,true,"axe")
-			if phase<previous_phase or phase>1. or absf(move.x)>.05 or absf(move.z)>.09: ok=false
+			if phase<previous_phase or phase>1. or absf(move.x)>.006 or absf(move.z)>.06 or absf(move.y)>.18: ok=false
 			previous_phase=phase
 		expect(ok,"monotone swing and bounded camera at %d fps"%fps)
 	g.go_menu()

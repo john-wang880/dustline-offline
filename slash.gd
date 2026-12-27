@@ -27,17 +27,17 @@ M184 116Q174 166 159 202L171 158ZM163 186L154 228 155 208ZM194 114L179 176 185 1
 <path fill="#ffda74" d="M12 70L16 72 20 79 13 75ZM23 146L30 145 27 151ZM76 198L80 190 79 202ZM143 59L147 57 148 60 144 62ZM149 176L156 181 151 185ZM198 113L205 113 201 119ZM217 38L230 33 224 38Z"/>
 """
 
-# The dry ink wash sits behind the more reflective cutting edge.
+# Broken circular ink seal. An irregular rim keeps the small gold character
+# readable against pale stone and moving sleeves without a rectangular plate.
 const WASH := """
-<path fill="#870f0d" d="M18 189L126 134 88 143 190 102 133 101 228 78 207 64 329 78 409 39 389 56 552 6 481 41 509 37 386 90 461 75 371 112 414 115 312 138 353 155 220 149 114 189 136 168Z"/>
-<path fill="#fa2c0e" d="M7 170L107 132 83 144 179 105 159 123 239 94 225 107 504 12 434 47 568 13 437 61 471 61 318 101 457 76 338 128 464 103 323 148 363 150 216 145 94 203 168 159 64 190 107 157Z"/>
-<path fill="#220708" d="M67 157L198 95 153 105 208 70 201 57 225 64 197 45 254 64 269 42 336 72 408 58 395 67 503 31 468 54 533 39 399 97 429 98 348 131 366 142 319 145 311 170 242 153 142 188 161 166 45 191 99 163Z"/>
-<path fill="#0f0809" d="M44 164L162 125 145 117 193 93 228 80 202 61 257 69 288 59 333 78 368 65 359 79 450 48 437 59 498 44 423 72 439 80 367 94 388 111 307 141 333 143 251 155 319 174 241 161 155 186 184 158 68 186 133 158Z"/>
-<path fill="#ff3817" d="M22 190L138 150 117 161ZM50 168L119 149 103 159ZM380 76L567 16 514 36ZM78 191L190 163 113 179ZM339 142L491 91 432 115Z"/>
-<path fill="none" stroke="#220708" stroke-width="2.8" d="M57 159L149 118M64 183L129 169M162 182L219 164M389 49L445 32M467 59L546 35M379 129L426 115"/>
-<path fill="#ff7612" d="M60 175Q160 143 251 110L235 124ZM344 87L534 31 365 91Z"/>
-<path fill="#ffe081" d="M83 168L227 121 202 132ZM354 86L473 50 406 73Z"/>
+<path fill="#210808" d="M33 108Q70 30 151 35L135 31Q204 36 235 91L242 82L240 114L284 105L252 124L263 126L229 152L243 155Q217 199 165 209L178 197Q112 224 56 176L45 179L46 163L7 177L35 150L19 148L65 112L44 114Z"/>
+<path fill="#bc140d" d="M57 121C54 69 125 7 206 60Q131 33 101 82L177 67L142 100L240 70L201 103L294 78L221 119L256 114L183 166L226 146Q198 210 113 202L130 196L79 185L86 169L19 198L60 158L7 166Z"/>
+<path fill="#ff3611" d="M45 104Q80 38 148 43Q96 54 72 98L80 92L59 141L7 162L45 129L12 141ZM67 186L206 144L246 112L229 154L239 143Q214 196 139 208L160 193L140 199L179 173Z"/>
+<path fill="#19080a" d="M48 125L75 102L70 82Q113 44 176 60L164 55Q207 61 218 88L202 85L245 74L226 93L270 88L221 120L231 117L201 161L208 164L154 190L88 168L74 175L80 160L24 173L49 150L32 151L61 133Z"/>
+<path fill="#ffbd35" d="M54 91Q88 40 141 42Q93 47 54 91ZM166 197Q208 182 229 151Q217 183 166 197ZM33 163L122 123L81 146ZM193 112L292 81L242 101Z"/>
+<path fill="#230909" d="M55 82Q89 31 163 27Q105 22 55 82ZM209 202L244 157L220 194ZM26 112L44 101L41 110ZM242 55L255 47L254 53L245 58ZM81 193L99 202L86 201Z"/>
 """
+const DURATION := .76
 static var _glyph: Texture2D
 static var _dot: Texture2D
 static var _ink: Texture2D
@@ -46,7 +46,7 @@ static var _halo: GradientTexture2D
 static func _paint(width:int,height:int,body:String) -> ImageTexture:
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">'%[width,height,width,height]
 	var image := Image.new()
-	image.load_svg_from_string(svg+body+"</svg>",1.5)
+	image.load_svg_from_string(svg+body+"</svg>",1.)
 	image.fix_alpha_edges()
 	image.shrink_x2()
 	return ImageTexture.create_from_image(image)
@@ -57,7 +57,7 @@ static func _static_init() -> void:
 	var art := """
 	<defs><linearGradient id="foil" x1="0" y1="0" x2=".18" y2="1" gradientUnits="objectBoundingBox">
 	<stop offset="0" stop-color="#ffffff"/><stop offset=".36" stop-color="#fffce1"/>
-	<stop offset=".78" stop-color="#ffda76"/><stop offset="1" stop-color="#ff8222"/></linearGradient></defs>
+	<stop offset=".78" stop-color="#ffcb4b"/><stop offset="1" stop-color="#ff5310"/></linearGradient></defs>
 	"""
 	var strokes := ""
 	for path in STROKES:
@@ -67,7 +67,7 @@ static func _static_init() -> void:
 	art+='<g fill="url(#foil)" stroke="#ffb52f" stroke-width=".95">'+strokes+'</g>'+DRY
 	_glyph=_paint(260,260,art)
 	_dot=_paint(16,16,'<circle cx="8" cy="8" r="7.5" fill="white"/>')
-	_ink=_paint(580,212,WASH)
+	_ink=_paint(300,228,WASH)
 	_halo=GradientTexture2D.new()
 	_halo.fill=GradientTexture2D.FILL_RADIAL
 	_halo.fill_from=Vector2(.5,.5)
@@ -117,26 +117,26 @@ static func _stroke(hud,head:float,tail:float,wide:float,offset:float,color:Colo
 # A short, tapered wake follows each spark. Ink is heavier and arcs down.
 # Use a fixed spread so repeated HUD draws never advance the game's RNG.
 static func _fragments(hud,t:float,strength:int) -> void:
-	if t>=.42: return
-	for i in 53+strength*9:
+	if t>=.36: return
+	for i in 40+strength*7:
 		var u:=fposmod(i*.61803399+.11,1.)
 		var v:=fposmod(i*.41421356+.28+u*.19,1.)
 		var side:=1. if i%2 else -1.
-		var age:=t+.012-.035*v
+		var age:=t-.045*v-.014
 		if age<0.: continue
-		var life:=1.-smoothstep(.072+.105*u,.19+.19*u,age)
+		var life:=1.-smoothstep(.072+.105*u,.15+.15*u,age)
 		if life<.005: continue
 		var ink:=i%3==0
 		var flight:=1.-exp(-age*(10. if ink else 15.))
 		var ray:=Vector2(side*(.87+u*1.31),v*1.61-.84-side*.46)
 		var pos:=ray*(31.+flight*(42.+u*49.))
 		pos.y+=age*age*(171. if ink else 78.)
-		# Keep the head, hit marker and mode banner clear even at high combos.
-		life*=1.-smoothstep(61.,83.,absf(pos.y))*(1.-smoothstep(90.,156.,absf(pos.x)))
+		# Confine even the heaviest splatter to the strip between sight and toast.
+		life*=1.-smoothstep(80.,116.,absf(pos.y))
 		if life<.005: continue
 		var dir:=ray.normalized()
 		if ink:
-			var r:=(.85+3.6*v*v)*(1.02-.55*age)
+			var r:=(1.35+5.3*v*v)*(1.02-.55*age)
 			var tint:=Color(.055,.012,.009,life) if i%4 else Color(.86,.035,.012,life)
 			_sprite(hud,_dot,pos,Vector2.ONE*r*2.,life,tint)
 			if i%5>1:
@@ -145,7 +145,7 @@ static func _fragments(hud,t:float,strength:int) -> void:
 				hud.draw_primitive(PackedVector2Array([pos-span,point,pos+span]),PackedColorArray([tint]),PackedVector2Array())
 				_sprite(hud,_dot,point-dir*2.4,Vector2.ONE*r*.57,life,tint)
 		else:
-			var span:=dir.orthogonal()*(.64+1.32*v)
+			var span:=dir.orthogonal()*(1.54+2.3*v)
 			var tail:=pos-dir*(3.+(14.+34.*u)*(1.-flight))
 			var hot:=Color(1.,.93,.56,life) if i%4 else Color(1.,.43,.06,life)
 			var cool:=Color(1.,.10,.015,life*.1)
@@ -154,46 +154,44 @@ static func _fragments(hud,t:float,strength:int) -> void:
 				_sprite(hud,_halo,pos,Vector2.ONE*(15.+u*18.),life*.85)
 
 
-# A red split and a thin, bright bevel run up the same curved blade path.
-# They stay behind the opaque letter so the first frame already reads clearly.
+# The hot edge has a short white core, a longer red wake and one spark at
+# the tip. Its light peaks when it comes out from behind the character.
 static func _cut(hud,t:float,level:int) -> void:
-	if t>=.24: return
-	var head:=lerpf(.37,1.,1.-pow(1.-minf(t/.09,1.),1.43))
-	var tail:=.083*(1.-smoothstep(.0,.055,t))+.5*smoothstep(.105,.24,t)
-	var shine:=1.-smoothstep(.065,.24,t)
-	var split:=smoothstep(.0,.061,t)*(1.-smoothstep(.061,.21,t))
-	var flare:=1.+level*.055
-	_stroke(hud,head,tail,23.*flare,3.+split*5.,Color(.135,.018,.023,.96*shine))
-	_stroke(hud,head,tail,16.*flare,4.+split*5.,Color(.93,.038,.01,shine))
-	_stroke(hud,head,tail,7.*flare,0.,Color(1.,.49,.035,shine))
-	_stroke(hud,head,tail,2.65*flare,-1.,Color(1.,.99,.85,shine))
-	_stroke(hud,head-.025,tail+.08,1.6,-7.-split*9.,Color(1.,.71,.31,shine))
-	_glint(hud,_edge(head),(27.+17.*smoothstep(.0,.05,t))*flare,shine)
+	if t>=.225: return
+	var head:=lerpf(.36,1.,smoothstep(0.,.087,t))
+	var tail:=.087*(1.-smoothstep(0.,.063,t))+.74*smoothstep(.091,.225,t)
+	var shine:=(.66+.34*smoothstep(.0,.069,t))*(1.-smoothstep(.08,.225,t))
+	var split:=smoothstep(.0,.067,t)*(1.-smoothstep(.077,.207,t))
+	var flare:=1.+level*.067
+	_stroke(hud,head,tail,33.*flare,8.*split,Color(.11,.016,.021,shine))
+	_stroke(hud,head,tail,26.*flare,11.*split,Color(1.,.043,.007,shine))
+	_stroke(hud,head,tail,13.*flare,0.,Color(1.,.55,.03,shine))
+	_stroke(hud,head,tail,6.*flare,-3.,Color(1.,.99,.88,shine))
+	_stroke(hud,head-.04,tail+.045,3.,-10.-split*17.,Color(1.,.80,.36,shine))
+	_glint(hud,_edge(head),(27.+25.*split)*flare,shine)
 
 
 static func draw(hud,center:Vector2,elapsed:float,combo:int) -> void:
-	if elapsed<0. or elapsed>=1.10: return
+	if elapsed<0. or elapsed>=DURATION: return
 	var t:=elapsed
 	var level:=clampi(combo-1,0,3)
 	var unit:=clampf(center.y/405.,.7,1.32)
-	# One compression, then a single recovery. Everything is anchored at
-	# rest from 420 to 920 ms, including the brush, glints and last spark.
-	var strike:=1.-smoothstep(0.,.05,t)
-	var press:=(1.-strike)*(1.-smoothstep(.05,.125,t))
-	var leave:=smoothstep(.92,1.10,t)
+	# Stamp once below the crosshair, then let the ink dry completely still.
+	var wind:=1.-smoothstep(0.,.058,t)
+	var stamp:=smoothstep(.0,.062,t)*(1.-smoothstep(.062,.126,t))
+	var press:=smoothstep(.061,.12,t)*(1.-smoothstep(.12,.18,t))
+	var heat:=smoothstep(0.,.072,t)*(1.-smoothstep(.072,.185,t))
+	var leave:=smoothstep(.57,DURATION,t)
 	var fade:=1.-leave
-	var p:=center+Vector2(-5.+36.*leave,-196.-12.*strike+3.*press-11.*leave)*unit
-	var bloom:=1.-smoothstep(.04,.21,t)
-	var open:=smoothstep(0.,.09,t)
+	var p:=center+Vector2(-2.-7.*wind+11.*leave,170.+4.*wind+3.*press+6.*leave)*unit
 	hud.draw_set_transform(p,0.,Vector2.ONE*unit)
-	_sprite(hud,_halo,Vector2.ZERO,Vector2(394,162),fade*(.29+.50*bloom))
-	var width:=(356.+open*52.)*(1.+level*.031)*(1.-leave*.28)
-	_sprite(hud,_ink,Vector2.ZERO,Vector2(width,146.+press*21.),fade)
+	_sprite(hud,_halo,Vector2.ZERO,Vector2(198,110),fade*(.24+.71*heat))
+	var scale:=(1.-.18*wind+.095*stamp-.065*press)*(1.+.016*level)*(1.-.18*leave)
+	_sprite(hud,_ink,Vector2(2.,-1.),Vector2(164,119)*scale,fade)
+	hud.draw_set_transform(p,0.,Vector2.ONE*unit*.445)
 	_cut(hud,t,level)
 	_fragments(hud,t,level)
-	var size:=Vector2(1.+.20*strike-.028*press,1.+.20*strike-.07*press)
-	size*=154.*(1.+level*.018)*(1.-leave*.10)
-	hud.draw_set_transform(p,-.043*strike,Vector2.ONE*unit)
-	_sprite(hud,_glyph,Vector2.ZERO,size,fade)
-	_glint(hud,Vector2(37.,-51.),23.,smoothstep(.018,.06,t)*(1.-smoothstep(.074,.17,t)))
+	hud.draw_set_transform(p,-.096*wind,Vector2.ONE*unit)
+	_sprite(hud,_glyph,Vector2.ZERO,Vector2.ONE*92.*scale,fade)
+	_glint(hud,Vector2(23.,-29.)*scale,17.,heat)
 	hud.draw_set_transform(Vector2.ZERO)

@@ -3,6 +3,7 @@ extends RefCounted
 # The physics clock drives both poses and the camera. A catch on the blade
 # never delays mouse look, a jump, another actor, or the next damage window.
 enum { MISS, GUARD, HIT, FINISH }
+const STAMP_DELAY := .16
 const READY := .11
 const BUFFER := .12
 const ARMS := preload("res://arsenal.gd")
@@ -45,26 +46,24 @@ func pose(progress: float, now: float, strong: bool) -> float:
 func camera(now: float, phase: float, strong: bool, blade: String) -> Vector3:
 	var age := now - drawn
 	var heft := 1.12 if blade=="axe" else (.79 if blade=="knife" else 1.)
-	var turn := sin(PI*smoothstep(0.,.114,age))
-	var motion := Vector3(-.014,.66,-.012)*turn*heft
+	var turn := sin(PI*smoothstep(0.,.109,age))
+	var motion := Vector3(-.0012,0.,-.006)*turn*heft
 	if phase <= 0.: return motion
 	var mark := ARMS.HEAVY_HIT if strong else ARMS.LIGHT_HIT
 	var back := smoothstep(0.,mark*.65,phase)-smoothstep(mark*.65,mark*.97,phase)
-	var drive := smoothstep(mark*.69,mark+.046,phase)-smoothstep(mark+.073,.83,phase)
+	var drive := smoothstep(mark*.69,mark+.046,phase)-smoothstep(mark+.04,.71,phase)
 	var tilt := 1. if strong else -.5
-	motion += Vector3(tilt*(.021*back-.023*drive),.82*back-.54*drive,.035*drive-.019*back)*heft
+	motion += Vector3(tilt*(.002*back-.003*drive),0.,.024*drive-.010*back)*heft
 	if not strong:
-		motion.y *= .48
 		motion.z *= .48
 	if result == MISS: return motion
-	# Short compression, recoil at ~65 ms and a smaller settling movement.
-	# The blade keeps moving under the recoil, independent of the framerate.
+	# Move mostly along the line of sight. The recoil ends before the
+	# emblem appears, leaving the horizon still during the confirmation.
 	var t := now-contact
 	var force := (1. if result==FINISH else (.76 if result==HIT else .51))*heft*(1. if strong else .63)
-	var bite := 1.-smoothstep(.011,.057,t)
-	var recoil := smoothstep(.014,.068,t)-smoothstep(.068,.153,t)
-	var settle := smoothstep(.082,.148,t)-smoothstep(.148,.231,t)
-	motion.x += tilt*force*(-.018*bite+.016*recoil-.003*settle)
-	motion.y += force*(-2.36*bite+.86*recoil-.18*settle)
-	motion.z += force*(.034*bite-.028*recoil+.007*settle)
+	var bite := 1.-smoothstep(.015,.063,t)
+	var recoil := smoothstep(.017,.074,t)-smoothstep(.074,STAMP_DELAY,t)
+	motion.x += tilt*force*(-.0019*bite+.002*recoil)
+	motion.y += force*(-.16*bite+.045*recoil)
+	motion.z += force*(.026*bite-.014*recoil)
 	return motion
