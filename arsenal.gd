@@ -1,9 +1,12 @@
 extends Node3D
 
 const Relics = preload("res://relics.gd")
-const HEAVY_LENGTH := .54
+# The axe and the two blades share a contact pose, but their animations
+# have independent clocks. A blade takes 18 physics ticks to get there.
+const HEAVY_LENGTH := .81
+const AXE_LENGTH := .54
 const LIGHT_LENGTH := .32
-const HEAVY_HIT := .20 / HEAVY_LENGTH
+const HEAVY_HIT := .30 / HEAVY_LENGTH
 const LIGHT_HIT := .075 / LIGHT_LENGTH
 const DRAW_RATE := 5.2
 var _parts := {}
@@ -1051,14 +1054,15 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		# Pull up and back for an overhand chop, or dip right for a rising
 		# snap cut. The axe has a wider swing and a slower change of direction.
 		var hit := HEAVY_HIT if heavy else LIGHT_HIT
-		var release := hit*(.675 if heavy else .335)
-		var stop := (.567 if axe else .538) if heavy else (.458 if axe else .419)
+		var chop := heavy and not axe
+		var release := hit*(.60 if chop else (.675 if heavy else .335))
+		var stop := (.567 if axe else .513) if heavy else (.458 if axe else .419)
 		var pull := smoothstep(0.,release,t)
 		var drive := clampf((t-release)/(hit-release),0.,1.)
 		drive = drive*drive*(2.-drive)
 		var follow := clampf((t-hit)/(stop-hit),0.,1.)
 		follow = 1.-pow(1.-follow,2.25)
-		var reset := smoothstep(stop,.926,t)
+		var reset := smoothstep(stop,.861 if chop else .926,t)
 		var loop := sin(reset*PI)
 		var loaded := pull*(1.-drive)
 		var carried := follow*(1.-reset)
@@ -1069,6 +1073,11 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 			cock.x += .197
 		elif axe:
 			cock.z -= .16
+		# Draw the hand out to the right, then roll the edge in. This
+		# leaves an open sightline until the last part of the stroke.
+		if chop:
+			wind=Vector3((4.94 if knife else 5.47)*wide,-.76,.12)
+			cock=Vector3(-1.26,-.23,-.53)
 		var ready := Transform3D(Basis.from_euler(cock),wind)
 		# Rotate the cutting plane nearly edge-on and extend the wrist into
 		# depth. Only the point crosses the reticle, well ahead of the hilt.
@@ -1077,6 +1086,8 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 			axis = Vector3(-.581,.471,-.666) if heavy else Vector3(-.69,.371,-.621)
 		elif axe:
 			axis = Vector3(-.473,.327,-.824) if heavy else Vector3(-.514,.261,-.819)
+		if chop:
+			axis=Vector3(-.744,.287,-.603) if knife else Vector3(-.615,.258,-.746)
 		axis = axis.normalized()
 		var normal := axis.cross(Z).normalized()
 		var edge := Basis(normal,axis,normal.cross(axis))*Basis(Y,.333 if not axe else .127)
@@ -1090,27 +1101,41 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 			across.y -= .332
 		elif knife:
 			across.x -= .724
+		if chop:
+			# Carry the wrist over to the left before dropping it clear.
+			# A blade comes back below the target, never through its face.
+			across=Vector3(-2.89 if knife else -2.36,-2.33,-3.45)
+			finish=Vector3(-1.956,.68,1.02)
 		var end := Transform3D(Basis.from_euler(finish),across)
 		var cut := pose.interpolate_with(ready,pull).interpolate_with(impact,drive)
 		cut = cut.interpolate_with(end,follow)
 		# Press down before drawing back. The edge drops clear of a target
 		# during the brief catch, without adding a second swing on the return.
-		cut.origin.y -= sin(PI*follow)*(.749 if heavy else .585)
+		if chop:
+			cut.origin.y += .42*sin(PI*drive)-.29*sin(PI*follow)
+			cut.origin.z -= .50*sin(PI*drive)
+		else:
+			cut.origin.y -= sin(PI*follow)*(.749 if heavy else .585)
 		pose = cut.interpolate_with(pose,reset)
-		pose.origin += Vector3(.681,-1.304,.17)*loop
+		pose.origin += (Vector3(.86,-2.17,-.28) if chop else Vector3(.681,-1.304,.17))*loop
 		pose.basis *= Basis(X,-.242*loop)*Basis(Y,-.45*loop)
-		offhand += Vector3(-.42,.204,-.273)*loaded
+		offhand += (Vector3(.54,.323,-.68) if chop else Vector3(-.42,.204,-.273))*loaded
 		offhand += Vector3(-1.349,-2.994,.191)*drive*(1.-smoothstep(.25,.92,reset))
 		elbow += Vector3(.45,.52,.386)*loaded+Vector3(-1.833,-.392,.456)*carried
+		if chop:
+			elbow += Vector3(-2.13,-.23,.58)*carried
 		var center := bevel.y-.42*bevel.z
 		glint = Vector2(center+(t-hit)*22.,(.49 if heavy else .31)*drive*(1.-follow))
+		if chop:
+			glint.x=center+clampf((t-hit)*29.,-3.5,.54)
+			glint.y=.84*smoothstep(.17,.91,drive)*(1.-smoothstep(.0,.52,follow))
 	elif _draw > 0.:
 		# Roll the edge out beside the lowering gun, then let the weighted
 		# guard settle. The blade is ready to attack at 110 ms.
 		var flip := smoothstep(.0,.092,age)
-		var raise := smoothstep(.00,.073,age)
+		var raise := smoothstep(.00,.073 if axe else .094,age)
 		var settle := sin(PI*smoothstep(.042,.11,age))
-		var start := Vector3(4.566*wide,-3.369,-.311)
+		var start := Vector3(4.566*wide,-3.369 if axe else -4.144,-.311)
 		var cock := Vector3(-.658,.08,-.463)
 		if knife:
 			start += Vector3(-.518,.271,.521)

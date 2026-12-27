@@ -110,7 +110,7 @@ func test():
 	target.hp=800.
 	g.swipe(true)
 	check(target.hp==800. and g.windup>0.,"heavy hit waits for downswing")
-	g._local(.22)
+	g._local(.31)
 	check(g.heavy and g.melee_length>.5 and g.last_damage==800,"heavy melee swing")
 	check(target.respawn>0. and g.player.stats[0]>0,"knife and mutant respawn timer")
 	target.respawn=.01

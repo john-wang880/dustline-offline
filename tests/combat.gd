@@ -66,7 +66,7 @@ func run():
 	g.player.hp=37.
 	target(z,3.04)
 	g.swipe(true)
-	g._local(.14)
+	g._local(.23)
 	expect(z.hp==690. and g.slash_time<0,"blade cannot hit before the downswing")
 	g._local(.08)
 	expect(z.respawn==4. and g.knife_kills==1 and g.slash_time==g.clock,"blade finish triggers slash and four second respawn")

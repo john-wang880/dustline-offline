@@ -91,14 +91,14 @@ func run():
 	expect(absf(g.cam.rotation.z)<.002 and is_equal_approx(g.cam.fov,67.),"draw keeps the field of view steady")
 	expect(g.cam.position.distance_to(g._eye())>.002 and g.cam.position.distance_to(g._eye())<.008,"a sub-centimetre draw cue accompanies the wrist")
 	tick(.045)
-	expect(g.heavy and g.edge.pending==0 and is_equal_approx(g.windup,.2),"tap triggers one heavy cut when ready")
-	for i in 11: tick(1./60.)
-	expect(g.windup>0. and target.hp==690. and g.slash_time<0.,"no damage before frame twelve")
+	expect(g.heavy and g.edge.pending==0 and is_equal_approx(g.windup,.3),"tap triggers one heavy cut when ready")
+	for i in 17: tick(1./60.)
+	expect(g.windup>0. and target.hp==690. and g.slash_time<0.,"no damage before frame eighteen")
 	var look=-g.cam.basis.z
 	tick(1./60.)
 	expect(g.knife_kills==1 and g.slash_time==g.clock and g.edge.contact==g.clock,"kill and contact registered on the damage tick")
 	expect(target.respawn==4. and target._blade_impact==1.,"heavy reaction and four seconds until respawn")
-	expect(g.cam.fov>66.8 and g.cam.fov<67. and g.cam.rotation.z<-.002 and g.cam.rotation.z>-.006,"subtle camera cue lands on contact")
+	expect(is_equal_approx(g.cam.fov,67.) and g.cam.rotation.z<-.002 and g.cam.rotation.z>-.006,"subtle camera cue lands on contact")
 	expect(g.stamp_age()<0. and g.hit_time>0. and g.hit_fatal and g.toasts.is_empty(),"instant hit marker but no early award or duplicate toast")
 	var pulse=g.FX.filter(func(fx):return fx.has("burst"))
 	expect(pulse.size()==1 and pulse[0].node is Sprite3D,"one local flash on a lethal hit")
@@ -114,32 +114,32 @@ func run():
 	expect(is_equal_approx(g.cam.fov,67.) and absf(g.cam.rotation.z)<.0001,"camera setting suppresses all knife motion")
 	g._update_items(.033)
 	expect(pulse[0].node.modulate.a<.8 and pulse[0].node.scale.x>1.,"impact bloom expands and fades")
-	var caught=g.edge.pose(1.-g.melee/.54,g.clock,true)
+	var caught=g.edge.pose(1.-g.melee/Arms.HEAVY_LENGTH,g.clock,true)
 	expect(caught>Arms.HEAVY_HIT and is_equal_approx(caught,g.edge.pose(.45,g.clock+.015,true)),"blade catches beyond the sight without stopping time")
 	g.motion=true
 	var previous=Arms.HEAVY_HIT
 	var monotonic=true
 	var first_stamp=-1.
-	for i in 18:
+	for i in 29:
 		tick(1./60.)
 		g._update_items(1./60.)
 		if first_stamp<0. and g.stamp_age()>=0.:
 			first_stamp=g.clock-g.slash_time
 			expect(g.FX.is_empty(),"contact effects clear before the emblem")
-		var next=g.edge.pose(1.-g.melee/.54,g.clock,true)
+		var next=g.edge.pose(1.-g.melee/Arms.HEAVY_LENGTH,g.clock,true)
 		monotonic=monotonic and next+.00001>=previous and next<=1.00001
 		previous=next
-	expect(first_stamp>=.16 and first_stamp<.16+1./60.,"emblem appears one beat after the impact")
+	expect(first_stamp>=Edge.STAMP_DELAY and first_stamp<Edge.STAMP_DELAY+1./60.,"emblem appears one beat after the impact")
 	expect(monotonic and previous>.98,"smooth recovery on the original timeline")
 	tick(.31)
 	expect(g.melee==0. and g.windup==0. and g.knife_kills==1,"a released tap cannot attack twice")
 	reset_target(6.)
 	g.swipe(true)
-	tick(.218)
+	tick(.31)
 	expect(g.edge.result==Edge.MISS and g.edge.pose(.45,g.clock,true)==.45,"miss follows through without hit stop")
 	tap(MOUSE_BUTTON_LEFT)
 	expect(g.edge.pending==0,"early clicks during cooldown are ignored")
-	tick(.5)
+	tick(.4)
 	tap(MOUSE_BUTTON_LEFT)
 	expect(g.edge.pending==1,"light cut queued near the end of recovery")
 	g.pause()
@@ -165,14 +165,14 @@ func run():
 	target.shield=0.
 	target.hp=1900.
 	g.swipe(true)
-	tick(.2)
+	tick(.3)
 	expect(target.hp<1900. and target.hp>0. and g.edge.result==Edge.HIT and not g.hit_fatal,"nonlethal contact gives no finish")
 	tick(.66)
 	reset_target(1.8)
 	target.protection=1.
 	var effects=g.FX.size()
 	g.swipe(true)
-	tick(.2)
+	tick(.3)
 	expect(g.edge.result==Edge.MISS and g.FX.size()==effects,"spawn protection gives no false impact")
 	tick(.66)
 	reset_target(1.8)
@@ -186,6 +186,29 @@ func run():
 	g.select_weapon(1)
 	tick(.24)
 	expect(g.edge.pending==0 and g.weapon==1 and g.melee==0.,"switch clears the pending blade input")
+	# A held right button uses the same windup on the standard knife.
+	# Raising the blade for longer must not extend its repeat interval.
+	g.blade="knife"
+	g.select_weapon(2)
+	reset_target(1.9)
+	target.hp=2600.
+	var held=InputEventMouseButton.new()
+	held.button_index=MOUSE_BUTTON_RIGHT
+	held.pressed=true
+	g._input(held)
+	tick(.12)
+	expect(g.heavy and is_equal_approx(g.windup,.30),"standard knife accepts a held right button")
+	tick(.29)
+	expect(target.hp==2600. and g.windup>0.,"knife stays clear throughout the pull-back")
+	tick(.01)
+	expect(target.hp<2600. and g.edge.result==Edge.HIT,"knife hits on its own 300 ms clock")
+	var health=target.hp
+	tick(.50)
+	expect(g.windup==0. and target.hp==health,"no second contact in recovery")
+	tick(.02)
+	expect(is_equal_approx(g.windup,.30) and g.heavy,"holding right repeats after the original cooldown")
+	held.pressed=false
+	g._input(held)
 	g.start()
 	g.blade="axe"
 	g.select_weapon(2)
@@ -204,29 +227,36 @@ func run():
 	var draw=sample_peak("draw")
 	var swing=sample_peak("swing")
 	var light=sample_peak("flick")
+	var axe=sample_peak("axewind")
+	expect(axe>.14 and axe<.2,"axe wind still crests before its 200 ms hit")
+	expect(rms("swing",.11,.134)<rms("swing",.02,.06)*.2,"a quiet beat separates the draw-back from the swing")
 	expect(draw>.025 and draw<.11,"metallic draw crest before ready")
-	expect(swing>.14 and swing<.2,"heavy air crest precedes impact")
+	expect(swing>.224 and swing<.29,"heavy air crest precedes impact")
 	expect(light>.03 and light<.075,"light air crest precedes impact")
 	for id in ["guard","bite","finish"]:
 		var at=sample_peak(id)
 		expect(at>=0. and at<.02,id+" accent starts on impact")
-	expect(rms("swing",.197,.221)<rms("swing",.142,.177)*.4,"air leaves room for the strike")
+	expect(rms("swing",.293,.316)<rms("swing",.234,.272)*.4,"air leaves room for the strike")
+	expect(rms("finish",Edge.STAMP_DELAY,Edge.STAMP_DELAY+.012)>.05,"audible steel onset on the first seal stroke")
 	var accent=rms("finish",Edge.STAMP_DELAY+.05,Edge.STAMP_DELAY+.09)
-	expect(rms("finish",.125,.158)<.01,"quiet gap between contact and the award")
-	expect(rms("finish",.32,.44)>.025 and rms("finish",.64,.685)<.01,"brief audible ring fades away")
-	expect(accent>4.*rms("finish",.125,.158),"metallic accent follows the dry impact")
+	expect(rms("finish",.082,.098)<.01,"quiet gap between contact and the award")
+	expect(rms("finish",.26,.38)>.025 and rms("finish",.58,.625)<.01,"brief audible ring fades away")
+	expect(accent>4.*rms("finish",.082,.098),"metallic accent follows the dry impact")
 	expect(accent>4.*rms("bite",Edge.STAMP_DELAY+.05,Edge.STAMP_DELAY+.09),"nonlethal contact has no reward accent")
 	for fps in [30,60,144]:
 		var cut=Edge.new()
 		cut.land(0.,Edge.FINISH)
 		var ok=true
 		var previous_phase=0.
-		for frame in range(0,ceili(.34*fps)):
+		var settled=true
+		for frame in range(0,ceili(.51*fps)):
 			var t=float(frame)/fps
 			var phase=cut.pose(Arms.HEAVY_HIT+t/Arms.HEAVY_LENGTH,t,true)
-			var move=cut.camera(t,phase,true,"axe")
-			if phase<previous_phase or phase>1. or absf(move.x)>.006 or absf(move.z)>.06 or absf(move.y)>.18: ok=false
+			var move=cut.camera(t,phase,true,"thunder")
+			if phase<previous_phase or phase>1. or absf(move.x)>.006 or absf(move.y)>.04: ok=false
+			if t>=.15 and move.length()>.0001: settled=false
 			previous_phase=phase
+		expect(settled,"camera settles at %d fps"%fps)
 		expect(ok,"monotone swing and bounded camera at %d fps"%fps)
 	g.go_menu()
 	print(checks," checks, ",failures," failures")

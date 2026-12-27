@@ -49,7 +49,7 @@ func wind(distance:float,yaw:float=0.,pitch:float=-.1):
 	g.yaw=yaw
 	g.pitch=pitch
 	g.swipe(true)
-	for i in 11: tick()
+	for i in 17: tick()
 	g._camera(DT)
 	assert(g.windup>0. and target.hp==target.max_hp)
 

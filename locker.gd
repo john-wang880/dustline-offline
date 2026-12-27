@@ -64,7 +64,7 @@ static func draw(h,g):
 		stats="基础伤害   %d      射速   %d 发/分      弹匣   %d      换弹   %.2f 秒"%[spec.damage,roundi(60./spec.period),spec.stock,spec.reload]
 	elif selected=="grenade": stats="中心伤害   1180      爆炸半径   7.6 米      引信   1.48 秒"
 	elif selected=="axe": stats="轻击   530      重击   1087      重击前摇   0.20 秒"
-	else: stats="轻击   615      重击   1261      重击前摇   0.20 秒" if hero else "轻击   430      重击   882      重击前摇   0.20 秒"
+	else: stats="轻击   615      重击   1261      重击前摇   0.30 秒" if hero else "轻击   430      重击   882      重击前摇   0.30 秒"
 	h.txt(stats,px+328,y+523,16,h.TEXT,.5)
 	h.line(x+39,y+553,x+943,y+553,h.SOFT)
 	h.txt("1 / 2 / 3  选背包      B  装备      Esc  取消",x+42,y+600,17,h.TEXT)

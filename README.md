@@ -2,9 +2,9 @@
 
 一款使用 Godot 4 开发的单机第一人称变异生存游戏。你与 11 名电脑角色在「沙港货场」或「日灼要塞」作战，可以在人类和变异体两个阵营间转换。无需网络或账号。
 
-**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.6.0/Dustline-1.6-Windows-x64.zip) · [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.6.0/Dustline-1.6-Linux-x64.zip) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.6.0)**
+**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.7.0/Dustline-1.7-Windows-x64.zip) · [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.7.0/Dustline-1.7-Linux-x64.zip) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.7.0)**
 
-[观看 1.5 与 1.6 有声对比](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.6.0/Dustline-1.6-Impact.mp4) · [三条跳箱路线演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/95c0012c63478fa634b016619788ad6fcd2af296/v1.2.0/Dustline-1.2-Jumps.mp4) · [下载工程源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.6.0/Dustline-1.6-Source.zip)
+[观看 1.6 与 1.7 有声对比](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.7.0/Dustline-1.7-Impact.mp4) · [三条跳箱路线演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/95c0012c63478fa634b016619788ad6fcd2af296/v1.2.0/Dustline-1.2-Jumps.mp4) · [下载工程源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.7.0/Dustline-1.7-Source.zip)
 
 ![赤霆近战击杀](docs/finish.png)
 
@@ -16,19 +16,19 @@
 
 ![游戏主菜单](docs/title.png)
 
-## 1.6 刀击节奏与斩杀反馈
+## 1.7 右键重刀与斩杀反馈
 
-在「刀战特训」里先按 **1** 拿枪，等变异体靠近时按 **3**，紧接着点**右键**。想听清差别，可以先对空地挥一刀，再对准胸口。对比视频前 3.35 秒为 1.5 版，随后是同一场景的 1.6 版。6.70 秒起是新版半速回放，11.10 秒起可以[单独听四种近战音效](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.6.0/Dustline-1.6-Blades.wav)。
+在「刀战特训」里先按 **1** 拿枪，等变异体靠近时按 **3**，紧接着点**右键**。想听清差别，可以先对空地挥一刀，再对准胸口。对比视频前 3.35 秒为 1.6 版，随后是同一场景的 1.7 版。6.70 秒起是新版半速回放，11.10 秒起可以[单独听四种近战音效](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.7.0/Dustline-1.7-Blades.wav)。
 
-- **切刀**　切刀保持视野角度，手腕上抬翻刃，短促的擦响接着握柄扣紧声。切刀约 110 毫秒后就能攻击，切刀时或上一次攻击冷却的最后 120 毫秒内点按会保留一次输入。切枪取消未完成的挥刀时，破风声也会停止。已打中的金属余音可以自然结束。
-- **挥刀**　重击先抬手再向左下劈，起手 200 毫秒后判定距离和方向。轻击改为向上挑，判定点为 75 毫秒。实际命中在达到判定点的首个物理帧处理，按该时刻的眼睛位置、朝向和遮挡判定。临击转身、前冲和退回掩体都生效。
-- **命中**　刀尖掠过准心后向下压，近身时能看清变异体的反应。重击砍中立即响一记闷声，准星显示伤害。挥空只有风声，打在护盾上会听到硬碰声。斧头一次扫中多个目标时只播放一次最强的命中声。
-- **斩杀**　触点闪出一团青绿光，约 160 毫秒后准星下方亮出红金「斩」印。金属尾响跟着字上的刀光展开。斩杀不会再弹出第二条遮住目标的文字，击杀名单保留在右上方。
-- **镜头**　手腕前伸时视角沿视线轻推。命中后迅速回稳，避免大幅变焦和左右摇晃。镜头动效只影响画面，准星方向和攻击距离保持不变。可在「游戏设置」中关闭。
+- **切刀**　手腕从画面右下翻起，刀刃的摩擦声逐渐升高，握稳时有一声卡扣响。切刀约 110 毫秒后就能攻击，切刀时或上一次攻击冷却的最后 120 毫秒内点按会保留一次输入。
+- **右键重刀**　赤霆和普通刀先向右收腕，左手让开视线，刀尖再向前穿过准星，横扫到左下方。按下右键即可起手，无需按住蓄力。两把刀都在起手 300 毫秒后判定伤害。裂冬斧重击仍为 200 毫秒，左键轻击仍为 75 毫秒。
+- **命中**　按判伤当刻的位置、朝向和遮挡计算。刀锋掠过准星后短暂停顿，挥空时只有风声。打中目标会听到短促的砍击声，护盾会发出硬碰声。挥刀途中切枪会取消尚未命中的一刀，同时停止破风声。
+- **斩杀**　触点闪出青绿光，约 100 毫秒后准星下方亮出红金「斩」印，伴随一声短促的金属响和逐渐减弱的余音。斧头一次扫中多个目标时，只播放一次最强的命中声。
+- **镜头**　切刀和命中都保持视野角度。出刀时沿视线轻推，命中后快速回稳。镜头动效不改变准星方向和攻击距离，可在「游戏设置」中关闭。
 
 ## 刀战特训与英雄武器
 
-点「刀战特训」，用初始背包的赤霆迎战从拱门冲来的变异体。右键重击有约 0.2 秒前摇，在刀刃挥下时判定距离。近战击杀会触发「斩」字动画与音效。变异体被刀杀后 **4 秒复活**，特训中失守会自动复位，方便反复试出刀时机。
+点「刀战特训」，用初始背包的赤霆迎战从拱门冲来的变异体。右键重击有约 0.3 秒前摇，在刀刃挥下时判定距离。近战击杀会触发「斩」字动画与音效。变异体被刀杀后 **4 秒复活**，特训中失守会自动复位，方便反复试出刀时机。
 
 正式对战的两种模式也采用相同的复活规则。人类攻击力每局从 **100%** 起步，枪械或手雷击杀加 10 个百分点，近战击杀加 20 个百分点，上限 **250%**。
 
@@ -129,7 +129,7 @@ godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 - `characters.gd` 与 `arsenal.gd` 生成角色骨骼和第一人称武器。
 - `loadouts.gd` 定义作战背包与武器参数，`locker.gd`、`showroom.gd` 和 `relics.gd` 提供装备选择和模型预览。
 - `ordnance.gd` 模拟手雷投掷、反弹和爆炸，`slash.gd` 绘制斩杀动画。
-- `blade_feedback.gd` 处理近战输入、命中停顿和镜头。`tests/impact.gd` 包含 49 项检查，覆盖时机、方向、护盾、复活保护、取消攻击、多目标横扫及生成音效的峰值时间。
+- `blade_feedback.gd` 处理近战输入、命中停顿和镜头。`tests/impact.gd` 包含 60 项检查，覆盖时机、方向、护盾、复活保护、取消攻击、多目标横扫及生成音效的峰值时间。
 - `tests/aim.gd` 包含 17 项检查，覆盖转身、前冲、退回掩体、收腿、落地和变异体近战视高。
 - `tests/combat.gd` 包含 48 项检查，覆盖武器特性、近战、复活、攻击力、切包、镜头与手雷。
 - `hud.gd` 与 `sfx.gd` 负责中文菜单、战斗信息和程序化音效。

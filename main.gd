@@ -575,20 +575,20 @@ func _camera(dt:float):
 		target.y+=sin(bob)*.025*movement*anim
 	var shake=kick*(.016 if weapon==0 and primary=="carbine" else .010)*(.45 if ads>.5 else 1.)
 	var phase=1.-melee/melee_length if melee>0 else 0.
-	var cut=Vector3.ZERO
+	var cut=Vector2.ZERO
 	if weapon==2:
-		phase=edge.pose(phase,clock,heavy)
+		phase=edge.pose(phase,clock,heavy,blade=="axe")
 		var contact_phase=Equipment.HEAVY_HIT if heavy else Equipment.LIGHT_HIT
 		var sway_weight=smoothstep(.037,.15,absf(phase-contact_phase))
 		arms.position*=sway_weight
 		arms.rotation*=sway_weight
 		if motion:
 			cut=edge.camera(clock,phase,heavy,blade)
-			target+=Vector3.FORWARD.rotated(Vector3.RIGHT,pitch).rotated(UP,yaw)*cut.z
+			target+=Vector3.FORWARD.rotated(Vector3.RIGHT,pitch).rotated(UP,yaw)*cut.y
 	shake+=sin(clock*71)*blast_kick*.026*weight
 	cam.position=target
 	cam.rotation=Vector3(pitch+shake,yaw,cut.x+(sin(clock*54)*blast_kick*.022-.018*player.hurt)*weight+(sin(bob*.5)*.006*movement+lean)*anim)
-	cam.fov=lerpf(67.,46.,ads)+sprint*4.0*weight+cut.y+(3.6*weight if player.run_time>0 else 0.)
+	cam.fov=lerpf(67.,46.,ads)+sprint*4.0*weight+(3.6*weight if player.run_time>0 else 0.)
 	arms.update_view(clock,dt,weapon_id(),movement,ads,1.-reload_time/reload_max if reload_time>0 else 0.,recoil,phase,sprint,heavy)
 
 func _physics_process(dt):
@@ -812,7 +812,8 @@ func shoot():
 func swipe(strong:bool=false):
 	heavy=strong
 	shoot_time=(.81 if heavy else .41) * (.85 if player.ascended else 1.)
-	melee_length=Equipment.HEAVY_LENGTH if heavy else Equipment.LIGHT_LENGTH
+	var duration=Equipment.AXE_LENGTH if player.infected or blade=="axe" else Equipment.HEAVY_LENGTH
+	melee_length=duration if heavy else Equipment.LIGHT_LENGTH
 	melee=melee_length
 	if player.infected:
 		sfx.play("heavy" if heavy else "claw")
@@ -864,7 +865,7 @@ func _contact():
 
 # A short bloom in world space follows the point of impact, not the HUD.
 # Depth testing keeps it behind cover when the player turns or moves past.
-const BURST_LIFE := .145
+const BURST_LIFE := .094
 
 func _edge_burst(pos:Vector3):
 	if not burst_texture:
@@ -888,7 +889,7 @@ func _edge_burst(pos:Vector3):
 func _edge_sparks(pos:Vector3,outcome:int):
 	var side=Vector3.RIGHT.rotated(UP,yaw)
 	var forward=Vector3.BACK.rotated(UP,yaw)
-	var tangent=(side+UP*(.84 if heavy else -.31)).normalized()
+	var tangent=(side+UP*(.39 if heavy else -.31)).normalized()
 	var along=tangent.cross(forward)
 	var tint=Color("7bdcff") if outcome==Blade.GUARD else Color("ffa22b")
 	if outcome==Blade.FINISH:
@@ -903,7 +904,7 @@ func _edge_sparks(pos:Vector3,outcome:int):
 		shard.size=Vector3(.011,.012,.069+.044*(i%4))
 		var spark=_visual(shard,pos+forward*.32+dir*(.07+.042*(i%5)),tint if i%3 else Color("fff9db"))
 		spark.look_at(spark.position+dir,UP)
-		FX.append({"node":spark,"vel":dir*(2.3+.66*(i%6)),"end":clock+.058+.017*(i%6)})
+		FX.append({"node":spark,"vel":dir*(2.3+.66*(i%6)),"end":clock+.041+.011*(i%6)})
 
 func bot_shot(a,b,dist):
 	var startpos=a.position-a.basis.z*.69+UP*1.41

@@ -244,7 +244,7 @@ func _weapons() -> void:
 # resulting ring belong to the hit and can finish over the next weapon.
 func cancel_blade() -> void:
 	for voice in _voices:
-		if voice.playing and voice.stream in [_bank.draw,_bank.swing,_bank.flick]:
+		if voice.playing and voice.stream in [_bank.draw,_bank.swing,_bank.axewind,_bank.flick]:
 			voice.stop()
 
 
@@ -252,7 +252,8 @@ func blade(cue: String, weapon: String, strong: bool = true) -> void:
 	var tone := .87 if weapon=="axe" else (1.13 if weapon=="knife" else 1.)
 	match cue:
 		"draw": play(cue,.82,.22,lerpf(1.,tone,.53))
-		"swing","flick": play(cue,.91,-.18,lerpf(1.,tone,.28))
+		"swing": play("axewind" if weapon=="axe" else "swing",.91,-.18)
+		"flick": play(cue,.91,-.18,lerpf(1.,tone,.28))
 		"finish": play(cue,.98) # The confirmation is locked to the HUD for all blades.
 		_: play(cue,.92 if strong else .76,0.,tone*(1. if strong else 1.09))
 
@@ -277,19 +278,22 @@ func _air(at:float, length:float, peak:float, start:float, end:float, level:floa
 
 
 func _blades() -> void:
-	# Two close, muted fittings around a low friction pull. No long
-	# high-pitched note over the first strike if the player taps early.
-	_clack(0.,.25,381)
-	_air(.004,.11,.52,448.,110.,2.78)
-	_noise(.009,.096,1.14,176,1940,.035,.25)
-	_noise(.024,.067,.65,1050,6280,.029,.48)
-	_ring(.033,.072,.16,1884,2142,.019)
-	_clack(.078,.75,584)
-	_ring(.078,.089,1.13,258,84)
-	_ring(.079,.096,.11,2450,2410)
-	_air(.073,.12,.17,328.,98.,1.16)
-	_noise(.081,.102,.94,91,1660,.009,.32)
-	_save("draw",.62)
+	# A catch gives way to a rising scrape. The guard locks just before
+	# READY. Let the last trace of the steel die under the pull-back.
+	_clack(0.,.31,534)
+	_air(.004,.107,.54,449.,128.,1.77)
+	_noise(.008,.095,.84,290,2540,.03,.48)
+	_noise(.016,.071,.93,878,6480,.034,1.28)
+	_ring(.018,.062,.19,1631,3127,.025)
+	_ring(.024,.064,.15,2320,4672,.028)
+	_ring(.043,.048,.15,812,1614,.009)
+	_clack(.082,.76,816)
+	_ring(.083,.076,.84,271,115)
+	_ring(.084,.137,.20,2876,2830)
+	_ring(.085,.089,.13,4593,4501)
+	_air(.078,.096,.19,377.,135.,.90)
+	_noise(.082,.068,.78,109,1871,.006,.35)
+	_save("draw",.60)
 
 	# A fast sweep with a concentrated low-mid crest as the wrist turns.
 	_noise(0.,.09,.61,145,1170,.039,.42)
@@ -298,7 +302,20 @@ func _blades() -> void:
 	_air(.115,.094,.51,306.,88.,1.92)
 	_noise(.094,.12,.49,234,1520,.062,.14)
 	_noise(.136,.059,.20,780,3700,.016,.2)
-	_save("swing",.68)
+	_save("axewind",.68)
+
+	# Underhand pull, a quiet apex, then a short rush across the sight.
+	# The last 12 ms stay clear for a possible contact. The 300 ms clock
+	# must not be pitch-shifted when the player changes blade.
+	_noise(.0,.096,.46,148,1580,.028,.48)
+	_air(.004,.101,.39,337.,162.,.94)
+	_noise(.015,.079,.38,686,3820,.022,.34)
+	_air(.134,.160,.73,675.,114.,2.46)
+	_air(.179,.12,.62,534.,76.,3.45)
+	_air(.21,.08,.57,354.,71.,2.14)
+	_noise(.174,.119,.78,353,3220,.074,.155)
+	_noise(.223,.058,.46,1375,6930,.029,.49)
+	_save("swing",.70)
 	_air(.0,.113,.49,915.,210.,2.03)
 	_noise(.004,.103,1.44,362,4406,.049,.24)
 	_noise(.032,.064,.7,1200,6350,.018,.3)
@@ -318,9 +335,12 @@ func _blades() -> void:
 		_noise(0.,.020,2.45,980,7680)
 		_noise(.001,.044,2.75,245,2440,.002,.17)
 		_ring(.0,.038,1.08,546,194)
-		_ring(.002,.099,1.72,229,82,.002)
-		_ring(.004,.142,1.37,146,55,.006)
-		_noise(.004,.123,2.78,66,867,.007,.29)
+		_ring(.002,.083,1.65,242,88,.002)
+		_ring(.004,.087,1.08,161,66,.004)
+		_noise(.004,.091,2.42,66,966,.005,.27)
+		# A thin tearing layer slides across the much shorter body hit.
+		_noise(.002,.062,1.89,887,5840,.008,.21)
+		_noise(.018,.049,1.14,369,3148,.006,.13)
 		_noise(.015,.048,1.17,707,4468,.003,.31)
 		_clack(.021,.49,346)
 		if lethal:
@@ -332,21 +352,26 @@ func _stamp() -> void:
 	# A short scrape opens into a steel impact with a deeper aftershock.
 	# The tonal partials decay at different rates. The top dies first.
 	var at := STAMP_DELAY
-	_air(at,.106,.58,392.,143.,.70)
+	_air(at,.095,.49,446.,128.,.62)
+	# The leading edge of the seal has its own metal tick, in sync
+	# with the first visible stroke, ahead of the heavier resonance.
+	_noise(at,.031,.93,1437,8247,.002,.61)
+	_ring(at+.002,.109,.24,3552,2764,.002)
+	_ring(at+.004,.076,.17,5250,4336,.001)
 	_noise(at,.175,.95,1210,7810,.052,.48)
 	_noise(at+.025,.211,.89,395,4680,.038,.22)
 	_air(at+.018,.187,.29,581.,112.,1.21)
 	_clack(at+.055,.58,713)
 	_ring(at+.046,.138,.19,2916,835,.015)
-	_ring(at+.055,.264,.24,2320,2256,.006)
+	_ring(at+.055,.264,.32,2320,2256,.006)
 	_ring(at+.057,.198,.16,3721,3621,.003)
 	_ring(at+.061,.101,.082,5500,5277,.002)
-	_ring(at+.065,.381,.15,1511,1480,.005)
-	_ring(at+.063,.387,.12,1056,1033,.008)
-	_noise(at+.057,.343,1.51,76,1320,.027,.13)
+	_ring(at+.065,.381,.19,1511,1480,.005)
+	_ring(at+.063,.377,.105,1056,1033,.008)
+	_noise(at+.057,.31,1.25,76,1320,.027,.13)
 	_ring(at+.062,.256,.72,187,68,.016)
 	_ring(at+.083,.301,.68,126,56,.023)
-	_noise(at+.094,.411,.63,345,4420,.017,.31)
+	_noise(at+.094,.364,.54,345,4420,.017,.31)
 	# Quiet, uneven reflections of just the metal accent. Keep the dry
 	# contact out of the delay so there is a clean break before the seal.
 	var first := roundi(at*RATE)
