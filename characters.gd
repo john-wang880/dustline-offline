@@ -1,47 +1,90 @@
 extends Node3D
 
-# All vertices use the local coordinates of their joint. Identity binds keep
-# the rigid plates and crystal facets crisp, with a single surface per actor.
+# The rig uses joint-local vertices and identity binds. All clothing, flesh
+# and equipment render on one shared surface with indexed, smooth normals.
 enum Joint {
 	HIPS, CHEST, HEAD, L_THIGH, L_SHIN, L_FOOT, R_THIGH, R_SHIN, R_FOOT,
-	L_ARM, L_FOREARM, L_HAND, R_ARM, R_FOREARM, R_HAND, FLASH
+	L_ARM, L_FOREARM, L_HAND, R_ARM, R_FOREARM, R_HAND, JAW, RIG, FLASH
 }
 
-const INK := 0x101722
-const DARK := 0x202a38
-const SLATE := 0x39455a
-const HIDE := 0x303951
-const RIDGE := 0x505f76
-const BONE := 0xffdfac
-const VERMILION := 0xd52a39
-# Upper byte stores emission strength.
-const CORAL := 0x72ff3846
-const AMBER := 0x9aff8032
-const GOLD := 0xfbffe577
-const CYAN := 0xb042f8fa
-const ICE := 0xe3c6ffff
-const IVORY := 0xe2e1d1
-const NAVY := 0x20394b
-const TEAL := 0x16748a
-const KNEE_LENGTH := .44
+# Packed colors store a material class above the emissive intensity and RGB.
+const FLESH := 0x100000000
+const FABRIC := 0x200000000
+const GLASS := 0x300000000
+const CHAR := FLESH | 0x432626
+const SCAR := FLESH | 0x984d41
+const TENDON := FLESH | 0xcda78c
+const SINEW := FLESH | 0x873337
+const HIDE := FLESH | 0x663734
+const BURN := FLESH | 0x322627
+const COAL := 0x190e10
+const BONE := 0xecdbad
+const CRACK := 0x50ea2709
+const FIRE := 0xd5ff5107
+const SPARK := 0xffffcb4a
+const BLUE := 0x1e67b1
+const STEEL := 0x656963
+const RUST := 0x705239
+const INK := 0x17181a
+const DARK := 0x272a2b
+const RIG := 0x393f40
+const CLOTH := FABRIC | 0x555c60
+const DRAB := FABRIC | 0x534a3f
 const SIDES := [-1, 1]
+const KNEE_LENGTH := .44
+
 const BODY_SHADER := """
 shader_type spatial;
-render_mode diffuse_lambert, specular_schlick_ggx;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D grime : repeat_enable, filter_linear_mipmap;
 uniform float hit = 0.0;
 uniform float tint = 1.0;
+uniform float variation = 0.0;
+
 void fragment() {
+	// Bind-space UVs keep large stains and small scratches anchored as arms swing.
+	vec2 p = UV + vec2(0.63, -0.41)*UV2.x + variation;
+	float large = texture(grime,p*.79).r;
+	float fleck = texture(grime,vec2(p.y*2.9,-p.x*4.8)).r;
+	float grain = texture(grime, p*15.9).r;
+	float density = large*.59 + fleck*.31 + grain*.10;
 	vec3 base = COLOR.rgb;
+	float rough = .76;
+	if (UV2.y > 2.5) {
+		rough = .15;
+		base *= .79 + .35*max(NORMAL.y,0.);
+	} else if (UV2.y > 1.5) {
+		// Faded irregular camouflage and embedded dust on canvas.
+		float band = large*.69 + fleck*.31;
+		base = mix(base*.68,base*.97,smoothstep(.437,.478,band));
+		base = mix(base,vec3(.43,.43,.39),smoothstep(.588,.635,band)*.49);
+		rough = .93;
+	} else if (UV2.y > .5) {
+		// Thin ridges of light scar tissue along the breaks in the dark skin.
+		base = mix(base*vec3(1.,.68,.61),base*1.29,smoothstep(.34,.57,density));
+		base = mix(base,vec3(.093,.069,.068),smoothstep(.46,.64,density)*.9);
+		base += vec3(.134,.093,.074)*(1.-smoothstep(.0,.027,abs(density-.519)))*fleck;
+		rough = .32 + grain*.45;
+	} else {
+		base = mix(base,vec3(.52,.44,.35),.18*smoothstep(.56,.73,density));
+	}
+	base *= .55 + .46*grain + .46*fleck;
 	if (!OUTPUT_IS_SRGB) {
 		base = pow(base, vec3(2.2));
 	}
 	ALBEDO = base * tint;
-	EMISSION = base * COLOR.a * 1.45 + vec3(1.0,0.68,0.43) * hit;
-	ROUGHNESS = mix(0.82,0.38,COLOR.a);
-	SPECULAR = 0.22;
+	EMISSION = base*COLOR.a*1.8 + vec3(.97,.58,.37)*hit*hit;
+	ROUGHNESS = rough;
+	SPECULAR = .27;
 }
 """
 
+static var _grime: ImageTexture
+var _uv := PackedVector2Array()
+var _uv2 := PackedVector2Array()
+var _indices := PackedInt32Array()
+var _air := 0.0
+var _last_time := 0.0
 static var _surfaces := {}
 static var _shader: Shader
 var _skeleton: Skeleton3D
@@ -64,6 +107,8 @@ func setup(type: String, variant: int = 0) -> void:
 	_infected = type == "mutant" or type == "alpha"
 	_leader = type == "alpha" or type == "hero"
 	_phase = variant * 2.41
+	_air = 0.0
+	_last_time = 0.0
 	_side = 1 if variant % 2 == 0 else -1
 	_skeleton = Skeleton3D.new()
 	add_child(_skeleton)
@@ -73,13 +118,13 @@ func setup(type: String, variant: int = 0) -> void:
 		_skeleton.scale = Vector3(1, 1.025, 1)
 	elif type == "hero":
 		_skeleton.scale = Vector3(1.055, 1.03, 1.055)
-	var shoulder := .292 if _infected else .235
+	var shoulder := (.284 if _leader else .239) if _infected else .216
 	_bone(Joint.HIPS, -1, Vector3.ZERO)
 	_bone(Joint.CHEST, Joint.HIPS, Vector3.ZERO)
-	_bone(Joint.HEAD, Joint.CHEST, Vector3(0,.647,-.056) if _infected else Vector3(.025,.636,-.048))
+	_bone(Joint.HEAD, Joint.CHEST, Vector3(0,.666,-.075) if _infected else Vector3(.044,.613,-.086))
 	for s in SIDES:
 		var leg := Joint.L_THIGH if s < 0 else Joint.R_THIGH
-		_bone(leg, Joint.HIPS, Vector3(s*.112,0,0))
+		_bone(leg, Joint.HIPS, Vector3(s*.096,0,0))
 		_bone(leg+1, leg, Vector3.DOWN * KNEE_LENGTH)
 		_bone(leg+2, leg+1, Vector3.DOWN * KNEE_LENGTH)
 	for s in SIDES:
@@ -87,7 +132,9 @@ func setup(type: String, variant: int = 0) -> void:
 		_bone(arm, Joint.CHEST, Vector3(s*shoulder,.51,0))
 		_bone(arm+1, arm, Vector3.DOWN * .373)
 		_bone(arm+2, arm+1, Vector3.DOWN * .374)
-	_bone(Joint.FLASH, Joint.CHEST, Vector3(.111,.504,-.95))
+	_bone(Joint.JAW, Joint.HEAD, Vector3(0,.099,-.03))
+	_bone(Joint.RIG, Joint.CHEST, Vector3.ZERO)
+	_bone(Joint.FLASH, Joint.RIG, Vector3(.105,.527,-.952))
 	_skeleton.reset_bone_poses()
 	var model := MeshInstance3D.new()
 	_skeleton.add_child(model)
@@ -102,8 +149,17 @@ func setup(type: String, variant: int = 0) -> void:
 	if not _shader:
 		_shader = Shader.new()
 		_shader.code = BODY_SHADER
+		var noise := FastNoiseLite.new()
+		noise.frequency = .081
+		noise.seed = 966
+		noise.fractal_octaves = 5
+		var texture := noise.get_seamless_image(384,384)
+		texture.generate_mipmaps()
+		_grime = ImageTexture.create_from_image(texture)
 	_material = ShaderMaterial.new()
 	_material.shader = _shader
+	_material.set_shader_parameter("grime", _grime)
+	_material.set_shader_parameter("variation", variant*.322)
 	_material.set_shader_parameter("tint", 1.0 - (variant % 4) * .045)
 	model.material_override = _material
 	animate(0,0,0,0,0)
@@ -126,12 +182,18 @@ func _make_mesh() -> ArrayMesh:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = _vertices
+	data[Mesh.ARRAY_TEX_UV] = _uv
+	data[Mesh.ARRAY_TEX_UV2] = _uv2
+	data[Mesh.ARRAY_INDEX] = _indices
 	data[Mesh.ARRAY_NORMAL] = _normals
 	data[Mesh.ARRAY_COLOR] = _colors
 	data[Mesh.ARRAY_BONES] = _bones
 	data[Mesh.ARRAY_WEIGHTS] = _weights
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	_uv = PackedVector2Array()
+	_uv2 = PackedVector2Array()
+	_indices = PackedInt32Array()
 	_vertices = PackedVector3Array()
 	_normals = PackedVector3Array()
 	_colors = PackedColorArray()
@@ -140,36 +202,32 @@ func _make_mesh() -> ArrayMesh:
 	return mesh
 
 
-func _face(a: Vector3, b: Vector3, c: Vector3, rgb: int) -> void:
-	var norm := (b-a).cross(c-a).normalized()
-	var color := Color8((rgb>>16)&255, (rgb>>8)&255, rgb&255, (rgb>>24)&255)
-	_vertices.append(a)
-	_vertices.append(c)
-	_vertices.append(b)
-	for i in 3:
-		_normals.append(norm)
-		_colors.append(color)
-		_bones.append(_joint)
-		_weights.append(1.0)
-		for j in 3:
-			_bones.append(0)
-			_weights.append(0.0)
+func _vertex(p: Vector3, normal: Vector3, tint: int) -> void:
+	_vertices.append(p)
+	_normals.append(normal)
+	_colors.append(Color8((tint>>16)&255, (tint>>8)&255, tint&255, (tint>>24)&255))
+	_uv.append(Vector2(p.x,p.y))
+	_uv2.append(Vector2(p.z,float(tint>>32)))
+	_bones.append(_joint)
+	_weights.append(1.0)
+	for j in 3:
+		_bones.append(0)
+		_weights.append(0.0)
 
 
-func _band(lo: PackedVector3Array, hi: PackedVector3Array, color: int, edge: int = -1) -> void:
-	for i in lo.size():
-		var j := (i+1) % lo.size()
-		var tint := edge if edge >= 0 and i == 0 else color
-		_face(lo[i],hi[i],hi[j],tint)
-		_face(lo[i],hi[j],lo[j],tint)
+func _tri(a: int,b: int,c: int) -> void:
+	_indices.append(a)
+	_indices.append(c)
+	_indices.append(b)
 
 
-func _cap(ring: PackedVector3Array, top: bool, color: int) -> void:
-	for i in range(1,ring.size()-1):
-		if top:
-			_face(ring[0],ring[i+1],ring[i],color)
-		else:
-			_face(ring[0],ring[i],ring[i+1],color)
+func _quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,color: int) -> void:
+	var idx := _vertices.size()
+	var normal := (b-a).cross(c-a).normalized()
+	for p in [a,b,c,d]:
+		_vertex(p,normal,color)
+	_tri(idx,idx+1,idx+2)
+	_tri(idx,idx+2,idx+3)
 
 
 func _box(center: Vector3, size: Vector3, color: int, rot := Vector3.ZERO) -> void:
@@ -177,277 +235,453 @@ func _box(center: Vector3, size: Vector3, color: int, rot := Vector3.ZERO) -> vo
 	var x := axis.x * size.x*.5
 	var y := axis.y * size.y*.5
 	var z := axis.z * size.z*.5
-	var lo := PackedVector3Array([center-y+x+z,center-y-x+z,center-y-x-z,center-y+x-z])
-	var hi := PackedVector3Array([center+y+x+z,center+y-x+z,center+y-x-z,center+y+x-z])
-	_band(lo,hi,color)
-	_cap(lo,false,color)
-	_cap(hi,true,color)
+	for s in SIDES:
+		var side: Vector3 = center+x*s
+		_quad(side-y-z*s,side+y-z*s,side+y+z*s,side-y+z*s,color)
+		side = center+y*s
+		_quad(side-x-z*s,side-x+z*s,side+x+z*s,side+x-z*s,color)
+		side = center+z*s
+		_quad(side-x-y*s,side+x-y*s,side+x+y*s,side-x+y*s,color)
 
 
-func _ring(center: Vector3, x: Vector3, z: Vector3, sides: int) -> PackedVector3Array:
-	var ring := PackedVector3Array()
-	for i in sides:
-		var angle := (i+.5)*TAU/sides
-		ring.append(center + x*cos(angle) + z*sin(angle))
-	return ring
+# Each ring specifies height, half-width, half-depth and forward offset.
+# Normals come from the longitudinal tangent and the local ellipse tangent.
+func _profile(pos: Vector3, axis: Basis, rings: Array, color: int, sides: int = 10, caps := true) -> void:
+	var start := _vertices.size()
+	for j in rings.size():
+		var r: Vector4 = rings[j]
+		var tangent: Vector4 = rings[mini(j+1,rings.size()-1)] - rings[maxi(j-1,0)]
+		for i in sides:
+			var angle := i*TAU/sides
+			var x := cos(angle)
+			var z := sin(angle)
+			var p := Vector3(x*r.y,r.x,z*r.z+r.w)
+			var n := Vector3(x*tangent.y,tangent.x,z*tangent.z+tangent.w).cross(Vector3(-z*r.y,0,x*r.z))
+			_vertex(pos+axis*p,(axis*n).normalized(),color)
+			if j>0:
+				var prev := start+(j-1)*sides
+				var a := prev+i
+				var b := prev+(i+1)%sides
+				_tri(a,a+sides,b+sides)
+				_tri(a,b+sides,b)
+	if not caps:
+		return
+	for i in [0,rings.size()-1]:
+		var idx := _vertices.size()
+		var up: Vector3 = axis.y if i else -axis.y
+		for j in sides:
+			_vertex(_vertices[start+i*sides+j],up,color)
+		for j in range(1,sides-1):
+			if i:
+				_tri(idx,idx+j+1,idx+j)
+			else:
+				_tri(idx,idx+j,idx+j+1)
 
 
 func _tube(a: Vector3,b: Vector3,r0: float,r1: float,color: int,depth := 1.0,n := 7) -> void:
-	var dir := (b-a).normalized()
-	var z := (Vector3.RIGHT if absf(dir.x)<.95 else Vector3.BACK).cross(dir).normalized()
-	var x := dir.cross(z)
-	z *= depth
-	var lo := _ring(a,x*r0,z*r0,n)
-	var hi := _ring(b,x*r1,z*r1,n)
-	_band(lo,hi,color)
-	_cap(lo,false,color)
-	_cap(hi,true,color)
+	var dir := b-a
+	_profile(a,Basis(Quaternion(Vector3.UP,dir.normalized())),[
+		Vector4(0,r0,r0*depth,0),Vector4(dir.length(),r1,r1*depth,0)],color,n)
 
 
-func _mass(pos: Vector3, radius: Vector3, color: int, rot := Vector3.ZERO, n := 7) -> void:
-	var axis := Basis.from_euler(rot)
-	var x := axis.x * radius.x
-	var y := axis.y * radius.y
-	var z := axis.z * radius.z
-	var lo := _ring(pos-y*.81,x*.61,z*.57,n)
-	var mid := _ring(pos+y*.11,x,z,n)
-	var hi := _ring(pos+y*.88,x*.56,z*.52,n)
-	_band(lo,mid,color)
-	_band(mid,hi,color)
-	_cap(lo,false,color)
-	_cap(hi,true,color)
+func _mass(pos: Vector3,r: Vector3,color: int,rot := Vector3.ZERO,n := 9) -> void:
+	var rings := []
+	var segments := maxi(4,roundi(n*.57))
+	for i in segments+1:
+		var t := (i/float(segments)-.5)*3.10
+		rings.append(Vector4(sin(t)*r.y,cos(t)*r.x,cos(t)*r.z,0))
+	_profile(pos,Basis.from_euler(rot),rings,color,n,false)
 
 
-func _spike(a: Vector3,b: Vector3,r: float,color: int,edge: int = -1) -> void:
-	var dir := (b-a).normalized()
-	var z := (Vector3.RIGHT if absf(dir.x)<.94 else Vector3.BACK).cross(dir).normalized()
-	var x := dir.cross(z)
-	var lo := _ring(a,x*r,z*r*.81,5)
-	for i in 5:
-		_face(lo[i],b,lo[(i+1)%5],edge if edge>=0 and i==0 else color)
-	_cap(lo,false,color)
+func _fiber(a: Vector3,b: Vector3,width: float,depth: float,color: int,n := 8) -> void:
+	var d := b-a
+	var basis := Basis(Quaternion(Vector3.UP,d.normalized()))
+	var mid := d.length()*.5
+	_profile((a+b)*.5,basis,[
+		Vector4(-mid,width*.17,depth*.17,0),
+		Vector4(-mid*.53,width*.78,depth*.78,0),
+		Vector4(mid*.13,width,depth,0),
+		Vector4(mid*.68,width*.74,depth*.74,0),
+		Vector4(mid,width*.19,depth*.19,0)],color,n,false)
 
 
-func _shard(a: Vector3, b: Vector3, r: float) -> void:
-	var dir := (b-a).normalized()
-	var z := Vector3.RIGHT.cross(dir).normalized()
-	var x := dir.cross(z)
-	var base := _ring(a,x*r*.73,z*r*.6,5)
-	var break_line := _ring(a.lerp(b,.36),x*r,z*r*.7,5)
-	_band(base,break_line,VERMILION,CORAL)
-	_cap(base,false,INK)
-	for i in 5:
-		var color := [AMBER if _leader else CORAL,VERMILION,CORAL,AMBER if _leader else 0x55ff5a32,0xb82045][i] as int
-		_face(break_line[i],b,break_line[(i+1)%5],color)
+func _spike(a: Vector3,b: Vector3,r: float,color: int) -> void:
+	_tube(a,b,r,.0008,color,.72,5)
+
+
+func _belt() -> void:
+	_joint = Joint.HIPS
+	_mass(Vector3(0,.031,.016),Vector3(.188,.146,.146),DRAB if _infected else CLOTH,Vector3.ZERO,12)
+	_tube(Vector3(0,.044,0),Vector3(0,.101,0),.192,.179,DARK,.796,16)
+	_box(Vector3(0,.072,-.151),Vector3(.075,.049,.019),RUST if _infected else STEEL)
+	_box(Vector3(0,.074,-.162),Vector3(.049,.030,.012),INK)
+	for s in SIDES:
+		_box(Vector3(s*.117,.08,.118),Vector3(.094,.094,.063),RIG,Vector3(0,s*.57,.03))
+		_box(Vector3(s*.11,.079,-.121),Vector3(.049,.088,.034),RIG,Vector3(0,s*.57,.06))
+		_box(Vector3(s*.112,.075,-.136),Vector3(.024,.066,.031),INK,Vector3(0,s*.57,.02))
+		_box(Vector3(s*.181,.046,.022),Vector3(.049,.122,.085),INK)
+		_box(Vector3(s*.191,.068,.024),Vector3(.047,.041,.089),RIG)
 
 
 func _leg(s: int) -> void:
 	var thigh := Joint.L_THIGH if s<0 else Joint.R_THIGH
+	var exposed := _infected and s < 0
+	var cloth := DRAB if _infected else CLOTH
 	_joint = thigh
-	_tube(Vector3(0,.015,0),Vector3(0,-.414,0),.141,.084,HIDE if _infected else NAVY,1.08,8)
-	_mass(Vector3(0,-.184,-.057),Vector3(.117,.219,.088),SLATE if _infected else 0x405565)
-	_tube(Vector3(0,-.248,0),Vector3(0,-.30,0),.113,.108,INK,1.26,8)
-	if _infected:
-		_spike(Vector3(.078*s,-.24,0),Vector3(.151*s,-.041,.054),.058,VERMILION,CORAL)
+	_profile(Vector3.ZERO,Basis.IDENTITY,[
+		Vector4(-.436,.069,.068,0),Vector4(-.337,.078,.081,.002),
+		Vector4(-.253,.089,.102,-.013),Vector4(-.134,.099,.104,-.009),
+		Vector4(-.037,.099,.105,.011),Vector4(.072,.08,.091,.031)
+	],HIDE if exposed else cloth,10)
+	if exposed:
+		_fiber(Vector3(.06*s,-.29,-.023),Vector3(.009,-.114,-.092),.043,.039,SINEW)
+		_fiber(Vector3(.022,-.386,-.051),Vector3(.021,-.119,-.073),.045,.045,SCAR)
+		_tube(Vector3(0,-.172,-.007),Vector3(0,.029,.004),.111,.103,cloth,1.09,11)
+		for i in 11:
+			var a := i*TAU/11
+			var cut := Vector3(.093*cos(a),-.158,.091*sin(a))
+			_spike(cut,cut+Vector3(cos(a)*.023,-.041-.075*absf(cos(a*7)),.029*sin(a)),.033,cloth)
 	else:
-		_box(Vector3(s*.106,-.192,.015),Vector3(.067,.186,.144),SLATE)
-		_box(Vector3(s*.117,-.152,.015),Vector3(.075,.058,.158),INK)
-		_box(Vector3(s*.158,-.152,.015),Vector3(.014,.035,.067),TEAL)
+		_tube(Vector3(0,-.275,-.006),Vector3(0,-.239,-.006),.097,.099,INK,1.14,10)
+		_box(Vector3(s*.091,-.171,.01),Vector3(.058,.156,.139),cloth,Vector3(0,0,.037*s))
+		_box(Vector3(s*.105,-.123,.01),Vector3(.056,.062,.136),RIG)
+		_box(Vector3(s*.134,-.148,.01),Vector3(.009,.084,.058),DARK)
+		for i in 3:
+			_mass(Vector3(0,-.349+i*.027,-.012),Vector3(.087,.029,.088),cloth,Vector3(.129*(-1 if i==1 else 1),0,-.11*s))
 
 	_joint = thigh+1
-	_mass(Vector3.ZERO,Vector3(.107,.108,.116),INK)
-	_mass(Vector3(0,-.014,-.091),Vector3(.088,.126,.059),RIDGE if _infected else (IVORY if _leader else TEAL),Vector3.ZERO,6)
-	_tube(Vector3(0,-.036,0),Vector3(0,-.435,0),.09,.066,DARK)
-	_mass(Vector3(0,-.163,.021),Vector3(.099,.197,.106),HIDE if _infected else NAVY)
-	if _infected:
-		_spike(Vector3(0,-.09,-.078),Vector3(0,-.418,-.062),.073,SLATE,VERMILION)
-		_shard(Vector3(.063*s,-.172,.04),Vector3(.143*s,-.033,.132),.042)
+	_mass(Vector3.ZERO,Vector3(.077,.087,.077),HIDE if exposed else DARK)
+	_tube(Vector3(0,-.036,0),Vector3(0,-.435,0),.068,.046,CHAR if exposed else cloth,1.06,10)
+	_mass(Vector3(0,-.151,.022),Vector3(.076,.162,.078),HIDE if exposed else cloth)
+	if exposed:
+		_mass(Vector3(0,-.016,-.062),Vector3(.054,.067,.036),SCAR)
+		_fiber(Vector3(0,-.049,-.061),Vector3(0,-.427,-.039),.022,.023,TENDON)
+		_fiber(Vector3(.039*s,-.081,-.025),Vector3(.021*s,-.408,-.033),.039,.036,SINEW)
+		_tube(Vector3(0,-.232,.019),Vector3(0,-.277,.012),.076,.067,DRAB,1.09,10)
 	else:
-		_tube(Vector3(0,-.28,0),Vector3(0,-.448,0),.095,.09,INK,1.13,8)
-		_tube(Vector3(0,-.272,0),Vector3(0,-.314,0),.096,.098,SLATE,1.2,8)
-		_box(Vector3(0,-.359,-.091),Vector3(.111,.04,.03),DARK)
-
+		_mass(Vector3(0,-.018,-.063),Vector3(.076,.113,.043),INK)
+		_mass(Vector3(0,-.017,-.081),Vector3(.069,.093,.039),RIG)
+		for i in 3:
+			_box(Vector3(0,-.044+i*.026,-.119),Vector3(.061,.007,.009),DARK)
+		_tube(Vector3(0,-.267,0),Vector3(0,-.44,0),.071,.069,INK,1.09,9)
+		_tube(Vector3(0,-.249,.003),Vector3(0,-.286,.003),.078,.078,DARK,1.14,9)
+		for i in 4:
+			_box(Vector3(0,-.306-i*.027,-.071),Vector3(.084,.008,.014),RIG,Vector3(0,0,.149*(-1 if i%2 else 1)))
 	_joint = thigh+2
-	_mass(Vector3(0,-.022,-.037),Vector3(.097,.105,.152),INK,Vector3(-.15,0,0))
-	if _infected:
-		for f in [-1,0,1]:
-			var toe := Vector3(f*.058,-.054,-.137)
-			_mass(toe,Vector3(.045,.055,.092),SLATE,Vector3.ZERO,5)
-			_spike(toe,Vector3(f*.087,-.094,-.278+absf(f)*.03),.039,BONE)
+	if exposed:
+		_mass(Vector3(0,-.024,-.038),Vector3(.067,.082,.132),HIDE,Vector3(-.27,0,0))
+		for f in 4:
+			var toe := Vector3(.034*(f-1.5),-.062,-.139)
+			_fiber(toe+Vector3(0,.033,.057),toe+Vector3(0,0,-.063),.021,.033,SCAR,6)
+			_spike(toe+Vector3(0,.009,-.029),toe+Vector3(-.012,-.028,-.117+f*.01),.016,BONE)
 	else:
-		_box(Vector3(0,-.068,-.059),Vector3(.168,.06,.304),INK)
-		_box(Vector3(0,-.036,-.13),Vector3(.167,.074,.154),DARK,Vector3(-.12,0,0))
+		_mass(Vector3(0,-.021,-.048),Vector3(.073,.082,.148),DARK,Vector3(-.22,0,0))
+		_mass(Vector3(0,-.045,-.137),Vector3(.078,.05,.083),INK)
+		_tube(Vector3(0,-.09,-.059),Vector3(0,-.061,-.065),.078,.076,INK,2.055,12)
+		for i in 7:
+			_box(Vector3(0,-.089,-.176+.039*i),Vector3(.133-.006*absf(i-3),.016,.021),DARK)
 
 
 func _mutant() -> void:
-	_joint = Joint.HIPS
-	_mass(Vector3(0,.039,0), Vector3(.225,.169,.15),DARK)
-	_tube(Vector3(0,.049,0),Vector3(0,.101,0),.221,.202,INK,.77,8)
+	_belt()
 	_joint = Joint.CHEST
-	_tube(Vector3(0,.034,0),Vector3(0,.367,0),.159,.217,HIDE,.677,8)
-	_mass(Vector3(0,.427,0),Vector3(.325,.234,.204),DARK)
-	_tube(Vector3(0,.536,0),Vector3(0,.71,-.12),.153,.115,HIDE)
+	var bulk := 1.22 if _leader else 1.0
+	_profile(Vector3.ZERO,Basis.IDENTITY,[
+		Vector4(.018,.157,.114,.0),Vector4(.119,.137,.101,.016),
+		Vector4(.208,.128*bulk,.103,.02),Vector4(.304,.175*bulk,.13,.014),
+		Vector4(.424,.214*bulk,.157,.017),Vector4(.506,.21*bulk,.145,.016),
+		Vector4(.569,.194*bulk,.127,.029),Vector4(.621,.105*bulk,.096,.043)
+	],CHAR,16)
+	_fiber(Vector3(0,.509,.049),Vector3(0,.772,-.11),.099*bulk,.108,HIDE,12)
 	for s in SIDES:
-		_mass(Vector3(.161*s,.502,.05),Vector3(.171,.155,.172),HIDE,Vector3(0,0,s*-.4))
-		_mass(Vector3(.143*s,.459,-.121),Vector3(.154,.143,.11),RIDGE,Vector3(-.16,0,s*.13))
-		for j in 3:
-			_mass(Vector3(s*(.064+j*.011),.146+j*.075,-.125-j*.013),Vector3(.073+j*.009,.067,.045),SLATE,Vector3(0,0,s*.28),6)
-		_spike(Vector3(s*.022,.439,-.211), Vector3(s*.213,.533,-.208),.027,CORAL,AMBER)
-		_spike(Vector3(s*.105,.536,-.169), Vector3(s*.256,.604,-.082),.034,VERMILION,CORAL)
-		_spike(Vector3(s*.063,.312,-.19), Vector3(s*.246,.434,-.172),.021,VERMILION,CORAL)
-		_shard(Vector3(.14*s,.546,.091),Vector3(.235*s,.891,.327),.085)
-		_shard(Vector3(.205*s,.508,.114),Vector3(.402*s,.766,.363),.082)
-		_shard(Vector3(.12*s,.42,.112),Vector3(.22*s,.555,.355),.067)
-		if _leader:
-			_shard(Vector3(.172*s,.568,.036),Vector3(.343*s,.997,.264),.091)
-			_shard(Vector3(.139*s,.427,.097),Vector3(.342*s,.558,.425),.078)
-	_mass(Vector3(0,.414,-.195),Vector3(.066,.126,.045),VERMILION,Vector3.ZERO,5)
-	_mass(Vector3(0,.44,-.213),Vector3(.035,.078,.041),GOLD if _leader else AMBER,Vector3.ZERO,5)
-	_spike(Vector3(0,.358,-.175),Vector3(0,.105,-.165),.018,CORAL)
-	_spike(Vector3(0,.558,.184),Vector3(0,.152,.134),.082,VERMILION,CORAL)
-
-	_joint = Joint.HEAD
-	_mass(Vector3(0,.137,-.013),Vector3(.156,.166,.161),HIDE,Vector3.ZERO,8)
-	_mass(Vector3(0,.084,-.109),Vector3(.124,.123,.113),INK,Vector3.ZERO,8)
-	_mass(Vector3(0,.004,-.132),Vector3(.075,.061,.096),SLATE)
-	_mass(Vector3(0,.229,-.078),Vector3(.116,.102,.094),RIDGE,Vector3.ZERO,6)
-	_spike(Vector3(0,.292,-.105),Vector3(0,.136,-.194),.039,CORAL)
-	if _leader:
-		_shard(Vector3(0,.216,-.095), Vector3(0,.433,.065), .053)
-		_spike(Vector3(0,.246,-.145),Vector3(0,.148,-.195),.031,AMBER,GOLD)
-	for s in SIDES:
-		_shard(Vector3(.094*s,.184,0),Vector3(.205*s,.327,.127),.054)
-		_mass(Vector3(s*.081,.193,-.136),Vector3(.094,.057,.068),SLATE,Vector3(0,s*.37,s*.32))
-		_mass(Vector3(s*.061,.142,-.182),Vector3(.073,.038,.028),CORAL,Vector3(0,s*.39,s*.36))
-		_mass(Vector3(s*.055,.14,-.193),Vector3(.052,.022,.027),GOLD,Vector3(0,s*.39,s*.36),5)
-		_spike(Vector3(s*.094,.124,-.124),Vector3(s*.119,-.009,-.177),.052,VERMILION,CORAL)
-		for f in 3:
-			var fx: float = s*(.015+.029*f)
-			var fy := .095+f*.003
-			var fz := -.205+.009*f
-			_spike(Vector3(fx,fy,fz),Vector3(fx,fy-.041-.014*f,fz-.014),.016,BONE)
-			_spike(Vector3(fx,.021,fz),Vector3(fx,.053+.013*f,fz-.023),.014,BONE)
-		if _leader:
-			_shard(Vector3(.07*s,.226,-.01),Vector3(.162*s,.423,-.048),.047)
-	for s in SIDES:
+		# Trapezius, shoulder blade, obliques and rib muscles.
+		_fiber(Vector3(s*.275*bulk,.497,.013),Vector3(s*.03,.666,.019),.076*bulk,.115,HIDE)
+		_fiber(Vector3(s*.046,.286,.101),Vector3(s*.153*bulk,.566,.086),.096*bulk,.057,HIDE,10)
+		_fiber(Vector3(s*.121,.112,-.031),Vector3(s*.194*bulk,.435,-.034),.052,.063,CHAR)
+		for row in 4:
+			var outside := Vector3(s*(.144+row*.018)*bulk,.281+row*.046,-.045)
+			var inside := Vector3(s*(.055+row*.014),.222+row*.043,-.109-row*.006)
+			_fiber(outside,inside,.027,.018,HIDE if row%2==0 else SCAR)
+		for i in 3:
+			_mass(Vector3(s*(.047+.007*i),.158+i*.071,-.085-i*.01),Vector3(.044+.006*i,.043,.031),HIDE,Vector3(-.07,.09*s,.18*s),8)
+		_mass(Vector3(s*.123*bulk,.465,-.105),Vector3(.108*bulk,.095*bulk,.059*bulk),SINEW if s<0 else HIDE,Vector3(-.19,.16*s,.19*s),12)
+		_fiber(Vector3(s*.029,.515,-.136),Vector3(s*.24*bulk,.546,-.039),.021,.021,SCAR)
+		_fiber(Vector3(s*.036,.517,-.123),Vector3(s*.069,.741,-.096),.024,.024,SINEW)
+		# Open sternum, branching heat fissures and charred edges.
+		for row in 3:
+			var p0 := Vector3(s*.017,.397+.049*row,-.158)
+			var p1 := Vector3(s*(.062+.015*row),p0.y+(.026 if row==2 else -.025)+.014*s,-.166-(bulk-1)*.08)
+			var p2 := Vector3(s*(.126+.019*row+.019*s)*bulk,p0.y+.018-.021*s,-.149-(bulk-1)*.053)
+			_tube(p0,p1,.011,.005,CRACK,.72,5)
+			_tube(p1,p2,.005,.001,CRACK,.72,5)
+			_fiber(p0+Vector3(0,-.011,0),p1+Vector3(.023*s,-.012,.001),.012,.009,BURN,6)
 		_mutant_arm(s)
+		_joint = Joint.CHEST
+	# The torso is scarred down the spine, retaining an old containment harness.
+	for i in 8:
+		var at := Vector3(0,.201+.058*i,.118+.049*sin(i*.44))
+		_mass(at,Vector3(.041,.042,.031),BURN,Vector3.ZERO,7)
+		_spike(at,at+Vector3(0,.063,.067 if _leader else .042),.026,SCAR)
+		_spike(at+Vector3(0,0,.027),at+Vector3(.018,.056,.024),.01,CRACK)
+	_box(Vector3(-.164*bulk,.486,.134),Vector3(.059,.26,.043),DRAB,Vector3(-.23,.24,.32))
+	_box(Vector3(-.201*bulk,.566,.018),Vector3(.069,.046,.267),DARK,Vector3(.018,0,.34))
+	_box(Vector3(-.179*bulk,.504,-.127),Vector3(.072,.163,.046),DRAB,Vector3(-.38,-.37,.279))
+	_box(Vector3(-.163*bulk,.455,-.169),Vector3(.074,.041,.022),RUST,Vector3(-.21,-.27,.318))
+	for i in 4:
+		var begin := Vector3((-.188+.018*i)*bulk,.437,-.167)
+		_spike(begin,begin+Vector3(.012+i*.009,-.071-.026*(i%3),-.032),.015,DRAB)
+	_mass(Vector3(0,.41,-.144),Vector3(.067,.125,.044),0x420f0f,Vector3.ZERO,8)
+	_mass(Vector3(0,.426,-.158),Vector3(.049,.096,.042),CRACK,Vector3.ZERO,7)
+	_spike(Vector3(0,.464,-.199),Vector3(-.007,.343,-.171),.027,FIRE)
+	_spike(Vector3(-.008,.456,-.201),Vector3(.018,.504,-.179),.024,FIRE)
+	_spike(Vector3(-.007,.44,-.213),Vector3(.005,.381,-.199),.012,SPARK)
+	_mutant_head()
+
+
+func _mutant_head() -> void:
+	_joint = Joint.HEAD
+	# Cranium rolls into a tall brow and a sunken upper jaw.
+	_profile(Vector3.ZERO,Basis.IDENTITY,[
+		Vector4(.052,.042,.055,-.058),Vector4(.081,.069,.082,-.049),
+		Vector4(.115,.085,.091,-.027),Vector4(.139,.093,.101,-.019),
+		Vector4(.172,.093,.119,-.022),Vector4(.219,.087,.107,-.015),
+		Vector4(.25,.068,.079,-.008),Vector4(.269,.033,.047,-.001),
+		Vector4(.273,.003,.005,-.001)
+	],HIDE,14)
+	_mass(Vector3(0,.07,-.092),Vector3(.061,.062,.053),COAL,Vector3.ZERO,10)
+	_mass(Vector3(0,.125,-.132),Vector3(.017,.042,.026),BURN,Vector3.ZERO,8)
+	_fiber(Vector3(.005,.168,-.134),Vector3(-.016,.268,.015),.012,.012,SCAR)
+	for s in SIDES:
+		_mass(Vector3(.035*s,.138,-.121),Vector3(.039,.022,.023),COAL,Vector3(0,.339*s,.173*s))
+		_mass(Vector3(.034*s,.14,-.131),Vector3(.024,.009,.014),FIRE,Vector3(0,.339*s,.211*s))
+		_mass(Vector3(.033*s,.141,-.144),Vector3(.009,.008,.007),SPARK,Vector3.ZERO,7)
+		_fiber(Vector3(.002*s,.153,-.152),Vector3(.079*s,.19,-.094),.026,.021,SCAR)
+		_fiber(Vector3(.045*s,.104,-.094),Vector3(.087*s,.147,-.06),.031,.024,HIDE)
+		_fiber(Vector3(.063*s,.044,-.077),Vector3(.074*s,.128,-.06),.016,.029,SINEW)
+		_fiber(Vector3(.065*s,.136,.016),Vector3(.107*s,.175,.059),.017,.019,CHAR,7)
+		_fiber(Vector3(.008*s,.097,-.142),Vector3(.054*s,.093,-.118),.014,.011,SCAR)
+		_fiber(Vector3(.059*s,.101,-.103),Vector3(.085*s,.064,-.008),.009,.012,CRACK,6)
+		for f in 5:
+			var pos := Vector3((.006+.011*f)*s,.092-.001*f,-.146+.0016*f*f)
+			_spike(pos,pos+Vector3(-s*.002,-.013-.009*(f%3),-.004),.0068,0xd3b18b)
+		if _leader:
+			_fiber(Vector3(.052*s,.189,-.095),Vector3(.082*s,.218,.054),.024,.042,BURN)
+			_spike(Vector3(.065*s,.215,.003),Vector3(.08*s,.268,.134),.038,CHAR)
+
+	_joint = Joint.JAW
+	_mass(Vector3(0,-.074,-.079),Vector3(.058,.036,.049),CHAR)
+	_mass(Vector3(0,-.082,-.095),Vector3(.044,.026,.037),SCAR)
+	for s in SIDES:
+		_fiber(Vector3(s*.068,-.004,-.025),Vector3(s*.035,-.082,-.101),.019,.025,HIDE)
+		for f in 4:
+			var pos := Vector3(s*(.006+.012*f),-.057,-.124+.0014*f*f)
+			_spike(pos,pos+Vector3(-s*.003,.015+.004*f,-.006),.0063,0xdcc799)
 
 
 func _mutant_arm(s: int) -> void:
 	var shoulder := Joint.L_ARM if s < 0 else Joint.R_ARM
+	var bulk := 1.31 if _leader else 1.
 	_joint = shoulder
-	_tube(Vector3.ZERO,Vector3(0,-.37,0),.124,.083,HIDE)
-	_mass(Vector3(0,-.19,-.033),Vector3(.116,.166,.109),RIDGE)
-	_mass(Vector3(0,.004,.012),Vector3(.161,.17,.177),SLATE)
-	_shard(Vector3(.061*s,.044,.02),Vector3(.232*s,.222,.08),.091)
-	_shard(Vector3(.082*s,-.024,-.055),Vector3(.286*s,.058,-.085),.067)
-	_shard(Vector3(.072*s,-.034,.076),Vector3(.226*s,.014,.207),.063)
-	_spike(Vector3(s*.114,-.014,-.113),Vector3(s*.073,-.248,-.132),.038,CORAL)
+	_tube(Vector3.ZERO,Vector3(0,-.376,0),.081*bulk,.047*bulk,CHAR)
+	_mass(Vector3(0,.005,0),Vector3(.102,.111,.114)*bulk,HIDE,Vector3.ZERO,11)
+	_fiber(Vector3(.032*s,-.043,-.028),Vector3(.019*s,-.338,-.028),.056*bulk,.063*bulk,SINEW)
+	_fiber(Vector3(.028*s,-.041,.027),Vector3(-.016*s,-.37,.042),.059*bulk,.061*bulk,HIDE)
+	_fiber(Vector3(.082*s*bulk,.017,-.031),Vector3(.052*s*bulk,-.216,-.043),.027*bulk,.029*bulk,SCAR)
+	_fiber(Vector3(.073*s,-.184,-.067),Vector3(.037*s,-.389,-.039),.006,.007,TENDON,6)
+	if s>0:
+		_tube(Vector3(.003,-.096,.001),Vector3(.003,-.173,0),.098*bulk,.085*bulk,DRAB,1.07,10)
+		_tube(Vector3(.003,-.138,0),Vector3(.003,-.149,0),.095*bulk,.096*bulk,INK,1.08,10)
+		_box(Vector3(.097*bulk,-.143,-.035),Vector3(.022,.046,.063),RUST)
 	if _leader:
-		_shard(Vector3(.01*s,.056,-.048),Vector3(.124*s,.297,-.096),.082)
-
+		_mass(Vector3(.013*s,.083,.013),Vector3(.125,.089,.146),BURN)
+		for i in 3:
+			var root := Vector3(.066*s,.067,.067-i*.052)
+			_fiber(root,root+Vector3(.119*s,.056,.061),.045-.004*i,.034,CHAR)
+			_spike(root+Vector3(0,.064,.011),root+Vector3(.094*s,.082,.059),.011,CRACK)
 	_joint = shoulder+1
-	_mass(Vector3.ZERO,Vector3(.101,.117,.108),DARK)
-	_tube(Vector3(0,-.084,0),Vector3(0,-.385,0),.123,.067,SLATE)
-	_mass(Vector3(0,-.14,.014),Vector3(.132,.196,.146),HIDE)
-	_shard(Vector3(.081*s,-.18,.04),Vector3(.177*s,.084,.16),.07)
-	_shard(Vector3(.079*s,-.294,.035),Vector3(.187*s,-.163,.073),.041)
-	_spike(Vector3(0,-.088,-.104),Vector3(0,-.373,-.062),.062,VERMILION,CORAL)
+	_mass(Vector3.ZERO,Vector3(.067,.075,.071)*bulk,HIDE)
+	_tube(Vector3(0,-.027,0),Vector3(0,-.382,0),.079*bulk,.038*bulk,CHAR)
+	_fiber(Vector3(.013*s,-.034,.013),Vector3(.018*s,-.303,.028),.075*bulk,.067*bulk,SINEW)
+	_fiber(Vector3(.044*s,-.019,-.032),Vector3(.015*s,-.363,-.023),.059*bulk,.047*bulk,HIDE)
+	_fiber(Vector3(-.036*s,-.089,-.036),Vector3(-.017*s,-.375,-.029),.018,.024,SCAR)
+	for i in 3:
+		_fiber(Vector3(s*(.048-.019*i),-.085,-.064)*Vector3(bulk,1,bulk),Vector3(s*(.027-.016*i),-.407,-.032),.004,.006,TENDON,6)
+	_spike(Vector3(s*.055*bulk,-.126,.029),Vector3(s*.116*bulk,.048,.105),.029*bulk,BURN)
+	_tube(Vector3(0,-.294,0),Vector3(0,-.317,0),.061*bulk,.058*bulk,DARK,1.03,9)
 
 	_joint = shoulder+2
-	_mass(Vector3(0,-.065,0),Vector3(.094,.133,.094),SLATE)
-	for f in [-1,0,1]:
-		var start := Vector3(.052*f,-.122,-.02)
-		var joint := Vector3(.085*f,-.218+.02*absf(f),-.073)
-		var tip := Vector3(.082*f,-.30+.035*absf(f),.019)
-		_tube(start,joint,.039,.029,VERMILION,1,5)
-		_spike(joint,tip,.032,BONE,CORAL)
-	_spike(Vector3(-s*.046,-.04,0),Vector3(-s*.16,-.152,.011),.046,CORAL)
+	_mass(Vector3(0,-.065,.003),Vector3(.072,.098,.04)*bulk,HIDE)
+	for i in 4:
+		var spread := (i-1.5)*s
+		var p0 := Vector3(.031*spread,-.098,-.008)
+		var p1 := Vector3(.054*spread,-.183+.009*absf(spread),-.039)
+		var p2 := Vector3(.068*spread,-.249+.016*absf(spread),-.024)
+		var tip := Vector3(.053*spread,-.381+.031*absf(spread),.082)
+		_fiber(Vector3(.008*spread,.004,-.03),p0+Vector3(0,-.036,-.021),.009,.011,TENDON,6)
+		_tube(p0,p1,.022*bulk,.016*bulk,SINEW,1,6)
+		_mass(p1,Vector3.ONE*.018*bulk,SCAR,Vector3.ZERO,6)
+		_tube(p1,p2,.017*bulk,.012*bulk,CHAR,1,6)
+		_tube(p2,p2.lerp(tip,.42)+Vector3(0,-.019,-.024),.018*bulk,.011*bulk,0x5e4432,.92,6)
+		_spike(p2.lerp(tip,.42)+Vector3(0,-.019,-.024),tip,.011*bulk,0xc0a27e)
+	_tube(Vector3(-s*.031,-.037,0),Vector3(-s*.111,-.121,.031),.032,.019,SINEW)
+	_spike(Vector3(-s*.111,-.121,.031),Vector3(-s*.081,-.222,.103),.019,BONE)
 
 
 func _soldier() -> void:
-	var shell := IVORY if _leader else TEAL
-	var plate := 0x2895a2 if _leader else 0x295568
-	var stripe := 0xff993a if _leader else IVORY
-	_joint = Joint.HIPS
-	_mass(Vector3(0,.039,0),Vector3(.219,.174,.149),NAVY)
-	_tube(Vector3(0,.049,0),Vector3(0,.11,0),.23,.215,INK,.74,8)
-	_box(Vector3(0,.083,-.157),Vector3(.096,.053,.027),RIDGE)
+	_belt()
+	var plate := 0x8e856b if _leader else 0x43484a
+	var trim := 0xb9a77b if _leader else 0x676c6c
 	_joint = Joint.CHEST
-	_tube(Vector3(0,.073,0),Vector3(0,.517,0),.177,.253,NAVY,.72,8)
-	_mass(Vector3(0,.496,0),Vector3(.26,.142,.163),SLATE)
-	_tube(Vector3(0,.52,0),Vector3(0,.69,-.04),.122,.093,DARK,.91,8)
-	_tube(Vector3(0,.531,-.009),Vector3(0,.586,-.029),.154,.143,plate,.91,8)
-	_box(Vector3(0,.364,-.085),Vector3(.39,.318,.209),DARK)
-	_box(Vector3(0,.399,-.179),Vector3(.291,.201,.057),plate)
-	_box(Vector3(0,.406,-.213),Vector3(.127,.026,.014),CYAN)
-	_box(Vector3(0,.355,.16),Vector3(.333,.383,.143),INK)
-	_box(Vector3(0,.387,.201),Vector3(.301,.276,.123),plate)
-	_box(Vector3(0,.42,.263),Vector3(.185,.04,.016),CYAN)
-	_box(Vector3(0,.214,.204),Vector3(.315,.103,.128),SLATE)
-	_tube(Vector3(-.13,.507,.2),Vector3(-.158,.737,.221),.012,.008,INK,1,5)
+	_profile(Vector3.ZERO,Basis.IDENTITY,[
+		Vector4(.025,.142,.093,0),Vector4(.14,.161,.124,.01),
+		Vector4(.382,.206,.139,.009),Vector4(.495,.218,.132,.011),
+		Vector4(.552,.185,.115,.013),Vector4(.597,.074,.073,.017)
+	],CLOTH,12)
+	_tube(Vector3(0,.517,0),Vector3(.046,.716,-.047),.105,.069,INK,.91,9)
+	# Wrapped cloth collar and shoulder loops supporting front and rear plates.
+	for i in 3:
+		_tube(Vector3(.014,.527+.028*i,-.018),Vector3(.017,.575+.029*i,-.025+.003*i),.133-.014*i,.133-.013*i,plate if _leader else DARK,.94,12)
+	_box(Vector3(0,.368,-.109),Vector3(.309,.331,.105),DARK)
+	_box(Vector3(0,.363,-.149),Vector3(.291,.296,.057),plate)
+	_box(Vector3(0,.442,-.182),Vector3(.153,.048,.011),INK)
+	_box(Vector3(0,.446,-.19),Vector3(.093,.016,.008),BLUE)
+	_box(Vector3(-.129,.422,-.171),Vector3(.057,.085,.042),INK,Vector3(.04,0,.19))
+	for j in 4:
+		_box(Vector3(-.129,.405+j*.012,-.197),Vector3(.039,.005,.009),STEEL)
+	# Hydration pack, radio and webbing.
+	_box(Vector3(0,.353,.137),Vector3(.31,.362,.108),DARK)
+	_box(Vector3(.009,.357,.178),Vector3(.26,.322,.091),plate)
+	_box(Vector3(.008,.42,.226),Vector3(.169,.068,.016),INK)
+	_box(Vector3(.008,.423,.237),Vector3(.137,.03,.009),BLUE)
+	for j in 3:
+		_box(Vector3(.019,.245+j*.048,.225),Vector3(.238,.026,.021),RIG)
+		for i in 5:
+			_box(Vector3(-.074+i*.046,.244+j*.048,.239),Vector3(.012,.031,.009),DARK)
+	_box(Vector3(-.146,.375,.187),Vector3(.061,.181,.092),INK)
+	_tube(Vector3(-.142,.433,.193),Vector3(-.171,.719,.208),.009,.005,INK,1,6)
+	_tube(Vector3(-.164,.645,.205),Vector3(-.167,.664,.206),.009,.009,STEEL,1,6)
 	for s in SIDES:
-		_box(Vector3(s*.166,.441,-.153),Vector3(.077,.259,.065),shell,Vector3(-.27,0,s*.136))
-		_box(Vector3(s*.186,.558,.014),Vector3(.082,.034,.282),plate)
-		_box(Vector3(s*.112,.369,.25),Vector3(.042,.241,.042),NAVY)
-		_box(Vector3(s*.219,.126,.065),Vector3(.054,.156,.118),DARK)
-		_box(Vector3(s*.231,.155,.065),Vector3(.054,.043,.123),RIDGE)
+		_box(Vector3(s*.168,.446,-.113),Vector3(.064,.262,.057),plate,Vector3(-.262,0,s*.111))
+		_box(Vector3(s*.168,.555,.014),Vector3(.069,.042,.258),plate)
+		_box(Vector3(s*.163,.487,-.123),Vector3(.077,.048,.042),INK,Vector3(-.262,0,s*.111))
+		_box(Vector3(s*.167,.485,-.146),Vector3(.05,.033,.013),trim,Vector3(-.27,0,s*.111))
+		_box(Vector3(s*.153,.439,.137),Vector3(.051,.251,.041),plate,Vector3(.27,0,s*.136))
+		_box(Vector3(s*.163,.315,.003),Vector3(.078,.176,.239),DARK)
+		for i in 3:
+			_box(Vector3(s*.206,.27+i*.047,.001),Vector3(.018,.028,.203),plate)
 	for i in [-1,0,1]:
-		_box(Vector3(i*.114,.225,-.191),Vector3(.103,.167,.093),NAVY)
-		_box(Vector3(i*.114,.262,-.202),Vector3(.105,.052,.104),SLATE)
-		_box(Vector3(i*.114,.244,-.257),Vector3(.031,.068,.021),INK)
+		var x: float = i*.095
+		_box(Vector3(x,.304,-.203),Vector3(.075,.154,.043),INK)
+		_box(Vector3(x,.239,-.202),Vector3(.09,.139,.065),RIG)
+		_box(Vector3(x,.275,-.207),Vector3(.089,.067,.074),plate)
+		_box(Vector3(x,.249,-.248),Vector3(.026,.077,.014),DARK)
+		_box(Vector3(x,.215,-.252),Vector3(.017,.028,.008),STEEL)
+	_soldier_head(plate,trim)
+	_soldier_arms(plate)
+	_rifle()
 
+
+func _soldier_head(plate: int, trim: int) -> void:
 	_joint = Joint.HEAD
-	_mass(Vector3(0,.109,-.01),Vector3(.138,.173,.137),INK,Vector3.ZERO,8)
-	_mass(Vector3(0,.067,-.092),Vector3(.111,.085,.081),DARK)
-	_box(Vector3(0,.061,-.165),Vector3(.068,.054,.019),SLATE)
-	_tube(Vector3(0,.159,.006),Vector3(0,.264,.018),.165,.127,shell,.995,8)
-	_tube(Vector3(0,.251,.014),Vector3(0,.303,.019),.136,.077,shell,1.04,8)
-	_box(Vector3(0,.195,-.126),Vector3(.27,.032,.152),DARK,Vector3(-.074,0,0))
-	_box(Vector3(0,.235,-.134),Vector3(.071,.086,.046),INK)
-	_box(Vector3(0,.241,-.158),Vector3(.043,.025,.009),CYAN)
+	_profile(Vector3.ZERO,Basis.IDENTITY,[
+		Vector4(.006,.043,.065,-.047),Vector4(.043,.069,.09,-.026),
+		Vector4(.078,.081,.104,-.018),Vector4(.146,.092,.111,-.015),
+		Vector4(.214,.089,.104,.0),Vector4(.242,.059,.084,.01)
+	],INK,12)
+	_mass(Vector3(0,.08,-.096),Vector3(.067,.052,.048),DARK)
+	_fiber(Vector3(0,.126,-.115),Vector3(0,.039,-.121),.037,.024,INK)
+	for i in 4:
+		_box(Vector3(0,.054+.011*i,-.141),Vector3(.045-.004*i,.004,.009),RIG)
+	# The rim, fabric cover and night vision bracket are separate overlapping layers.
+	_profile(Vector3.ZERO,Basis.IDENTITY,[
+		Vector4(.148,.113,.133,.017),Vector4(.185,.12,.152,.008),
+		Vector4(.222,.114,.142,.01),Vector4(.259,.098,.122,.017),
+		Vector4(.282,.074,.092,.018),Vector4(.296,.036,.063,.011),Vector4(.3,.014,.018,.013)
+	],plate if _leader else CLOTH,16)
+	_tube(Vector3(0,.163,.008),Vector3(0,.182,.008),.119,.124,DARK,1.27,16)
+	_box(Vector3(0,.198,-.144),Vector3(.054,.059,.029),INK,Vector3(-.15,0,0))
+	_box(Vector3(0,.207,-.162),Vector3(.034,.034,.012),STEEL,Vector3(-.15,0,0))
 	for s in SIDES:
-		_box(Vector3(s*.054,.138,-.129),Vector3(.13,.077,.056),DARK,Vector3(0,.331*s,0))
-		_box(Vector3(s*.052,.138,-.143),Vector3(.118,.054,.056),0x6835cde2,Vector3(0,.331*s,0))
-		_box(Vector3(s*.052,.154,-.149),Vector3(.11,.011,.051),ICE,Vector3(0,.331*s,0))
-		_box(Vector3(s*.136,.128,0),Vector3(.049,.139,.107),INK)
-		_box(Vector3(s*.146,.129,0),Vector3(.047,.101,.079),plate)
-		_box(Vector3(s*.169,.138,0),Vector3(.012,.026,.069),stripe)
-		_tube(Vector3(s*.062,.062,-.095),Vector3(s*.093,.062,-.144),.036,.036,SLATE,1,6)
-		_box(Vector3(s*.104,.258,-.067),Vector3(.036,.034,.128),stripe,Vector3(.201,-.266*s,0))
+		_mass(Vector3(s*.049,.14,-.109),Vector3(.064,.035,.041),INK,Vector3(0,.34*s,0))
+		_mass(Vector3(s*.043,.142,-.124),Vector3(.055,.027,.031),
+			GLASS | (0x37ba7f34 if _leader else 0x1f456477),Vector3(0,.385*s,-.074*s),10)
+		_fiber(Vector3(s*.011,.153,-.158),Vector3(s*.081,.155,-.131),.003,.004,0x408aa5af,5)
+		_box(Vector3(s*.093,.14,-.048),Vector3(.036,.045,.118),DARK)
+		_mass(Vector3(s*.106,.115,.003),Vector3(.037,.061,.047),INK,Vector3(.123,0,0))
+		_mass(Vector3(s*.123,.117,.006),Vector3(.022,.052,.042),plate)
+		_box(Vector3(s*.112,.195,.022),Vector3(.026,.032,.141),INK,Vector3(.128,0,0))
+		for i in 4:
+			_box(Vector3(s*.124,.193,-.027+.033*i),Vector3(.012,.018,.014),plate)
+		_box(Vector3(s*.073,.253,-.051),Vector3(.038,.026,.083),DARK,Vector3(.489,-.222*s,-.353*s))
+		_box(Vector3(s*.073,.264,-.054),Vector3(.021,.015,.041),BLUE,Vector3(.489,-.222*s,-.353*s))
+		_tube(Vector3(s*.104,.114,-.019),Vector3(s*.067,.005,-.039),.012,.011,plate,1,6)
+		_tube(Vector3(s*.058,.051,-.102),Vector3(s*.071,.048,-.135),.022,.022,plate,1,8)
+		if _leader:
+			var p := Vector3(.036*s,.199,-.167)
+			_tube(p,p+Vector3(0,.103,.032),.025,.023,DARK,1,10)
+			_tube(p+Vector3(0,.042,.012),p+Vector3(0,.083,.024),.029,.027,trim,1,10)
+			_tube(p+Vector3(0,.092,.029),p+Vector3(0,.117,.036),.027,.028,INK,1,10)
+	_tube(Vector3(-.134,.091,-.012),Vector3(-.083,.064,-.137),.004,.005,INK,1,5)
+	_tube(Vector3(-.083,.064,-.137),Vector3(-.037,.061,-.159),.005,.005,INK,1,5)
+	_mass(Vector3(-.042,.063,-.158),Vector3(.019,.011,.012),INK,Vector3.ZERO,6)
 
-	# Braced arms share the chest joint so the front hand stays on the rifle.
-	_joint = Joint.CHEST
+
+func _soldier_arms(plate: int) -> void:
+	_joint = Joint.RIG
 	for s in SIDES:
-		var shoulder := Vector3(s*.235,.51,0)
-		var elbow := Vector3(.331,.248,-.006) if s>0 else Vector3(-.216,.279,-.265)
-		var grip := Vector3(.109,.417,-.278) if s>0 else Vector3(.077,.455,-.56)
-		_tube(shoulder,elbow,.107,.082,NAVY)
-		_mass(shoulder,Vector3(.121,.133,.141),shell,Vector3.ZERO,8)
-		_box(shoulder+Vector3(s*.107,.003,0),Vector3(.025,.056,.121),stripe)
-		_tube(shoulder.lerp(elbow,.42),shoulder.lerp(elbow,.61),.11,.104,plate)
-		_mass(elbow,Vector3(.085,.091,.097),DARK)
-		_tube(elbow,grip,.08,.055,SLATE)
-		_tube(elbow.lerp(grip,.16),elbow.lerp(grip,.61),.091,.072,shell)
-		_tube(elbow.lerp(grip,.61),elbow.lerp(grip,.72),.077,.073,INK)
-		_mass(grip,Vector3(.075,.075,.089),INK)
-		_box(grip+Vector3(s*.051,-.012,-.014),Vector3(.036,.057,.091),SLATE)
-	_box(Vector3(.111,.478,-.159),Vector3(.096,.099,.196),DARK)
-	_box(Vector3(.111,.492,-.416),Vector3(.091,.105,.383),INK)
-	_box(Vector3(.111,.529,-.409),Vector3(.103,.059,.282),plate)
-	_box(Vector3(.111,.515,-.643),Vector3(.084,.093,.234),SLATE)
-	_box(Vector3(.111,.381,-.41),Vector3(.073,.173,.114),DARK,Vector3(.172,0,0))
-	_box(Vector3(.111,.582,-.344),Vector3(.078,.038,.109),INK)
-	_box(Vector3(.111,.617,-.344),Vector3(.075,.06,.044),SLATE)
-	_box(Vector3(.111,.617,-.371),Vector3(.046,.038,.023),CYAN)
-	for i in 5:
-		_box(Vector3(.111,.529,-.565-i*.038),Vector3(.09,.03,.018),INK)
-	_tube(Vector3(.111,.504,-.733),Vector3(.111,.504,-.92),.024,.024,INK,1,8)
-	_tube(Vector3(.111,.504,-.864),Vector3(.111,.504,-.954),.036,.036,DARK,1,8)
+		var shoulder := Vector3(s*.217,.491,0)
+		var elbow := Vector3(.322,.223,.011) if s>0 else Vector3(-.241,.274,-.258)
+		var grip := Vector3(.106,.456,-.273) if s>0 else Vector3(.075,.482,-.578)
+		_tube(shoulder,elbow,.081,.068,CLOTH)
+		_mass(shoulder,Vector3(.094,.094,.109),CLOTH,Vector3.ZERO,10)
+		_fiber(shoulder.lerp(elbow,.034),elbow, .091,.091,CLOTH)
+		_mass(shoulder.lerp(elbow,.163)+Vector3(s*.043,0,0),Vector3(.055,.088,.081),plate)
+		var patch := shoulder.lerp(elbow,.19)+Vector3(s*.088,0,0)
+		_box(patch,Vector3(.016,.089,.092),INK,Vector3(0,0,s*.255))
+		_box(patch+Vector3(.009*s,.009,0),Vector3(.008,.052,.068),BLUE,Vector3(0,0,s*.255))
+		for i in 3:
+			_box(patch+Vector3(.014*s,.025-.015*i,0),Vector3(.007,.006,.049),0xa6b0ab)
+		for i in 3:
+			var t := .47+.133*i
+			_tube(shoulder.lerp(elbow,t),shoulder.lerp(elbow,t+.109),.093-.007*i,.091-.007*i,BLUE if i==0 else CLOTH,1,9)
+		_mass(elbow,Vector3(.076,.077,.078),DARK)
+		_tube(elbow,grip,.069,.042,CLOTH)
+		_tube(elbow.lerp(grip,.11),elbow.lerp(grip,.26),.077,.073,CLOTH)
+		_tube(elbow.lerp(grip,.28),elbow.lerp(grip,.58),.076,.064,plate if _leader else RIG)
+		_tube(elbow.lerp(grip,.61),elbow.lerp(grip,.696),.061,.063,INK)
+		_mass(grip,Vector3(.051,.051,.067),DARK)
+		for i in 4:
+			var p := grip+Vector3(s*.022,.025-i*.016,-.026) if s>0 else grip+Vector3(-.017,-.009,.023-i*.02)
+			var end := p+Vector3(-s*.042,-.014,-.021) if s>0 else p+Vector3(.083,-.018,0)
+			_tube(p,end,.013,.012,INK,1,6)
+			_mass(p,Vector3(.012,.011,.011),RIG,Vector3.ZERO,6)
+
+
+func _rifle() -> void:
+	_joint = Joint.RIG
+	_box(Vector3(.105,.514,-.159),Vector3(.052,.064,.199),DARK)
+	_box(Vector3(.105,.5,-.116),Vector3(.069,.111,.092),INK,Vector3(-.124,0,0))
+	_box(Vector3(.105,.516,-.411),Vector3(.059,.084,.332),INK)
+	_box(Vector3(.105,.538,-.378),Vector3(.067,.049,.202),RIG)
+	_box(Vector3(.105,.536,-.631),Vector3(.059,.065,.243),DARK)
+	_box(Vector3(.105,.413,-.408),Vector3(.045,.157,.086),RIG,Vector3(.189,0,0))
+	_box(Vector3(.105,.348,-.426),Vector3(.05,.021,.093),INK,Vector3(.237,0,0))
+	for i in 3:
+		_box(Vector3(.105,.414,-.389-.023*i),Vector3(.051,.117,.01),DARK,Vector3(.189,0,0))
+	_box(Vector3(.105,.568,-.391),Vector3(.063,.015,.221),INK)
+	for i in 11:
+		_box(Vector3(.105,.551,-.493-i*.023),Vector3(.069,.014,.013),INK)
+	_box(Vector3(.105,.584,-.344),Vector3(.058,.033,.093),RIG)
+	_tube(Vector3(.105,.612,-.286),Vector3(.105,.612,-.397),.035,.036,INK,1,12)
+	_tube(Vector3(.105,.612,-.398),Vector3(.105,.612,-.401),.028,.028,GLASS|0x30475b55,1,12)
+	_tube(Vector3(.105,.527,-.744),Vector3(.105,.527,-.934),.016,.016,INK,1,9)
+	_tube(Vector3(.105,.527,-.872),Vector3(.105,.527,-.95),.021,.021,RIG,1,9)
+	for i in 3:
+		_tube(Vector3(.105,.527,-.879-i*.022),Vector3(.105,.527,-.892-i*.022),.022,.022,INK,1,9)
 	_joint = Joint.FLASH
-	_spike(Vector3.ZERO,Vector3(0,0,-.329),.076,GOLD)
+	_spike(Vector3.ZERO,Vector3(0,0,-.267),.051,SPARK)
 	for i in 5:
-		_spike(Vector3.ZERO,Vector3(.117*cos(i*TAU/5),.116*sin(i*TAU/5),-.124),.048,AMBER)
+		_spike(Vector3.ZERO,Vector3(.102*cos(i*TAU/5),.096*sin(i*TAU/5),-.111),.031,FIRE)
 
 
 func _pose(i: int, x: float, y: float = 0.0, z: float = 0.0) -> void:
@@ -469,46 +703,60 @@ func _step(s: int, cycle: float, speed: float, hip: float, fall: float) -> void:
 	var flex := acos(clampf(Vector2(y,z).length()/(2*KNEE_LENGTH),0,1))
 	var angle := atan2(-z,y)
 	var ankle := speed*(.114*cos(t*TAU)-.95*sin(swing*PI))
-	_pose(leg,lerpf(angle+flex,.095 if s==_side else .23,fall),0,s*(.117-.063*speed+.115*fall))
-	_pose(leg+1,lerpf(-2*flex,-.27,fall))
-	_pose(leg+2,ankle+flex-angle,-s*.164)
+	var lead := s == _side
+	var thigh := lerpf(angle+flex,1.46 if lead else .28,_air)
+	var shin := lerpf(-2*flex,-1.53 if lead else -1.08,_air)
+	_pose(leg,lerpf(thigh,.095 if lead else .23,fall),0,s*(.117-.063*speed+.115*fall+.128*_air))
+	_pose(leg+1,lerpf(shin,-.27,fall))
+	_pose(leg+2,lerpf(ankle+flex-angle,-.21 if lead else .02,_air),-s*.164)
 
 
-func animate(time: float, move: float, attack: float, hit: float, dead: float) -> void:
+func animate(time: float, move: float, attack: float, hit: float, dead: float, is_airborne: bool = false) -> void:
 	var fall := smoothstep(.0,.93,dead)
-	var speed := clampf(move,0,1)*(1-fall)
-	var cycle := time*(2.09 if _infected else 1.88)+_phase
-	var stride := cos(cycle*TAU)
+	var dt := minf(.2,absf(time-_last_time))
+	_air = move_toward(_air,1.0 if is_airborne and dead<=0 else 0.0,dt*8.7)
+	_last_time = time
+	var speed := clampf(move,0,1)*(1-fall)*(1-.64*_air)
+	var cycle := time*(2.17 if _infected else 1.88)+_phase
+	var stride := -cos((cycle+.05)*TAU)
 	var breath := sin(time*3.2+_phase)
 	var aim := 1.0-fall
 	var kick := sin(attack*PI)*aim
-	var rise := smoothstep(0,.24,attack)*(1-smoothstep(.24,.47,attack))*aim
-	var slash := smoothstep(.21,.43,attack)*(1-smoothstep(.55,1,attack))*aim
+	var rise := smoothstep(0,.23,attack)*(1-smoothstep(.23,.445,attack))*aim
+	var slash := smoothstep(.204,.418,attack)*(1-smoothstep(.51,1,attack))*aim
 	var hip := lerpf(.917+.007*breath,.893-.047*cos((cycle-.144)*TAU*2),speed)
 	if _infected:
 		hip -= .038+.055*slash
-	_skeleton.position = Vector3(0,lerpf(hip,.212,fall)*_skeleton.scale.y,lerpf(.047 if _infected else 0.0,.22,fall))
+	var sway := sin(cycle*TAU)*speed*.023
+	_skeleton.position = Vector3(sway,lerpf(hip,.212,fall)*_skeleton.scale.y,lerpf(.047 if _infected else 0.0,.22,fall))
 	_skeleton.rotation = Vector3(1.527*fall,.22*_side*fall,-.14*_side*fall)
 	_material.set_shader_parameter("hit", clampf(hit,0,1))
 	for s in SIDES:
 		_step(s,cycle,speed,hip,fall)
 	if _infected:
-		var pitch := -.238-.159*speed+.04*breath-.198*slash+.174*rise+.16*hit+.28*fall
-		_pose(Joint.CHEST,pitch,.202*stride*speed+_side*(.55*rise-.54*slash),.077*stride*speed)
-		_pose(Joint.HEAD,-pitch-.069,-.152*stride*speed + _side*(.36*slash-.34*rise),.054*breath)
+		var pitch := -.221-.145*speed+.034*breath-.198*slash+.174*rise+.13*hit+.28*fall-.14*_air
+		_pose(Joint.CHEST,pitch,.219*stride*speed+_side*(.61*rise-.62*slash),.058*stride*speed-.072*slash*_side)
+		_pose(Joint.HEAD,-pitch-.094+.046*hit,-.167*stride*speed + _side*(.38*slash-.38*rise),.04*breath-.132*hit*_side)
+		_pose(Joint.JAW,-.042-.036*breath-.13*speed-.253*kick-.052*_air)
 		for s in SIDES:
 			var arm := Joint.L_ARM if s < 0 else Joint.R_ARM
-			var wind: float = .667*stride*speed*s*(1-kick)
+			var wind: float = .744*stride*speed*s*(1-kick)
 			if s == _side:
-				_pose(arm,.018+wind+.047*breath+.77*rise+1.912*slash,.43*s*slash,s*(.485-.17*speed+.985*rise-.191*slash))
-				_pose(arm+1,.87+.177*speed-.28*wind+.26*rise-.65*slash,s*.275,0)
-				_pose(arm+2,.139+.194*breath-.216*slash,0,s*.085)
+				_pose(arm,.096+wind+.047*breath+.81*rise+1.832*slash+1.054*_air,.559*s*slash,s*(.418-.142*speed+.876*rise-.141*slash+.392*_air))
+				_pose(arm+1,.778+.315*speed-.28*wind+.26*rise-.77*slash,s*.243,0)
+				_pose(arm+2,.091+.131*breath-.216*slash,0,s*.121)
 			else:
-				_pose(arm,-.192+wind-.59*slash+.05*breath,0,s*(.461+.409*kick))
-				_pose(arm+1,.687-.256*wind+.247*speed,.38*s,-.06*s)
-				_pose(arm+2,.13+.146*breath)
+				_pose(arm,-.106+wind-.59*slash+.05*breath+.569*_air,0,s*(.412+.417*kick+.351*_air))
+				_pose(arm+1,.653-.226*wind+.346*speed,.38*s,-.06*s)
+				_pose(arm+2,.053+.149*breath)
 	else:
-		_pose(Joint.CHEST,-.025-.045*speed+.015*breath+.078*kick+.147*hit,.074*stride*speed+.918*_side*fall,-.027*stride*speed)
-		_pose(Joint.HEAD,-.053+.016*breath-.062*kick,-.056*stride*speed,.094)
-		var flash := 1.0 if attack > 0 and attack<.32 and dead == 0 else .0001
+		# The braced rifle stays attached to both hands through recoil and jumps.
+		var recoil := smoothstep(0,.164,attack)*(1-smoothstep(.164,.865,attack))*aim
+		_pose(Joint.CHEST,-.047-.044*speed+.014*breath+.042*recoil+.121*hit-.072*_air,.077*stride*speed+.94*_side*fall,-.041*stride*speed)
+		_pose(Joint.HEAD,-.024+.013*breath-.033*recoil,-.059*stride*speed,.115+.096*_air)
+		var rig_angle := Quaternion.from_euler(Vector3(.042-.078*speed+.067*recoil-.215*_air,.041*speed*stride,-.026*speed+.119*_air))
+		var shoulder := Vector3(0,.491,0)
+		_skeleton.set_bone_pose_rotation(Joint.RIG,rig_angle)
+		_skeleton.set_bone_pose_position(Joint.RIG,shoulder-rig_angle*shoulder+Vector3(0,-.011*speed,.026*recoil))
+		var flash := 1.0 if attack > 0 and attack < .32 and dead == 0 else .0001
 		_skeleton.set_bone_pose_scale(Joint.FLASH,Vector3.ONE*flash)

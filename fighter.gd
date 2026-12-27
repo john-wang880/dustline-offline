@@ -11,6 +11,13 @@ var alpha := false
 var hero := false
 var hp := 100.0
 var max_hp := 100.0
+var ascended := false
+var shield := 0.0
+var safe_time := 0.0
+var jump_buffer := 0.0
+var grace := 0.0
+var climbing := false
+var approach := {}
 var respawn := 0.0
 var protection := 0.0
 var hurt := 0.0
@@ -55,12 +62,25 @@ func init(match_game, number:int, label:String, start:Vector3, post:Vector3):
 		add_child(model)
 	change(false)
 
-func change(mut:bool,leader:bool=false):
+func evolve():
+	if ascended or respawn>0: return
+	change(infected,true,true)
+
+func change(mut:bool,leader:bool=false,final_form:bool=false):
+	ascended=final_form
+	shield=0.
+	safe_time=0.
+	if mut and ascended: shield=180.
+	jump_buffer=0.
+	grace=0.
+	climbing=false
+	approach={}
 	infected=mut
 	alpha=mut and leader
 	hero=not mut and leader
 	max_hp=(1080. if alpha else 690.) if mut else (260. if hero else 100.)
 	if id==0 and mut: max_hp*=1.25
+	if ascended and mut: max_hp*=1.32
 	hp=max_hp
 	respawn=0
 	cooldown=0.48
@@ -93,32 +113,72 @@ func tick(dt:float):
 		if is_zero_approx(respawn):
 			position=game.spawn_for(self)
 			velocity=Vector3.ZERO
-			change(true,alpha)
+			change(true,alpha,ascended)
+			if id==0: game.tell("已复活   短暂免疫伤害",1.2)
 		return
 	time_alive+=dt
 	if not infected and id==0: game.survival+=dt
-	if infected and hurt<=0 and time_alive>4: hp=minf(hp+dt*6,max_hp)
+	if game.finale and id!=0 and not ascended and game.remain<30.-float(id%5)*.62:
+		evolve()
+	if infected:
+		safe_time+=dt
+		if safe_time>3.: hp=minf(hp+dt*10,max_hp)
+		if game.ultimate and safe_time>=9.:
+			shield=minf(180.,shield+dt*100.)
 	if id!=0: _bot(dt)
 
 func simulate(dt:float,direction:Vector3,speed:float,jump:bool):
-	var walk=direction*speed+push
+	if jump: jump_buffer=.125
+	else: jump_buffer=maxf(0.,jump_buffer-dt)
+	if is_on_floor(): grace=.085
+	else: grace=maxf(0.,grace-dt)
+	if _climb(dt,direction): return
+	var walk=direction*speed
 	for other in game.fighters:
 		if other==self or other.respawn>0 or absf(other.position.y-position.y)>1.35: continue
 		var offset:Vector3=(position-other.position)*MASK_XZ
 		if offset.length_squared()<.81:
 			walk+=offset.normalized()*(.9-offset.length())*(12. if id>0 else 3.)
-	push=push.move_toward(Vector3.ZERO,dt*23)
-	velocity.x=move_toward(velocity.x,walk.x,dt*46)
-	velocity.z=move_toward(velocity.z,walk.z,dt*46)
-	if is_on_floor() and jump:
-		velocity.y=9.85 if infected else 8.1
+	var accel=51. if is_on_floor() else (18. if direction.length_squared()>.1 else 4.)
+	velocity.x=move_toward(velocity.x,walk.x,dt*accel)
+	velocity.z=move_toward(velocity.z,walk.z,dt*accel)
+	if jump_buffer>0. and grace>0.:
+		grace=0.
+		jump_buffer=0.
+		velocity.y=10.45 if infected else 8.58
 		if id==0: game.sfx.play("jump",.35)
 	elif not is_on_floor():
 		velocity.y-=dt*22
 	else:
 		velocity.y=-.5
+	# The impact is separate from movement, so holding forward cannot cancel it.
+	velocity+=push
 	move_and_slide()
+	velocity-=push
+	push=push.move_toward(Vector3.ZERO,dt*25.)
 	if position.y< -4: position=game.spawn_for(self)
+
+func _climb(dt:float,direction:Vector3) -> bool:
+	var on_ladder=climbing
+	climbing=false
+	if push.length_squared()>1.: return false
+	for ladder in game.map.ladders:
+		var n:Vector3=ladder.normal
+		var off:Vector3=position-ladder.foot
+		var depth=off.dot(n)
+		if depth<-.04 or depth>.57 or absf(off.dot(n.cross(UP)))>.56: continue
+		if position.y>ladder.top+.04 or direction.dot(n)>-.48: continue
+		if on_ladder and jump_buffer>0:
+			velocity=UP*6.+n*4.
+			jump_buffer=0.
+		else:
+			climbing=true
+			velocity=UP*4.15-n*1.15
+			if position.y>=ladder.top-.08:
+				velocity=UP*3.2-n*4.85
+		move_and_slide()
+		return true
+	return false
 
 func _plan():
 	think=randf_range(.18,.32)
@@ -141,6 +201,22 @@ func _plan():
 		destination=foe.position
 	else:
 		destination=guard
+	# Some attackers take a direct ladder shortcut while the rest flank via ramps.
+	if not climbing:
+		approach={}
+		if infected and id%3!=0 and position.y<.65 and destination.y>2.85:
+			var best_cost=27.
+			for ladder in game.map.ladders:
+				var goal=ladder.foot+ladder.normal*.76
+				var delta:Vector3=position-goal
+				var top_distance=destination.distance_to(ladder.foot+UP*ladder.top)
+				var cost=delta.length()+top_distance
+				if cost>=best_cost or top_distance>9. or delta.dot(ladder.normal)<-.68: continue
+				if game.clear(position+UP,goal+UP):
+					best_cost=cost
+					approach=ladder
+	if not approach.is_empty():
+		destination=approach.foot+approach.normal*.76
 	path=NavigationServer3D.map_get_path(get_world_3d().navigation_map,position,destination,true)
 	path_index=1 if path.size()>1 else 0
 	if position.distance_to(last_pos)<.12 and position.distance_to(destination)>1.8:
@@ -148,6 +224,13 @@ func _plan():
 	else:
 		stuck=0
 	last_pos=position
+
+func _safe_rush(face:Vector3,delta:Vector3) -> bool:
+	if delta.y< -1.3: return true
+	if delta.y>1.: return false
+	# Stay on the routed bridge or stair until direct pursuit has footing.
+	var probe=position+face*.87
+	return not game.clear(probe+UP*.52,probe-UP*1.08)
 
 func _bot(dt:float):
 	think-=dt
@@ -164,17 +247,19 @@ func _bot(dt:float):
 		var dist=delta.length()
 		face=(delta*MASK_XZ).normalized()
 		if infected:
-			if (dist<4.4 and abs(delta.y)<1.38) or (delta.y<=.5 and dist<7.0):
+			if dist<6.2 and _safe_rush(face,delta):
 				dir=face
 			if dist<1.05: dir=Vector3.ZERO
-			if dist<2.35 and delta.y>1.05: jump=true
+			if delta.y>1. and delta.y<2.45 and (delta*MASK_XZ).length()<2.5:
+				dir=face
+				jump=true
 			if dist>5.0 and dist<11.0 and special<=0 and time_alive>1.5:
 				run_time=1.4
 				special=11.
 			if cooldown<=0 and dist<1.83 and game.clear(position+UP*1.25,foe.position+UP*1.04):
 				attack=.46
 				cooldown=.94
-				game.strike(self,foe,48 if alpha else 42,false)
+				game.strike(self,foe,(65 if ascended else 53) if alpha else 43,false)
 		else:
 			if dist<6.6 and (position.y-foe.position.y)<1.25 and position.y<1.2:
 				dir=(-face+face.cross(UP)*sin(game.clock*1.35+id)*.72).normalized()
@@ -190,6 +275,14 @@ func _bot(dt:float):
 	elif not infected and position.distance_to(guard)<1.6:
 		dir=Vector3.ZERO
 		face=(-position*MASK_XZ).normalized()
+	if not approach.is_empty():
+		var off=(approach.foot-position)*MASK_XZ
+		if climbing or off.length()<1.24:
+			dir=off.normalized() if not climbing else -approach.normal
+			face=dir
+			jump=false
+		elif off.length()<2.6:
+			dir=(off+approach.normal*.48).normalized()
 	if face.length_squared()>.01:
 		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),minf(1.,dt*14))
 	var speed=(4.55 if not alpha else 4.95) if infected else 3.96
@@ -204,4 +297,4 @@ func draw_actor(t:float):
 		if not visible: return
 		var death=minf(1.,(game.respawn_delay-respawn)*1.65) if respawn>0 else 0.
 		var swing=1.-attack/(.46 if infected else .17) if attack>0 else 0.
-		model.animate(t,clampf((velocity*MASK_XZ).length()/4.,0,1),swing,hurt,death)
+		model.animate(t,clampf((velocity*MASK_XZ).length()/4.,0,1),swing,hurt,death,not is_on_floor())

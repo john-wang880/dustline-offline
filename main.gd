@@ -8,7 +8,7 @@ const WEAPONS=["rifle","pistol","knife","claws"]
 const NAMES=["你","夜鹰","小北","北风","隼","铁卫","灰狼","赤狐","闪电","岩羊","飞鱼","云雀"]
 const POSTS=[
 	Vector3(.2,0,13),Vector3(-6,0,10),Vector3(-8.35,3.25,4),Vector3(11,2.6,4),
-	Vector3(1,2.35,-16),Vector3(-1,0,-20),Vector3(10.7,2.6,-1.25),Vector3(-8.2,3.25,-1.6),
+	Vector3(1,2.35,-16),Vector3(-1,0,-20),Vector3(5.15,4.65,-2.2),Vector3(-4.6,4.65,-2.45),
 	Vector3(5,0,8),Vector3(16.5,0,-12),Vector3(3,0,-2),Vector3(-12,0,-11)]
 const START=[
 	Vector3(.3,.04,13.8),Vector3(-5,0,12),Vector3(-9,0,14.5),Vector3(13,0,12.6),
@@ -39,7 +39,17 @@ var humans=12
 var mutants=0
 var mag=[36,14]
 var reserve=[252,98]
+var primary="carbine"
+var initial_team=0  # Human, initial infected, or random.
 var weapon=0
+var previous=2
+var heavy=false
+var melee_length=.36
+var windup=0.
+var cure_time=0.
+var combo=0
+var last_kill=-10.
+var warning=false
 var ads=0.
 var reload_time=0.
 var reload_max=1.42
@@ -103,6 +113,8 @@ func _ready():
 		fullscreen=options.get_value("display","fullscreen",false)
 		reticle=options.get_value("aim","color",0)
 		ultimate=options.get_value("game","ultimate",true)
+		primary=options.get_value("game","primary","carbine")
+		initial_team=options.get_value("game","team",0)
 	apply_options()
 	for i in 3:
 		var actor=Character.new()
@@ -126,6 +138,8 @@ func apply_options():
 	options.set_value("display","fullscreen",fullscreen)
 	options.set_value("audio","effects",volume)
 	options.set_value("game","ultimate",ultimate)
+	options.set_value("game","primary",primary)
+	options.set_value("game","team",initial_team)
 	options.save("user://prefs.cfg")
 
 func cleanup():
@@ -158,6 +172,9 @@ func start():
 	phased=false
 	countdown=7.
 	finale=false
+	warning=false
+	combo=0
+	last_kill=-10.
 	state="active"
 	panel=""
 	serum=0.
@@ -175,7 +192,7 @@ func start():
 		fighters.append(f)
 		if i==0: player=f
 		f.init(self,i,NAMES[i],START[i],POSTS[i])
-	for pos in [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(11.2,2.6,-.7),Vector3(-2,2.35,-16),Vector3(-15,0,-2),Vector3(18.7,0,3.3)]:
+	for pos in [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]:
 		spawn_ammo(pos)
 	humans=fighters.size()
 	mutants=0
@@ -202,10 +219,16 @@ func resume():
 
 func on_change():
 	weapon=3 if player.infected else 0
+	previous=2
+	cure_time=0.
+	heavy=false
+	combo=0
+	zoom=false
 	mag=STOCK.duplicate()
 	reserve=[252,98]
 	shoot_time=.18
 	melee=0
+	windup=0.
 	sprint=0.
 	recoil=0.
 	kick=0.
@@ -264,18 +287,23 @@ func _input(event):
 			KEY_1: select_weapon(0)
 			KEY_2: select_weapon(1)
 			KEY_3: select_weapon(2)
-			KEY_Q: select_weapon(1 if weapon==0 else 0)
+			KEY_Q: select_weapon(previous)
 			KEY_SPACE: jumping=true
 			KEY_F: power()
-			KEY_E: cure()
+			KEY_E: use_action()
 
 func select_weapon(slot:int):
 	if player.infected or slot==weapon: return
+	previous=weapon
 	weapon=slot
+	heavy=false
+	zoom=false
+	ads=0.
 	reload_time=0.
 	recoil=0.
 	melee=0.
-	shoot_time=.23
+	windup=0.
+	shoot_time=.11 if weapon==2 else .165
 	sfx.play("select",.55)
 
 func reload_gun():
@@ -286,7 +314,7 @@ func reload_gun():
 	sfx.play("reload",.7)
 
 func power():
-	if player.special>0 or player.respawn>0: return
+	if player.special>0 or player.respawn>0 or cure_time>0: return
 	if player.infected:
 		player.run_time=3.2
 		player.special=12
@@ -299,12 +327,17 @@ func power():
 		player.hp=minf(player.max_hp,player.hp+45)
 		tell("战斗强化   治疗并提升射速",1.6)
 
-func cure():
-	if serum>0 and player.infected and not cured and player.respawn<=0 and not finale:
-		cured=true
-		player.change(false)
-		tell("血清已生效   回归人类")
-		sfx.play("heal")
+func use_action():
+	if player.respawn>0: return
+	if finale and not player.ascended:
+		player.evolve()
+		tell("母体狂化   生命与爪击强化" if player.infected else "英雄觉醒   射击与刀锋强化")
+	elif serum>0 and not cured and player.infected and cure_time<=0.:
+		cure_time=2.
+		serum=0.
+		player.run_time=0.
+		windup=0.
+		sfx.play("heal",.62)
 
 func _process(dt):
 	t+=dt
@@ -312,7 +345,7 @@ func _process(dt):
 		cam.rotation.y=sin(t*.24)*.011
 		for i in gallery.size():
 			gallery[i].animate(i*.8+.38+.021*sin(t*1.65+i),.98,.27 if i==0 else .0,0,0)
-		arms.update_view(t,dt,"rifle",0,0,0,0,0,0)
+		arms.update_view(t,dt,primary,0,0,0,0,0,0)
 	elif state=="active":
 		for f in fighters: f.draw_actor(clock)
 		_camera(dt)
@@ -326,11 +359,11 @@ func _camera(dt:float):
 	if not is_zero_approx(dt):
 		bob+=movement*dt*(10.+sprint*3.)
 		target.y+=sin(bob)*.025*movement*(1.-ads)
-	var shake=kick*.013*(.45 if ads>.5 else 1.)
+	var shake=kick*(.016 if weapon==0 and primary=="carbine" else .010)*(.45 if ads>.5 else 1.)
 	cam.position=target
 	cam.rotation=Vector3(pitch+shake,yaw,-.018*player.hurt+sin(bob*.5)*.006*movement*(1.-ads))
 	cam.fov=lerpf(67.,46.,ads)+sprint*4.0+(3.6 if player.run_time>0 else 0.)
-	arms.update_view(clock,dt,WEAPONS[weapon],movement,ads,1.-reload_time/reload_max if reload_time>0 else 0.,recoil,1.-melee/.36 if melee>0 else 0.,sprint)
+	arms.update_view(clock,dt,primary if weapon==0 else WEAPONS[weapon],movement,ads,1.-reload_time/reload_max if reload_time>0 else 0.,recoil,1.-melee/melee_length if melee>0 else 0.,sprint,heavy)
 
 func _physics_process(dt):
 	if state!="active": return
@@ -340,20 +373,25 @@ func _physics_process(dt):
 		countdown-=dt
 		if countdown<=0:
 			phased=true
+			var as_alpha=initial_team==1 or (initial_team==2 and randf()<1./6.)
 			fighters[10].change(true,true)
-			fighters[[5,9,11].pick_random()].change(true,true)
+			if as_alpha: player.change(true,true)
+			else: fighters[[5,9,11].pick_random()].change(true,true)
 			sfx.play("roar")
-			tell("变异爆发   守住阵地",2.1)
+			tell("你是母体   按 F 加速追击" if as_alpha else "变异爆发   守住阵地",2.1)
 		elif ceili(countdown)<before: sfx.play("tick",.6)
 	else:
 		remain-=dt
-		if ultimate and not finale and remain<30.:
+		if ultimate and not warning and remain<=35.:
+			warning=true
+			tell("终极时刻即将来临",3.8)
+			sfx.play("tick")
+		if ultimate and not finale and remain<=30.:
 			finale=true
-			for f in fighters:
-				if f.respawn<=0: f.change(f.infected,true)
-				else: f.alpha=true
+			cure_time=0.
+			serum=0.
+			announce_time=0.
 			sfx.play("transform")
-			tell("终极时刻   "+("母体进化" if player.infected else "全员英雄强化"),3.)
 	for f in fighters: f.tick(dt)
 	_local(dt)
 	_update_items(dt)
@@ -376,14 +414,22 @@ func _local(dt):
 	boost=maxf(0.,boost-dt)
 	bot_audio-=dt
 	if player.respawn>0: return
+	if cure_time>0:
+		cure_time=maxf(0.,cure_time-dt)
+		if cure_time<=0:
+			cured=true
+			player.change(false)
+			tell("血清已生效   回归人类")
+			sfx.play("heal")
 	var sideways=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 	var forward=float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
 	var dir=Vector3(sideways,0,forward).normalized().rotated(UP,yaw)
 	var running=Input.is_key_pressed(KEY_SHIFT) and dir.length_squared()>0 and not fire and not zoom
 	sprint=move_toward(sprint,1. if running else 0.,dt*5.)
 	ads=move_toward(ads,1. if zoom and weapon<2 and reload_time<=0 else 0.,dt*6.)
-	var speed=[4.65,5.15,5.65,6.][weapon]*(1.+sprint*.38)*(1.-ads*.4)
+	var speed=[4.92,5.55,6.28,6.4][weapon]*(1.+sprint*.38)*(1.-ads*.4)
 	if player.run_time>0: speed*=1.55
+	if cure_time>0: speed*=.35
 	player.simulate(dt,dir,speed,jumping)
 	jumping=false
 	player.step_time-=dt
@@ -394,14 +440,17 @@ func _local(dt):
 	kick=move_toward(kick,0,dt*6)
 	shoot_time-=dt
 	melee=maxf(0,melee-dt)
+	if windup>0:
+		windup=maxf(0.,windup-dt)
+		if windup<=0: _contact()
 	if reload_time>0:
 		reload_time=maxf(0,reload_time-dt)
 		if reload_time==0:
 			var n=mini(STOCK[weapon]-mag[weapon],reserve[weapon])
 			reserve[weapon]-=n
 			mag[weapon]+=n
-	elif fire and shoot_time<=0:
-		if weapon>=2: swipe()
+	elif (fire or (zoom and weapon>=2)) and shoot_time<=0 and cure_time<=0:
+		if weapon>=2: swipe(zoom)
 		elif mag[weapon]>0: shoot()
 		else: reload_gun()
 
@@ -425,15 +474,27 @@ func spawn_for(f):
 			choice=p
 	return choice+UP*.08
 
+func torso_hit(from:Vector3,end:Vector3,feet:Vector3,size:float):
+	# Geometry3D cylinders are Z-aligned. Swap Y and Z for upright actors.
+	var center=feet+UP*.77*size
+	var a=from-center
+	var b=end-center
+	var contact=Geometry3D.segment_intersects_cylinder(Vector3(a.x,a.z,a.y),Vector3(b.x,b.z,b.y),1.54*size,.425*size)
+	if contact.size():
+		var p=contact[0]
+		contact[0]=Vector3(p.x,p.z,p.y)+center
+	return contact
+
 func shoot():
 	mag[weapon]-=1
-	sfx.play(WEAPONS[weapon],.72)
-	shoot_time=(.098 if weapon==0 else .225)*(.78 if boost>0 or player.hero else 1.)
+	var wood=weapon==0 and primary=="carbine"
+	sfx.play(primary if weapon==0 else WEAPONS[weapon],.72)
+	shoot_time=((.108 if wood else .086) if weapon==0 else .215)*(.78 if boost>0 or player.hero else 1.)
 	recoil=1.
-	var jitter=(.001+kick*.007+sprint*.008)*(1.-.87*ads)
+	var jitter=(.001+kick*(.0085 if wood else .005)+sprint*.009)*(1.-.87*ads)
 	var from=cam.position
 	var dir=(cam.global_basis*Vector3(randf_range(-jitter,jitter),randf_range(-jitter,jitter),-1)).normalized()
-	kick=minf(1.42,kick+.83)
+	kick=minf(1.42,kick+(.98 if wood else .77))
 	var end=from+dir*80.
 	var wall=ray(from,end)
 	if wall: end=wall.position
@@ -447,29 +508,37 @@ func shoot():
 		var passby=Geometry3D.segment_intersects_sphere(from,end,face,.314*size)
 		var head=not passby.is_empty()
 		if not head:
-			passby=Geometry3D.segment_intersects_cylinder(from-f.position-UP*.77*size,end-f.position-UP*.77*size,1.54*size,.425*size)
-			if passby.size(): passby[0]+=f.position+UP*.77*size
+			passby=torso_hit(from,end,f.position,size)
 		if passby.size() and from.distance_to(passby[0])<best:
 			best=from.distance_to(passby[0])
 			found=f
 			crit=head
 	if found!=null:
 		end=from+dir*best
-		var power_hit=(82. if weapon==0 else 130.)*(2.3 if crit else 1.)*(1.78 if player.hero else 1.)
+		var power_hit=((98. if wood else 78.) if weapon==0 else 130.)*(2.3 if crit else 1.)*(1.78 if player.hero else 1.)
 		strike(player,found,power_hit,crit)
-		sparks(end,Color("ff5636"))
+		sparks(end,Color("91ceff") if found.shield>0 else Color("ff5636"))
 	elif wall: sparks(end,Color("ffd68e"))
 	if ads<.8: trail(from+cam.global_basis*Vector3(.123,-.12,-.83),end,Color("ffe599"),.012)
 
-func swipe():
-	shoot_time=.49 if player.infected else .43
-	melee=.36
-	sfx.play("slash")
+func swipe(strong:bool=false):
+	heavy=strong
+	shoot_time=(.81 if heavy else .41) * (.85 if player.ascended else 1.)
+	melee_length=.54 if heavy else .32
+	melee=melee_length
+	sfx.play("heavy" if heavy else ("claw" if player.infected else "slash"))
+	windup=.203 if heavy else .078
+
+func _contact():
+	var reach=(2.78 if heavy else 2.38)+(.47 if player.ascended else 0.)
+	var damage=(150. if player.alpha else 104.) if player.infected else (895. if player.hero else 430.)
+	if player.infected and player.ascended: damage*=1.4
+	if heavy: damage*=2.05
 	for f in fighters:
 		if f.infected==player.infected or f.respawn>0: continue
 		var delta=f.position+UP*1.2-cam.position
-		if delta.length()<2.56 and delta.normalized().dot(-cam.basis.z)>.54 and clear(cam.position,f.position+UP*1.2):
-			strike(player,f,(165. if player.alpha else 109.) if player.infected else (850. if player.hero else 465.),false)
+		if delta.length()<reach and delta.normalized().dot(-cam.basis.z)>(.72 if heavy else .47) and clear(cam.position,f.position+UP*1.2):
+			strike(player,f,damage,false)
 			sparks(f.position+UP*1.22,Color("ff6138"))
 
 func bot_shot(a,b,dist):
@@ -482,16 +551,30 @@ func bot_shot(a,b,dist):
 	trail(startpos,target,Color("ffde80"),.018)
 	var offset=cam.to_local(a.position)
 	if bot_audio<=0 and offset.length()<17:
-		sfx.play("rifle",.17*(1.-offset.length()/21.),clampf(offset.x/8.,-1,1))
+		sfx.play("distant",.26*(1.-offset.length()/21.),clampf(offset.x/8.,-1,1))
 		bot_audio=.11
 
 func strike(a,b,amount:float,crit:bool):
 	if b.protection>0 or b.respawn>0 or b.infected==a.infected: return
-	var dealt=mini(ceili(amount),ceili(b.hp))
+	b.safe_time=0.
+	var absorbed=minf(b.shield,amount)
+	if absorbed>0:
+		b.shield-=absorbed
+		amount-=absorbed
+		if b.shield<=0:
+			sparks(b.position+UP*1.31,Color("88c8ff"))
+			if a==player or b==player: sfx.play("shield",.65)
+	var dealt=ceili(absorbed+minf(amount,b.hp))
 	a.stats[2]+=dealt
 	b.hp=maxf(0.,b.hp-amount)
 	b.hurt=1.
-	if b.infected: b.push+=(b.position-a.position).normalized()*(3.3 if a==player else .64)
+	if b.infected and b.shield<=0:
+		var impulse=1.05
+		if a==player:
+			impulse=[4.42 if primary=="carbine" else 3.55,5.1,8.2 if heavy else 5.2,0.][weapon]
+			if crit: impulse*=1.28
+		var outward=((b.position-a.position)*Vector3(1,0,1)).normalized()
+		b.push=(b.push+outward*impulse).limit_length(8.6)
 	if b==player:
 		sfx.play("hurt")
 		harm_time=.66
@@ -506,6 +589,10 @@ func strike(a,b,amount:float,crit:bool):
 	if b.hp>0: return
 	if b.infected:
 		b.respawn=respawn_delay
+		if b==player:
+			windup=0.
+			serum=0.
+			cure_time=0.
 		a.stats[0]+=1
 		if a==player: reward("爆头击杀" if crit else ("近战击杀" if weapon==2 else "击杀"),b.title)
 	else:
@@ -514,12 +601,15 @@ func strike(a,b,amount:float,crit:bool):
 		if a==player:
 			reward("感染",b.title)
 			player.hp=minf(player.max_hp,player.hp+210.)
-			if ultimate and not finale and not cured and not player.alpha: serum=6.
+			if ultimate and not finale and not cured and not player.alpha: serum=10.
 	feed.push_front([a.title,b.title,a.infected,clock+4.1])
 	if feed.size()>4: feed.pop_back()
 
 func reward(action,victim):
-	toasts.push_front([action+"   "+victim,clock+1.54])
+	combo=combo+1 if clock-last_kill<4.2 else 1
+	last_kill=clock
+	var lead=(str(combo)+" 连击   ") if combo>1 else ""
+	toasts.push_front([lead+action+"   "+victim,clock+1.54])
 	if toasts.size()>3: toasts.pop_back()
 
 func _visual(mesh_instance,position_arg,color):
@@ -551,18 +641,23 @@ func sparks(pos,color):
 
 func spawn_ammo(pos):
 	var core=BoxMesh.new()
-	core.size=Vector3(.68,.45,.48)
-	var box=_visual(core,pos+UP*.65,Color("124555"))
-	for i in 4:
-		var trim=BoxMesh.new()
-		trim.size=Vector3(.687,.052,.488) if i<2 else Vector3(.072,.46,.488)
-		var piece=_visual(trim,box.position+((i-.5)*.36*UP if i<2 else (i-2.5)*.48*Vector3.RIGHT),Color("5cf4dd"))
-		piece.reparent(box)
-	for j in 3:
-		var mark=BoxMesh.new()
-		mark.size=Vector3(.044,.17,.5)
-		var piece=_visual(mark,box.position+Vector3(.085*(j-1),0,0),Color.WHITE)
-		piece.reparent(box)
+	core.size=Vector3(.71,.4,.47)
+	var box=_visual(core,pos+UP*.39,Color("374239"))
+	for i in 2:
+		var beam=BoxMesh.new()
+		beam.size=Vector3(.054,.41,.482)
+		var strap=_visual(beam,box.position+Vector3.RIGHT*(i-.5)*.54,Color("93cb82"))
+		strap.reparent(box)
+	for face in [-1,1]:
+		for i in 2:
+			var mark=BoxMesh.new()
+			mark.size=Vector3(.23,.07,.01) if i==0 else Vector3(.07,.23,.01)
+			var piece=_visual(mark,box.position+Vector3.BACK*face*.239,Color("c6ff99"))
+			piece.reparent(box)
+	var lid=BoxMesh.new()
+	lid.size=Vector3(.73,.065,.5)
+	var cap=_visual(lid,box.position+UP*.144,Color("606f51"))
+	cap.reparent(box)
 	supply.append({"node":box,"pos":pos,"delay":0.})
 
 func _update_items(dt):
@@ -578,8 +673,8 @@ func _update_items(dt):
 		item.delay=maxf(0.,item.delay-dt)
 		item.node.visible=item.delay<=0.
 		if not item.node.visible: continue
-		item.node.position.y=item.pos.y+.62+sin(t*2.)*.09
-		item.node.rotation.y+=dt*1.9
+		item.node.position.y=item.pos.y+.36+sin(t*2.)*.063
+		item.node.rotation.y+=dt*.76
 		if not player.infected and player.position.distance_to(item.pos)<1.45 and (reserve[0]<252 or reserve[1]<98 or player.hp<player.max_hp):
 			item.delay=19.
 			reserve=[252,98]

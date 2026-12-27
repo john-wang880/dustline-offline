@@ -85,10 +85,10 @@ func play(id: String, loudness: float = 1.0, pan: float = 0.0) -> void:
 	voice.stream = _bank[id]
 	voice.volume_db = linear_to_db(minf(loudness, 1.0))
 	match id:
-		"step", "slash", "hit", "roar", "hurt":
+		"step", "slash", "claw", "hit", "roar", "hurt", "distant":
 			voice.pitch_scale = _rng.randf_range(0.9, 1.1)
-		"rifle", "pistol":
-			voice.pitch_scale = _rng.randf_range(0.965, 1.035)
+		"rifle", "carbine", "pistol", "heavy", "shield":
+			voice.pitch_scale = _rng.randf_range(0.955, 1.045)
 		_:
 			voice.pitch_scale = 1.0
 	voice.play()
@@ -109,7 +109,7 @@ func _noise(at: float, length: float, gain: float, low: float, high: float, atta
 	var lo_delta := (1.0 - exp(-TAU * low * sweep / RATE) - lo) / count
 	var fast := 0.0
 	var slow := 0.0
-	for i in count:
+	for i: int in count:
 		var white := _rng.randf_range(-1.0, 1.0)
 		fast += hi * (white - fast)
 		slow += lo * (white - slow)
@@ -130,7 +130,7 @@ func _ring(at: float, length: float, gain: float, start: float, finish: float, a
 	var phase := 0.0
 	var base := TAU * finish / RATE
 	var bend := TAU * (start - finish) / RATE
-	for i in count:
+	for i: int in count:
 		var env := float(i) / rise if i < rise else (count - i) * fall
 		var f := 1.0 - float(i) / count
 		phase += base + bend * f * f * f
@@ -141,7 +141,7 @@ func _save(id: String, gain: float) -> void:
 	var bytes := PackedByteArray()
 	bytes.resize(_mix.size() * 2)
 	var dc := 0.0
-	for i in _mix.size():
+	for i: int in _mix.size():
 		var x := _mix[i]
 		dc += 0.005 * (x - dc)
 		x -= dc
@@ -164,15 +164,61 @@ func _clack(at: float, gain: float, pitch: float) -> void:
 	_noise(at + 0.005, 0.055, 1.8 * gain, 135, 1300)
 
 
+# Two early reflections off the courtyard walls. Longer paths lose more
+# high frequencies. Bake them before adding the shooter's close mechanicals.
+func _reflections() -> void:
+	var first := roundi(0.031 * RATE)
+	var second := roundi(0.121 * RATE)
+	var dry := _mix.duplicate()
+	var count := dry.size()
+	_mix.resize(count + second)
+	var near_wall := 0.0
+	var far_wall := 0.0
+	for i: int in count:
+		near_wall += 0.46 * (dry[i] - near_wall)
+		far_wall += 0.21 * (near_wall - far_wall)
+		_mix[i + first] += 0.23 * near_wall
+		_mix[i + second] -= 0.098 * far_wall
+	_noise(0.058, 0.358, 0.74, 105, 1710, 0.012, 0.32)
+
+
 func _weapons() -> void:
-	# Muzzle transient, low barrel report, short outdoor slapback and bolt.
-	_noise(0, 0.044, 3.1, 980, 9800)
-	_noise(0, 0.128, 4.6, 180, 2800, 0.001, 0.28)
-	_ring(0.001, 0.145, 1.0, 190, 56, 0.002)
-	_noise(0.021, 0.205, 2.3, 60, 890)
-	_noise(0.067, 0.27, 0.67, 110, 2400, 0.002, 0.38)
-	_clack(0.078, 0.19, 965)
-	_save("rifle", 0.82)
+	# Dry muzzle crack, expanding pressure wave, shoulder thump and bolt.
+	_noise(0, 0.024, 3.4, 1500, 9600)
+	_noise(0, 0.062, 3.1, 390, 4650, 0.0005, 0.24)
+	_noise(0.002, 0.125, 4.1, 130, 1850, 0.002, 0.35)
+	_ring(0.001, 0.072, 0.82, 241, 132, 0.001)
+	_noise(0.013, 0.2, 3.9, 53, 710, 0.005, 0.48)
+	_reflections()
+	var report := _mix.duplicate()
+	_ring(0.003, 0.134, 1.34, 149, 64, 0.004)
+	_clack(0.046, 0.26, 1168)
+	_clack(0.071, 0.32, 673)
+	_save("rifle", 0.88)
+
+	# Distant combat has a muffled, diffuse report without a local bolt.
+	_mix = report
+	_noise(0.022, 0.43, 1.25, 95, 1120, 0.044, 0.32)
+	var air := 0.0
+	var wall := 0.0
+	for i: int in _mix.size():
+		air += 0.34 * (_mix[i] - air)
+		wall += 0.27 * (air - wall)
+		_mix[i] = wall
+	_save("distant", 0.68)
+
+	# A shorter, sharper bark over two hollow wooden stock resonances.
+	_noise(0, 0.037, 3.6, 950, 8930, 0, 0.39)
+	_noise(0.001, 0.087, 4.2, 255, 3300, 0.002, 0.25)
+	_noise(0.008, 0.167, 3.4, 83, 1160, 0.002, 0.27)
+	_ring(0.002, 0.108, 1.36, 166, 81, 0.003)
+	_ring(0.005, 0.064, 0.83, 374, 302)
+	_ring(0.006, 0.074, 0.45, 617, 575)
+	_reflections()
+	_clack(0.062, 0.39, 1263)
+	_clack(0.091, 0.46, 466)
+	_ring(0.092, 0.058, 0.34, 297, 234)
+	_save("carbine", 0.85)
 
 	_noise(0, 0.024, 4.5, 1650, 10200)
 	_noise(0.001, 0.079, 3.1, 425, 4200, 0, 0.35)
@@ -182,31 +228,70 @@ func _weapons() -> void:
 	_noise(0.112, 0.219, 0.82, 120, 2100, 0.002, 0.4)
 	_save("pistol", 0.79)
 
-	_noise(0, 0.275, 2.1, 200, 2600, 0.086, 0.22)
-	_noise(0.044, 0.16, 0.66, 2100, 8900, 0.034, 0.36)
-	_ring(0.037, 0.144, 0.31, 920, 93, 0.035)
-	_ring(0.06, 0.168, 0.075, 3810, 2530, 0.023)
-	_save("slash", 0.56)
-
-	# Magazine release, withdrawal, insertion and action closing.
-	_noise(0, 0.19, 0.64, 375, 3400, 0.078)
-	_clack(0.135, 0.52, 1360)
-	_noise(0.19, 0.256, 0.82, 420, 2150, 0.055, 2.22)
-	_clack(0.29, 0.73, 618)
-	_noise(0.49, 0.26, 1.15, 330, 2450, 0.16, 0.58)
-	_clack(0.712, 0.81, 822)
-	_clack(0.752, 0.92, 474)
-	_ring(0.75, 0.108, 0.49, 290, 129)
-	_noise(0.915, 0.161, 0.91, 800, 6600, 0.035, 0.45)
-	_clack(1.032, 0.8, 1842)
-	_clack(1.094, 1.0, 695)
-	_save("reload", 0.54)
-
+	_melee()
+	_reload()
 	_clack(0, 0.79, 1450)
 	_noise(0.026, 0.12, 0.76, 970, 7300, 0.05)
 	_clack(0.105, 0.97, 721)
 	_ring(0.11, 0.18, 0.14, 3588, 3580)
 	_save("ammo", 0.49)
+
+
+func _melee() -> void:
+	# A bright edge cutting air, followed by the blade's brief vibration.
+	_noise(0, 0.113, 1.3, 315, 1960, 0.054, 2.3)
+	_noise(0.032, 0.214, 2.35, 208, 2680, 0.047, 0.18)
+	_noise(0.049, 0.124, 0.75, 2300, 9480, 0.028, 0.36)
+	_ring(0.044, 0.125, 0.38, 991, 143, 0.027)
+	_ring(0.07, 0.173, 0.13, 3384, 2940, 0.007)
+	_ring(0.073, 0.122, 0.054, 5615, 5372, 0.009)
+	_save("slash", 0.6)
+
+	# Three staggered, rough passes through the air, no metal.
+	_noise(0, 0.306, 2.93, 66, 1220, 0.089, 0.24)
+	_ring(0.02, 0.216, 0.64, 360, 58, 0.049)
+	for i: int in 3:
+		var at := 0.035 + 0.026 * i
+		_noise(at, 0.111, 1.62, 480, 4180, 0.015, 0.22)
+		_ring(at, 0.093, 0.22, 782 - i * 108, 171, 0.014)
+	_save("claw", 0.63)
+
+	# Longer wind-up, then a broad, low-frequency snap on the downswing.
+	_noise(0, 0.23, 1.58, 108, 1050, 0.102, 2.1)
+	_noise(0.062, 0.33, 3.48, 74, 1510, 0.065, 0.13)
+	_ring(0.045, 0.267, 0.84, 418, 54, 0.078)
+	_noise(0.109, 0.125, 1.81, 610, 6870, 0.014, 0.16)
+	_ring(0.117, 0.231, 1.25, 152, 49, 0.007)
+	_noise(0.142, 0.274, 1.71, 83, 724, 0.02, 0.35)
+	_save("heavy", 0.77)
+
+
+func _reload() -> void:
+	# Thumb latch, rails sliding free and cartridges rattling in the box.
+	_noise(0, 0.19, 0.64, 375, 3400, 0.051)
+	_clack(0.079, 0.51, 1406)
+	_clack(0.128, 0.63, 715)
+	_noise(0.135, 0.211, 1.13, 375, 2400, 0.053, 2.15)
+	_ring(0.143, 0.117, 0.15, 1148, 1784, 0.039)
+	_clack(0.269, 0.63, 549)
+	_clack(0.291, 0.35, 1531)
+	_clack(0.327, 0.25, 1225)
+
+	# Glove movement, palm strike to seat the magazine, bolt and spring.
+	_noise(0.416, 0.32, 1.16, 224, 2380, 0.167, 0.54)
+	_noise(0.554, 0.148, 0.66, 1320, 6240, 0.079, 0.56)
+	_clack(0.712, 0.81, 822)
+	_clack(0.752, 0.92, 474)
+	_ring(0.75, 0.124, 0.94, 257, 115)
+	_noise(0.76, 0.099, 1.32, 92, 994)
+	_noise(0.884, 0.162, 1.15, 600, 5870, 0.046, 0.45)
+	_clack(0.912, 0.57, 1670)
+	_ring(0.923, 0.096, 0.19, 1743, 811, 0.012)
+	_clack(0.989, 0.91, 1482)
+	_clack(1.032, 1.22, 611)
+	_ring(1.033, 0.104, 0.63, 303, 154)
+	_ring(1.038, 0.146, 0.11, 3536, 3388)
+	_save("reload", 0.57)
 
 
 func _movement() -> void:
@@ -229,6 +314,19 @@ func _movement() -> void:
 
 
 func _combat() -> void:
+	# Shield rupture: pressure collapses under a spray of uneven fragments.
+	_noise(0, 0.071, 2.52, 740, 9420)
+	_ring(0.001, 0.138, 0.8, 331, 56)
+	_noise(0.009, 0.341, 2.6, 109, 2380, 0.013, 0.18)
+	_ring(0.014, 0.207, 0.37, 2056, 295)
+	for i: int in 12:
+		var at := 0.008 + i * i * 0.0026 + _rng.randf_range(0, 0.017)
+		var freq := _rng.randf_range(2360, 7240)
+		var gain := 0.33 - 0.022 * i
+		_noise(at, 0.022, gain * 4.9, 1830, 9160)
+		_ring(at, 0.11, gain, freq, freq * 0.95)
+	_save("shield", 0.65)
+
 	_noise(0, 0.046, 2.2, 350, 8900)
 	_ring(0, 0.068, 0.65, 1480, 277)
 	_noise(0.012, 0.092, 1.55, 126, 1850)

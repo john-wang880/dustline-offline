@@ -20,8 +20,132 @@ const O := Vector3.ZERO
 
 var _vertices := PackedVector3Array()
 var _colors := PackedColorArray()
-var _opaque := StandardMaterial3D.new()
+const BLUED := 0x313337
+const IRON := 0x454546
+const INK := 0x090b0f
+const FERRULE := 0x565752
+const WALNUT := 0x8C4322
+const ROSEWOOD := 0x6E3419
+const LINEN := 0x494535
+const CLOTH := 0x2D302C
+const STRAP := 0x36372C
+const SUEDE := 0x403B32
+const LEATHER := 0x302D28
+const HIDE := 0x655048
+const SINEW := 0x974D39
+const INFECTION := 0x4F2B23
+const TUSK := 0xADA088
+const BLADE := 0x858C90
+const POLISH := 0xC4BCA7
+
+var _normals := PackedVector3Array()
+var _normal := Y
+var _chamfer := false
+var _opaque := ShaderMaterial.new()
+var _carbine_mag: MeshInstance3D
+var _charging_handle: MeshInstance3D
+
+# In model coordinates the wood grain follows the length of the furniture.
+# Mipmapped noise is shared by every surface, including the fine woven cuffs
+# and pitted steel. The simulated studio lights follow the camera.
+const SURFACE_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, fog_disabled;
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+varying vec3 obj;
+varying vec3 face;
+void vertex() {
+	obj = VERTEX;
+	face = NORMAL;
+}
+float noise(vec2 p) {
+	return texture(grain,p/512.0).r;
+}
+void fragment() {
+	vec3 n = normalize(NORMAL);
+	vec3 p = obj;
+	vec3 fn = abs(normalize(face));
+	vec2 uv = vec2(p.z + p.x*.47, p.y + p.x*.73);
+	if(fn.z > max(fn.x,fn.y)) { uv = p.xy + vec2(.03,.01)*p.z; }
+	float grit = noise(uv*98.0);
+	float worn = noise(uv*7.0);
+	float dirt = noise(uv*2.4);
+	float flecks = noise(uv*42.0);
+	float patina = .38*flecks+.36*worn+.26*dirt;
+	int id = int(round(COLOR.a * 255.0));
+	vec3 paint = COLOR.rgb;
+	vec3 view = normalize(VIEW);
+	float edge = pow(1.0-clamp(abs(dot(n,view)),0.0,1.0), 3.5);
+	vec3 key = normalize(vec3(-.55,.72,.23));
+	vec3 h = normalize(key+view);
+	float rough = 0.4;
+	float shine = 1.;
+	float variation = .48*(patina-.5)+.15*(grit-.5);
+	float chipping = 0.;
+	float relief = .03;
+	if (id <= 2) {
+		float brush = noise(uv*vec2(2.2,110.0)+worn*.9);
+		float scuff = noise(uv*vec2(2.7,56.)+uv.yx*.71);
+		float wear = smoothstep(.57,.85,scuff-.12*patina)*smoothstep(.39,.59,dirt);
+		paint += vec3(.09,.087,.079)*wear;
+		variation += (brush-.5)*.21;
+		if (id==2){
+			chipping = smoothstep(.33,.76,patina+.17*brush)*.16;
+			shine = 1.25;
+		}
+		if(max(paint.r,max(paint.g,paint.b)) < .1){shine=.23;}
+	} else if (id == 3) {
+		float radial = length(p.xy*vec2(1.,.69)+vec2(.14,-.28));
+		float den = radial*25.+p.z*.94+noise(vec2(p.z*.63,radial*6.0))*2.12;
+		float fibers = noise(vec2(p.z*2.1,den*2.9));
+		float rings = sin(den*5.2+fibers*1.54+sin(den));
+		float dark = smoothstep(.15,.73,fibers+.135*rings);
+		float fine = noise(vec2(p.z*7.8,den*5.8));
+		paint *= vec3(.65,.58,.5)+vec3(.66,.81,.81)*dark;
+		paint += vec3(.12,.081,.034)*max(0.,fine-.5);
+		paint *= .92+.20*worn;
+		variation += .26*(fine-.5);
+		shine = .52; rough = .61;
+	} else if (id == 4) {
+		vec2 threads = uv*vec2(53.,72.);
+		float twill = sin((threads.x+threads.y)*3.14159);
+		variation = .71*(patina-.5)+.27*(grit-.5)+.095*twill*clamp(1.-length(fwidth(threads)),0.,1.);
+		paint *= 1.41; shine = .17; rough = .97; relief = .091;
+	} else if (id == 5) {
+		shine = .29; rough = .79;
+		paint *= 1.06+.4*worn;
+		variation += .36*(grit-.5); relief=.093;
+	} else if (id == 6) {
+		vec2 fibres = vec2(p.z*2.+p.y*1.1,p.x*12.+p.y*7.2)+1.33*worn;
+		float sinew = noise(fibres);
+		float veins = smoothstep(.61,.9,noise(fibres*1.6)-.13*dirt);
+		paint = mix(paint,vec3(.18,.065,.04),veins);
+		paint *= vec3(.57,.54,.52)+vec3(.9,1.,.9)*sinew;
+		paint += vec3(.09,.08,.052)*smoothstep(.55,.92,dirt);
+		variation += .30*(sinew-.5);
+		shine=.37; rough=.71; relief=.078;
+	} else if (id == 7) {
+		shine = 1.45; rough = .17;
+		paint *= .91+.21*noise(uv*vec2(87.,1.8));
+	}
+	n = normalize(n+relief*vec3(grit-.5, flecks-.5, worn-.5));
+	float k = max(dot(key,n),0.);
+	float ambient = .57 +.32*n.y;
+	vec3 diffuse = vec3(ambient)+vec3(.55,.504,.428)*k;
+	diffuse += vec3(.095,.05,.025)*max(0.,-n.y);
+	vec3 r = reflect(-view,n);
+	float gloss = pow(max(dot(h,n),0.),mix(110.,9.,rough))*(.23+.22*patina);
+	float strip = exp(-abs(r.y-.61)*mix(12.,4.,rough))*.153;
+	vec3 reflected = vec3(.86,.93,1.)*(max(r.y,0.)*.106+strip + edge*.103);
+	vec3 col = paint * diffuse * (1.+variation) + shine*(reflected+vec3(1.,.93,.81)*gloss)+chipping;
+	if (id==8){col=paint;}
+	if (!OUTPUT_IS_SRGB){col=pow(max(col,vec3(0)),vec3(2.2));}
+	ALBEDO = col;
+}
+"""
+
 var _weapons := {}
+
 var _slide: MeshInstance3D
 var _mag: MeshInstance3D
 var _pistol_mag: MeshInstance3D
@@ -39,40 +163,51 @@ var _phase := 0.0
 var _draw := 0.0
 
 func _ready() -> void:
-	_opaque.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_opaque.vertex_color_use_as_albedo = true
-	_opaque.vertex_color_is_srgb = true
-	_opaque.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_opaque.disable_fog = true
-	for id in ["rifle", "pistol", "knife", "claws"]:
+	var shader := Shader.new()
+	shader.code = SURFACE_SHADER
+	_opaque.shader = shader
+	var random := RandomNumberGenerator.new()
+	random.seed = 738842
+	var grain := PackedByteArray()
+	grain.resize(512*512)
+	for i in grain.size():
+		grain[i] = random.randi() & 255
+	var noise := Image.create_from_data(512,512,false,Image.FORMAT_R8,grain)
+	noise.generate_mipmaps()
+	_opaque.set_shader_parameter("grain",ImageTexture.create_from_image(noise))
+	for id in ["carbine","rifle", "pistol", "knife", "claws"]:
 		var rig := Node3D.new()
 		add_child(rig)
 		_weapons[id] = rig
 		rig.visible = false
 		match id:
+			"carbine": _carbine(rig)
 			"rifle": _rifle(rig)
 			"pistol": _pistol(rig)
 			"knife": _knife(rig)
 			"claws": _claws(rig)
-	update_view(0.0, 0.0, "rifle", 0, 0, 0, 0, 0, 0)
+	update_view(0.0, 0.0, "carbine", 0, 0, 0, 0, 0, 0)
 
-# Bake a warm key, sky fill and hard edge glints once per face. This keeps the
-# viewmodel legible in shade without an extra viewport or any world shadows.
+# Store the surface class in the vertex alpha byte. Flat chamfers take
+# stronger edge wear than adjacent flat steel surfaces.
 func _shade(rgb: int, n: Vector3) -> Color:
-	var paint := Color.hex((rgb << 8) | 255)
-	if rgb == CYAN or rgb >= 0xFFFA00 or rgb == 0xFF4C29:
-		return paint
-	var sun := maxf(0.0, n.dot(Vector3(-0.61, 0.77, -0.19)))
-	var spec := pow(maxf(n.dot(Vector3(-0.68, 0.63, 0.38)), 0.0), 14.0)
-	var warm := maxf(0.0, -n.y)
-	var diffuse := 0.66 + 0.56 * sun + 0.095 * n.y
-	var c := paint * Color(diffuse + 0.06 * warm, diffuse + 0.035, diffuse + 0.135 - 0.12 * sun)
-	c += Color(0.35, 0.31, 0.24) * spec
-	c += Color(0.05, 0.08, 0.103) * maxf(0.0, n.y)
-	c.a = 1.0
-	return c.clamp()
+	_normal = n
+	var kind := 2 if _chamfer else 1
+	match rgb:
+		WALNUT,ROSEWOOD: kind = 3
+		LINEN,CLOTH,STRAP: kind = 4
+		SUEDE,LEATHER,RUBBER: kind = 5
+		HIDE,SINEW,INFECTION: kind = 6
+		TUSK,BLADE,POLISH: kind = 7
+		CYAN,0xFF4C29: kind = 8
+	if rgb >= 0xFFFA00 or rgb == 0xFFCD71:
+		kind = 8
+	return Color.hex((rgb << 8) | kind)
 
 func _tri(a: Vector3, b: Vector3, c: Vector3, tint: Color) -> void:
+	_normals.append(_normal)
+	_normals.append(_normal)
+	_normals.append(_normal)
 	_vertices.append(a)
 	_vertices.append(b)
 	_vertices.append(c)
@@ -89,20 +224,24 @@ func _commit(parent: Node3D, opacity: float = 1.0) -> MeshInstance3D:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _vertices
 	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_NORMAL] = _normals
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var model := MeshInstance3D.new()
 	model.mesh = mesh
 	model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := _opaque
+	var mat: Material = _opaque
 	if opacity < 1.0:
-		mat = _opaque.duplicate()
+		mat = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color("33dae0")
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.albedo_color.a = opacity
 	model.material_override = mat
 	parent.add_child(model)
 	_vertices = PackedVector3Array()
 	_colors = PackedColorArray()
+	_normals = PackedVector3Array()
 	return model
 
 # Extrude a clockwise or counter-clockwise polygon, cutting real chamfers
@@ -138,7 +277,9 @@ func _extrude(rgb: int, p: Vector3, u: Vector3, v: Vector3, n: Vector3, depth: f
 			var a := base + u * path[i].x + v * path[i].y - normal*b
 			var d := base + u * path[j].x + v * path[j].y - normal*b
 			if b > 0:
+				_chamfer = true
 				_quad(a, d, face[j], face[i], _shade(rgb, (side + normal).normalized()))
+				_chamfer = false
 			if sign_dir > 0:
 				var across := n*(depth-2*b)
 				_quad(a, d, d-across, a-across, _shade(rgb, side))
@@ -165,8 +306,19 @@ func _tube(rgb: int, a: Vector3, b: Vector3, r: float, end: float = -1, sides: i
 		var cur := u*cos(angle)+v*sin(angle)
 		var mid := (prev+cur).normalized()
 		_quad(a+prev*r,a+cur*r,b+cur*r2,b+prev*r2,_shade(rgb,(mid+n*slope).normalized()))
+		if sides >= 8:
+			var pre_n := (prev+n*slope).normalized()
+			var cur_n := (cur+n*slope).normalized()
+			_normals[-6] = pre_n
+			_normals[-5] = cur_n
+			_normals[-4] = cur_n
+			_normals[-3] = pre_n
+			_normals[-2] = cur_n
+			_normals[-1] = pre_n
+		_normal = -n
 		_tri(a,a+prev*r,a+cur*r,back)
 		if r2 > 0.001:
+			_normal = n
 			_tri(b,b+prev*r2,b+cur*r2,front)
 		prev = cur
 
@@ -310,30 +462,57 @@ func _grip() -> void:
 	var wrist := Vector3(-1.24,-1.07,-3.34)
 	_sleeve(wrist,Vector3(-3.25,-2.42,0.095))
 	_tube(RUBBER,wrist,Vector3(-0.49,-0.663,-4.151),0.473,0.552)
-	_panel(CARBON,0.44,[-4.514,-0.861,-4.429,-0.298,-3.824,-0.125,-3.489,-0.346,-3.39,-0.668,-3.832,-1.012],0.103,-0.76)
-	_panel(GUN,0.073,[-4.326,-0.753,-4.246,-0.344,-3.865,-0.29,-3.675,-0.531,-3.774,-0.755,-4.091,-0.838],0.035,-0.978)
-	_tube(BLACK,Vector3(-0.924,-0.599,-3.52),Vector3(-0.698,-0.162,-3.654),0.196,0.202)
-	_tube(CARBON,Vector3(-0.698,-0.162,-3.654),Vector3(-0.676,0.003,-4.165),0.214,0.196)
-	_tube(GUN,Vector3(-0.676,0.003,-4.162),Vector3(-0.624,0.045,-4.345),0.196,0.167)
+	_panel(LEATHER,0.44,[-4.514,-0.861,-4.429,-0.298,-3.824,-0.125,-3.489,-0.346,-3.39,-0.668,-3.832,-1.012],0.103,-0.76)
+	_panel(SUEDE,0.073,[-4.326,-0.753,-4.246,-0.344,-3.865,-0.29,-3.675,-0.531,-3.774,-0.755,-4.091,-0.838],0.035,-0.978)
+	_tube(RUBBER,Vector3(-0.924,-0.599,-3.52),Vector3(-0.698,-0.162,-3.654),0.196,0.202)
+	_tube(LEATHER,Vector3(-0.698,-0.162,-3.654),Vector3(-0.676,0.003,-4.165),0.214,0.196)
+	_tube(SUEDE,Vector3(-0.676,0.003,-4.162),Vector3(-0.624,0.045,-4.345),0.196,0.167)
 	_tube(RUBBER,Vector3(-0.624,0.045,-4.345),Vector3(-0.559,0.016,-4.486),0.166,0.117)
+	_joint(LEATHER,Vector3(-.697,-.162,-3.654),.204)
+	_joint(SUEDE,Vector3(-.671,-.017,-4.139),.186)
+	_tube(LEATHER,Vector3(-.808,-.478,-3.392),Vector3(-.837,-.224,-3.627),.196,.167)
+	_tube(SUEDE,Vector3(-.891,-.101,-3.733),Vector3(-.836,-.037,-4.144),.014,.011)
+	for k in 4:
+		_tube(RUBBER,Vector3(-.871,-.101,-3.724-k*.045),Vector3(-.771,.027,-3.724-k*.045),.023,-1,8)
 	for i in 4:
 		var z := -4.593+i*0.304
 		_tube(RUBBER,Vector3(-0.779,-0.764,z),Vector3(0.464,-0.651,z),0.193,0.167)
-		_tube(CARBON,Vector3(0.454,-0.649,z),Vector3(0.571,-0.149,z),0.174,0.162)
+		_tube(LEATHER,Vector3(0.454,-0.649,z),Vector3(0.571,-0.149,z),0.174,0.162)
 
 func _sleeve(wrist: Vector3, elbow: Vector3) -> void:
-	var d := elbow - wrist
-	_tube(0x303E4A,wrist,elbow,0.49,0.788,12)
-	_tube(0x495A63,wrist+d*0.16,elbow,0.614,0.834,12)
-	_tube(BLACK,wrist+d*0.056,wrist+d*0.18,0.604,0.646,12)
-	_tube(METAL,wrist+d*0.084,wrist+d*0.119,0.621,0.651,12)
-	_tube(CARBON,wrist+d*0.148,wrist+d*0.211,0.671,0.664,12)
-	_tube(RED,wrist+d*0.231,wrist+d*0.274,0.666,0.691,12)
-	_tube(0x394650,wrist+d*0.33,wrist+d*0.421,0.761,0.69,12)
-	_tube(0x46535D,wrist+d*0.505,wrist+d*0.84,0.804,0.826,12)
+	var d := elbow-wrist
+	var u := d.normalized().cross(X).normalized()
+	var v := d.normalized().cross(u)
+	_tube(LEATHER,wrist,elbow,.45,.742,17)
+	_tube(SUEDE,wrist+d*.032,wrist+d*.223,.509,.572,17)
+	_tube(RUBBER,wrist+d*.066,wrist+d*.137,.558,.591,16)
+	_tube(STRAP,wrist+d*.123,wrist+d*.204,.611,.598,18)
+	for fraction in [.138,.186]:
+		var t := float(fraction)
+		_tube(LINEN,wrist+d*t,wrist+d*(t+.005),.614,.614,18)
+	_tube(RUBBER,wrist+d*.207,wrist+d*.232,.574,.635,19)
+	# Angled stitch line, keeper and metal pin on the webbing cuff.
+	for i in 17:
+		var a := TAU*i/17
+		var a2 := a+.177
+		var n := u*cos(a)+v*sin(a)
+		var m := u*cos(a2)+v*sin(a2)
+		_tube(LINEN,wrist+d*.094+n*.576,wrist+d*.094+m*.576,.009,-1,6)
+	_tube(LEATHER,wrist+d*.13+u*.58,wrist+d*.196+u*.58,.121,.128)
+	_tube(BLUED,wrist+d*.151+u*.681,wrist+d*.151+u*.742,.059,.051,12)
+	var stations := [.215,.253,.291,.316,.358,.433,.471,.544,.602,.669,.716,1.]
+	var radii := [.602,.694,.719,.661,.714,.684,.738,.803,.748,.824,.786,.829]
+	for i in range(1,stations.size()):
+		var a := wrist+d*float(stations[i-1])+v*(.035*sin(i-1.))
+		var b := wrist+d*float(stations[i])+v*(.035*sin(i))
+		_tube(CLOTH,a,b,radii[i-1],radii[i],18)
+	for i in 3:
+		var phi := .328+i*1.92
+		var n := u*cos(phi)+v*sin(phi)
+		_tube(STRAP,wrist+d*.338+n*.69,wrist+d*.704+n*.772,.024,.022,8)
 
 func _flash(id: String, rig: Node3D, p: Vector3) -> void:
-	_tube(0xFFFA59,O,-Z*1.61,0.451,0.014,6)
+	_tube(0xFFCD71,O,-Z*1.61,0.451,0.014,6)
 	for i in 7:
 		var dir := Vector3(cos(i*TAU/7),sin(i*TAU/7),0)
 		_tube(0xFFFA84,O,dir*(1.09+0.31*sin(i*2.3))-Z*0.28,0.177,0,4)
@@ -344,7 +523,7 @@ func _flash(id: String, rig: Node3D, p: Vector3) -> void:
 	fire.visible = false
 	_flashes[id] = fire
 
-func update_view(time: float, dt: float, weapon: String, move: float, ads: float, reload_progress: float, recoil: float, melee: float, sprint: float) -> void:
+func update_view(time: float, dt: float, weapon: String, move: float, ads: float, reload_progress: float, recoil: float, melee: float, sprint: float, heavy: bool = false) -> void:
 	if not _weapons.has(weapon):
 		weapon = "rifle"
 	if _current != weapon:
@@ -361,7 +540,7 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 	var wide := sqrt(aspect / (16.0/9.0))
 	var z_fix := 0.532 / tan(deg_to_rad(fov * 0.5))
 	# Keep the muzzle inside the collision radius even at full zoom.
-	var unit := minf(0.023,0.021/z_fix)
+	var unit := minf(0.023,0.023/z_fix)
 	scale = Vector3(unit,unit,unit*z_fix)
 	_draw = maxf(0,_draw - dt*5)
 	_phase += dt * (8.0 + sprint * 4.04)
@@ -371,11 +550,20 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 	var q := sin(PI*reload_progress)
 	var slash := pow(sin(PI*clampf(melee,0.0,1.0)),2)
 	match weapon:
-		"rifle":
+		"carbine", "rifle":
 			var mag_out := smoothstep(0.19,0.454,reload_progress) - smoothstep(0.529,0.78,reload_progress)
 			var reach := smoothstep(0,0.182,reload_progress) - smoothstep(0.783,1.0,reload_progress)
-			_mag.position = Vector3(0,-2.78,-0.58)*mag_out
-			_left_hands["rifle"].position = Vector3(0,-0.93,2.02)*reach+_mag.position
+			if weapon == "carbine":
+				p = Vector3(2.664*wide,-1.82,-5.42)
+				r = Vector3(0.078,0.156*wide,-0.071)
+				aim = Vector3(0,-0.976,-4.78)
+				_carbine_mag.position = Vector3(0,-3.3,-0.79)*mag_out
+				_carbine_mag.rotation.x = 0.22*mag_out
+				_left_hands["carbine"].position = Vector3(0,-0.98,2.02)*reach+_carbine_mag.position
+				_charging_handle.position.z = recoil*.52 + .37*sin(PI*clampf((reload_progress-.79)/.15,0,1))
+			else:
+				_mag.position = Vector3(0,-2.78,-0.58)*mag_out
+				_left_hands["rifle"].position = Vector3(0,-0.93,2.02)*reach+_mag.position
 		"pistol":
 			p = Vector3(1.85*wide,-1.57,-5.09)
 			r = Vector3(0.141,0.219*wide,-0.095)
@@ -389,6 +577,9 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 			var arc := sin(TAU*melee)
 			_knife_hand.position = Vector3(2.547*wide,-1.34,0)+Vector3(-3.984*slash,-0.43*slash+0.338*arc,-1.577*slash)
 			_knife_hand.rotation = Vector3(-1.047-0.346*slash+0.234*arc,0.23*wide+0.81*slash,0.28+0.812*slash)
+			if heavy:
+				_knife_hand.position += Vector3(1.76,1.11*arc+0.43,-0.792)*slash
+				_knife_hand.rotation += Vector3(.113,-.69,.628)*slash
 			_left_hands["knife"].position = Vector3(-1.272,-1.911,0.46)*slash
 			_anchor(_sword_arm, _knife_hand.transform * GRIP_WRIST,Vector3(3.494,-4.593,1.42))
 		"claws":
@@ -401,9 +592,12 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 				var swing := slash if idx == _attacker else -slash*0.191
 				_talons[idx].position = Vector3(side*(wide-1.0)*2.96,side*sin(time*3.21)*0.079,-0.121*side) + Vector3(-side*3.621,0.126,-1.117)*swing
 				_talons[idx].rotation.z = side*(0.401*swing+0.032*sin(time*2.382))
+				if heavy:
+					_talons[idx].position = Vector3(-side*1.48,0.64+sin(melee*TAU)*1.11,-2.11)*slash
+					_talons[idx].rotation.z = side*(.281+sin(melee*TAU)*.337)*slash
 				_anchor(_mutant_arms[idx],_talons[idx].transform*Vector3(3.216*side,-2.149,-1.593),Vector3(4.04*side,-4.344,1.764))
 	_prev_melee = melee
-	if weapon == "pistol" or weapon == "rifle":
+	if _flashes.has(weapon):
 		p = p.lerp(aim,ads)
 		r = r.lerp(O,ads)
 		p += Vector3(-0.421,0.487,-0.191)*q
@@ -432,7 +626,7 @@ func _anchor(arm: Node3D, start: Vector3, anchor: Vector3) -> void:
 	var y := anchor - start
 	var x := y.cross(Z).normalized()
 	var z := x.cross(y).normalized()
-	arm.transform = Transform3D(Basis(x,y,z),start)
+	arm.transform = Transform3D(Basis(x,y/3.6,z),start)
 
 # Sleeve, palm and wrapped fingers for one-handed weapons.
 func _fist(y: float, z: float) -> void:
@@ -443,12 +637,15 @@ func _fist(y: float, z: float) -> void:
 	for i in 4:
 		var dy := y+0.358-i*0.239
 		var reach := 0.396-i*0.021
-		_tube(CARBON,Vector3(0.362,dy,z-0.118),Vector3(0,dy,z-0.452),0.166,0.161,8)
-		_tube(GUN,Vector3(0,dy,z-0.452),Vector3(-reach,dy,z-0.294),0.164,0.157,8)
+		_tube(LEATHER,Vector3(0.362,dy,z-0.118),Vector3(0,dy,z-0.452),0.166,0.161,8)
+		_tube(SUEDE,Vector3(0,dy,z-0.452),Vector3(-reach,dy,z-0.294),0.164,0.157,8)
 		_tube(RUBBER,Vector3(-reach,dy,z-0.294),Vector3(-reach,dy-0.069,z+0.181),0.158,0.143,8)
-	_tube(CARBON,Vector3(0.016,y-0.067,z+0.734),Vector3(-0.415,y+0.393,z+0.282),0.344,0.223)
-	_tube(GUN,Vector3(-0.419,y+0.373,z+0.293),Vector3(-0.474,y+0.439,z-0.06),0.234,0.184)
+	_tube(LEATHER,Vector3(0.016,y-0.067,z+0.734),Vector3(-0.415,y+0.393,z+0.282),0.344,0.223)
+	_tube(SUEDE,Vector3(-0.419,y+0.373,z+0.293),Vector3(-0.474,y+0.439,z-0.06),0.234,0.184)
 	_tube(RUBBER,Vector3(-0.474,y+0.439,z-0.061),Vector3(-0.427,y+0.334,z-0.269),0.192,0.129)
+	_joint(SUEDE,Vector3(-.413,y+.389,z+.291),.223)
+	_joint(RUBBER,Vector3(-.448,y+.416,z-.072),.186)
+	_joint(RUBBER,Vector3(.016,y-.067,z+.714),.342)
 
 func _pistol(rig: Node3D) -> void:
 	_panel(CARBON,0.63,[-2.81,0.038,-2.81,-0.376,-2.593,-0.574,-1.562,-0.574,-1.354,-0.343,0.431,-0.343,0.566,0.056],0.044)
@@ -493,71 +690,222 @@ func _pistol(rig: Node3D) -> void:
 
 func _knife(rig: Node3D) -> void:
 	# Angled tanto blade with a bright edge and skeletonized spine.
-	_panel(GUN,0.158,[-0.353,0.026,-0.43,1.983,0.111,3.628,0.353,2.531,0.353,0.026],0.029)
-	_panel(0xCBDDE1,0.168,[-0.412,0.313,-0.557,1.864,-0.412,2.235,0.111,3.628,-0.189,2.161,-0.346,1.916,-0.231,0.309],0.011)
+	_panel(BLADE,0.158,[-0.353,0.026,-0.43,1.983,0.111,3.628,0.353,2.531,0.353,0.026],0.029)
+	_panel(POLISH,0.168,[-0.412,0.313,-0.557,1.864,-0.412,2.235,0.111,3.628,-0.189,2.161,-0.346,1.916,-0.231,0.309],0.011)
 	_panel(BONE,0.184,[-0.407,0.375,-0.596,1.846,-0.44,2.235,0.111,3.628,-0.387,2.202,-0.526,1.863,-0.365,0.375],0.001)
 	_panel(BLACK,0.012,[-0.146,0.367,-0.237,1.801,0.077,2.691,0.123,2.458,0.124,0.483],0,-0.081)
-	_panel(RED,0.012,[-0.073,0.524,-0.138,1.817,0.052,2.421,0.021,1.891,0.058,0.584],0,-0.092)
+	_panel(IRON,0.012,[-0.073,0.524,-0.138,1.817,0.052,2.421,0.021,1.891,0.058,0.584],0,-0.092)
 	for i in 5:
-		_panel(CARBON,0.201,[0.183,0.473+i*0.234,0.188,0.645+i*0.234,0.415,0.802+i*0.234,0.401,0.615+i*0.234],0.024)
+		_panel(BLUED,0.201,[0.183,0.473+i*0.234,0.188,0.645+i*0.234,0.415,0.802+i*0.234,0.401,0.615+i*0.234],0.024)
 	_box(CARBON,0,0.046,0,0.472,0.178,1.379,0.052)
-	_box(RED,0,-0.069,0,0.467,0.096,0.998,0.038)
+	_box(FERRULE,0,-0.069,0,0.467,0.096,0.998,0.038)
 	_bolt(-0.241,0.033,-0.485,0.074)
 	_tube(BLACK,Vector3(0,-0.082,0),Vector3(0,-1.878,0),0.287,0.319,12)
-	_tube(RED,Vector3(0,-1.533,0),Vector3(0,-1.659,0),0.337,-1,12)
+	_tube(ROSEWOOD,Vector3(0,-1.533,0),Vector3(0,-1.659,0),0.337,-1,12)
 	_tube(GUN,Vector3(0,-1.659,0),Vector3(0,-1.962,0),0.367,0.285,12)
+	for i in 7:
+		_tube(STRAP,Vector3(0,-.17-i*.206,0),Vector3(0,-.29-i*.206,0),.321,.307,14)
+	_bolt(-.225,.041,.496,.073)
+	_panel(0x343739,.009,[-.282,.386,-.219,.418,-.311,1.761,-.362,1.8],0,-.095)
+	for i in 4:
+		_slash(INK,-.102,.48+i*.051,-.201,.029,.078,-.017)
 	_fist(-0.903,0)
 	_knife_hand = _commit(rig)
-	_sleeve(O,Y)
+	_sleeve(O,Y*3.6)
 	_sword_arm = _commit(rig)
 	# Free hand held forward for balance.
 	var wrist := Vector3(-2.954,-2.516,-1.555)
 	_sleeve(wrist,wrist+Vector3(-1.338,-0.952,2.097))
 	_tube(RUBBER,wrist,wrist+Vector3(0.411,0.47,-0.887),0.473,0.588)
-	_tube(GUN,wrist+Vector3(0.016,0.174,-0.099),wrist+Vector3(0.334,0.556,-0.754),0.448,0.542)
+	_tube(SUEDE,wrist+Vector3(0.016,0.174,-0.099),wrist+Vector3(0.334,0.556,-0.754),0.448,0.542)
 	for i in 4:
 		var knuckle := wrist+Vector3(-0.047+i*0.228,0.417+i*0.063,-0.698)
 		var joint := knuckle+Vector3(0.047+i*0.057,0.202,-0.712+i*0.051)
-		_tube(CARBON,knuckle,joint,0.188,0.154)
-		_tube(BLACK,joint,joint+Vector3(0.127,-0.124,-0.467),0.157,0.12)
-	_tube(GUN,wrist+Vector3(0.414,0.249,-0.282),wrist+Vector3(0.97,0.365,-0.552),0.225,0.189)
+		_tube(LEATHER,knuckle,joint,0.188,0.154)
+		_tube(RUBBER,joint,joint+Vector3(0.127,-0.124,-0.467),0.157,0.12)
+	_tube(SUEDE,wrist+Vector3(0.414,0.249,-0.282),wrist+Vector3(0.97,0.365,-0.552),0.225,0.189)
 	_tube(RUBBER,wrist+Vector3(0.97,0.365,-0.552),wrist+Vector3(1.247,0.631,-0.971),0.192,0.148)
 	_left_hands["knife"] = _commit(rig)
+
+func _anatomy(rgb: int, a: Vector3, b: Vector3, r: float, r2: float, sides: int) -> void:
+	var proportions := Vector3(1,3.6,1)
+	_tube(rgb,a*proportions,b*proportions,r,r2,sides)
 
 func _claws(rig: Node3D) -> void:
 	for side in [-1.0,1.0]:
 		var s := float(side)
 		var wrist := Vector3(3.216*s,-2.149,-1.593)
-		_tube(0x202A38,O,Y,0.587,0.844,8)
-		_tube(0x303951,O,Y*0.331,0.661,0.748,8)
+		_anatomy(HIDE,O,Y*.184,.436,.533,18)
+		_anatomy(HIDE,Y*.184,Y*.502,.533,.704,18)
+		_anatomy(HIDE,Y*.502,Y,.704,.603,18)
+		for i in 7:
+			var across := (i-3)*.113
+			var a := Vector3(across*.72*s,.015,.385-absf(across)*.34)
+			var b := Vector3((across+.044)*s,.178,.474-absf(across)*.23)
+			var c := Vector3((across*1.28-.058)*s,.404,.623-absf(across)*.36)
+			var d := Vector3((across*1.61-.116)*s,.669,.41-absf(across)*.21)
+			var skin := SINEW if i%3==0 else HIDE
+			_anatomy(skin,a,b,.056,.077,10)
+			_anatomy(skin,b,c,.077,.111,10)
+			_anatomy(skin,c,d,.111,.036,10)
 		for i in 3:
-			var base := Y * (i*0.144 + 0.038)
-			_spike(base+Vector3(-0.362*s,0,0.317),base+Vector3((-1.214+i*0.058)*s,-0.052,0.862),0.117)
-			_tube(0xFF4C29,Vector3((-0.16+i*0.113)*s,0.027,0.646),Vector3((0.111+i*0.149)*s,0.372,0.739-i*0.05),0.037,0.001,5)
+			var v := Vector3(-.38*s,i*.109+.071,.28)
+			_anatomy(INFECTION,v,v+Vector3(-.134*s,.015,.126),.139,.084,10)
+			_anatomy(TUSK,v+Vector3(-.134*s,.015,.126),v+Vector3(-.339*s,.129,.221),.083,.002,10)
 		_mutant_arms.append(_commit(rig))
-		var palm := wrist+Vector3(-0.391*s,0.354,-0.988)
-		_tube(0x303951,wrist,palm,0.549,0.738,9)
+		var palm := wrist+Vector3(-.391*s,.413,-.988)
+		_tube(HIDE,wrist,palm,.438,.561,16)
 		for i in 4:
-			var a := palm+Vector3((-0.421+i*0.279)*s,0.089*sin(i*0.875),0.046)
-			var b := a+Vector3((-0.219+i*0.161)*s,1.082-i*0.109,-0.755)
-			var c := b+Vector3((-0.452+i*0.198)*s,0.238,-0.612+i*0.103)
-			var tip := c+Vector3(-0.389*s,-0.568,-0.321)
-			_tube(0x202A38,a,b,0.262,0.196,7)
-			_tube(0xD52A39,b.lerp(a,0.193),b,0.204,0.219,7)
-			_tube(0x505F76,b,c,0.223,0.127,7)
-			_tube(0xFF4C29,c.lerp(b,0.331),c,0.139,0.164,6)
-			_tube(0xFFCA92,c,tip,0.17,0.001,6)
-			_tube(0xFF4C29,wrist+Y*0.513,a+Y*0.597,0.027,0.059,5)
-			if i>0:
-				_spike(a,a+Vector3(0.21*s,1.226-i*0.148,0.286),0.221)
-		var thumb := palm+Vector3(-0.995*s,0.016,0.121)
-		var end := thumb+Vector3(-0.549*s,0.251,-0.324)
-		_tube(0x303951,palm+Z*0.316,thumb,0.349,0.267,7)
-		_tube(0xD52A39,thumb,end,0.27,0.178,6)
-		_tube(0xFFCA92,end,end+Vector3(0.113*s,0.477,-0.527),0.198,0.001,6)
+			var a := palm+Vector3((-0.481+i*.306)*s,.108*sin(i*.875),.046)
+			var b := a+Vector3((-.279+i*.168)*s,.978-i*.107,-.798)
+			var c := b+Vector3((-.491+i*.192)*s,.187,-.719+i*.079)
+			var tip := c+Vector3((-.691+.043*i)*s,-1.405+i*.164,-.331)
+			var bend := c.lerp(tip,.5)+Vector3(-.017*s,.072,-.207)
+			var tendon := wrist+Vector3((-0.236+i*.153)*s,.347,-.079)
+			var knuckle := a+Vector3(.038*s,.353,-.126)
+			_tube(HIDE,tendon,knuckle,.123,.194,14)
+			_tube(SINEW,tendon+Y*.071,knuckle+Y*.112,.029,.037,9)
+			_tube(HIDE,a,b,.241,.142,12)
+			_tube(HIDE,knuckle,b,.189,.144,12)
+			_joint(HIDE,b,.177)
+			_tube(HIDE,b,c,.15,.121,12)
+			_tube(INFECTION,c.lerp(b,.219),c,.126,.138,12)
+			_joint(HIDE,c,.133)
+			_tube(TUSK,c,bend,.127,.073,13)
+			_tube(0x2C201E,bend,tip,.074,.001,12)
+		var thumb := palm+Vector3(-.946*s,.031,.243)
+		var end := thumb+Vector3(-.401*s,.048,-.319)
+		_tube(HIDE,palm+Z*.32,thumb,.344,.191,12)
+		_joint(HIDE,thumb,.215)
+		_tube(HIDE,thumb,end,.204,.149,12)
+		_joint(INFECTION,end,.154)
+		_tube(TUSK,end,end+Vector3(-.067*s,.352,-.271),.141,.069,12)
+		_tube(0x402D26,end+Vector3(-.067*s,.352,-.271),end+Vector3(.074*s,.601,-.611),.071,.001,12)
 		_talons.append(_commit(rig))
 
-func _spike(a: Vector3, b: Vector3, radius: float) -> void:
-	var joint := a.lerp(b,0.73)
-	_tube(0xD52A39,a,joint,radius,radius*0.769,5)
-	_tube(0xFF4C29,joint,b,radius*0.769,0,5)
+func _joint(rgb: int,p: Vector3,r: float) -> void:
+	for i in 6:
+		var a := PI*i/6
+		var b := PI*(i+1)/6
+		_tube(rgb,p+Z*(r*cos(a)),p+Z*(r*cos(b)),maxf(.001,r*sin(a)),maxf(.001,r*sin(b)),12)
+
+func _carbine(rig: Node3D) -> void:
+	# Cut muzzle brake, narrow barrel, return tube and sunken front post.
+	_barrel(BLUED,-8.54,-5.49,.124)
+	_barrel(IRON,-8.71,-7.77,.186)
+	_barrel(BLUED,-8.73,-8.62,.213)
+	_barrel(FERRULE,-8.63,-8.59,.203)
+	_barrel(BLUED,-7.91,-7.69,.203)
+	for i in 3:
+		var z := -8.48+i*.193
+		_box(INK,-.166,0,z,.048,.204,.122,.011)
+		_box(INK,0,.161,z,.165,.051,.099,.009)
+	for i in 5:
+		_barrel(0x242424,-7.69+i*.036,-7.67+i*.036,.194)
+	_barrel(BLUED,-7.36,-6.992,.22)
+	_panel(BLUED,.227,[-7.327,.119,-7.268,.481,-7.185,.694,-7.036,.694,-7.027,.11],.031)
+	_barrel(IRON,-7.277,-7.017,.189,.573)
+	for s in [-1,1]:
+		_tube(BLUED,Vector3(.133*s,.527,-7.148),Vector3(.214*s,1.029,-7.148),.052,.038,12)
+		_tube(FERRULE,Vector3(.212*s,1.011,-7.148),Vector3(.224*s,1.041,-7.148),.041,.036,12)
+	_tube(INK,Vector3(0,.711,-7.146),Vector3(0,.946,-7.146),.039,.024,12)
+	_box(0xFFFA84,0,.95,-7.146,.044,.052,.051,.004)
+	_barrel(IRON,-6.69,-6.31,.191)
+	_panel(BLUED,.313,[-6.67,0,-6.55,.131,-6.147,.508,-5.891,.508,-5.89,.239,-6.37,.089],.024)
+	_barrel(IRON,-6.069,-5.486,.199,.387)
+	_barrel(BLACK,-6.021,-5.76,.232,.387)
+	for i in 4:
+		_barrel(INK,-5.731+i*.052,-5.705+i*.052,.213,.387)
+	# Hand-rubbed timber shells and stamped retaining bands.
+	_panel(WALNUT,.794,[-5.824,.182,-5.723,-.244,-5.474,-.361,-4.96,-.464,-3.37,-.481,-3.011,-.378,-2.959,.19],.108)
+	_panel(ROSEWOOD,.832,[-5.64,-.175,-5.389,-.227,-3.454,-.226,-3.207,-.097,-3.243,.019,-5.479,.012],.043)
+	_barrel(INK,-5.659,-2.737,.208,.349)
+	_panel(WALNUT,.694,[-5.442,.259,-5.36,.518,-5.129,.619,-3.619,.633,-3.223,.55,-3.13,.249],.104)
+	_box(INK,0,.221,-4.206,.534,.071,2.538)
+	for i in 4:
+		_box(ROSEWOOD,0,.231,-5.168+i*.569,.653,.146,.213,.042)
+	for z in [-5.638,-3.138]:
+		_box(BLUED,0,-.031,z,.841,.819,.156,.069)
+		_box(IRON,0,.403,z,.751,.496,.156,.072)
+		_box(FERRULE,0,.432,z+.061,.754,.461,.032,.012)
+		_bolt(-.42,-.038,z,.066)
+	# Receiver, action cover, recoil ribs, release lever and sling anchor.
+	_box(INK,0,-.058,-.818,.842,.892,4.481,.045)
+	_box(BLUED,0,-.143,-.897,.886,.826,4.284,.067)
+	_box(IRON,0,-.039,-2.857,.902,.956,.367,.048)
+	_box(BLACK,0,.177,-.436,.894,.089,3.749,.015)
+	_barrel(BLUED,-2.234,1.133,.418,.248)
+	_box(0x292B2F,0,.274,-.521,.865,.196,3.323,.054)
+	_barrel(IRON,-2.301,-2.102,.436,.259)
+	_barrel(IRON,.934,1.146,.429,.256)
+	_tube(BLUED,Vector3(0,.251,1.13),Vector3(0,.239,1.337),.421,.323,18)
+	_box(INK,0,.378,1.286,.351,.237,.174,.036)
+	_box(IRON,0,.386,1.369,.267,.168,.157,.029)
+	for i in 5:
+		_box(FERRULE,0,.329+i*.027,1.451,.192,.013,.019,.004)
+	for z in [-1.542,-.28,.311]:
+		_barrel(0x292b2e,z-.038,z+.038,.435,.251)
+		_barrel(IRON,z+.011,z+.037,.435,.254)
+	for z in [-2.903,-2.71,-2.39,-1.114,-.813,.162,.968,1.144]:
+		_bolt(-.447,-.253,z,.063)
+	for z in [-2.851,-2.66,-.941,.131,.913]:
+		_tube(IRON,Vector3(-.439,.019,z),Vector3(-.476,.019,z),.079,.068,18)
+		_tube(BLUED,Vector3(-.474,.019,z),Vector3(-.488,.019,z),.058,.044,18)
+	_panel(INK,.038,[-2.586,-.177,-2.519,-.064,-1.419,-.054,-1.304,-.188,-1.46,-.359,-2.385,-.359],.013,-.45)
+	_panel(BLUED,.031,[-2.515,-.174,-2.491,-.095,-1.441,-.076,-1.372,-.191,-1.506,-.328,-2.358,-.328],.014,-.472)
+	_box(IRON,-.451,-.397,-.496,.039,.081,1.479,.021)
+	_box(INK,-.456,.061,-1.403,.044,.209,1.756,.02)
+	_box(FERRULE,-.464,.086,-1.291,.052,.041,1.423,.009)
+	_bolt(-.481,-.097,.403,.168)
+	_panel(IRON,.07,[.329,-.097,.378,-.179,.925,-.219,.948,-.076],.018,-.487)
+	_box(BLACK,-.542,-.146,.916,.087,.21,.199)
+	for i in 5:
+		_box(IRON,-.589,-.144,.842+i*.031,.019,.16,.016,.006)
+	for i in 6:
+		_box(POLISH,-.45,-.205,-.678+i*.041,.016,.042 if i%2 else .056,.015,0)
+	_box(INK,0,-.524,-1.868,.947,.231,1.932,.044)
+	_box(BLUED,0,-.594,-1.788,.977,.169,1.771,.038)
+	_panel(INK,.337,[-1.154,-.561,-1.049,-1.006,-.875,-1.137,.118,-1.137,.213,-.945,.077,-.996,-.809,-1.007,-.931,-.851,-.948,-.571],.022)
+	_panel(0x43403E,.113,[-.693,-.542,-.496,-.756,-.461,-.912,-.379,-.919,-.354,-.715,-.516,-.531],.021)
+	_panel(ROSEWOOD,.637,[-.084,-.537,.529,-2.291,1.303,-2.281,.592,-.449],.107)
+	_panel(WALNUT,.877,[1.163,.287,1.83,.304,2.461,.276,4.485,.098,4.563,-1.097,2.213,-.514,1.126,-.422],.138)
+	_box(BLUED,0,-.089,1.309,.948,.831,.301,.062)
+	_box(IRON,0,-.089,1.456,.923,.794,.031,.013)
+	# Open tangent sight, witness notches and knurled elevation wheel.
+	_box(BLUED,0,.64,-2.488,.689,.228,1.21,.043)
+	_box(INK,0,.764,-2.493,.427,.044,1.026,.011)
+	_box(IRON,0,.817,-2.411,.349,.084,.968,.012)
+	for i in 8:
+		_box(POLISH,-.095, .859,-2.828+i*.078,.098 if i%2 else .141,.005,.013,0)
+	_box(IRON,0,.777,-1.936,.61,.251,.153,.023)
+	for s in [-1,1]:
+		_box(BLUED,s*.23,.908,-1.917,.214,.178,.163,.016)
+		_box(POLISH,s*.168,.951,-1.827,.039,.037,.015,.003)
+	_tube(IRON,Vector3(-.391,.806,-2.351),Vector3(.391,.806,-2.351),.135,-1,18)
+	for i in 12:
+		var phi := i*TAU/12.0
+		_tube(BLUED,Vector3(-.438,.806+cos(phi)*.121,-2.351+sin(phi)*.121),Vector3(-.246,.806+cos(phi)*.121,-2.351+sin(phi)*.121),.031,-1,8)
+	_bolt(-.42,.807,-2.351,.111)
+	# Braided carry sling suspended from the left front swivel.
+	_tube(IRON,Vector3(-.41,-.176,-5.553),Vector3(-.599,-.176,-5.553),.087,-1,12)
+	_tube(BLUED,Vector3(-.581,-.179,-5.546),Vector3(-.581,-.67,-5.552),.034)
+	_tube(BLUED,Vector3(-.581,-.66,-5.552),Vector3(-.314,-.66,-5.552),.034)
+	_tube(BLUED,Vector3(-.323,-.66,-5.552),Vector3(-.323,-.272,-5.552),.037)
+	_panel(STRAP,.219,[-5.605,-.618,-5.483,-1.557,-5.101,-2.393,-3.548,-4.757,-1.114,-6.598,-1.084,-6.485,-3.427,-4.682,-4.988,-2.302,-5.361,-1.53,-5.46,-.619],.024,-.471)
+	_box(IRON,-.478,-1.054,-5.478,.316,.132,.234,.012)
+	_commit(rig)
+	_box(BLUED,-.576,.067,-2.132,.241,.136,.436,.042)
+	_tube(IRON,Vector3(-.635,.062,-2.146),Vector3(-.916,.086,-2.21),.062,.099,16)
+	_tube(BLUED,Vector3(-.853,.081,-2.19),Vector3(-.986,.097,-2.227),.111,.098,16)
+	_charging_handle = _commit(rig)
+	# The leading and trailing edges of the magazine curve in parallel.
+	_panel(0x242627,.684,[-2.574,-.568,-2.753,-1.532,-3.097,-2.451,-3.583,-3.238,-2.241,-3.883,-1.68,-2.791,-1.339,-1.623,-1.226,-.594],.072)
+	for i in 5:
+		var f := i*.218
+		_panel(BLUED,.061,[-2.501+f,-.894,-2.657+f,-1.556,-2.996+f,-2.489,-3.397+f,-3.153-i*.101,-3.273+f,-3.201-i*.101,-2.852+f,-2.529,-2.531+f,-1.631,-2.381+f,-.894],.029,-.343)
+	_box(IRON,0,-.817,-1.954,.738,.078,1.396,.02)
+	_panel(IRON,.742,[-3.572,-3.042,-3.688,-3.274,-2.22,-3.982,-2.124,-3.74],.039)
+	_carbine_mag = _commit(rig)
+	_grip()
+	_left_hands["carbine"] = _commit(rig)
+	_flash("carbine",rig,Vector3(0,0,-8.747))
