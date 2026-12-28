@@ -28,6 +28,9 @@ def equipment():
     if s=='wings':return wings()
     if s=='flag':return standard()
     if s=='charm':return trinket()
+    if s=='egg':return nest()
+    if s=='chick':return hatchling()
+    if s=='shield':return shield()
     raise KeyError(s)
 
 def case_body(w,h,d,handhold=True):
@@ -636,4 +639,109 @@ def trinket():
     for j in range(3):
         ring((0,y,z+1.16+j*1.71),Y if j%2==0 else X,1.11,.31,'steel',16,7)
     ring((0,y,z+7.51),Y,2.89,.37,'trim',28,7)
+
+
+def nest():
+    part('彩蛋外壳')
+    profile=[(-6.7,.42),(-6.53,1.65),(-6.11,2.88),(-5.47,3.75),(-4.53,4.38),(-3.44,4.86),
+             (-2.13,5.08),(-.48,5.09),(1.41,4.75),(3.13,4.12),(4.55,3.31),(5.65,2.48),(6.41,1.51),(6.79,.53),(6.84,.12)]
+    lathe((0,0,0),Z,profile,'ivory',40,True)
+    part('彩带与花纹')
+    lathe((0,0,0),Z,[(-2,4.84),(-1.98,5.16),(-1.81,5.24),(-1.58,5.22),(-.04,5.15),(.21,5.09),(.31,5.02),(.43,4.64)],
+          'trim',40,bands=['trim','trim','light','body','light','trim','trim'])
+    for i in range(12):
+        with moved(rz=i*30):
+            with moved(y=-5.21,z=-.84):
+                slab(diamond(0,0,.69,.73),.22,'trim',b=.06)
+                slab(diamond(0,0,.44,.48),.081,'accent' if i%2 else 'light',-.14,.032)
+            with moved(0,-4.23,2.81,rx=-21):
+                orb(0,0,0,.31+.21*(i%2),.14,.42+.26*(i%2),'teal' if i%2 else 'gold',14,6)
+            with moved(0,-4.64,-3.94,rx=23):
+                orb(0,0,0,.27+.15*(i%2),.15,.36+.21*(i%2),'accent' if i%2 else 'gold',12,6)
+    part('托环')
+    ring((0,0,-6.24),Z,2.69,.41,'trim',36,10)
+    cz(0,-6.84,-6.27,3.13,'plate',n=36,be=.18)
+    cz(0,-7.07,-6.81,3.37,'trim',n=36,be=.09)
+
+def hatchling():
+    part('小鸡 · 身体')
+    orb(0,1,1.91,5.08,5.19,4.71,'yellow',32,18)
+    orb(0,-1.89,1.71,4.13,2.92,3.96,'ivory',28,16)
+    orb(0,-.63,7.23,5.61,5.13,4.96,'yellow',36,18)
+    for i in range(3):
+        with moved((i-1)*1.06,5.18,3.73,rx=-42,ry=(i-1)*28):
+            orb(0,0,0,1.14,1.54,3.01-i%2,'orange' if i%2 else 'yellow',20,12)
+    part('小鸡 · 眼睛与头冠')
+    for j in range(3):
+        with moved((j-1)*1.23,-.11,11.95,ry=(j-1)*28):
+            orb(0,0,0,.89,1.03,1.91-(j%2)*.52,'orange',20,12)
+    for k in (-1,1):
+        with moved(sx=k):
+            with moved(2.24,-5.20,7.74,rz=19):
+                orb(0,0,0,.82,.43,1.108,'blackwood',24,12)
+                orb(-.19,-.37,.39,.241,.13,.27,'white',14,8)
+                orb(.21,-.41,-.17,.102,.071,.097,'ivory',12,6)
+            with moved(3.26,-4.24,6.43,rz=36):
+                orb(0,0,0,.91,.27,.48,'pink',18,8)
+    part('小鸡 · 鸟喙')
+    lathe((0,-5,6.63),(0,-1,0),[(.0,1.29),(.84,1.17),(1.6,.86),(2.19,.19)],'orange',16,True,scale=(1,.47))
+    orb(0,-5.53,6.17,.88,1.03,.39,'pastry',18,10)
+    part('小鸡 · 围巾')
+    ring((0,0,4.55),Z,4.61,.67,'teal',36,10)
+    ring((0,-.08,4.42),Z,5.01,.21,'gold',36,8)
+    cy(0,4.39,-5.81,-4.81,1.09,'gold',n=6,be=.18,sm=False)
+    cy(0,4.39,-5.94,-5.71,.73,'light',n=6,be=.09,sm=False)
+    for sign in (-1,1):
+        with moved(sx=sign):
+            part('小鸡 · 翅尖')
+            with moved(4.78,1.37,2.01,rx=29,ry=-19):
+                orb(0,0,0,1.12,3.06,2.19,'yellow',20,12)
+                for j in range(3):
+                    orb(.58,1.17+j*.59,-1.24+.81*j,.48,1.83,.71,'ivory' if j==0 else 'yellow',18,8)
+            part('小鸡 · 足')
+            cz(2,-3.57,-1.47,.67,'pastry',.42,16)
+            orb(2,-.31,-3.76,1.39,1.56,.58,'orange',18,8)
+            for j in range(3):
+                with moved(2+.87*(j-1),-1.86,-3.82,rz=(j-1)*23):
+                    orb(0,0,0,.56,1.38,.41,'orange',16,8)
+
+def shield():
+    # The 2016 update names an energy shield. Form and hexagon pattern
+    # are an independent static interpretation for the mode appendix.
+    part('护盾外框')
+    plate=[(-17.41,19.37),(0,26.72),(17.41,19.37),(19.87,13.78),(18.12,-7.19),(13.23,-16.12),(0,-25.76),
+           (-13.23,-16.12),(-18.12,-7.19),(-19.87,13.78)]
+    slab(plate,3.21,'metal',b=.84,rim='trim')
+    with moved(sx=.94,sz=.94):slab(plate,3.94,'body',b=.54,rim='light')
+    with moved(sx=.88,sz=.88):slab(plate,4.21,'plate',b=.57,rim='trim')
+    part('护盾晶格')
+    for row,n in enumerate((1,3,4,5,6,5,6,5,4,3)):
+        for col in range(n):
+            x=(col-(n-1)/2)*4.89
+            z=-16.48+row*3.99
+            cy(x,z,-2.42,-1.94,2.64,'dim',6,.09,sm=False)
+            cy(x,z,-2.48,-2.39,2.31,'teal' if (row+col)%4 else 'lens',6,.03,sm=False)
+    part('能量纹章')
+    cy(0,2.17,-3.39,-2.32,8.61,'metal',8,.31,sm=False)
+    cy(0,2.17,-3.58,-3.31,7.76,'light',8,.11,sm=False)
+    cy(0,2.17,-3.91,-3.54,7.23,'body',8,.15,sm=False)
+    for sign in (-1,1):
+        with moved(sx=sign):
+            slab([(0.23,-3.25),(4.79,1.41),(4.83,4.33),(.23,.34)],.45,'trim',-4.01,.15)
+            slab([(.25,1.77),(4.14,5.26),(1.87,6.37),(.24,5.48)],.49,'light',-4.04,.14)
+            slab([(7.41,-13.17),(15.71,-6.34),(16.94,13.36),(19.01,16.33),(20.87,12.34),(19.71,-5.64),(13.74,-16.42),(4.38,-22.74)],
+                 4.28,'body',b=.49,rim='trim')
+            mark([(18.52,9.83),(17.38,-4.89),(12.28,-13.37),(8.51,-16.84)],.89,2.27,'light',.34)
+            slab([(4.59,22.83),(12.71,20.82),(18.34,18.34),(15.93,14.82),(11.89,17.74)],4.84,'trim',b=.43)
+            for x,z in [(18.06,11.97),(16.83,-7.34),(12.51,-13.68)]:
+                cy(x,z,-2.47,2.47,.93,'metal',n=8,be=.073,sm=False)
+                screws([(x,z)],2.49,.61)
+    part('护盾背架')
+    for z in (-5.73,6.31):
+        box(.05,z,14.41,3.31,3.36,'metal',2.98,.43,.84)
+        for x in (-5.12,5.12):
+            cy(x,z,3.79,8.61,1.31,'trim',12,.23)
+    for x in (-5.12,5.12):
+        cz(x,-5.96,6.37,1.29,'grip',7.97,16,.24)
+        for i in range(7):cz(x,-4.18+i*1.4,-3.85+i*1.4,1.39,'metal',7.97,16,.089)
 
