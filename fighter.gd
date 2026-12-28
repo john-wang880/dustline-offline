@@ -10,6 +10,8 @@ const CLAW_HIT := 1./6. # Chest-height downswing, frame 10 at 60 Hz.
 const CLAW_RANGE := 1.83
 const CLAW_HALF_WIDTH := .72
 var landing_impact := 0.
+var launched := false
+var takeoff_y := 0.
 var tuck_ratio := 0.
 var _can_tuck := false
 var _jump_down := false
@@ -130,6 +132,8 @@ func merit():
 
 func reset_motion():
 	landing_impact=0.
+	launched=false
+	takeoff_y=0.
 	last_landing=0.
 	step_time=0.
 	_can_tuck=false
@@ -283,6 +287,7 @@ func jump_speed() -> float:
 	return rise+(.36 if alpha else 0.)
 
 func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
+	launched=false
 	landing_impact=move_toward(landing_impact,0.,dt*5.4)
 	var grounded=has_footing()
 	var jump_pressed=jump and not _jump_down
@@ -326,6 +331,8 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
 		velocity.x=move_toward(velocity.x,walk.x,dt*accel)
 		velocity.z=move_toward(velocity.z,walk.z,dt*accel)
 	if launch:
+		launched=true
+		takeoff_y=position.y
 		grace=0.
 		jump_buffer=0.
 		_can_tuck=id==0 and not infected

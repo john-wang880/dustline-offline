@@ -78,4 +78,3 @@ func step(g):
 	t.begin(g)
 	t.began=g.clock
 	t.last_grounded=g.player.has_footing()
-	t.last_altitude=g.player.position.y

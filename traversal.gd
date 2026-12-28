@@ -14,9 +14,10 @@ var message_end=0.
 var key=""
 var jumped=false
 var last_grounded=false
-var last_altitude=0.
 var peak=0.
 var max_rise=0.
+var last_gap=0.
+var advice=false
 var zone=Vector2.ZERO
 var target=Vector3.ZERO
 
@@ -33,10 +34,11 @@ func begin(g):
 	message=""
 	message_end=0.
 	last_grounded=false
-	last_altitude=course.start.y
 	jumped=false
 	peak=0.
 	max_rise=0.
+	last_gap=0.
+	advice=false
 	var saved=g.options.get_value("time_trials",key,[])
 	if saved is Array and saved.size()==course.heights.size():
 		var last=0.
@@ -54,17 +56,32 @@ func _goal(course,idx:int):
 	target=checkpoint(course,idx)
 	zone=course.bounds[idx] if "bounds" in course else Vector2(1.63,3.1)
 
+func _retry_tip(g):
+	advice=true
+	delta=0.
+	var shortfall=last_gap-max_rise
+	if not jumped:
+		message="踩到平台边沿再起跳"
+	elif shortfall>.014 and last_gap>1.52 and last_gap<1.92:
+		message="还差 %.2f 米   跳起后按住 Ctrl"%shortfall
+	elif absf(g.player.position.x-target.x)>zone.x:
+		message="对准箱子中间再起跳"
+	elif g.player.position.z<target.z:
+		message="越过箱子了   落脚时松开方向键"
+	else:
+		message="再靠近箱子一点起跳"
+	message_end=g.clock+1.85
+
 func _miss(g,route):
+	if not "xs" in route: _retry_tip(g)
 	g.progress=0
 	splits=[]
+	delta=0.
 	_goal(route,0)
 	if "xs" in route:
 		failed=true
 		message="掉下平台   按 T 重跑"
 		message_end=INF
-	else:
-		message="高箱要在起跳后按住 Ctrl" if g.drill==2 and max_rise<1.73 else "靠近箱子再起跳"
-		message_end=g.clock+1.85
 
 func step(g):
 	var route=g.courses()[g.drill]
@@ -76,28 +93,35 @@ func step(g):
 	if began<0:
 		if Vector2(p.velocity.x,p.velocity.z).length()<.05 and p.velocity.y<1.:
 			last_grounded=grounded
-			last_altitude=foot.y
 			return
 		began=g.clock
 	seconds=g.clock-began
-	if not grounded:
-		if last_grounded:
-			jumped=p.velocity.y>2.
-			peak=last_altitude
+	# A late Space tap can launch a few frames AFTER leaving an edge.
+	# Only the controller can distinguish that jump from a fall or shove.
+	if p.launched:
+		jumped=true
+		peak=p.takeoff_y
+		last_gap=target.y-p.takeoff_y
+	elif last_grounded and not grounded:
+		jumped=false
+	if jumped and (not grounded or not last_grounded):
 		peak=maxf(peak,foot.y)
+		max_rise=peak-p.takeoff_y
+	if not grounded:
 		last_grounded=false
 		return
 	var touched=not last_grounded
 	last_grounded=true
-	last_altitude=foot.y
-	if touched: max_rise=maxf(0.,peak-foot.y)
 	if foot.y<.12:
 		# An elevated course fails on a ground landing. A mixed course
 		# that starts in the street needs a normal ground run-up first.
 		if g.progress>0 or (touched and jumped) or route.start.y>.12: _miss(g,route)
 		return
-	if absf(foot.y-target.y)>.06 or absf(foot.x-target.x)>zone.x or absf(foot.z-target.z)>zone.y: return
+	if absf(foot.y-target.y)>.06 or absf(foot.x-target.x)>zone.x or absf(foot.z-target.z)>zone.y:
+		if touched and jumped and not "xs" in route and absf(foot.y-p.takeoff_y)<.06: _retry_tip(g)
+		return
 	if "xs" in route and (not g.circuit.active or g.progress<5) and (not touched or not jumped or p.climbing): return
+	advice=false
 	delta=seconds-record[g.progress] if record else 0.
 	splits.append(seconds)
 	g.progress+=1

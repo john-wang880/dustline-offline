@@ -297,7 +297,9 @@ func _menu():
 	for id in (["train","duel"] if (g.depot or g.city) else ["duel"]):
 		var hot=button(id,left_play,by+173,sub_w,70)
 		cut(left_play,by+173,sub_w,70,Color("3e5363") if hot else Color("1c3143"),8)
-		txt("跳箱练习" if id=="train" else "刀战特训",left_play+sub_w*.5,by+206,20,WHITE,.5)
+		txt("跳箱练习" if id=="train" else "刀战特训",left_play+sub_w*.5,by+195,20,WHITE,.5)
+		var subtitle="重刀迎击" if id=="duel" else ("8 条路线" if g.city else "3 条路线")
+		txt(subtitle,left_play+sub_w*.5,by+220,14,GOLD if hot else TEXT,.5)
 		left_play+=sub_w+5
 	var opts=[["help","keys","操作说明",0],["settings","gear","游戏设置",156],["exit","exit","退出游戏",310]]
 	for op in opts:
@@ -457,7 +459,7 @@ func _radar():
 		elif abs(pos.x)<8 and pos.z< -5: loc="北木桥"
 		elif pos.y>4.3 and abs(pos.x)<10: loc="拱门顶"
 	if g.depot or g.city: loc=g.map.location(pos)
-	txt(loc+("    M 选路线" if g.practice else ("    M 选守点" if g.outpost.active else "   M")),p.x,197,15,WHITE,.5,true)
+	txt(loc+("    M 选路线" if g.practice or g.circuit.active else ("    M 选守点" if g.outpost.active else "   M")),p.x,197,15,WHITE,.5,true)
 
 func _scoreboard():
 	var p=pane("战绩面板",814,649)
@@ -488,9 +490,17 @@ func _drill_hud():
 		rect(cx-156+i*w,61,w-4,4,(GOLD if done else CYAN) if i<g.progress else SOFT)
 	cut(cx-226,end-52,452,64,PLATE,8)
 	var lap=g.trial
+	if g.city and lap.began<0. and not g.coach.running:
+		cut(19,218,166,32,PLATE,5)
+		txt("M + 8",35,233,15,GOLD)
+		txt("城顶环线",101,233,15,WHITE)
 	txt(lap.hint(g),cx,end-34,17,GOLD if done else (RED if lap.failed else WHITE),.5)
 	txt("J   退出示范       T   回到起点       Y   换路线" if g.coach.running else "J   看示范      T   重来      Y   换路线      C   守点对练",cx,end-8,15,TEXT,.5)
 	if g.coach.running: g.coach.overlay(self)
+	if not "xs" in data and lap.max_rise>.01:
+		cut(29,end-84,195,32,PLATE,6)
+		txt("起跳高度",49,end-69,15,TEXT)
+		txt("%.2f m"%lap.max_rise,199,end-70,17,CYAN if lap.max_rise+.014>=lap.last_gap else GOLD,1)
 	cut(29,end-49,195,60,PLATE,8)
 	txt("落脚高度",49,end-32,15,TEXT)
 	txt("%.2f m"%g.landed,199,end-33,18,CYAN,1)
@@ -504,8 +514,9 @@ func _drill_hud():
 	if not lap.failed and g.clock<lap.message_end:
 		var note=lap.message
 		if absf(lap.delta)>.005: note+="    %+.2f"%lap.delta
-		cut(cx-126,78,252,33,PLATE,6)
-		txt(note,cx,94,16,GOLD if done else WHITE,.5)
+		var half=154 if lap.advice else 126
+		cut(cx-half,78,half*2,33,PLATE,6)
+		txt(note,cx,94,16,GOLD if done or lap.advice else WHITE,.5)
 	if not done and not lap.failed: _goal_pin(lap)
 
 func _goal_pin(lap):
@@ -514,6 +525,8 @@ func _goal_pin(lap):
 	var pin=g.cam.unproject_position(target) if rel.z<-.04 else Vector2(0 if rel.x<0. else width,center.y)
 	var bottom=height-(184 if g.coach.running or (g.circuit.active and g.duel) else 148)
 	pin=pin.clamp(Vector2(53,152),Vector2(width-53,bottom))
+	if pin.x<205.: pin.y=maxf(pin.y,272.)
+	if g.circuit.active and g.duel and pin.x>width-268.: pin.y=maxf(pin.y,247.)
 	if pin.distance_to(center)<66: pin.y=center.y-75
 	draw_circle(pin,15,Color("0a1c29ca"),true,-1,true)
 	draw_arc(pin,15,0,TAU,24,GOLD,1.7,true)
@@ -575,7 +588,7 @@ func _lap_hud():
 		txt(note,cx,98,17,GOLD if g.clock<c.until else WHITE,.5)
 	if not done: _goal_pin(lap)
 	var hint=lap.hint(g)
-	if not practice and lap.began<0.: hint="开始移动后追逐开始    3 持刀    右键重击"
+	if not practice and lap.began<0.: hint="移动即开始追逐    3 持刀    右键重击"
 	cut(cx-212,end-46,424,58,PLATE,8)
 	txt(hint,cx,end-30,16,WHITE,.5)
 	var controls="J   看示范     C   开启追逐     T   重来"
