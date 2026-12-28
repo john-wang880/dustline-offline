@@ -4,14 +4,14 @@ extends "res://fort.gd"
 # north above the market lane. Its east side is a ground-level flanking route.
 const START=[
 	Vector3(.3,.04,20.84),Vector3(-4.16,0,20.84),Vector3(-17.6,0,15.1),Vector3(17.22,0,21.46),
-	Vector3(19.2,0,-8.6),Vector3(-9.1,0,-20.76),Vector3(7.7,0,13.98),Vector3(-21.14,0,-15.31),
+	Vector3(20.1,0,-8.97),Vector3(-9.1,0,-20.76),Vector3(7.7,0,13.98),Vector3(-21.14,0,-15.31),
 	Vector3(9.51,0,18.26),Vector3(7.492,0,-18.59),Vector3(.9,0,-4.86),Vector3(-9.32,0,.39)]
 const POSTS=[
 	Vector3(.3,0,20.84),Vector3(-5.72,3.65,10.96),Vector3(-8.68,3.65,10.41),Vector3(14.37,4.85,10.23),
 	Vector3(16.23,4.85,5.5),Vector3(-9.73,3.65,-8.34),Vector3(5.78,3.65,-7.3),Vector3(-21.28,2.41,-.08),
 	Vector3(4.41,0,9.48),Vector3(10.09,3.65,-8.46),Vector3(1.,0,-4.76),Vector3(-14.6,0,-4.39)]
 const RESERVES=[
-	Vector3(-22.6,0,-18.61),Vector3(22.46,0,-11.6),Vector3(1.7,0,-18.49),Vector3(-12.24,0,21.3),
+	Vector3(-22.6,0,-18.61),Vector3(22.46,0,-12.77),Vector3(1.7,0,-18.49),Vector3(-12.24,0,21.3),
 	Vector3(-3.87,0,2.8),Vector3(-16.2,0,-6.71),Vector3(21.4,0,19.78),Vector3(10.3,0,-1.97)]
 const AMMO=[
 	Vector3(-7.25,3.65,8.62),Vector3(17.,4.85,6.05),Vector3(.6,3.65,-7.72),Vector3(9.,0,4.5),
@@ -48,6 +48,10 @@ var lamps=[]
 var halos=[]
 
 func location(p:Vector3):
+	if p.x>21.74 and -5.86<p.z and p.z<3.47:
+		return "铜匠铺顶" if p.y>5.14 else "铜匠内廊"
+	if p.x>17.26 and p.y>4. and -11.74<p.z and p.z< -8.31: return "北吊台"
+	if p.x>21.74 and p.y>5.14 and 3.47<=p.z and p.z<7.85: return "铜匠跳板"
 	if p.x < -17: return "西风台" if p.y>1.2 else "染坊外街"
 	if p.z < -12: return "天文院"
 	if p.z < -5: return "星廊" if p.y>3.2 else "月门暗道"
@@ -218,7 +222,7 @@ func _courtyard():
 	_stack(20.871,15.,2.824,2.61,1.38,1,2)
 	_stack(-17.921,-11.168,2.616,2.68,1.396,1,2)
 	_stack(-16.,-13.883,2.344,2.52,1.497,2)
-	_tile(24.681,-1.17,5.401,9.1,6.842,PALE)
+	_coppersmith()
 	_tile(-24.544,-10.863,5.798,7.34,7.272,LIME)
 	_tile(-16.013,18.998,6.59,4.19,6.827,PLASTER)
 	_tile(11.451,21.977,2.492,5.717,3.81,LIME)
@@ -262,6 +266,75 @@ func _bell():
 	_canopy(Vector3(15.475,8.591,7.272),7.789,4.583,TEAL,INDIGO)
 	_emblem(Vector3(13.338,3.341,12.381),0,.966,TEAL)
 	_emblem(Vector3(11.174,3.475,7.379),-PI*.5,.892,TEAL)
+
+# The copper arcade opens onto the east lane through two doorways. The
+# half-closed south shutter admits a crouching player from either side.
+func _coppersmith():
+	# A bent corridor with a full-height north exit and side entrance.
+	_tile(26.391,-1.17,.924,9.10,3.43,PALE)
+	_tile(22.50,1.525,1.04,3.71,3.43,PALE)
+	_tile(22.50,-4.322,1.04,2.796,3.43,PALE)
+	_tile(24.43,-1.17,4.84,9.10,2.07,LIME,3.43)
+	slab(24.476,3.112,2.915,.344,1.878,DARK,1.552)
+	for j in 8:
+		var p=Vector3(24.476,1.677+j*.232,3.112)
+		box(p,Vector3(2.91,.214,.371),DARK if j%3 else WOOD)
+	for side in [-1.,1.]:
+		box(Vector3(24.476+side*1.177,2.508,3.112),Vector3(.103,1.79,.403),METAL)
+		for j in 5:
+			var p=Vector3(24.476+side*1.177,1.78+j*.35,3.112)
+			box(p,Vector3(.051,.051,.43),BRASS)
+		for j in 2:
+			var p=Vector3(24.476,2.51+j*.334,3.112)
+			bar(p+Z*.209,p+Z*.209+X*side*.39+Y*.226,.101,BRASS)
+			bar(p-Z*.209,p-Z*.209+X*side*.39+Y*.226,.101,BRASS)
+	box(Vector3(24.476,1.608,3.112),Vector3(2.91,.109,.397),COPPER)
+	for j in 12:
+		box(Vector3(23.147+j*.242,1.608,3.112),Vector3(.16,.112,.411),BRASS)
+	# Copper rails and hooks give the interior scale and draw the eye to the exits.
+	for j in 5:
+		var p=Vector3(25.811,0,-4.986+j*1.739)
+		box(p+Y*1.616,Vector3(.163,3.232,.164),COPPER)
+		for y in [.265,1.133,2.342,3.02]:
+			box(p+Y*y,Vector3(.212,.121,.227),BRASS)
+		if j<4:
+			_emblem(p+Y*1.956+Z*.87,-PI/2.,.696,TEAL if j%2 else RUSSET)
+	for k in [-4.254,-.089,2.743]:
+		box(Vector3(24.473,3.26,k),Vector3(3.11,.238,.226),DARK)
+	_rug(Vector3(24.387,0,-1.767),1.647,5.58,RUSSET,BRASS)
+	_lantern(Vector3(24.542,3.359,-.077),.549,true)
+	_lantern(Vector3(24.542,3.359,-4.229),.581)
+	# The roof forms a second route with three genuine gaps, a turn and
+	# two escape ladders. None of the braces interfere with ground movement.
+	bridge(Vector3(23.481,5.50,3.349),Vector3(23.481,5.50,7.583),3.10)
+	for x in [22.164,24.798]:
+		bar(Vector3(x,2.511,3.214),Vector3(x,5.248,7.419),.154,DARK,.183)
+	ladder(21.849,1.546,5.50,-PI*.5)
+	_stack(25.316,.265,1.595,2.11,1.357,1,0,5.50)
+	_stack(23.18,-3.193,1.522,1.692,1.115,1,2,5.50)
+	bridge(Vector3(18.60,4.454,-10.03),Vector3(24.925,4.454,-10.03),2.66)
+	for x in [18.998,24.527]:
+		for z in [-9.029,-11.031]:
+			slab(x,z,.216,.232,4.323,DARK)
+			box(Vector3(x,.286,z),Vector3(.378,.577,.366),CLAY)
+			for side in [-1.,1.]:
+				bar(Vector3(x,3.21,z),Vector3(x+side*.807,4.306,z),.121,DARK)
+			for h in [.582,2.719,4.145]:
+				box(Vector3(x,h,z),Vector3(.232,.117,.259),BRASS)
+	slab(21.315,-11.25,1.362,.303,4.37,DARK)
+	ladder(21.315,-11.497,4.454,PI)
+	bridge(Vector3(12.972,3.65,-8.687),Vector3(15.72,3.65,-8.687),2.69)
+	for z in [-7.661,-9.713]:
+		bar(Vector3(13.00,1.823,z),Vector3(15.56,3.413,z),.169,DARK,.193)
+	for pos in [Vector3(22.21,5.50,6.086),Vector3(24.536,5.50,-5.418),
+			Vector3(21.51,4.454,-8.993),Vector3(18.887,4.454,-10.01),Vector3(15.408,3.65,-8.66)]:
+		var along_x=pos.z< -4. and pos.x>21.
+		var b=Basis(Y,0. if along_x else PI*.5)
+		for j in 3:
+			box(pos+b.x*(j-1)*.554+Y*.019,Vector3(.453,.042,.141),BRASS,b)
+	_rug(Vector3(23.59,5.5,4.43),1.565,3.114,TEAL,BRASS)
+	_lantern(Vector3(21.472,4.295,-10.031),.926,true)
+	_emblem(Vector3(24.449,4.449,3.454),0,.763,TEAL)
 
 func _west():
 	_tile(-21.46,.821,5.39,4.713,2.41,PALE)
@@ -419,6 +492,9 @@ func _canopy(center:Vector3,w,d,a,b):
 func _outskirts():
 	# Offset streets and distinct landmarks keep all four exits readable.
 	for side in [-1.,1.]:
+		# Keep leaping mutants inside the outer parapet.
+		collider(Vector3(side*27.486,12.,0),Vector3(1.0,10.3,53.))
+		collider(Vector3(0,12.,side*25.12),Vector3(56.,10.3,1.05))
 		_tile(side*28.176,0,2.55,53.,7.68,PLASTER)
 		_tile(0,side*25.619,56.1,2.476,7.27,PLASTER)
 		for j in 11:
@@ -774,11 +850,10 @@ func _decor():
 	for j in 3:
 		_window(Vector3(-14.1-j*1.951,4.518,16.78),PI,j!=1)
 		_window(Vector3(-21.61,4.889,-13.356+2.315*j),PI/2.,j%2==0)
-		_window(Vector3(21.913,4.362,-3.9+j*2.568),-PI/2.,j==1)
+		_window(Vector3(21.913,4.362,-4.218+j*2.133),-PI/2.,j==1)
 	_door(Vector3(-12.658,0,18.932),PI/2.,1.831)
 	_door(Vector3(-16.,0,16.816),PI,1.918)
 	_door(Vector3(-21.559,0,-10.5),PI/2.,1.79)
-	_door(Vector3(21.94,0,-1.824),-PI*.5,2.28)
 	_door(Vector3(4.77,0,-15.95),0.,2.041)
 	_emblem(Vector3(-14.561,2.481,16.799),PI,.619,TEAL)
 	_emblem(Vector3(11.58,2.218,19.079),PI,.811,ORANGE)

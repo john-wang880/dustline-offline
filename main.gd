@@ -892,7 +892,9 @@ func _local(dt):
 	var sideways=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 	var forward=float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
 	var dir=Vector3(sideways,0,forward).normalized().rotated(UP,yaw)
-	var running=Input.is_key_pressed(KEY_SHIFT) and dir.length_squared()>0 and not fire and not zoom and aux.stab<=0. and not aux.trigger
+	var tuck=Input.is_physical_key_pressed(KEY_CTRL)
+	var low=player.has_footing() and (tuck or player.tuck_ratio>.2) and not (jumping or Input.is_physical_key_pressed(KEY_SPACE))
+	var running=not low and Input.is_key_pressed(KEY_SHIFT) and dir.length_squared()>0 and not fire and not zoom and aux.stab<=0. and not aux.trigger
 	sprint=move_toward(sprint,1. if running else 0.,dt*5.)
 	ads=move_toward(ads,1. if zoom and weapon<2 and not ballistics.split(self) and reload_time<=0 else 0.,dt*6.)
 	var speed=[4.92,5.55,6.28,6.4,5.86,5.75][weapon]*(1.+sprint*.38)*(1.-ads*.4)
@@ -901,15 +903,15 @@ func _local(dt):
 	if player.run_time>0: speed*=1.55
 	if cure_time>0: speed*=.35
 	var grounded=player.has_footing()
-	player.simulate(dt,dir,speed,jumping or Input.is_physical_key_pressed(KEY_SPACE),Input.is_physical_key_pressed(KEY_CTRL))
+	player.simulate(dt,dir,speed,jumping or Input.is_physical_key_pressed(KEY_SPACE),tuck)
 	if not grounded and player.has_footing() and player.landing_impact>.05:
 		player.step_time=.19
 		sfx.play("step",.26+player.landing_impact*.58)
 	jumping=false
 	player.step_time-=dt
 	if player.has_footing() and dir.length()>0 and player.step_time<=0:
-		player.step_time=.36-sprint*.114
-		sfx.play("step",.24)
+		player.step_time=.36-sprint*.114+.14*player.tuck_ratio
+		sfx.play("step",.24-.16*player.tuck_ratio)
 	recoil=maxf(0.,recoil-dt*7.6)
 	kick=move_toward(kick,0,dt*6)
 	shoot_time-=dt

@@ -263,6 +263,12 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
 		if tuck_ratio>0.: _set_tuck(dt,false,true)
 		grace=0.
 		return
+	var launch=grace>0. and (jump_buffer>0. or (jump and not _ladder_lock))
+	# A crouch on the ground plants the feet. Tucking in the air retracts
+	# them instead. The movement penalty must never slow a box-jump chain.
+	if id==0 and grounded:
+		_set_tuck(1. if launch else dt,tuck and not launch,true)
+		if not launch: speed*=1.-tuck_ratio*.54
 	var walk=direction*speed
 	for other in game.fighters:
 		if other==self or other.respawn>0 or absf(other.position.y-position.y)>1.35: continue
@@ -281,7 +287,6 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
 		var accel=51. if grounded else (18. if steering else 4.)
 		velocity.x=move_toward(velocity.x,walk.x,dt*accel)
 		velocity.z=move_toward(velocity.z,walk.z,dt*accel)
-	var launch=grace>0. and (jump_buffer>0. or (jump and not _ladder_lock))
 	if launch:
 		grace=0.
 		jump_buffer=0.
@@ -294,11 +299,8 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
 		velocity.y-=dt*GRAVITY
 	else:
 		velocity.y=-.5
-	if id==0:
-		if grounded:
-			_set_tuck(1. if launch else dt,false,true)
-		if not grounded or launch:
-			_set_tuck(dt,tuck and _can_tuck,false)
+	if id==0 and (not grounded or launch):
+		_set_tuck(dt,tuck and _can_tuck,false)
 	# The impact is separate from movement, so holding forward cannot cancel it.
 	velocity+=push
 	var descent=-velocity.y
@@ -321,7 +323,7 @@ func _set_tuck(dt:float,hold:bool,planted:bool):
 		var dir=UP if planted else -UP
 		var limit=KinematicCollision3D.new()
 		if test_move(global_transform,dir*(-shift),limit):
-			shift=-clampf(limit.get_travel().dot(dir),0.,-shift)
+			shift=-clampf(limit.get_travel().dot(dir)-.016,0.,-shift)
 			target=tuck_ratio+shift/TUCK_HEIGHT
 	if not planted: position.y+=shift
 	tuck_ratio=clampf(target,0.,1.)
