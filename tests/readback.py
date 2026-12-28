@@ -36,6 +36,11 @@ def verify_mesh(obj,deep):
         assert np.all(balance==1),(obj.name,'edge direction')
         areas=data(mesh.polygons,'area',1,np.float32)
         assert np.isfinite(areas).all() and areas.min()>0,(obj.name,'face area',areas.min())
+        mesh.calc_loop_triangles()
+        tri=data(mesh.loop_triangles,'vertices',3)
+        abc=vert[tri].astype(np.float64)
+        edges=np.cross(abc[:,1]-abc[:,0],abc[:,2]-abc[:,0])
+        assert np.all(np.einsum('ij,ij->i',edges,edges)>0),(obj.name,'zero-area triangle')
         uvmin=coords.min(0);uvmax=coords.max(0)
         assert (uvmax-uvmin).min()>1e-6,(obj.name,'uv extent')
         assert (data(mesh.polygons,'material_index')<len(mesh.materials)).all(),obj.name
@@ -69,7 +74,7 @@ def audit(path,rows,deep=False):
         assert (c.instance_offset-root.location).length<.00001,uid
         assert root.scale.x>0 and max(root.scale)-min(root.scale)<1e-5,uid
         subs=[o for o in c.objects if o.parent and o.type=='EMPTY']
-        if 'pair' in r['features'].split() or r['shape']=='viper' or uid=='H001':
+        if 'pair' in r['features'].split() or r['shape']=='viper' or 'joined' in r['features'].split():
             assert len(subs)==2,(uid,'groups',len(subs))
             assert all(any(o.type=='MESH' and o.parent==sub for o in c.objects) for sub in subs)
             assert (subs[0].location-subs[1].location).length>.00001,(uid,'pivot')

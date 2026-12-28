@@ -34,6 +34,9 @@ def boxmag(x=12,z=.5,w=6.35,l=15,d=3.05,sweep=2.1,lean=0,m='plate',grooves=3,sty
         def path(t,u=0):
             return (u*w+sweep*t*t,-l*t+u*sweep*t*.85)
         def strip(t1,t2,lo,hi,num=5):
+            # A straight edge only needs its endpoints. Redundant collinear
+            # vertices can produce zero-area triangles in glTF tessellation.
+            if abs(sweep)<1e-7:num=1
             return [path(t1+(t2-t1)*j/num,lo) for j in range(num+1)]+[path(t1+(t2-t1)*j/num,hi) for j in range(num,-1,-1)]
         slab(strip(-.12,1,-.5,.5),d,m,b=.18)
         for a,b,ma in [(.03,.115,'metal'),(.92,.987,'body'),(.975,1.03,'rubber')]:

@@ -1,5 +1,6 @@
 """Precision rifles and heavy support silhouettes."""
 from rifles import *
+from effects import phase_ice, phase_gale, phase_rage, phase_viper, phase_sickle, coil_badge
 
 def bolt(x,z,y=-2.39):
     part('侧柄')
@@ -160,6 +161,7 @@ def precise():
                     slab([(53.2,-.35),(65.3,1.39),(74.2,.61),(71.1,-.5),(58,-1.34)],.73,'body',2.24,.17,'trim')
                     box(62.74,.15,16.28,.29,.23,'light',2.61,.04,angle=6)
             for xx in (54.97,68.3,73.41):ring((xx,0,z),X,3.1,.18,'light',28,7)
+        if sh=='m96':phase_ice()
 
 def fifty():
     sh=shape();skin=finish()

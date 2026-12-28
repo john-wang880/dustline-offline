@@ -94,6 +94,8 @@ COMMON={
 'blue':('356cd6',.22,.32),'purple':('9045aa',.28,.35),'yellow':('ebc54e',.25,.37),
 'ivory':('ebdcbc',.12,.37),'blackwood':('522d21',.06,.48),'dim':('344351',.68,.39)
 }
+COMMON.update({'glow_mint':('31ff8b',.04,.22),'glow_cyan':('53f5ff',.04,.22),
+               'glow_azure':('329dff',.04,.22),'glow_sun':('ffd758',.04,.22)})
 for pigment in ('red','orange','yellow','green','teal','blue','purple'):
     COMMON['glow_'+pigment]=(COMMON[pigment][0],.04,.23)
 @lru_cache(None)

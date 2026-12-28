@@ -13,3 +13,18 @@
 ## 核对资料节选
 
 [2013 年步枪目录](https://news.4399.com/gonglue/ssjj/xinwen/328262.html) · [2013 年 12 月维护](https://news.4399.com/gonglue/ssjj/gonggao/332198.html) · [首批黄金系列](https://news.4399.com/gonglue/ssjj/gonggao/344067.html) · [第二批黄金系列](https://news.4399.com/gonglue/ssjj/xinwen/428297.html) · [挑战模式奖励](https://news.4399.com/gonglue/ssjj/bbzq/576718.html) · [2016 年 10 月 AK 系列](https://news.4399.com/gonglue/ssjj/yxgl/wq/684031.html) · [三周年 M4 系列](https://news.4399.com/gonglue/ssjj/bbzq/698282.html) · [神器工厂](https://news.4399.com/gonglue/ssjj/bbzq/708824.html) · [年末挑战奖励回顾](https://news.4399.com/gonglue/ssjj/xinwen/716634.html)
+
+## 同一件武器的不同外观
+
+H004 至 H027 分别记录下列 6 款的三级潜能。部分资料只说明解锁效果的种类和可见范围，无法确定每级的几何差异。本库用可独立隐藏的静态网格呈现色带、辉光和徽记。Ⅰ、Ⅱ、Ⅲ 表示展示阶段，形态不会增加常规武器计数。
+
+| 父项 | 分册中的展示编号 | 对照记录 |
+| --- | --- | --- |
+| C035 夺命双镰 | H004–H006 分体，H007–H009 组合 | [形态与阶段](https://news.4399.com/gonglue/ssjj/yxgl/wq/669697.html) · [符文效果](https://news.4399.com/gonglue/ssjj/yxgl/wq/701243.html) |
+| A117 M96影刺 | H010–H012 默认，H013–H015 满蓄 | [潜能与蓄力](https://news.4399.com/gonglue/ssjj/yxgl/wq/675996.html) · [阶段记录](https://news.4399.com/gonglue/ssjj/yxgl/wq/675668.html) |
+| A118 MP5风行者 | H016–H018 | [外观特性](https://news.4399.com/gonglue/ssjj/yxgl/wq/681027.html) |
+| B036 蝰蛇 | H019–H021 枪与配刃 | [三阶段说明](https://news.4399.com/gonglue/ssjj/yxgl/wq/688389.html) |
+| A121 暴怒者 | H022–H024 | [火光、徽章与焰纹](https://news.4399.com/gonglue/ssjj/yxgl/wq/696138.html) |
+| C038 双截龙 | H025–H027 | [12 月 29 日介绍](https://news.4399.com/gonglue/ssjj/xinwen/714402.html) · [次年 1 月的阶段说明](https://news.4399.com/gonglue/ssjj/wenda/715887.html) |
+
+双截龙的最后一级改变了其他玩家所见的效果。H027 的外环是为静态展示增加的可见性提示。M96 的三套纹饰细节为本项目自行设定。

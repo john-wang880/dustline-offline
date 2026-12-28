@@ -74,6 +74,7 @@ def compact():
             mark([(-24.87,.39),(-20.19,3.73),(-13,5.04)],.31,1.91,'light')
             reactor(1.95,4.41,2.36,1.78)
             for i in range(4):cx(28.06+i*2.81,28.72+i*2.81,4.19,2.31,'trim')
+            phase_gale()
     part('铭牌')
     seal(9.77,2.38,2.19,.56)
 
@@ -453,6 +454,7 @@ def fury():
             panels(xx,6.68,.69,5.79,.21,3.89,'light',.093,.27,-29)
         grip(34.57,-.41,.79,'rib',slope=1.79)
         muzzle(42.45,6.26,9.22,2.34,'salvo','body')
+        phase_rage()
     else:
         for k in (-1,1):
             with moved(y=k*2.26):
