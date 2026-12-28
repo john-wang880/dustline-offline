@@ -1158,6 +1158,9 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 	var knife:bool = Kit.gesture(weapon)=="knife"
 	var axe:bool = Kit.gesture(weapon)=="axe"
 	var added:bool = weapon in families
+	var style:String=Kit.EDGES[weapon].style
+	var sweep:bool=heavy and style=="wide" and added
+	var hammer:bool=heavy and style=="chop"
 	var hand: MeshInstance3D
 	var sleeve: MeshInstance3D
 	var left: MeshInstance3D
@@ -1246,21 +1249,38 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		if chop:
 			wind=Vector3(5.47*wide,-.76,.12)
 			cock=Vector3(-1.26,-.23,-.53)
+		elif sweep:
+			wind=Vector3(5.77*wide,-1.407,.251)
+			cock=Vector3(-1.364,.594,-.71)
+		elif hammer:
+			wind=Vector3(3.728*wide,.73,.336)
+			cock=Vector3(-.663,.117,-.405)
 		var ready := Transform3D(Basis.from_euler(cock),wind)
-		# Rotate the cutting plane nearly edge-on and extend the wrist into
-		# depth. Only the point crosses the reticle, well ahead of the hilt.
+		# Keep the bevel over the point of contact and change how the
+		# forearm carries it there. A slash exposes the flat as it rolls.
 		var axis := Vector3(-.507,.403,-.763) if heavy else Vector3(-.64,.289,-.716)
 		if knife:
 			axis = Vector3(-.69,.371,-.621)
 		elif axe:
 			axis = Vector3(-.473,.327,-.824) if heavy else Vector3(-.514,.261,-.819)
 		if chop:
-			axis=Vector3(-.615,.258,-.746)
+			axis=Vector3(-.592,.396,-.716)
+		elif sweep:
+			axis=Vector3(-.726,.15,-.672)
+		elif hammer:
+			axis=Vector3(-.34,.496,-.799)
 		axis = axis.normalized()
 		var normal := axis.cross(Z).normalized()
-		var edge := Basis(normal,axis,normal.cross(axis))*Basis(Y,.333 if not axe else .127)
+		var roll:=.333 if not axe else .127
+		if chop: roll=.996
+		elif sweep: roll=1.137
+		elif hammer: roll=.79
+		elif not heavy and added: roll=.704
+		var edge := Basis(normal,axis,normal.cross(axis))*Basis(Y,roll)
 		var contact := Vector3(.024,-.026,0.)-edge*bevel
 		contact.z = -3.709 if heavy else -3.256
+		if sweep or chop: contact.z=-2.653
+		elif hammer: contact.z=-2.982
 		var impact := Transform3D(edge,contact)
 		var across := Vector3(-1.375,-3.312,-2.634) if heavy else Vector3(-1.712,-2.983,-2.038)
 		var finish := Vector3(-1.822,1.143,.063) if heavy else Vector3(-1.514,1.082,.107)
@@ -1274,6 +1294,12 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 			# A blade comes back below the target, never through its face.
 			across=Vector3(-2.36,-2.33,-3.45)
 			finish=Vector3(-1.956,.68,1.02)
+		elif sweep:
+			across=Vector3(-3.765,-1.55,-2.382)
+			finish=Vector3(-1.515,1.22,.47)
+		elif hammer:
+			across=Vector3(.016,-3.956,-2.716)
+			finish=Vector3(-2.086,.292,.17)
 		var end := Transform3D(Basis.from_euler(finish),across)
 		var cut := pose.interpolate_with(ready,pull).interpolate_with(impact,drive)
 		cut = cut.interpolate_with(end,follow)
@@ -1282,6 +1308,9 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		if chop:
 			cut.origin.y += .42*sin(PI*drive)-.29*sin(PI*follow)
 			cut.origin.z -= .50*sin(PI*drive)
+		elif sweep:
+			cut.origin.y+=.22*sin(PI*drive)-.098*sin(PI*follow)
+			cut.origin.z-=.52*sin(PI*follow)
 		else:
 			cut.origin.y -= sin(PI*follow)*(.749 if heavy else .585)
 		pose = cut.interpolate_with(pose,reset)
@@ -1292,6 +1321,8 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		elbow += Vector3(.45,.52,.386)*loaded+Vector3(-1.833,-.392,.456)*carried
 		if chop:
 			elbow += Vector3(-2.13,-.23,.58)*carried
+		elif sweep:
+			elbow+=Vector3(-2.63,-.27,.81)*carried
 		var center := bevel.y-.42*bevel.z
 		glint = Vector2(center+(t-hit)*22.,(.49 if heavy else .31)*drive*(1.-follow))
 		if chop:
@@ -1324,8 +1355,26 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		glint.y = smoothstep(.029,.049,age)-smoothstep(.075,.104,age)
 	_blade_finish.set_shader_parameter("blade_glint",glint)
 	hand.transform = pose
+	if weapon=="flail":
+		_flail_follow(families[weapon],pose,t,heavy,age,move)
 	left.position = offhand
 	_anchor(sleeve,pose*GRIP_WRIST,elbow)
+
+func _flail_follow(part,pose:Transform3D,t:float,heavy:bool,age:float,move:float):
+	# Successive links pivot about their neighbour. The chain tightens on
+	# contact and its free end overshoots the handle during the recovery.
+	var hit:=HEAVY_HIT if heavy else LIGHT_HIT
+	var loaded:=smoothstep(0.,hit*.6,t)-smoothstep(hit*.6,hit,t)
+	var carry:=smoothstep(hit,hit+.23,t)-smoothstep(hit+.23,.94,t)
+	var loose:=1.-smoothstep(0.,hit,t)+smoothstep(hit+.29,.98,t)
+	var bend:=.96*loaded-.82*carry+.158*loose*sin(_phase*.79)*move
+	var droop:=-.531*loose-.311*loaded-.225*carry-.24*(1.-smoothstep(.012,.097,age))
+	for j in 7:
+		var pivot:=Y*(3.31+j*.341)
+		var turn:=Basis(X,droop/7.)*Basis(Z,bend*(.19-.015*j))
+		pose=pose*Transform3D(turn,pivot-turn*pivot)
+		part.chain[j].transform=pose
+	part.weight.transform=pose
 
 func _throw_pose(t:float,wide:float,lower:float,kit:Dictionary={}) -> void:
 	var held=_parts if kit.is_empty() else kit

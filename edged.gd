@@ -34,6 +34,13 @@ func build():
 	else: _implement()
 	if form!="gloves": m._fist(-.903,0)
 	part("hand",true)
+	if form=="flail":
+		data.chain=[]
+		for j in 7:
+			hoop(STEEL,Y*(3.493+j*.341),Y*1.531,Z if j%2 else X,.168,.061)
+			data.chain.append(part("link_"+str(j),true))
+		_spiked_ball(Y*6.214)
+		part("weight",true)
 	if not display:
 		m._sleeve(O,Y*3.6)
 		part("arm")
@@ -241,15 +248,13 @@ func _implement():
 				p=point
 			m._tube(STEEL,p,p-Y*.399+Z*.161,.197,.091,6)
 			m._tube(BLADE,-Y*2.031,-Y*2.71-Z*.315,.241,.087,6)
-		"flail","mace":
-			var center=Y*5.111
-			if form=="flail":
-				for j in 7: hoop(STEEL,Y*(3.493+j*.341),Y*1.531,Z if j%2 else X,.168,.061)
-				center=Y*6.214
-			m._joint(body,center,.743)
-			for j in 3:
-				for k in 7:
-					var normal=Vector3(cos((k+.42*j)*TAU/7),.779*(j-1),sin((k+.42*j)*TAU/7)).normalized()
-					m._tube(GUN,center+normal*.562,center+normal*.775,.159,.137,7)
-					m._tube(EDGE,center+normal*.737,center+normal*1.064,.137,.006,6)
-			m._tube(trim,center+Y*.577,center+Y*.782,.302,.132,8)
+		"mace": _spiked_ball(Y*5.111)
+
+func _spiked_ball(center:Vector3):
+	m._joint(body,center,.743)
+	for j in 3:
+		for k in 7:
+			var normal=Vector3(cos((k+.42*j)*TAU/7),.779*(j-1),sin((k+.42*j)*TAU/7)).normalized()
+			m._tube(GUN,center+normal*.562,center+normal*.775,.159,.137,7)
+			m._tube(EDGE,center+normal*.737,center+normal*1.064,.137,.006,6)
+	m._tube(trim,center+Y*.577,center+Y*.782,.302,.132,8)

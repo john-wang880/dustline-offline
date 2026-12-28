@@ -4,11 +4,13 @@ extends Node
 # schedule voices during combat. Noise uses its own RNG, independent of gameplay.
 const Kit=preload("res://loadouts.gd")
 const STAMP_DELAY := preload("res://blade_feedback.gd").STAMP_DELAY
+const MeleeAudio=preload("res://melee_audio.gd")
 const RATE := 22050
 const VOICE_COUNT := 16
 const PAN_STEPS := 4
 
 var _bank := {}
+var loose := {}
 var _mix := PackedFloat32Array()
 var _rng := RandomNumberGenerator.new()
 var _voices: Array[AudioStreamPlayer] = []
@@ -28,6 +30,8 @@ func _ready() -> void:
 	_short_blade()
 	_infected_pulse()
 	preload("res://firing_audio.gd").render(self)
+	MeleeAudio.render(self)
+	for cue in MeleeAudio.loose_sounds(): loose[_bank[cue]]=true
 	_rng.randomize()
 
 	# Only the effects from this instance go through this limiter. All buses
@@ -264,19 +268,18 @@ func _weapons() -> void:
 # resulting ring belong to the hit and can finish over the next weapon.
 func cancel_blade() -> void:
 	for voice in _voices:
-		if voice.playing and voice.stream in [_bank.draw,_bank.swing,_bank.axewind,_bank.flick,_bank.unsheathe,_bank.lunge,_bank.ignite,_bank.hum]:
+		if voice.playing and voice.stream in loose:
 			voice.stop()
 
 
 func blade(cue: String, weapon: String, strong: bool = true) -> void:
+	var layers=MeleeAudio.action(cue,weapon,strong)
+	if layers:
+		play(layers[0],layers[1],layers[2],layers[3])
+		return
 	var rate:=1.
 	if weapon in Kit.META and weapon in Kit.EDGES:
 		var edge=Kit.EDGES[weapon]
-		var form=Kit.META[weapon].form
-		if form=="beam" and cue in ["draw","swing"]: play("ignite" if cue=="draw" else "hum",.61,.17)
-		if form in ["bat","pry","mace","knuckle","tonfa","flail","shovel"] and cue in ["bite","finish"]:
-			play("bash_finish" if cue=="finish" else "bash",.95 if strong else .77)
-			return
 		weapon=Kit.gesture(weapon)
 		rate=clampf((.2 if weapon=="axe" else .30)/edge.wind,.424,1.943)
 	if weapon=="knife":
