@@ -473,6 +473,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 	arms.visible=true
 	var starts=Astral.START if city else (Depot.START if depot else START)
 	var posts=Astral.POSTS if city else (Depot.POSTS if depot else POSTS)
+	if city and not practice and not sparring: posts=map.opening()
 	for i in range(1 if practice else (2 if duel else NAMES.size())):
 		var f=Fighter.new()
 		add_child(f)

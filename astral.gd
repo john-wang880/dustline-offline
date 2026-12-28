@@ -10,6 +10,19 @@ const POSTS=[
 	Vector3(.3,0,20.84),Vector3(-5.72,3.65,10.96),Vector3(-8.68,3.65,10.41),Vector3(14.37,4.85,10.23),
 	Vector3(16.23,4.85,5.5),Vector3(-9.73,3.65,-8.34),Vector3(5.78,3.65,-7.3),Vector3(-21.28,2.41,-.08),
 	Vector3(4.41,0,9.48),Vector3(10.09,3.65,-8.46),Vector3(1.,0,-4.76),Vector3(-14.6,0,-4.39)]
+# Keep the people at their usual street entrances. Only the positions they
+# run to change. Every assignment is reachable during the seven-second start.
+const WIND_POST=Vector3(-16.18,4.42,-20.107)
+const PALACE_POST=Vector3(-6.53,5.5,-20.19)
+const LOADING_POST=Vector3(22.66,4.454,-9.437)
+const SHOP_POST=Vector3(24.16,5.5,-2.33)
+const DYER_POST=Vector3(-16.73,4.66,-7.16)
+const OPENINGS=[
+	{7:WIND_POST,4:LOADING_POST},
+	{5:PALACE_POST,4:SHOP_POST},
+	{11:DYER_POST,7:WIND_POST},
+	{5:PALACE_POST,4:LOADING_POST,6:Vector3(10.3,0,4.3)},
+	{11:DYER_POST,4:SHOP_POST,7:WIND_POST}]
 const RESERVES=[
 	Vector3(-22.6,0,-18.61),Vector3(22.46,0,-12.77),Vector3(1.7,0,-18.49),Vector3(-12.24,0,21.3),
 	Vector3(-3.87,0,2.8),Vector3(-16.2,0,-6.71),Vector3(21.4,0,19.78),Vector3(10.3,0,-1.97)]
@@ -61,6 +74,15 @@ var daylight=true
 var lamps=[]
 var halos=[]
 var windwheel=preload("res://windwheel.gd").new()
+var last_opening=-1
+
+func opening():
+	var n=randi_range(0,OPENINGS.size()-1 if last_opening<0 else OPENINGS.size()-2)
+	if last_opening>=0 and n>=last_opening: n+=1
+	last_opening=n
+	var result=POSTS.duplicate()
+	for index in OPENINGS[n]: result[index]=OPENINGS[n][index]
+	return result
 
 func location(p:Vector3):
 	if p.z< -17.52 and p.x< -10.33 and p.x> -21.54:
@@ -204,7 +226,9 @@ func illuminate(day:bool):
 
 func _nav():
 	super._nav()
-	region.navigation_layers=3
+	# Ground, mutant links and human ladders. The lower human jump
+	# impulse is insufficient for several gaps when carrying a rifle.
+	region.navigation_layers=7
 	for r in ladders:
 		_connect_path(r.foot+r.normal*.86,r.foot-r.normal*.86+Y*r.top,"ladder")
 	_connect_path(Vector3(18.856,4.85,6.328),Vector3(22.67,5.50,6.328),"gap")
@@ -220,7 +244,7 @@ func _connect_path(a:Vector3,b:Vector3,kind:String):
 	var link=NavigationLink3D.new()
 	link.start_position=a
 	link.end_position=b
-	link.navigation_layers=2
+	link.navigation_layers=6 if kind=="ladder" else 2
 	link.enter_cost=.51
 	connections[link.get_instance_id()]={"a":a,"b":b,"kind":kind}
 	add_child(link)
@@ -304,7 +328,13 @@ func _windcourt():
 		bar(end-X*3.16,end,.209,DARK,.28)
 		bar(end-X*.41-Y*.07,end-X*3.09-Y*1.68,.152,WOOD)
 		box(end+X*.014,Vector3(.113,.311,.238),BRASS)
-	_tile(-5.954,-21.025,3.72,4.94,5.50,PALE)
+	# Recess the west wall at street level. The stairs on the opposite
+	# side leave 2.13 m here for a pair of players moving in opposite directions.
+	_tile(-5.254,-21.025,2.32,4.94,3.402,PALE)
+	_tile(-5.954,-21.025,3.72,4.94,2.098,PALE,3.402)
+	for depth in [-19.02,-21.06,-22.991]:
+		bar(Vector3(-6.42,2.751,depth),Vector3(-7.784,3.315,depth),.169,DARK)
+		bar(Vector3(-6.42,3.294,depth),Vector3(-7.83,3.294,depth),.185,WOOD)
 	ladder(-4.01,-21.034,5.50,PI*.5)
 	_windhouse()
 
@@ -364,12 +394,12 @@ func _windhouse():
 	for x in [-10.75,-7.52]:
 		for k in 3:
 			box(Vector3(x,4.435 if x< -10. else 5.516,-20.21+(k-1)*.559),Vector3(.135,.033,.43),BRASS)
-	_emblem(Vector3(-5.95,3.26,-18.493),0.,1.11,INDIGO)
+	_emblem(Vector3(-5.254,2.263,-18.493),0.,.826,INDIGO)
 	for side in [-1.,1.]:
-		var x=-5.95+side*1.52
-		box(Vector3(x,3.065,-18.54),Vector3(.181,4.124,.134),TEAL)
-		for i in 12:
-			box(Vector3(x,1.257+i*.333,-18.459),Vector3(.102,.102,.057),BRASS,Basis(Z,PI*.25))
+		var x=-5.254+side*.947
+		box(Vector3(x,2.136,-18.54),Vector3(.161,2.378,.134),TEAL)
+		for i in 7:
+			box(Vector3(x,1.14+i*.333,-18.459),Vector3(.102,.102,.057),BRASS,Basis(Z,PI*.25))
 
 func _weavers():
 	# Three-storey ascent. The top can be attacked from a stair, ladder, the

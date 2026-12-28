@@ -446,7 +446,7 @@ func _plan():
 					approach=ladder
 	if not approach.is_empty():
 		destination=approach.foot+approach.normal*.76
-	if infected and game.city:
+	if game.city:
 		pursuit.plan(self)
 	else:
 		path=NavigationServer3D.map_get_path(get_world_3d().navigation_map,position,destination,true)
@@ -554,7 +554,7 @@ func _bot(dt:float):
 					ammo=24
 					cooldown=1.95
 				game.bot_shot(self,foe,dist)
-	elif not infected and position.distance_to(guard)<1.6:
+	elif not infected and position.distance_to(guard)<1.6 and absf(position.y-guard.y)<.14:
 		dir=Vector3.ZERO
 		face=(-position*MASK_XZ).normalized()
 	if not approach.is_empty():
@@ -580,6 +580,7 @@ func _bot(dt:float):
 	if face.length_squared()>.01:
 		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),minf(1.,dt*14))
 	var speed=(4.55 if not alpha else 4.95) if infected else 3.96
+	if game.city and not infected and not game.phased: speed=4.52
 	if game.finale and infected: speed+=.42
 	if run_time>0: speed*=1.35
 	if bounding:
@@ -587,7 +588,7 @@ func _bot(dt:float):
 		speed=minf(speed,_lane_pace)
 	if chill>0: speed*=.65
 	if hurt>.35: speed*=.7
-	if infected and game.city and pursuit.follow(self,dt,speed): return
+	if game.city and pursuit.follow(self,dt,speed): return
 	simulate(dt,dir,speed,jump)
 
 func react_to_blade(heavy:bool) -> void:

@@ -1,6 +1,7 @@
 extends RefCounted
 
-# Only mutants use the extra layer. Link endpoints are on the walkable mesh.
+# Link endpoints are on the walkable mesh. Human guards use only the
+# stair and ladder routes. Mutants can also select a gap crossing.
 # An agent must still move to the lip, jump and land using the normal physics.
 const FLOOR=Vector3(1,0,1)
 var params=NavigationPathQueryParameters3D.new()
@@ -24,9 +25,9 @@ func plan(f):
 	if timer>0.: return
 	clear()
 	params.map=f.get_world_3d().navigation_map
-	params.navigation_layers=3
+	params.navigation_layers=3 if f.infected else 5
 	params.start_position=f.position
-	params.target_position=f.game.map.assault_goal(f.position,f.destination)
+	params.target_position=f.game.map.assault_goal(f.position,f.destination) if f.infected else f.destination
 	NavigationServer3D.query_path(params,result)
 	f.path=result.path
 	# A jump, recoil or a fall can leave an attacker on an isolated crate.
