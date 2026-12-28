@@ -95,4 +95,3 @@
 .mut-check{display:flex;align-items:center;gap:6px;padding-bottom:9px}
 .mut-check input{margin:0;accent-color:var(--accent)}
 @media(max-width:530px){.mut-controls{grid-template-columns:minmax(110px,1fr) minmax(76px,.68fr)}.mut-check{grid-column:1/-1;padding-bottom:0}#labOpponent{grid-template-columns:62px minmax(0,1fr)}}
-

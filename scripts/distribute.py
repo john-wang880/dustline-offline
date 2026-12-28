@@ -4,7 +4,13 @@ import argparse, csv, hashlib, os, subprocess, tempfile, zipfile
 from ledger import ROOT, read_rows, chap, table
 
 INDEX_FILES=['README.md','armory.csv','period_sources.csv','appendix_sources.csv',
-             'boundary.md','coverage.json','index.csv','source_check.csv','distinct.csv','secondary.csv','extra_index.csv','directory.csv','surfaces.csv','mapping.csv']
+             'boundary.md','coverage.json','index.csv','source_check.csv','distinct.csv','secondary.csv','extra_index.csv','directory.csv','surfaces.csv','mapping.csv',
+             'design.tsv','fx.csv','panel.csv','panel_forms.csv','studies.csv','measurements.tsv',
+             'gameplay.csv','functions.csv','damage.csv','simulation.json','equipped.csv',
+             'actors.csv','segments.csv','mutants.csv','cast_sources.csv','mutation.json']
+
+REPORTS={'png':'renders.csv','singles':'studio.csv','glb':'glb.csv',
+         'action':'action.csv','effects':'effect_renders.csv','motion':'motion.csv'}
 
 
 def digest(file):
@@ -24,7 +30,7 @@ def check_zip(path):
 
 
 def guide(fmt,n):
-    first=f'初代页游武器资料 · 静态原创道具  /  {n} 件\n\n'
+    first=f'初代页游武器资料 · 独立作品  /  {n} 件\n\n'
     info={
       'glb':'在 glb 文件夹按编号查找单件模型。导入 Blender 或 Godot 后可单独操作各部件。\n'
             '二进制 glTF 采用 +X 向前、+Y 向上，包含颜色、金属度、粗糙度、自发光和 UV。\n'
@@ -38,6 +44,13 @@ def guide(fmt,n):
             '同名根节点位于原点，缩放为 1。按 F12 渲染透明背景产品图。\n'
             '在场景属性切换相机。相机与灯光默认在视口中隐藏，渲染时可用。\n'
             '所有视角都已按模型包围范围布置。单件校验记录见 catalog/studio.csv。\n',
+      'action':'用 Blender 4.3 或更新版本打开 action 目录中的独立场景。01 集合为道具，02 为特效。\n'
+            '按空格播放 48 帧循环。切到第 17 帧并按 F12 查看峰值。材质、光源与网格可分别编辑。\n'
+            '每件的特效编号及配色见 catalog/fx.csv，源工程的校验值见 catalog/action.csv。\n',
+      'effects':'在 effects 文件夹按编号打开 1440 × 810 的特效 PNG 图。每张取自对应动作场景第 17 帧。\n'
+            '源文件和图片的校验值见 catalog/effect_renders.csv。另有可编辑的原生动画工程包。\n',
+      'motion':'在 motion 文件夹按编号打开 48 帧无声视频。每秒 24 帧，画面 768 × 432。\n'
+            '对应 Blender 工程在独立特效工程包中。每件的动画校验值见 catalog/motion.csv。\n',
       'library':'打开 library 文件夹中的任一分册，切换顶部场景列表即可翻页。\n'
             '将 library 文件夹注册为资产库即可按分类浏览。选用分册库或单件库其中一套，避免出现重复项。\n'
             '展板按形状缩放，选中道具同名空物体，Alt+S 可清除展示缩放，Alt+G 可回到原点。\n'
@@ -72,7 +85,7 @@ def pack(kind,source,report,destination):
             put(ROOT/'catalog/khronos.json','catalog/khronos.json')
         if kind=='singles':
             put(source/'blender_assets.cats.txt','studio/blender_assets.cats.txt')
-        target_table={'png':'renders.csv','singles':'studio.csv','glb':'glb.csv'}[kind]
+        target_table=REPORTS[kind]
         put(report,'catalog/'+target_table)
         with report.open(encoding='utf-8-sig') as stream:
             details={r['id']:r for r in csv.DictReader(stream)}
@@ -81,14 +94,15 @@ def pack(kind,source,report,destination):
         for r in rows:
             uid=r['id']
             meta=details[uid]
-            if kind=='singles':
+            if kind in {'singles','action'}:
                 p=source/chap(r['group'])/meta['file']
-                arc='studio/'+p.relative_to(source).as_posix()
+                arc=('studio' if kind=='singles' else kind)+'/'+p.relative_to(source).as_posix()
             else:
-                p=source/(uid+'.'+kind)
+                ext={'effects':'png','motion':'mp4'}.get(kind,kind)
+                p=source/(uid+'.'+ext)
                 arc=kind+'/'+p.name
             assert meta['name']==r['name']
-            sha=meta['sha256_png' if kind=='png' else 'sha256']
+            sha=meta['sha256_png' if kind in {'effects','png'} else 'sha256']
             if digest(p)!=sha:raise ValueError('Checksum mismatch '+str(p))
             put(p,arc,kind!='glb')
             paths.add(arc)
@@ -106,7 +120,7 @@ def project(destination):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('kind',choices=['png','glb','library','singles','project','verify'])
+    p.add_argument('kind',choices=[*REPORTS,'library','project','verify'])
     p.add_argument('--source',type=Path)
     p.add_argument('--report',type=Path)
     p.add_argument('--out',type=Path,required=True)
@@ -115,10 +129,10 @@ def main():
     if args.kind=='verify':
         check_zip(target)
         return
-    file_source=args.source or ROOT/args.kind
-    if args.kind in {'singles','png'} and (not args.report or not args.source):
-        p.error('Specify the source directory and audit file')
-    report=args.report or ROOT/'catalog/glb.csv'
+    file_source=args.source or ROOT/('studio' if args.kind=='singles' else args.kind)
+    if args.kind in {'effects','png'} and not args.source:
+        p.error('Specify the directory containing the original PNG renders')
+    report=args.report or ROOT/'catalog'/REPORTS.get(args.kind,'glb.csv')
     target.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmpdir:
         archive=Path(tmpdir)/target.name

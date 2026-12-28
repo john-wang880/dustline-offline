@@ -5,3 +5,6 @@ __pycache__/
 .cache/
 *.log
 .DS_Store
+cinema/.*.mp4
+motion/.*.mp4
+skills/.*.mp4

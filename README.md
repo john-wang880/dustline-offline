@@ -1,7 +1,69 @@
-# 初代页游武器年表与 Blender 道具库
+# Archive 16 ｜ 生死狙击初代武器与终极变异资料库
 
-本分支单独保存截至 2016 年 12 月 31 日的初代页游《生死狙击》武器资料整理与原创静态道具，不改变《赤砂防线》主线或下载分支。
+本分支保存截至 **2016 年 12 月 31 日**的初代页游资料对照、原创 Blender 模型和动作。按原游戏的名称检索，在独立场景里查看外观、光效、技能与操作。公开资料的名称与条件用于定位参考，模型、角色、材质、动作和渲染均独立制作。没有使用原作客户端资源。这个分支独立于《赤砂防线》主线。
 
-[基础索引](catalog/index.csv) 取自 [4399 页游武器库](https://news.4399.com/gonglue/ssjj/wuqi/) 的四类武器对比列表。每行记录一个图鉴编号。旧版活动、下架武器和其他漏项需另查更新记录，不能用这个基础索引代替全量清单。脚本只处理名称、分类和出处，不下载原作模型、贴图或音效。
+[武器大图](docs/Archive16-Weapons.jpg)　[武器特效大图](docs/Archive16-EffectsWeapons.jpg)　[逐件对照表](catalog/mapping.csv)　[技能与操作](catalog/functions.csv)　[变异体技能视频](docs/Archive16-Skills.mp4)
 
-造型使用独立构建的可编辑网格与材质。已有现实原型按其常见外观表达，特殊款采用原创设计。游戏及武器名称只用于历史索引。
+![六种变异体与两种母体的独立造型](docs/Archive16-Mutants.jpg)
+
+## 直接打开
+
+1. **只看图**可先看[十六件代表武器](docs/Archive16-Highlights.jpg)、[十二种特效](docs/Archive16-Effects.jpg)或[无声演示短片](docs/Archive16-FX.mp4)。所有编号都能在[对应表](catalog/mapping.csv)中查到大图的行和列。
+2. **浏览或试用**请先下载本分支，解压后用较新的浏览器打开 [index.html](index.html)。可搜中文名、别名和编号，选择任意两件同步旋转对照。若浏览器拦截本地模型，请在详情页选择同级 `glb` 文件夹。试用页可切到「变异」并选择铁甲体，分别测试开启正面盾后的正面和背面命中。
+3. **编辑道具**使用 Blender 4.3 或更新版本打开 [complete/Archive16.blend](complete/Archive16.blend)。顶部场景列表中，00 展厅汇总全部模型，分类页可直接编辑。打开 [studio](studio) 下的单件工程，可切换五个角度，并按 F12 渲染透明背景。
+4. **编辑特效**进入 [action](action) 的对应分类。每个工程 48 帧，按空格播放。第 17 帧为特效展示帧，01 集合是主体，02 集合是效果。可以分别调整材质、发光、位置和时间。
+5. **查看动作**打开 [equipped](equipped) 或 [cast](cast) 下的单件文件。时间线标记对应[动作帧表](catalog/segments.csv)。人物持械场景中 01 号镜头看全身，02 看手部，04 看第一人称。终极变异场景请用 06 号镜头看完整技能。
+
+## 武器对照
+
+|栏位|数量|编号与内容|
+|---|---:|---|
+|主武器|142|A001–A142。69 款步枪、24 款狙击枪、19 款机枪、15 款冲锋枪、11 款霰弹枪和 4 款弓弩|
+|副武器|39|B001–B039，双持按整套计|
+|近战|40|C001–C040，含初始小刀和组合武器|
+|投掷|19|D001–D019，含手雷、闪光、眩晕和冰霜效果|
+|附录|94|48 件模式装备、19 件随身道具和 27 个展示形态。见[附录外观](docs/Archive16-Appendix.jpg)和[附录特效](docs/Archive16-EffectsAppendix.jpg)|
+
+**常规武器共 240 款**。其中 [4399 四类对比表](https://news.4399.com/gonglue/ssjj/wuqi/)的 220 个编号逐条对应，公告及活动另补 20 款。[范围及异名](catalog/boundary.md)、[日期出处](catalog/period_sources.csv)和[核对记录](catalog/coverage.json)列出了统计口径。公告能证明某期已经出现该名称，未必能确定首发日。已下架的临时活动和内测条目仍有遗漏的可能。
+
+![独立模型外观与材质](docs/Archive16-Highlights.jpg)
+
+|游戏资料名称|编号|持械工程|可查看的动作或规则|
+|---|---|---|---|
+|AK47|A002|[Blender](equipped/A002.blend) · [视频](cinema/A002.mp4)|切出、握持、射击和整匣换弹|
+|雷霆之怒|A069|[Blender](equipped/A069.blend)|180 / 230，变异模式增加备弹|
+|魔龙骑士|A113|[Blender](equipped/A113.blend)|刺刀与龙威，在挑战和变异中测试持续时间|
+|M96影刺|A117|[Blender](equipped/A117.blend)|开镜蓄力，另有满蓄及潜能形态|
+|圣光骑士|A120|[Blender](equipped/A120.blend)|能量刃、能量风暴与爆头击杀补弹|
+|蝰蛇|B036|[Blender](equipped/B036.blend)|主手开火，副手近战|
+|夺命双镰|C035|[Blender](equipped/C035.blend) · [视频](cinema/C035.mp4)|双持、组合、拆分与烈风|
+|南瓜高爆|D010|[Blender](equipped/D010.blend)|蓄势、松手和抛物线镜头|
+
+完整资料按编号连接[游戏图鉴分值](catalog/panel.csv)、[弹量与伤害试算](catalog/gameplay.csv)、[各部位伤害依据](catalog/damage.csv)、[操作说明](docs/controls.md)和[同期评测](catalog/studies.csv)。同条件有多条可比记录时，优先选较高的伤害、弹量或较短的装填时间。缺少实测的部分根据类别与属性估算。独立设计的光效用于说明动作形态，无法代表原作的画面与隐藏数值。
+
+## 人物和终极变异
+
+[人物索引](catalog/actors.csv)含 39 套独立人物造型以及 8 套终极变异造型。以游戏人物资料词检索，人物造型使用本项目代号。人类角色均有独立头盔和装备，不使用演员肖像。另提供 [248 套持械演示](catalog/equipped.csv)，涵盖 240 款常规武器和 8 件模式装备。
+
+终极变异按 2016 年资料保留 **疾风体、咆哮体、缠绕体、魅影、铁甲体、妖姬、母体、终极母体**。点开[镜头与技能帧号](docs/mutation.md)或[生命与攻击对照](catalog/mutants.csv)查看每一项的依据和估计。技能特写只演示一次施放，持续时间另见参数表。
+
+![终极变异技能示例](docs/Archive16-Skills.jpg)
+
+## 文件位置
+
+|用途|Blender 文件|引擎交换文件及索引|
+|---|---|---|
+|334 件道具|[合并版](complete) / [12 个分册](library) / [独立摄影棚](studio)|[静态 GLB](glb) / [目录](catalog/directory.csv)|
+|武器光效|[可编辑关键帧](action)|[渲染图](effects) / [动作清单](catalog/action.csv)|
+|人物及变异体|[角色原生工程](cast)|[骨骼动画 GLB](repertory) / [动作列表](catalog/segments.csv)|
+|持械动作|[配套场景](equipped)|[带武器动画 GLB](playback) / [对应表](catalog/equipped.csv)|
+
+导入 GLB 时保留命名动画。`Preview` 为整条动作，其他动画名用于单独调用。模型使用美术比例，手指与配件在快速动作中可能接触或短暂重叠，接入具体游戏时应按摄像机和碰撞体调整。程序材质、相机和灯光保留在 Blender 工程中。形态切换、透明度和持续状态的差异见[变异说明](docs/mutation.md)。
+
+[骨架逐帧比对](catalog/scene_compare.csv)　[网格核验](catalog/components.csv)　[静态文件校验](catalog/glb.csv)　[外部资料核对](catalog/source_check.csv)　[收录方法](catalog/README.md)
+
+单独拉取本分支可使用下列命令。下载包含二进制模型和视频，请预留磁盘空间。
+
+```sh
+git clone --single-branch --depth 1 --branch backup/armory-2016 https://github.com/john-wang880/dustline-offline.git Archive16
+```

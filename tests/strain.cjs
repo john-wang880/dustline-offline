@@ -95,4 +95,3 @@ for(const id in data.weapons)for(const mutant in book.strains){
   n++;
 }
 console.log('STRAIN_OK',Object.keys(book.strains).length,'targets',n,'weapon/target pairs');
-
