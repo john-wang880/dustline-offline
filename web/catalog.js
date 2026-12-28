@@ -363,12 +363,14 @@
     fact('场景',item.chapter.slice(0,2)+'  '+item.group+' / '+pad(item.page));
     fact('网格',item.parts+' 个部件 · '+item.materials+' 种材质');
     fact('顶点 / 三角面',number(item.vertices)+' / '+number(item.triangles));
-    if (item.proof) fact(item.parents.length?'原款旁证':'日期旁证',item.proof.date+' · '+item.proof.evidence);
+    if (item.proof) fact(item.parents.length?'形态旁证':'日期旁证',item.proof.date+' · '+item.proof.evidence);
+    if (item.proof && ['模式资料','形态资料'].includes(item.proof.evidence)) fact('记录用语',item.proof.term);
     related(item);
     $('sources').replaceChildren();
     const same=item.source===item.proof?.url;
     source(same?'日期来源':item.evidence==='图鉴'?'图鉴页':'资料来源',item.source,same?item.proof.title:item.source);
-    if (item.proof && !same) source(item.parents.length?'原款记录':'同期记录',item.proof.url,item.proof.title);
+    if (item.proof && !same) source(item.parents.length?'形态记录':'同期记录',item.proof.url,item.proof.title);
+    if (item.base && ![item.source,item.proof?.url].includes(item.base.url)) source('原款记录',item.base.url,item.base.title);
     links(item);
     showPhoto();
     if (!reader.open) reader.showModal();

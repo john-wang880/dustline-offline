@@ -36,3 +36,13 @@ H004 至 H027 分别记录下列 6 款的三级潜能。部分资料只说明解
 [10 月 17 日公告](https://news.4399.com/gonglue/ssjj/gonggao/685764.html)列出同批限时上架的黄金终结者、黄金 MG3、黄金地狱犬、黄金汤姆逊与黄金 95 式。A137 和 A138 据此补入，前者还有[后补图鉴页](https://news.4399.com/gonglue/ssjj/wuqi/wq/756311.html)，后者可与 [10 月底的评测](https://m.juxia.com/news/2016-10-31/222337.html)交叉核对。
 
 年末的 RPK 暗星、铁管左轮和酒吧凶器由 [12 月 27 日公告](https://news.4399.com/gonglue/ssjj/bbzq/713724.html)直接确认。毛瑟 M1932 还出现在 [2015 年 10 月 31 日的礼包公告](https://news.4399.com/gonglue/ssjj/huodong/568267.html)中。
+
+## 附录条目的日期来源
+
+[附录日期与检索用语](appendix_sources.csv)与主表按编号相连。E、F 是模式装备和随身道具，H 是同一款武器的外观状态。附录的 term 列给出资料原词，资料原词、描述性名称和检索别名可能不同。标为「模式资料」的三项只证实该类人类英雄的存在，武器描述另参照英雄资料。H 的日期对应形态或潜能的相关说明，个别阶段只能核实潜能系统本身。造型细节均由本库独立设计。
+
+- E001 的 C4 任务道具见[早期爆破模式介绍](https://news.4399.com/gonglue/ssjj/xinwen/276061.html)和[2015 年修订说明](https://news.4399.com/gonglue/ssjj/bbzq/504660.html)。前者页眉标注的年份早于所查游戏测试资料，因此以「早期」表示，日期栏选取后者。
+- E020 对应[变异病毒补给品](https://news.4399.com/gonglue/ssjj/xinwen/341459.html)，E021 为[变异模式武器补给品](https://news.4399.com/gonglue/ssjj/xinwen/402053.html)，E022 为[刀锋战士武器箱](https://news.4399.com/gonglue/ssjj/yxgl/wf/586303.html)。E023 依[评测中的称呼](https://news.4399.com/gonglue/ssjj/yxgl/wq/650716.html)表示弹药箱，与团队英雄的弹药包分开陈列。
+- E024、E025 表示[流光和惊雷](https://news.4399.com/gonglue/ssjj/yxgl/wf/656535.html)以及[烈焰](https://news.4399.com/gonglue/ssjj/xinwen/678250.html)设定中的两种充能电池。这两项属于装备背景设定，无法确认能否单独取得。
+- 头盔、背心、部分弹匣和变异血清均有 2013 年的记录，见[首次充值](https://news.4399.com/gonglue/ssjj/gonggao/320107.html)、[开服活动](https://news.4399.com/gonglue/ssjj/gonggao/320109.html)和[删档测试玩家回馈](https://news.4399.com/gonglue/ssjj/gonggao/323544.html)。部分资料混用「弹夹」「弹匣」，两种写法均列入搜索词。
+

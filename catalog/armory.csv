@@ -239,16 +239,16 @@ D016,冰霜手雷,投掷武器,投掷武器,2016,图鉴,681158,https://news.4399
 D017,荣耀高爆,投掷武器,投掷武器,2016,图鉴,704104,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/704104.html,frag,glory,crest,
 D018,暗月流星,投掷武器,投掷武器,2016,图鉴,708794,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/708794.html,meteor,eclipse,fin,
 D019,悟空高爆,投掷武器,投掷武器,2016,补录,,https://news.4399.com/gonglue/ssjj/xinwen/623350.html,monkey,sun,crest,猴年活动
-E001,C4任务道具,模式装备,模式装备,早期,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/276061.html,case,olive,prop,爆破模式，封闭外壳
+E001,C4任务道具,模式装备,模式装备,早期,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/276061.html,case,olive,prop,早期爆破模式道具，封闭外壳
 E002,人类英雄拳刃,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/444575.html,claw,cobalt,pair,变异模式近战，描述性名称
-E003,人类英雄榴弹枪,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/444575.html,launcher,cobalt,wheel,变异模式远程，描述性名称
+E003,人类英雄榴弹枪,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/402053.html,launcher,cobalt,wheel,变异模式远程英雄，2014 年更新称榴弹炮
 E004,人类英雄吸血利刃,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/444575.html,talon,reaper,pair,变异模式近战，描述性名称
 E005,人类英雄弩箭,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/444575.html,cross,lilac,hero,变异模式远程，描述性名称
 E006,幽灵探测仪,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/509515.html,scanner,jade,scan,幽灵变异
 E007,英雄剑,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/576969.html,hero,halo,long,团队英雄
-E008,AQM战术光束剑,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/656535.html,mechsword,beam,long,机甲模式
-E009,机甲火箭炮,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/656535.html,pod,road,quad,机甲模式
-E010,机甲激光炮,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/678250.html,cannon,blaze,coil,机甲模式
+E008,AQM战术光束剑,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/656535.html,mechsword,beam,long,机甲流光与烈焰的固定武器
+E009,机甲火箭炮,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/656535.html,pod,road,quad,机甲惊雷的固定武器
+E010,机甲激光炮,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/678250.html,cannon,blaze,coil,机甲烈焰的固定武器
 E011,暴君榴弹炮,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/bbzq/646731.html,pod,acid,tyrant,变异狂潮
 E012,侦测装置,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/bbzq/646731.html,scanner,blaze,heat,变异狂潮热能视野
 E013,弹药包,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/jj/576700.html,kit,olive,ammo,团队英雄补给
@@ -258,20 +258,26 @@ E016,头部放大器,模式装备,模式装备,2015,旁证,,https://news.4399.co
 E017,小鸡快跑 · 鸡蛋,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/703671.html,egg,aqua,pickup,模式内拾取物
 E018,铁甲体 · 能量护盾,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/bbzq/617009.html,shield,beam,field,变异模式技能的静态展示
 E019,小鸡快跑 · 跟随鸡,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/703671.html,chick,aqua,companion,收集后随身出现的小鸡模型
+E020,变异病毒补给品,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/341459.html,ward,jade,shield,死神降临，提供防护罩
+E021,武器补给品,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/402053.html,fielddrop,forest,supply,变异战和死神降临的补给
+E022,刀锋战士武器箱,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/586303.html,meleecrate,glory,crossed,刀锋战士开局拾取物
+E023,弹药箱,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wq/650716.html,fieldtin,olive,reserve,模式内的弹药补给，按评测中提及的名称另作展示
+E024,充能电池,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/656535.html,recharge,beam,single,机甲流光与惊雷的动力来源，作为设定道具单列
+E025,充能电池Ⅱ,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/678250.html,recharge,ember,twin,机甲烈焰的动力来源，作为设定道具单列
 F001,C4工具钳,随身道具,随身道具,2013,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/303705.html,pliers,hazard,tool,又称埋包或拆包钳
 F002,手雷包,随身道具,随身道具,2013,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/303705.html,pouch,olive,gear,投掷装备
-F003,防弹头盔,随身道具,随身道具,2016,旁证,,https://news.7k7k.com/content/20160119/768747.html,helmet,olive,gear,防具
-F004,防弹背心,随身道具,随身道具,2016,旁证,,https://news.7k7k.com/content/20160119/768751.html,vest,sand,gear,防具
-F005,步枪弹匣,随身道具,随身道具,2016,旁证,,https://news.7k7k.com/content/20160119/768755.html,rim,graphite,rifle,外观道具
+F003,防弹头盔,随身道具,随身道具,2013,旁证,,https://news.7k7k.com/content/20160119/768747.html,helmet,olive,gear,防具
+F004,防弹背心,随身道具,随身道具,2013,旁证,,https://news.7k7k.com/content/20160119/768751.html,vest,sand,gear,防具
+F005,步枪弹匣,随身道具,随身道具,2013,旁证,,https://news.7k7k.com/content/20160119/768755.html,rim,graphite,rifle,外观道具
 F006,冲锋枪弹匣,随身道具,随身道具,2016,旁证,,https://news.7k7k.com/content/20160119/768753.html,rim,cobalt,smg,外观道具
-F007,机枪弹匣,随身道具,随身道具,2016,旁证,,https://news.7k7k.com/content/20160119/768742.html,rim,olive,box,外观道具
+F007,机枪弹匣,随身道具,随身道具,2013,旁证,,https://news.7k7k.com/content/20160119/768742.html,rim,olive,box,外观道具
 F008,狙击枪弹匣,随身道具,随身道具,2016,旁证,,https://news.7k7k.com/content/20160119/768740.html,rim,sand,sniper,外观道具
 F009,手枪弹匣,随身道具,随身道具,2016,旁证,,https://news.7k7k.com/content/20160119/768735.html,rim,nickel,pistol,外观道具
-F010,变异弹匣,随身道具,随身道具,2016,旁证,,https://news.7k7k.com/content/20160119/768731.html,rim,acid,drum,外观道具
+F010,变异弹匣,随身道具,随身道具,2014,旁证,,https://news.7k7k.com/content/20160119/768731.html,rim,acid,drum,外观道具
 F011,霰弹枪弹匣,随身道具,随身道具,2016,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/617951.html,rim,cinder,shot,外观道具
 F012,探测仪电池,随身道具,随身道具,2015,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/509895.html,cell,jade,power,幽灵变异
 F013,皓月之翼,随身道具,随身道具,2016,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/708838.html,wings,lunar,pair,神器工厂背部挂件
-F014,变异血清,随身道具,随身道具,2015,旁证,,https://news.4399.com/gonglue/ssjj/wenda/505679.html,cell,acid,serum,随身道具
+F014,变异血清,随身道具,随身道具,2013,旁证,,https://news.4399.com/gonglue/ssjj/wenda/505679.html,cell,acid,serum,随身道具
 F015,熊猫玩偶,随身道具,随身道具,2014,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/433672.html,charm,ivory,panda,装饰挂件
 F016,火鸡,随身道具,随身道具,2014,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/456617.html,charm,harvest,turkey,装饰挂件
 F017,呆呆羊,随身道具,随身道具,2015,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/483430.html,charm,moon,sheep,装饰挂件

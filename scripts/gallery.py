@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 import zipfile
-from ledger import ROOT, read_rows, table, addresses, parents, synonyms, evidence, CHAPTERS
+from ledger import ROOT, read_rows, table, addresses, parents, synonyms, evidence, original, CHAPTERS
 
 
 def url(s):
@@ -49,7 +49,9 @@ def catalog():
         item.update({k:int(c[k]) for k in ('parts','triangles','materials','vertices')})
         if (ref:=evidence(r)):
             url(ref['url'])
-            item['proof']={k:ref[k] for k in ('date','evidence','title','url')}
+            item['proof']={k:ref[k] for k in ('date','evidence','term','title','url')}
+        if (parent:=original(r)):
+            item['base'] = {k:parent[k] for k in ('date','title','url')}
         items.append(item)
     return sorted(items, key=lambda r:(r['chapter'],r['id']))
 

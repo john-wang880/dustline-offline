@@ -51,7 +51,20 @@ def check():
     for uid,src in proof.items():
         assert src['name']==byid[uid]['name']
         assert src['term'] in [src['name'],*src['aliases'].split('|')],(uid,src['term'])
-        assert src['title'] and src['evidence'] in {'标题','正文','同页推荐','目录转录'}
+        assert src['title'] and src['evidence'] in {'标题','正文'}
+        assert date(2013,1,1)<=date.fromisoformat(src['date'])<=date(2016,12,31)
+        assert urlparse(src['url']).scheme=='https' and urlparse(src['url']).hostname
+    appendix=read('appendix_sources.csv')
+    supp={r['id']:r for r in appendix}
+    assert len(supp)==len(appendix)
+    assert set(supp).isdisjoint(proof)
+    assert set(supp).union(proof)=={row['id'] for row in records}
+    for r in records:
+        if r['id'] in proof:continue
+        src=supp[r['id']]
+        assert src['name']==r['name'] and src['title'] and src['term']
+        assert src['evidence'] in {'标题','正文','模式资料','形态资料'}
+        assert (r['evidence']=='形态')==(src['evidence']=='形态资料')
         assert date(2013,1,1)<=date.fromisoformat(src['date'])<=date(2016,12,31)
         assert urlparse(src['url']).scheme=='https' and urlparse(src['url']).hostname
     stages=defaultdict(set)
@@ -67,8 +80,11 @@ def check():
             '重复图鉴编号':[k for k,v in keys.items() if v>1],
             '栏位':dict(Counter(r['slot'] for r in records)),
             '分册':dict(Counter(r['group'] for r in records)),
-            '年内旁证':{'条目':len(dated),'独立链接':len(set(d['url'] for d in dated)),
+            '常规武器的截止日前资料':{'条目':len(dated),'独立链接':len(set(d['url'] for d in dated)),
                         '名称位置':dict(Counter(d['evidence'] for d in dated))},
+            '附录的截止日前资料':{'条目':len(appendix),'独立链接':len(set(r['url'] for r in appendix)),
+                         '记录类型':dict(Counter(a['evidence'] for a in appendix))},
+            '全部日期来源去重数':len(set(r['url'] for r in dated+appendix)),
             '核对范围':'仅检查本项目索引内部的编号、名称、栏位及出处对应关系。范围外未收录的历史物品无法凭本测试排除。'}
     return report
 if __name__=='__main__':

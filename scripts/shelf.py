@@ -8,7 +8,7 @@ from finishes import srgb
 import finishes
 import numpy as np
 
-from ledger import CHAPTERS, SLUGS, CATALOGS, chap, pages, evidence, synonyms, parents, addresses
+from ledger import CHAPTERS, SLUGS, CATALOGS, chap, pages, evidence, synonyms, parents, addresses, original
 
 def uv_project(mesh):
     """Pack a non-overlapping planar chart per face. All UV fit in a single tile per mesh."""
@@ -127,12 +127,16 @@ def asset(coll,row,thumbdir):
     coll['名称']=row['name'];coll['日期依据']=row['evidence']
     coll['期别']=str(row['period'])
     if row['note']:coll['补充说明']=row['note']
-    if family:coll['关联条目']=' / '.join(family)
+    if family:
+        coll['关联条目']=' / '.join(family)
+        coll['原款日期']=original(row)['date']
+        coll['原款出处']=original(row)['url']
     if proof:
         coll['检索别名']=' / '.join(synonyms(row))
         coll['资料日期']=proof['date']
         coll['日期旁证']=proof['url']
         coll['旁证类型']=proof['evidence']
+        coll['资料中的词语']=proof['term']
     if thumbdir:
         path=thumbdir/(row['id']+'.png')
         if not path.exists():path=thumbdir/(row['id']+'.webp')
@@ -295,12 +299,16 @@ def save_book(rows,path,thumbdir=None,verify=False,hero=False,pic=None,project_u
         directory.write("    ".join([row['id'],row['name'],coll['场景'],coll['分册'],' / '.join(synonyms(row))])+'\n')
     guide.write('\n'+'\n'.join(f"{row['id']}   {row['name']}   {row['group']}   {row['source']}" for row in rows))
     more=bpy.data.texts.new('别名与出处.txt')
-    more.write('页面日期为一条公开资料的日期，并非首发日期。附加形态指向原始条目。\n\n')
+    more.write('页面日期为一条公开资料的日期，并非首发日期。附加形态另列基础款的出处。\n\n')
     for row in rows:
         ref=evidence(row)
         more.write(f"{row['id']}   {row['name']}   {row['evidence']}   {row['note']}\n")
         if ref:
             more.write(f"    {ref['date']}  {ref['evidence']}   {ref['title']}\n    {ref['url']}\n")
+            if ref['evidence'] in ('模式资料','形态资料'):
+                more.write('    索引词    '+ref['term']+'\n')
+            if original(row):
+                more.write('    基础款    '+original(row)['date']+'    '+original(row)['url']+'\n')
             if synonyms(row):more.write('    检索名    '+' / '.join(synonyms(row))+'\n')
     notes=bpy.data.texts.new('收录口径.md')
     notes.write((ROOT/'catalog'/'README.md').read_text(encoding='utf-8')+'\n')

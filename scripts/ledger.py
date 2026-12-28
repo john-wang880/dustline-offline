@@ -35,7 +35,7 @@ def _records():
 
 @lru_cache(None)
 def _proof():
-    return {r['id']:r for r in table('period_sources.csv')}
+    return {r['id']:r for f in ('period_sources.csv','appendix_sources.csv') for r in table(f)}
 
 def parents(row):
     keys=[]
@@ -47,12 +47,15 @@ def parents(row):
     return keys
 
 def evidence(row):
+    return _proof()[row['id']]
+
+def original(row):
     family=parents(row)
-    return _proof().get(family[-1] if family else row['id'])
+    return _proof()[family[-1]] if family else None
 
 def synonyms(row):
-    src=evidence(row)
-    return list(filter(None,src['aliases'].split('|'))) if src else []
+    records=[evidence(row),original(row)]
+    return list(dict.fromkeys(term for src in records if src for term in src['aliases'].split('|') if term))
 
 def addresses(rows):
     urls={}

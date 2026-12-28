@@ -7,7 +7,7 @@ from mathutils import Vector
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE/'scripts'))
 from shelf import CATALOGS, CHAPTERS, chap, read_rows
-from ledger import evidence, synonyms, parents, addresses
+from ledger import evidence, synonyms, parents, addresses, original
 
 def data(items,field,size=1,dtype=np.int32):
     a=np.empty(len(items)*size,dtype=dtype)
@@ -90,6 +90,8 @@ def audit(path,rows,deep=False):
         assert set(synonyms(r)+parents(r)).issubset(tags),uid
         if ref:=evidence(r):
             assert c['资料日期']==ref['date'] and c['日期旁证']==ref['url'],uid
+            assert c['资料中的词语']==ref['term'],uid
+        if base:=original(r):assert c['原款日期']==base['date'] and c['原款出处']==base['url'],uid
         roots=[o for o in c.objects if not o.parent]
         assert len(roots)==1 and roots[0].type=='EMPTY',uid
         root=roots[0]

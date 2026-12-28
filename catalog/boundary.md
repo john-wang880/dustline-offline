@@ -8,7 +8,7 @@
 
 - 2013 年 7 月的[新闻](https://news.4399.com/gonglue/ssjj/xinwen/278860.html)和同年[选枪文](https://news.4399.com/gonglue/ssjj/wenda/311282.html)中都提到了 AWP。AWP 作为 A009 AWM 的早期检索词保留，暂未见到独立的早期 AWP 栏位。A001、B001、B002 也可按 [7 月更新](https://news.4399.com/gonglue/ssjj/xinwen/284347.html)所用 QBZ95式、GLOCK18、USP45 搜索。
 - 「荣耀巴雷特」指向 A123「巴雷特荣耀」，「黄金双持沙鹰」指向 B009，旧称「黄金沙鹰」指向 B006。C039 的小刀与军用手斧分开。双持一般合计一套，蝰蛇保留枪和配刃两个节点。
-- [2015 年 1 月的早期武器清单转录](https://m.51yue.net/thread/20150108/3991485.html)佐证 A032 和 D004。该页面是第三方整理，时间可信度低于当时公告。A103 另有[黄金收割者图鉴页](https://news.4399.com/gonglue/ssjj/wuqi/wq/621342.html)，其日期旁证来自[4 月 20 日文章](https://news.4399.com/gonglue/ssjj/xinwen/623350.html)的同期推荐栏，推荐内容可能变动。
+- 白银 M249（A032）见 [2016 年 4 月 21 日攻略](https://news.4399.com/gonglue/ssjj/yxgl/wf/623818.html)的机枪推荐。黄金收割者（A103）见 [4 月 13 日公告](https://news.4399.com/gonglue/ssjj/huodong/621301.html)的上新条目，黄金手斧（C011）见 [2014 年 11 月 10 日周年活动](https://news.4399.com/gonglue/ssjj/xinwen/448008.html)。D004 见 [2016 年 6 月 7 日评测](https://news.4399.com/gonglue/ssjj/yxgl/wf/639464.html)，另有[同年 8 月的手雷评测](https://news.4399.com/gonglue/ssjj/yxgl/wq/667924.html)可作交叉核对。
 - A137 和 A138 同时出现在[10 月 17 日上新通知](https://news.4399.com/gonglue/ssjj/gonggao/685764.html)与[10 月 18 日维护公告](https://news.4399.com/gonglue/ssjj/gonggao/686353.html)。当时的限时条目可能在后来的对比表中缺席。
 - A047 Galil 在[2014 年 7 月 2 日的更新报道](https://m.juxia.com/news/2014-7-2/121940.html)中与幻影弩箭、马来剑、白银高爆同列。
 

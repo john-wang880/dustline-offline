@@ -1,6 +1,7 @@
 """Mode-only equipment, supplies, wearable gear and personal accessories.
 The cases are sealed props. Readouts and buttons are purely decorative."""
 from throwables import *
+from mode_items import pickup
 
 def plus(x,z,y,r,ma='white'):
     with moved(x,-y,z,sx=r,sz=r):
@@ -17,6 +18,7 @@ def readout(x,z,y,s=1,m='line',text='16'):
 
 def equipment():
     s=shape()
+    if s in ('fielddrop','meleecrate','recharge','fieldtin','ward'):return pickup()
     if s in ('case','kit'):return supplies()
     if s in ('launcher','pod','cannon'):return heavy()
     if s in ('scanner','bonus','cell'):return instruments()
