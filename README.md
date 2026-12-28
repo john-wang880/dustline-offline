@@ -2,6 +2,17 @@
 
 本分支保存已构建的原生桌面游戏。[主分支](https://github.com/john-wang880/dustline-offline)包含 Godot 源码、截图和操作说明。
 
+## 2.5.0
+
+[白砾关城与雾岭矿场的玩法](https://github.com/john-wang880/dustline-offline/tree/7496b7127823f5b982875498e7092023063f7779) · [操作说明](https://github.com/john-wang880/dustline-offline/blob/7496b7127823f5b982875498e7092023063f7779/PLAY.txt)
+
+- [Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Windows-x64.zip) · [Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Linux-x64.zip)
+- [两张新图的实机录像](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Crossings.mp4) · [十二条跳箱路线图](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Routes.zip)
+- [完整 Godot 工程](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Source.zip) · [两张图的 Blender 场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Blender.zip)
+- [白砾关城攻防图](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Pass.jpg) · [雾岭矿场攻防图](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Quarry.jpg)
+- [持刀与持斧重击、斩印及复活的实机片段](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Blades.mp4)
+- [SHA-256 校验值](v2.5.0/SHA256SUMS.txt)
+
 ## 2.4.0
 
 [查看本版操作说明](https://github.com/john-wang880/dustline-offline/blob/3f48c1e69e0b8333c9b1fc12beacc791f4aa1ad2/PLAY.txt)
