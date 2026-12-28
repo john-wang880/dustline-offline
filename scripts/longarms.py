@@ -148,6 +148,14 @@ def precise():
     elif long:muzzle(end,z,7.57,1.94,'brake','body')
     else:muzzle(end,z,6.51 if not light else 4.42,1.35 if svd else 1.72,'slot','metal')
     if not svd and sh!='scout':bipod(fore-5.53,1.07,1.17 if long else .98)
+    if awm and flag('league'):
+        league_medal(12.42,-2.71,1.85,.986)
+        part('联赛饰环')
+        for x in (46.2,48.4,71.2):
+            cx(x,x+1.16,z,1.48,'body',n=24)
+            for off in (0,.93):cx(x+off,x+off+.21,z,1.56,'trim',n=24,be=.046)
+        for j in range(3):
+            panels(-25.36+1.12*j,2.69,.64,2.78,.22,2.58,'trim' if j!=1 else 'accent',.06,.18,-14)
     if flag('fin'):
         part('装饰装甲')
         pos=3.25 if long else 2.73

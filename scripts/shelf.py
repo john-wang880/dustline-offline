@@ -8,7 +8,7 @@ from finishes import srgb
 import finishes
 import numpy as np
 
-from ledger import CHAPTERS, SLUGS, CATALOGS, chap, pages, evidence, synonyms, parents
+from ledger import CHAPTERS, SLUGS, CATALOGS, chap, pages, evidence, synonyms, parents, addresses
 
 def uv_project(mesh):
     """Pack a non-overlapping planar chart per face. All UV fit in a single tile per mesh."""
@@ -74,6 +74,7 @@ def art_resources():
     global font,paints
     font=bpy.data.fonts.load(str(ROOT/'resources'/'Labels.otf'))
     font.pack()
+    font.filepath="//Labels.otf"
     paints=[color('展板 '+str(i),c) for i,c in enumerate(('101c28','94a6b4','253747','ecf1f3','82ecce','aabcd0','ffcc77','bdccd5','3d5164'))]
 
 def text_on(collection,x,z,txt,size,col=3,align='LEFT',y=1.468):
@@ -252,7 +253,12 @@ def save_book(rows,path,thumbdir=None,verify=False,hero=False,pic=None,project_u
         by_group[row['group']].append(all_data[-1])
         if len(all_data)%10==0:print('MODELS',len(all_data),'sec',round(time.monotonic()-t,1),flush=True)
     bpy.context.view_layer.update()
+    lookup=addresses(rows)
     for row,coll,root,objs in all_data:
+        uid=row['id']
+        key,page=lookup[uid]
+        coll['分册']=key+'.blend'
+        coll['场景']=f"{key[:2]}   {row['group']}   /   {page:02d}"
         mi,ma=bounds(objs)
         if min(ma-mi)<.0001:raise ValueError(row)
         root['原始包围盒']=tuple(float(n) for n in ma-mi)
@@ -282,6 +288,11 @@ def save_book(rows,path,thumbdir=None,verify=False,hero=False,pic=None,project_u
         '模型按视觉比例制作，未校准实物尺寸。每个主要部件为一张网格。编辑模式下将鼠标指向小零件，按 L 可选中连通部分。\n'
         '左右手、组合件和各部件都已设置独立旋转中心。集合已标记为资产，可在资产浏览器的当前文件中按编号或中文名搜索。\n'
         '图鉴和活动记录只用于识别条目。涂装、纹饰及特殊枪体为独立设计。\n')
+    guide.write('\n当前文件编号与页码详见文本「分册与页码.txt」。\n')
+    directory=bpy.data.texts.new('分册与页码.txt')
+    directory.write('编号    模型名称    场景    分册文件    检索别名\n\n')
+    for row,coll,root,objs in sorted(all_data,key=lambda v:v[0]['id']):
+        directory.write("    ".join([row['id'],row['name'],coll['场景'],coll['分册'],' / '.join(synonyms(row))])+'\n')
     guide.write('\n'+'\n'.join(f"{row['id']}   {row['name']}   {row['group']}   {row['source']}" for row in rows))
     more=bpy.data.texts.new('别名与出处.txt')
     more.write('页面日期为一条公开资料的日期，并非首发日期。附加形态指向原始条目。\n\n')
@@ -308,6 +319,8 @@ def save_book(rows,path,thumbdir=None,verify=False,hero=False,pic=None,project_u
         assets=[c for c in bpy.data.collections if c.asset_data]
         assert sorted(c.get('ID') for c in assets)==sorted(r['id'] for r in rows)
         assert all(any(o.type=='MESH' for o in c.objects) for c in assets)
+        if thumbdir:assert all(c.preview and min(c.preview.image_size)>0 for c in assets)
+        assert bpy.data.texts.get('分册与页码.txt')
         assert all(f.packed_file for f in bpy.data.fonts if f.name!='Bfont' and not f.filepath=='<builtin>')
         print('VERIFIED',len(assets),'assets',len(bpy.data.scenes),'scenes',sum(c.preview is not None and c.preview.image_size[0]>0 for c in assets),'thumbs',flush=True)
     if pic:

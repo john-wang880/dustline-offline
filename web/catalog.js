@@ -39,9 +39,8 @@
   const baseCount=count(main);
   const extras=count(r => r.evidence==='旁证');
   const forms=count(r => r.evidence==='形态');
-  const uncertain=count(r => r.evidence==='待核');
   $('summary').textContent=`${baseCount} 款常规武器 · ${groups.length} 个分册 · ${rows.length} 件模型`;
-  $('scope').textContent=`四份对比表中查到 ${count(r => r.evidence==='图鉴')} 款，另从公告和活动等资料补入 ${count(r => r.evidence==='补录')} 款。附录收录 ${extras} 件装备和道具、${forms} 个附加形态、${uncertain} 款年份待核的纪念武器。附录单列。`;
+  $('scope').textContent=`四份对比表中查到 ${count(r => r.evidence==='图鉴')} 款，另从公告和活动等资料补入 ${count(r => r.evidence==='补录')} 款。附录收录 ${extras} 件装备和道具、${forms} 个附加形态。附录单列。`;
   $('help3d').textContent=packed ?
     '解压整个文件夹后打开 index.html，点击 3D 即可预览，也能直接下载 GLB。请保留同目录的 models 文件夹。' :
     folder ? '在详情页点「选择 GLB 目录」，选中解压后的 glb 文件夹。文件仅在本机读取，需与本版图鉴配套。' :

@@ -202,3 +202,27 @@ def armory_trim(row):
                 for j in range(5):
                     cx(21.6+j*2.67,22.69+j*2.67,5.32,2.443,'pink' if j%2 else 'white')
 
+
+def league_medal(x,z,y,r=1):
+    """Paired enamel disks with a raised coronet and split laurel sprigs."""
+    part('联赛桂冠')
+    with moved(x,0,z,sx=r,sz=r):
+        for side in (-1,1):
+            cy(0,0,(y-.62)*side,(y+.23)*side,1.91,'trim',16,.074,sm=False)
+            cy(0,0,(y+.21)*side,(y+.32)*side,1.77,'plate',28,.046)
+            cy(0,0,(y+.3)*side,(y+.37)*side,1.58,'body',26,.034)
+            ring((0,(y+.33)*side,0),Y,1.69,.054,'accent',32,6)
+        face=y+.424
+        crest=[(-.97,.64),(-.41,.24),(0,1.14),(.41,.24),(.97,.64),
+               (.69,-.38),(.21,-.57),(-.21,-.57),(-.69,-.38)]
+        panel(crest,.122,face,'trim',.036,'accent')
+        panels(0,-.73,1.29,.16,.1,face,'accent',.033,.075)
+        gem(0,-.04,face+.081,.269,'light','metal',6)
+        for side in (-1,1):
+            with moved(sx=side):
+                mark([(.09,-1.39),(1.05,-.93),(1.37,-.29),(1.41,.36)],.068,face,'trim')
+                for i in range(5):
+                    theta=(-62+i*22)*pi/180
+                    with moved(x=1.36*cos(theta),z=1.36*sin(theta),ry=-theta*180/pi):
+                        panel([(-.02,-.16),(-.12,.006),(-.089,.24),(.063,.071),(.082,-.08)],.084,face+.029,'accent' if i%2 else 'trim',.016)
+

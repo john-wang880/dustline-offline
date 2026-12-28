@@ -7,7 +7,7 @@ from mathutils import Vector
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE/'scripts'))
 from shelf import CATALOGS, CHAPTERS, chap, read_rows
-from ledger import evidence, synonyms, parents
+from ledger import evidence, synonyms, parents, addresses
 
 def data(items,field,size=1,dtype=np.int32):
     a=np.empty(len(items)*size,dtype=dtype)
@@ -72,10 +72,17 @@ def audit(path,rows,deep=False):
         assert any(c.name.startswith('00 · 展板') for c in scene.collection.children)
         assert any(c.name.startswith('01 · ') for c in scene.collection.children)
     by_id={r['id']:r for r in rows}
+    locations=addresses(rows)
+    table=bpy.data.texts['分册与页码.txt'].as_string()
     index=[]
     for uid,c in sorted(assets.items()):
         r=by_id[uid]
         assert c.asset_data.catalog_id==CATALOGS[r['group']],uid
+        file,page=locations[uid]
+        sc=f"{file[:2]}   {r['group']}   /   {page:02d}"
+        assert c['场景']==sc and c['分册']==file+'.blend',uid
+        assert uid+'    '+r['name']+'    '+sc in table,uid
+        assert bpy.data.scenes[sc].objects.get(uid+' · '+r['name']),uid
         assert c.get('名称')==r['name'] and c.get('来源')==r['source'],uid
         assert c.preview and min(c.preview.image_size)>0,uid
         tags=set(t.name for t in c.asset_data.tags)

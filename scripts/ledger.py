@@ -7,8 +7,8 @@ from math import ceil
 
 ROOT=Path(__file__).resolve().parents[1]
 
-CHAPTERS=['步枪','狙击枪','机枪','冲锋枪','霰弹枪','弓弩','副武器','近战武器','投掷武器','模式装备','随身道具','待核年份','附加形态']
-SLUGS=['Rifles','Marksman','Support','SMG','Shotguns','Archery','Sidearms','Melee','Throwables','Mode','Gear','Undated','Variants']
+CHAPTERS=['步枪','狙击枪','机枪','冲锋枪','霰弹枪','弓弩','副武器','近战武器','投掷武器','模式装备','随身道具','附加形态']
+SLUGS=['Rifles','Marksman','Support','SMG','Shotguns','Archery','Sidearms','Melee','Throwables','Mode','Gear','Variants']
 CATALOGS={group:str(uuid5(NAMESPACE_URL,'urn:dustline:archive-16:'+s)) for group,s in zip(CHAPTERS,SLUGS)}
 def chap(group):
     i=CHAPTERS.index(group)

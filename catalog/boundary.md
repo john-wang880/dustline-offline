@@ -8,9 +8,21 @@
 
 - 2013 年 7 月的[新闻](https://news.4399.com/gonglue/ssjj/xinwen/278860.html)和同年[选枪文](https://news.4399.com/gonglue/ssjj/wenda/311282.html)中都提到了 AWP。AWP 作为 A009 AWM 的早期检索词保留，暂未见到独立的早期 AWP 栏位。A001、B001、B002 也可按 [7 月更新](https://news.4399.com/gonglue/ssjj/xinwen/284347.html)所用 QBZ95式、GLOCK18、USP45 搜索。
 - 「荣耀巴雷特」指向 A123「巴雷特荣耀」，「黄金双持沙鹰」指向 B009，旧称「黄金沙鹰」指向 B006。C039 的小刀与军用手斧分开。双持一般合计一套，蝰蛇保留枪和配刃两个节点。
-- [2015 年 1 月的早期武器清单转录](https://m.51yue.net/thread/20150108/3991485.html)佐证 A032、A038、A047、D004。该页面是第三方整理，时间可信度低于当时公告。A103 另有[黄金收割者图鉴页](https://news.4399.com/gonglue/ssjj/wuqi/wq/621342.html)，其日期旁证来自[4 月 20 日文章](https://news.4399.com/gonglue/ssjj/xinwen/623350.html)的同期推荐栏，推荐内容可能变动。
+- [2015 年 1 月的早期武器清单转录](https://m.51yue.net/thread/20150108/3991485.html)佐证 A032 和 D004。该页面是第三方整理，时间可信度低于当时公告。A103 另有[黄金收割者图鉴页](https://news.4399.com/gonglue/ssjj/wuqi/wq/621342.html)，其日期旁证来自[4 月 20 日文章](https://news.4399.com/gonglue/ssjj/xinwen/623350.html)的同期推荐栏，推荐内容可能变动。
 - A137 和 A138 同时出现在[10 月 17 日上新通知](https://news.4399.com/gonglue/ssjj/gonggao/685764.html)与[10 月 18 日维护公告](https://news.4399.com/gonglue/ssjj/gonggao/686353.html)。当时的限时条目可能在后来的对比表中缺席。
-- 图鉴还保留了 G001 纪念版95式、G002 纪念版SCAR 和 G003 纪念版巴雷特。所查[第七届](https://news.4399.com/gonglue/ssjj/gonggao/625046.html)、[第八届](https://news.4399.com/gonglue/ssjj/gonggao/669100.html)及[第九季](https://news.4399.com/gonglue/ssjj/gonggao/700378.html)资料未能给三件逐一定年，先保留模型并单独放入「待核年份」。
+- A047 Galil 在[2014 年 7 月 2 日的更新报道](https://m.juxia.com/news/2014-7-2/121940.html)中与幻影弩箭、马来剑、白银高爆同列。
+
+## 分散在赛事奖励里的八款纪念武器
+
+| 资料日期 | 可查名称与本库编号 | 资料 |
+| --- | --- | --- |
+| 2014-05-22 | A133 纪念版M4A1、A139 纪念版AWM | [首届季后赛道具奖励](https://news.4399.com/gonglue/ssjj/xinwen/388252.html) |
+| 2015-08-10 | A140 纪念版95式、B011 纪念版沙鹰、C040 纪念版尼泊尔 | [第五赛季常规赛](https://news.4399.com/gonglue/ssjj/xinwen/543565.html) |
+| 2015-09-07 | A142 纪念版巴雷特、A141 纪念版SCAR | [第五赛季季后赛](https://news.4399.com/gonglue/ssjj/xinwen/552195.html) |
+| 2015-12-14 | A038 纪念版AK47、A139 纪念版AWM | [第六赛季季后赛](https://news.4399.com/gonglue/ssjj/xinwen/582704.html) · [聚侠网同期记录](https://m.juxia.com/news/2015-12-14/165221.html) |
+| 2016-03-15 | A141、B011、C040 再度出现在天梯奖励里 | [天梯联赛奖励](https://news.4399.com/gonglue/ssjj/huodong/612181.html) |
+
+试用版暂列待核的 G001、G002、G003 分别改为 A140、A141、A142。新旧编号对应同一款，旧编号保留为搜索别名。A133 的资料期别已由 2016 年的评测年提前至 2014 年。比赛奖励的有效天数差异不另计一件。A139 和 C040 的冠饰为独立设计。
 
 ## 争议项
 
@@ -21,4 +33,4 @@
 | 魔龙骑士·壹、圣光骑士·壹 | 不计入 | 暂未见两款进阶形态在 2016 年底以前开放的可靠记录，基础款 A113、A120 已收。 |
 | 超级手雷、黄金幻影、击杀标记 | 不作独立武器计数 | 相关[模式](https://news.4399.com/gonglue/ssjj/xinwen/563208.html)与[套装](https://news.4399.com/gonglue/ssjj/wenda/707397.html)资料将其列作技能或效果。 |
 
-本表可供核对，未覆盖封测内部命名、所有短期活动和未公开物品。A–D 为可查名称，E–H 为参考附录，不能将模型总数当作独立历史武器数。
+本表可供核对，未覆盖封测内部命名、所有短期活动和未公开物品。A–D 为可查名称，E、F 和 H 为参考附录，不能将模型总数当作独立历史武器数。
