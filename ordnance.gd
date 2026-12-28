@@ -22,7 +22,7 @@ func launch(g,short_throw:bool):
 	var forward=-sight.basis.z
 	var center=sight*Vector3(.09,-.13,-.11)
 	if g.ray(sight.origin,center): center=sight.origin
-	var id=g.payload
+	var id=g.held_throw()
 	var data=Kit.UTILITY[id]
 	var shell=MeshInstance3D.new()
 	var view

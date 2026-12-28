@@ -318,7 +318,7 @@ func _options():
 	var y=p.y
 	icon("close",x+692,y+52,RED if button("close",x+670,y+31,44,44) else WHITE)
 	if help:
-		var rows=[["W A S D","移动"],["鼠标左键","射击或近战"],["Shift","冲刺"],["鼠标右键","瞄准 / 特技 / 重击"],["空格 / Ctrl","按住连跳 / 空中收腿"],["R","装填弹药"],["1 / 2 / 3","主武器 / 副武器 / 近战"],["Q / 滚轮","切回上把 / 轮换"],["F","强化或疾袭"],["E","血清 / 终局变身"],["Tab / Esc","战绩面板 / 暂停游戏"],["B","切换与配置背包"],["4 / G","手雷，左远投右近投"],["空格","爬梯时蹬离"]]
+		var rows=[["W A S D","移动"],["鼠标左键","射击或近战"],["Shift","冲刺"],["鼠标右键","瞄准 / 特技 / 重击"],["空格 / Ctrl","按住连跳 / 空中收腿"],["R","装填弹药"],["1 / 2 / 3","主武器 / 副武器 / 近战"],["Q / 滚轮","切回上把 / 轮换"],["F","强化或疾袭"],["E","血清 / 终局变身"],["Tab / Esc","战绩面板 / 暂停游戏"],["B","切换与配置背包"],["4 / 5 / G","投掷，左远投右近投"],["空格","爬梯时蹬离"]]
 		for i in rows.size():
 			var xx=x+41+(i%2)*352
 			var yy=y+120+(i/2)*41
@@ -566,9 +566,11 @@ func _game():
 		txt("%d%%"%g.attack_percent,108,h-70,19,GOLD)
 		for k in 5:
 			cut(172+k*12,h-75,11,13,GOLD if g.attack_percent>=130+k*30 else SOFT,3)
-		cut(width-284,h-85,250,34,PLATE,6)
-		txt("B  背包 0%d"%(g.bag+1),width-265,h-69,16,TEXT)
-		txt("4  %s × %d"%[Kit.LABELS[g.payload],g.grenades],width-51,h-69,16,GOLD if g.grenades>0 else TEXT,1.)
+		cut(width-407,h-85,380,34,PLATE,6)
+		txt("B  背包 0%d"%(g.bag+1),width-390,h-69,15,TEXT)
+		txt("4  %s × %d"%[Kit.LABELS[g.payload],g.grenades],width-290,h-69,15,GOLD if g.grenades>0 else TEXT)
+		txt("5  %s × %d"%[Kit.LABELS[g.backup_throw()],g.pouch],width-46,h-69,15,CYAN if g.pouch>0 else TEXT,1.)
+		if g.weapon==4: rect(width-155 if g.belt_active else width-290,h-55,105,2,CYAN if g.belt_active else GOLD)
 	cut(cx-96,h-27,192,40,Color("0a1420ba"),6)
 	rect(cx-80,h-19,23,23,WHITE)
 	txt("F",cx-68,h-8,16,INK,.5)

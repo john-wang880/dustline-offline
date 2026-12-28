@@ -34,6 +34,9 @@ var ballistics=preload("res://ballistics.gd").new()
 var missiles=preload("res://projectiles.gd").new()
 var grenades=1
 var payload="grenade"
+const BELT=6
+var pouch=1
+var belt_active=false
 var grenade_back=0
 var blast_kick=0.
 var motion=true
@@ -234,7 +237,19 @@ func apply_options():
 	if prefs_path!="": options.save(prefs_path)
 
 func weapon_id():
-	return [primary,sidearm,blade,"claws",payload,"spore"][weapon]
+	return [primary,sidearm,blade,"claws",held_throw(),"spore"][weapon]
+
+func backup_throw():
+	return "grenade" if payload=="flash" else "flash"
+
+func held_throw():
+	return backup_throw() if belt_active else payload
+
+func throw_count():
+	return pouch if belt_active else grenades
+
+func current_slot():
+	return BELT if weapon==4 and belt_active else weapon
 
 func attack_multiplier():
 	return attack_percent*.01
@@ -258,7 +273,14 @@ func equip(index:int):
 	primary=bags[bag][0]
 	sidearm=bags[bag][1]
 	blade=bags[bag][2]
+	# Each round has one flash and one other throwable. Changing which
+	# one is on key 4 moves the charges with them instead of refilling.
+	if (payload=="flash")!=(bags[bag][3]=="flash"):
+		var swap=grenades
+		grenades=pouch
+		pouch=swap
 	payload=bags[bag][3]
+	belt_active=false
 	_load_ammo()
 	if player:
 		reload_time=0.
@@ -359,6 +381,8 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 	slash_time=-10.
 	edge.reset()
 	grenades=1
+	pouch=1
+	belt_active=false
 	ember_shots=0
 	blast_kick=0.
 	sway=Vector2.ZERO
@@ -464,6 +488,7 @@ func on_change():
 	edge.reset()
 	if clock>0.: _remember_ammo()
 	weapon=3 if player.infected else 0
+	belt_active=false
 	previous=2
 	cure_time=0.
 	heavy=false
@@ -555,8 +580,10 @@ func _input(event):
 			if player.infected:
 				select_weapon(1 if weapon==3 else 2)
 				return
-			var slots=[0,1,2,4] if grenades>0 else [0,1,2]
-			select_weapon(slots[posmod(slots.find(weapon)+(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),slots.size())])
+			var slots=[0,1,2]
+			if grenades>0: slots.append(4)
+			if pouch>0: slots.append(BELT)
+			select_weapon(slots[posmod(slots.find(current_slot())+(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),slots.size())])
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_T:
@@ -569,7 +596,9 @@ func _input(event):
 			KEY_1: select_weapon(0)
 			KEY_2: select_weapon(1)
 			KEY_3: select_weapon(2)
-			KEY_4,KEY_G: select_weapon(4)
+			KEY_4: select_weapon(4)
+			KEY_5: select_weapon(BELT)
+			KEY_G: select_weapon(BELT if grenades<=0 or (weapon==4 and not belt_active and pouch>0) else 4)
 			KEY_Q: select_weapon(previous)
 			KEY_SPACE: jumping=true
 			KEY_F: power()
@@ -596,20 +625,24 @@ func select_weapon(slot:int,redraw:bool=false):
 		zoom=false
 		sfx.play("select",.62)
 		return
-	if (slot==weapon and not redraw) or not slot in [0,1,2,4]: return
+	var current=current_slot()
+	if (slot==current and not redraw) or not slot in [0,1,2,4,BELT]: return
 	if weapon==4 and melee>0: return
-	if slot==4:
-		if grenades<=0:
-			tell("手雷已用完，寻找绿色补给箱")
+	if slot in [4,BELT]:
+		if (pouch if slot==BELT else grenades)<=0:
+			var alternate=grenades if slot==BELT else pouch
+			tell(("此槽已空   按 %d 切换投掷物"%(4 if slot==BELT else 5)) if alternate>0 else "手雷已用完，寻找绿色补给箱")
 			return
-		grenade_back=weapon
+		if weapon!=4: grenade_back=weapon
+		fire=false
 	spin=0.
 	ballistics.interrupt(self)
 	if weapon==2: sfx.cancel_blade()
-	if slot!=weapon:
-		previous=weapon if weapon!=4 or grenades>0 else (0 if slot==2 else 2)
+	if slot!=current:
+		previous=current if weapon!=4 or throw_count()>0 else (0 if slot==2 else 2)
 	if slot!=2: drill_until=-1.
-	weapon=slot
+	belt_active=slot==BELT
+	weapon=4 if belt_active else slot
 	heavy=false
 	zoom=false
 	ads=0.
@@ -853,7 +886,8 @@ func _local(dt):
 				recoil=1.
 			elif weapon==4:
 				ordnance.launch(self,heavy)
-				grenades-=1
+				if belt_active: pouch-=1
+				else: grenades-=1
 			else: _contact()
 	if was_throwing and melee<=0:
 		fire=false
@@ -873,7 +907,7 @@ func _local(dt):
 			sfx.play("prime",.63)
 	elif not secondary and ((ballistics.wants_fire(self) if weapon<2 else fire) or (zoom and weapon>=2) or (weapon==2 and edge.pending!=0)) and shoot_time<=0 and cure_time<=0:
 		if weapon==4:
-			if grenades>0:
+			if throw_count()>0:
 				heavy=zoom
 				melee_length=.67
 				melee=melee_length
@@ -1239,12 +1273,13 @@ func _update_items(dt):
 		item.node.rotation.y+=dt*.76
 		if player.infected or player.position.distance_to(item.pos)>=1.45: continue
 		var cell=Kit.GUNS[primary].effect=="cell"
-		if reserve[0]<Kit.reserve_limit(primary) or reserve[1]<Kit.reserve_limit(sidearm) or (cell and mag[0]<stock[0]) or aux.depleted(primary) or grenades==0 or player.hp<player.max_hp:
+		if reserve[0]<Kit.reserve_limit(primary) or reserve[1]<Kit.reserve_limit(sidearm) or (cell and mag[0]<stock[0]) or aux.depleted(primary) or grenades==0 or pouch==0 or player.hp<player.max_hp:
 			item.delay=19.
 			reserve=[Kit.reserve_limit(primary),Kit.reserve_limit(sidearm)]
 			if cell: mag[0]=stock[0]
 			aux.replenish(primary)
 			grenades=1
+			pouch=1
 			player.hp=minf(player.max_hp,player.hp+32)
 			sfx.play("ammo")
 			tell("补给   弹药装满  ·  恢复生命",1.25)
