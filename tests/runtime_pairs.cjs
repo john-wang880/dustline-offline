@@ -1,0 +1,82 @@
+/* Build deterministic reference sequences from the existing offline UI logic.
+   Run without --sample for all 240 x 6 and 240 x 8 pairings. */
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+require('../web/strain.js');
+require('../web/mechanics.js');
+const data=require('../catalog/simulation.json');
+data.mutation=require('../catalog/mutation.json');
+const {Bench,mods}=ArchivePlay;
+const sample=process.argv.includes('--sample');
+const to=fs.createWriteStream(process.argv[2]);
+const picks=new Set('A002 A019 A035 A060 A069 A078 A093 A097 A113 A117 A118 A120 A121 A124 A125 B036 B038 C032 C035 C038 D002 D010 D011 D016'.split(' '));
+let cases=0,steps=0,checkpoint=0;
+const snapshot=b=>({
+  ...b.snapshot(),aim:b.aim,speed:b.speed,flight:b.flight,inspect:b.inspect,
+  estimate:[b.hitValue(false),b.hitValue(true),b.hitValue(false,.63)],
+  energyLock:b.disarmed,progress:[b.heat,b.kick,b.rate,b.loadTime,b.vital,b.allyUntil,b.slowUntil],
+  ink:b.markers.slice(-3),events:b.trace.map(e=>[e.type,e.time,e.amount??null,e.bulletCount??null,e.hits??null])
+});
+function run(code,mode,opts,seq){
+ const b=mode==='mutation'?new ArchiveStrain.Example(data.mutation,code,opts):new Bench(data,code,mode,opts);
+ const read=()=>mode==='mutation'?{...b.numeric,id:b.id,log:b.history.map(x=>[x.time,x.kind,x.loss??null,x.damage??null,x.hit??null])}:snapshot(b);
+ const state={code,mode,opts,initial:read(),ops:[]};
+ for(const op of seq){
+   steps++;
+   if(op===null){state.ops.push({state:read()});checkpoint++;continue}
+   const [fn,...args]=typeof op==='number'?['advance',op]:Array.isArray(op)?op:op.split(' ');
+   const result=b[fn](...args);
+   state.ops.push({fn,args,ok:result===null||result===undefined?null:!!result});
+ }
+ state.ops.push({state:read()});
+ cases++;checkpoint++;
+ to.write(JSON.stringify(state)+'\n');
+}
+const all=Object.keys(data.weapons).filter(k=>!sample||picks.has(k));
+const enemies=Object.keys(data.mutation.strains);
+const regular=['down left',.44,'up left',.26,null,'tap right',.28,'tap left',.84,null,'tap r',.81,null,3.33,'tap f',.12,'tap v','tap q',1.14,'tap left',.75];
+for(const [i,id] of all.entries()){
+ for(const [k,mode] of Object.keys(mods).entries()){
+   const opts={armor:k%2===0,behind:(k+i)%3===0,wall:k===2,moving:k>1,part:(i+k)%4,distance:k%3,targets:k+1,
+      ideal:k%2===0,hp:k===4?35:800,charged:k>0,road:k>2,magazine:k%2===1,bioMag:true,thunder:k%5,
+      set:k%4+1,kills:[0,200,600,2000][k%4],seed:100+17*i+3*k};
+   run(id,mode,opts,regular);
+ }
+ for(const [j,v] of enemies.entries()){
+   if(sample&&i>3)break;
+   run(id,'bio',{mutant:v,late:j>4,targets:4,part:j%4,distance:j%2,behind:j===1,charged:true},
+     ['activateEnemy',.45,'tap left',.42,null,'tap right',.2,'tap f','enemyEvolve',.38]);
+ }
+}
+const explicit={
+ A002:['down left',3.02,null,2.625,'up left','tap r',.3,'tap q',1.0,'tap left'],
+ A019:['tap right','tap left',.070,null,.9,'tap r',.45,'tap q',.81,'tap left',.14],
+ A078:['tap right','tap left',1.2,'tap left',1.1],
+ A097:['prime','tap f','tap left',.4,'down left',2.5,'up left'],
+ A113:['prime','tap f','down left',2.5,null,6,'up left',5],
+ A117:['tap right',1.5,null,'tap left',.32,'tap left',1.44,'tap left'],
+ A118:['prime','tap right',2.5,null,6],
+ A120:['prime','tap f','tap left',.21,'tap left',.2,'tap r',2.44],
+ A121:['prime','tap right','tap left',1.1,'tap left',1.4,'tap left',4.7],
+ A125:['tap right','down left',1.4,null,'up left',2,'tap left'],
+ B038:Array.from({length:32},()=>['tap left',.46]).flat(),
+ C035:['tap r',.29,'prime','tap right',.085,null,.43,'tap left',.4,'tap r'],
+ D002:['down left',.4,'up left',.62],D011:['tap left',.56,null,.45],D016:['tap left',.6,null,2.4]
+};
+for(const [key,seq] of Object.entries(explicit)){
+ for(const mode of ['challenge','bio','mech'])run(key,mode,{targets:5,part:1,hp:key==='A121'?20000:75},seq);
+}
+for(const w of Object.values(data.weapons)){
+ if(w.secondary==='parry')run(w.id,'challenge',{},[['incoming',.6],.48,'tap right',.3,'incoming',.9]);
+ if(w.leftRight||w.timing.spin||w.secondary==='hold')run(w.id,'bio',{},['down right',.92,'down left',.62,null,'up right',.22,'up left',.19,'tap r',2.4]);
+ if(w.timing.load==='shell')run(w.id,'challenge',{},['tap left',1.2,'tap left',1.2,'tap r',.81,null,'tap left',1.2,'tap r',3.6]);
+}
+for(const id of enemies){
+ run(id,'mutation',{hp:932},[['use',{distance:3,hero:true}],.38,null,.15,null,2.71,['hurt',118,{type:'heroSword'}],
+  ['hurt',188,{type:'bullet'}],['strike',{heavy:true,hero:true}],2,['strike',{distance:8}],1.4,'infect',.1,null,'recover']);
+ run(id,'mutation',{late:false},[['finalStage',46],['finalStage',12],'evolve',12.4,null,['hurt',48],1.25,['hurt',56],1.26,null,
+    ['arm',2],['strike',{distance:22,wall:true}],1.32,['strike',{distance:22,hero:true}],.21,['hurt',90000],'revive',2.4,null,6]);
+ run(id,'mutation',{},['use',2.6,null,4.2,null,'use',12.2,'use',1.2,'infect',15.01,'recover']);
+}
+assert(cases>=(sample?200:3360));
+to.end(()=>console.log('PAIRS',cases,'operations',steps,'checkpoints',checkpoint));
