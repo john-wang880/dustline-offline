@@ -4,6 +4,17 @@
 
 [武器大图](docs/Archive16-Weapons.jpg)　[武器特效大图](docs/Archive16-EffectsWeapons.jpg)　[逐件对照表](catalog/mapping.csv)　[技能与操作](catalog/functions.csv)　[变异体技能视频](docs/Archive16-Skills.mp4)
 
+### 小包下载
+
+只想打开试试，可以先下载下面任一份，完整解压后用近期版本的浏览器打开 HTML。内置模型与界面都能离线用。
+
+|下载|能直接查看的内容|
+|---|---|
+|[终极变异查看器](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Mutants-Viewer.zip)|八种造型与完整骨骼动作。可切换相机、回放技能、导出 PNG 和每个角色的 GLB|
+|[武器图鉴与试用](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Weapons-Viewer.zip)|334 件外观图与特效图、12 段示例视频、240 款试用和资料表。实时三维需另取 glb 文件夹|
+
+本分支可持续更新。要固定已检查的道具、角色和持械模型，可使用[首批完整模型快照 c5afd2f](https://github.com/john-wang880/dustline-offline/tree/c5afd2f54038514fc1bf769d67d0e7f5c58f3d67)。按编号查文件的方法见[素材取用说明](docs/start.md)。
+
 ![六种变异体与两种母体的独立造型](docs/Archive16-Mutants.jpg)
 
 ## 直接打开

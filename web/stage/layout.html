@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>动作查看器 ｜ Archive 16</title>
+<style>/*#STYLE#*/</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+ <symbol id="s-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+ <symbol id="s-play" viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1" d="M6 4 20 12 6 20Z"/></symbol>
+ <symbol id="s-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+ <symbol id="s-back" viewBox="0 0 24 24"><path d="M4 6v12M19 5 8 12 19 19Z"/></symbol>
+ <symbol id="s-next" viewBox="0 0 24 24"><path d="M20 6v12M5 5 16 12 5 19Z"/></symbol>
+ <symbol id="s-loop" viewBox="0 0 24 24"><path d="M3 11V9c0-2 2-3 3-3h14l-3-3M21 13v2c0 2-2 3-3 3H4l3 3M20 6l-3 3M4 18l3-3"/></symbol>
+ <symbol id="s-max" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M4 15v5h5M15 20h5v-5"/></symbol>
+ <symbol id="s-restore" viewBox="0 0 24 24"><path d="M4 9h6M4 3v6A8.5 8.5 0 1 1 5 17"/></symbol>
+ <symbol id="s-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></symbol>
+ <symbol id="s-rotate" viewBox="0 0 24 24"><path d="m11 10 7-4-7-4M5 17c-5-2-4-10 9-11M20 9c5 4 0 10-8 10H8m0 0 4 3M8 19l4-3"/></symbol>
+ <symbol id="s-folder" viewBox="0 0 24 24"><path d="M3 19V5h7l2 2h9v12Z M12 10v6m-3-3 3-3 3 3"/></symbol>
+ <symbol id="s-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 3-3 2-3 5m0 3h.01"/></symbol>
+ <symbol id="s-link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 9 15M9 5H4v15h15v-5"/></symbol>
+ <symbol id="s-pin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13" r="3.5"/></symbol>
+ <symbol id="s-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+ <symbol id="s-gear" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></symbol>
+ <symbol id="s-up" viewBox="0 0 24 24"><path d="M12 3v11m-5-5 5 5 5-5M4 14v5h16v-5"/></symbol>
+ <symbol id="s-cube" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10"/></symbol>
+ <symbol id="s-expand" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</defs></svg>
+<header>
+ <div class="brand"><svg viewBox="0 0 36 30" class="mark" aria-hidden="true"><path d="M2 27 15 3h5L7 27Zm9 0L24 3h5L16 27Zm9 0 8-15 6 15h-5l-2-5-3 5Z"/></svg><div><b>动作查看器</b><small>ARCHIVE / 16</small></div></div>
+ <nav id="groups" aria-label="动作类别"></nav>
+ <div class="flex spacer"></div>
+ <a class="navlink" href="index.html" id="openArmory" hidden>武器图鉴 <svg><use href="#s-link"/></svg></a>
+ <button id="files" hidden><svg><use href="#s-folder"/></svg>选择 GLB 目录</button>
+ <button class="square" id="help" aria-label="操作说明" title="操作说明"><svg><use href="#s-help"/></svg></button>
+</header>
+<main>
+ <aside id="browser">
+   <div class="collection"><h2 id="groupName">终极变异</h2><span id="counter"></span></div>
+   <label id="searchbox"><svg><use href="#s-search"/></svg><input type="search" placeholder="搜索名称、编号、动作" id="find" aria-label="搜索角色、道具或动作"></label>
+   <div id="list" aria-label="模型列表"></div>
+   <div id="period"><span>初代页游资料对照</span><b>2016.12</b></div>
+ </aside>
+ <section id="player" aria-label="三维视图与时间轴">
+   <div id="topbar">
+     <span class="live" id="source">实时三维</span>
+     <button class="small" id="switchView" hidden>切换视频</button>
+     <div class="flex"></div>
+     <label id="cameraBox"><svg><use href="#s-pin"/></svg><select id="camera" aria-label="相机"></select></label>
+     <button class="square" id="reset" title="还原视角" aria-label="还原视角"><svg><use href="#s-restore"/></svg></button>
+     <button class="square" id="settings" title="画面设置" aria-label="画面设置" aria-expanded="false"><svg><use href="#s-gear"/></svg></button>
+     <button class="square" id="full" title="全屏" aria-label="全屏"><svg><use href="#s-max"/></svg></button>
+   </div>
+   <div id="screen">
+     <canvas id="viewport" tabindex="0" aria-label="拖动旋转模型，滚轮缩放"></canvas>
+     <video id="film" hidden muted playsinline preload="metadata"></video>
+     <div class="wash" id="wash"><img id="placeholder" alt="" hidden><div class="progress" id="spinner"></div><p id="waiting" aria-live="polite">准备三维数据</p>
+        <div class="actions" id="recover" hidden><button id="pick" class="primary">选择 GLB 文件</button><button id="retry">重试</button></div>
+     </div>
+     <div id="settingsPanel" hidden>
+       <label>画质<select id="quality"><option value="auto">自动</option><option value="high">精细</option><option value="lite">流畅</option></select></label>
+       <label>亮度<input type="range" id="level" min="60" max="145" value="95"></label>
+       <label>辉光<input type="checkbox" id="glow" checked></label>
+       <label>地台<input type="checkbox" id="floor" checked></label>
+       <div id="pixels"></div>
+       <button id="still"><svg><use href="#s-pin"/></svg>导出当前帧</button>
+     </div>
+     <div class="screenhint" id="gesture"><svg><use href="#s-rotate"/></svg>拖动旋转 <span>滚轮缩放</span><span>右键平移</span></div>
+     <button id="pan" class="square" aria-pressed="false" title="拖动平移" aria-label="拖动平移"><svg><use href="#s-move"/></svg></button>
+   </div>
+   <div id="timeline">
+     <div class="timehead">
+       <span id="sequence"></span>
+       <span id="frameInfo"></span>
+       <div class="flex"></div>
+       <span class="timeText"><span id="now">0.00</span><em>/</em><span id="end"></span> 秒</span>
+     </div>
+     <div class="axis">
+       <div id="ticks"></div>
+       <input type="range" id="scrub" min="1" max="100" value="1" step="1" aria-label="拖动到指定帧">
+     </div>
+     <div class="row">
+       <button id="prev" class="square" aria-label="上一帧" title="上一帧"><svg><use href="#s-back"/></svg></button>
+       <button id="run" class="square primary" aria-label="播放" title="播放"><svg><use href="#s-play"/></svg></button>
+       <button id="next" class="square" aria-label="下一帧" title="下一帧"><svg><use href="#s-next"/></svg></button>
+       <button id="loop" class="square" aria-label="循环" aria-pressed="true" title="循环"><svg><use href="#s-loop"/></svg></button>
+       <div class="flex"></div>
+       <label class="frame"><span>帧</span><input id="frame" type="number" min="1" value="1" aria-label="Blender 帧号"></label>
+       <select id="speed" aria-label="速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+     </div>
+   </div>
+ </section>
+ <aside id="inspector" aria-label="动作与资料">
+   <section class="headline">
+     <div class="id-row"><span id="uid"></span><span id="line"></span></div>
+     <h1 id="title"></h1>
+     <p id="brief"></p>
+     <dl id="meters"></dl>
+   </section>
+   <section class="takes">
+     <div class="collection"><h2>动作片段</h2><span id="partsCount"></span></div>
+     <select id="clips" aria-label="选择动作"></select>
+     <div class="quick" id="quick"></div>
+   </section>
+   <section class="features" id="details">
+      <div class="line"><h2 id="feature"></h2><small id="trigger"></small></div>
+      <p id="desc"></p>
+      <button id="special" class="accent"></button>
+   </section>
+   <section id="secondary">
+     <details><summary>资料与限制</summary><p id="notes"></p><div id="refs"></div></details>
+     <div class="downloads">
+      <button id="download"><svg><use href="#s-up"/></svg>GLB</button>
+      <a id="blend" class="link" download hidden><svg><use href="#s-cube"/></svg>Blender</a>
+      <a id="original" target="_blank" rel="noreferrer" class="link">史料<svg><use href="#s-link"/></svg></a>
+     </div>
+     <p id="caption">游戏名称供查阅，模型和动作独立制作。</p>
+   </section>
+ </aside>
+</main>
+<input type="file" id="dir" webkitdirectory multiple hidden>
+<input type="file" id="single" accept=".glb" multiple hidden>
+<div role="status" id="toast" hidden></div>
+<dialog id="instructions">
+ <div class="dialogTitle"><h2>操作说明</h2><button class="square close" aria-label="关闭"><svg><use href="#s-close"/></svg></button></div>
+ <article>
+ <h3>选择动作</h3><p>点列表换角色。动作片段可以独立循环或从头播放整条时间线。当前帧使用 Blender 的帧号。输入任意有效帧可以跳到另一段。</p>
+ <h3>查看细节</h3><p>拖动旋转，滚轮或双指缩放。右键拖动平移，也可以先开启画面右下角的平移按钮。双击画面复位。选择自动跟随或工程里的原生相机。主观视角固定在眼前。</p>
+ <p>空格播放或暂停，方向键逐帧，Home 和 End 到片段两端。选中按钮、输入框或下拉框时，键盘优先操作当前控件。</p>
+ <h3>动作与数值</h3><p>动画按每秒 24 帧取样。技能演示是一段施放动作，游戏中的持续时间和冷却以试算栏为准。数值参考截至 2016 年底的初代页游资料。每项均说明已知限制。</p>
+ <div id="filesHelp" hidden><h3>本地文件</h3><p>如本地网页不能自动读取三维文件，可选择解压目录内的 repertory 或 playback 文件夹。文件只在本机读取，并按编号和校验值匹配。可直接把单个 GLB 拖入画面。</p></div>
+ <p class="muted">查看器不请求第三方模型或贴图。只有主动打开资料链接才会访问外站。</p>
+ </article>
+</dialog>
+<dialog id="rules">
+ <div class="dialogTitle"><h2 id="testTitle">技能试算</h2><button class="square close" aria-label="关闭"><svg><use href="#s-close"/></svg></button></div>
+ <article id="testBody"></article>
+</dialog>
+<script id="data" type="application/json">/*#BOOK#*/</script>
+<script>/*#RIG#*/</script>
+<script>/*#GL#*/</script>
+<script>/*#CAST#*/</script>
+<script>/*#NUMBERS#*/</script>
+<script>/*#MAIN#*/</script>
+</body>
+</html>
