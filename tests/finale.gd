@@ -56,13 +56,13 @@ func run():
 	g.resume()
 	g._local(2.1)
 	check(g.cured and not me.infected and g.weapon==0,"cure restores the human loadout")
-	check(g.mag==g.stock and g.reserve==[g.stock[0]*7,g.stock[1]*7],"both equipped firearms replenished")
+	check(g.mag==g.stock and g.reserve==[g.Kit.reserve_limit(g.primary),g.Kit.reserve_limit(g.sidearm)],"both equipped firearms replenished")
 	check(g.saved_ammo["awm"]==[1,5] and g.grenades==0,"serum cannot restock other bags or grenades")
 	me.change(true)
 	me.protection=0.
 	g.fighters[5].protection=0.
 	g.strike(me,g.fighters[5],250.,false)
-	check(g.serum==0.,"serum remains single use")
+	check(g.serum==15.,"another infection earns a fresh dose")
 	me.change(true,true,true)
 	me.protection=0.
 	me._recover(15.)
@@ -101,7 +101,7 @@ func run():
 	g.finale=true
 	me.evolve()
 	g.blade="thunder"
-	g.select_weapon(2)
+	g.select_weapon(2,true)
 	foe.change(true,true,true)
 	foe.position=me.position+Vector3.FORWARD*2.17
 	foe.protection=0.

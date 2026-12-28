@@ -2,7 +2,7 @@ extends RefCounted
 
 const Kit=preload("res://loadouts.gd")
 const Display=preload("res://showroom.gd")
-const WEAPONS=["jack","barrett","gatling","mg3"]
+const WEAPONS=["A043","A030","A031","A046","A083","A120","A121","A069"]
 const SPAWNS=[
 	[Vector3(1.17,0,.41),Vector3(-6.52,3.65,.374),Vector3(6.834,3.65,-7.68),
 	 Vector3(22.61,4.454,-9.457),Vector3(10.31,0,15.31),Vector3(-17.9,0,-4.31)],
@@ -63,19 +63,16 @@ func tick(g,dt):
 		due=28.
 
 func reachable(g):
-	if available<=0. or g.player.infected or g.player.respawn>0.: return false
+	if available<=0. or g.player.hero or g.player.infected or g.player.respawn>0.: return false
 	if g.player.position.distance_squared_to(pos)>1.74*1.74: return false
 	return g.clear(g._eye(),pos+Vector3.UP*.66)
 
 func take(g):
-	if g.player.infected or g.player.respawn>0. or g.practice or g.duel: return
+	if g.player.infected or g.player.hero or g.player.respawn>0. or g.practice or g.duel: return
 	var pickup=reachable(g)
 	if not pickup and issued.is_empty(): return
 	if g.melee>0. or g.windup>0. or g.aux.stab>0.:
 		g.tell("动作结束后再领用",.77)
-		return
-	if g.hero_kit:
-		g.tell("先按 V 收起英雄装备",.83)
 		return
 	g._remember_ammo()
 	if pickup:
@@ -168,7 +165,7 @@ func status(h,g):
 		h.txt("%ds"%ceili(available),215,236,15,h.GOLD,1.)
 		if pickup and g.clock-g.slash_time>1.08:
 			h.cut(h.center.x-157,h.height-198,314,43,h.PLATE)
-			h.txt("先按 V 收起英雄装备" if g.hero_kit else "[ H ]   领用  "+label,h.center.x,h.height-178,19,h.GOLD,.5)
+			h.txt("[ H ]   领用  "+label,h.center.x,h.height-178,19,h.GOLD,.5)
 		elif distance>2.35 and not g.cam.is_position_behind(pos) and g.clear(g._eye(),pos+Vector3.UP):
 			var q=g.cam.unproject_position(pos+Vector3.UP*1.427)
 			if h.get_rect().has_point(q) and q.distance_to(h.center)>56.: marker(h,q,10.)

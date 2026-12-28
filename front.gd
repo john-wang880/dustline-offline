@@ -56,11 +56,12 @@ static func switch(h,label,key,choices,selected,x,y,w,locked=false):
 	if locked:
 		h.txt("单回合练习",x+w-25,y+23,16,GOLD,1.)
 		return
-	var each=(w-69.)/choices.size()
+	var offset=107. if label=="队友武器" else 62.
+	var each=(w-7.-offset)/choices.size()
 	for i in choices.size():
 		var b=choices[i]
 		var on=selected==b
-		var xx=x+62.+i*each
+		var xx=x+offset+i*each
 		var hot=h.button(key+str(b),xx,y+4,each-2,40)
 		if on or hot:
 			panel(h,xx+1,y+5,each-4,38,Color("fcce85") if on else HOT,Color("f69346") if on else PANEL,GOLD if on else EDGE,5.)
@@ -71,7 +72,7 @@ static func room(h,g):
 	var width=h.width
 	var height=h.height
 	var x=roundf(clampf(width*.049,54.,131.))
-	var y=roundf(height*.5-277.)
+	var y=roundf(height*.5-301.)
 	var w=472.
 	var mid=x+241
 	var half=231.
@@ -117,7 +118,7 @@ static func room(h,g):
 			h.rect(xx+1,by+61,half-10,3,EMBER)
 			h.line(xx+197,by+32,xx+202,by+37,GOLD,2.4)
 			h.line(xx+202,by+37,xx+213,by+24,GOLD,2.4)
-	var hint="每局 3 分钟，最后 45 秒按 E 变身，变异体自动强化。" if g.ultimate else "每局 3 分钟，变异体要在时间耗尽前感染所有人。"
+	var hint="每局 3 分钟，最后 45 秒按 E 变身，变异体自动强化。" if g.ultimate else "每局 3 分钟，攻击力满 250% 后按 E 变身英雄。"
 	if short_game: hint="4 人防守，%d 人进攻，按 E 变身。"%[g.series.size-4]
 	h.txt(hint,x+3,by+89,16,h.TEXT)
 	switch(h,"人数","players_",g.series.SIZES,g.series.size,x,by+116,half)
@@ -127,21 +128,22 @@ static func room(h,g):
 	if g.ultimate: value(h,"period",x,by+230,half,"时段","最后 45 秒" if short_game else "完整回合")
 	else:
 		panel(h,x,by+230,half,46,PANEL,DIM)
-		h.txt("准备 15 秒后选出母体",x+16,by+252,16,COOL)
+		h.txt("母体将在 15 秒后变身",x+16,by+252,16,COOL)
 	value(h,"locker",mid,by+230,half,"背包 %d"%(g.bag+1),Kit.LABELS[g.primary])
+	switch(h,"队友武器","bot_",g.series.TIERS,g.series.TIERS[g.series.arsenal],x,by+287,w)
 	var main_width=231 if g.has_drills else 316
-	primary(h,"play","开始战斗",x,by+302,main_width,70)
+	primary(h,"play","开始战斗",x,by+352,main_width,70)
 	var sx=x+main_width+10
 	var sw=110.5 if g.has_drills else 146.
 	for id in (["train","duel"] if g.has_drills else ["duel"]):
-		var hot=h.button(id,sx,by+302,sw,70)
-		panel(h,sx,by+302,sw,70,HOT if hot else PANEL,DIM,GOLD if hot else EDGE)
-		h.txt("跳箱练习" if id=="train" else "刀战特训",sx+sw*.5,by+326,19,LITE,.5)
-		h.txt("重刀迎击" if id=="duel" else ("%d 条路线"%g.courses().size()),sx+sw*.5,by+351,14,GOLD if hot else COOL,.5)
+		var hot=h.button(id,sx,by+352,sw,70)
+		panel(h,sx,by+352,sw,70,HOT if hot else PANEL,DIM,GOLD if hot else EDGE)
+		h.txt("跳箱练习" if id=="train" else "刀战特训",sx+sw*.5,by+376,19,LITE,.5)
+		h.txt("重刀迎击" if id=="duel" else ("%d 条路线"%g.courses().size()),sx+sw*.5,by+401,14,GOLD if hot else COOL,.5)
 		sx+=sw+10
 	for op in [["help","keys","操作说明",0],["settings","gear","游戏设置",168],["exit","exit","退出游戏",336]]:
 		var xx=x+op[3]+3
-		var yy=by+422
+		var yy=by+456
 		var tint=COOL if not h.button(op[0],xx-4,yy-20,130,42) else GOLD
 		h.icon(op[1],xx+13,yy,tint,.88)
 		h.txt(op[2],xx+36,yy-1,17,tint)
@@ -179,4 +181,3 @@ static func clock(h,g,cx):
 	h.rect(cx-51,65,102*clampf(g.remain/(g.FINAL_WINDOW if final else g.DURATION),0.,1.),2,GOLD if final else FROST)
 	var mode=("终极时刻" if final else "终极变异") if g.ultimate else "经典变异"
 	h.txt(mode+("   /   一爪感染" if g.lethal_claws else ""),cx,83,14,GOLD if final or g.lethal_claws else LITE,.5,true)
-

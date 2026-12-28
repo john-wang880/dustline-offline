@@ -52,15 +52,18 @@ func prepare(h,changed):
 			var base=meta.get("base","")
 			if base.is_empty(): base=id
 			var words=[id,Kit.LABELS[id],base,Kit.LABELS[base],Kit.TYPES[id],Kit.PERKS[id],
-				ALIASES.get(base,""),FINISH.get(meta.get("finish",""),""),
+				ALIASES.get(base,""),ALIASES.get(meta.get("form",""),""),meta.get("form",""),
+				Kit.ENTRIES.get(id,{}).get("fire",""),Kit.ENTRIES.get(id,{}).get("action",""),FINISH.get(meta.get("finish",""),""),
 				"英雄级" if id in Kit.HERO else "", "下挂" if Kit.ALT.get(id) in ["launcher","scatter"] else ""]
 			terms[id]=compact(" / ".join(words))
 
 func load_stars(saved):
 	favorites.clear()
 	if saved is Array:
-		for id in saved:
-			if id is String and id in terms and id not in favorites:
+		for original in saved:
+			if not original is String: continue
+			var id=Kit.FROM_OLD.get(original,original)
+			if id in terms and id not in favorites:
 				favorites.append(id)
 
 func reset(saved):
@@ -86,7 +89,7 @@ func update(t):
 
 func matches(id):
 	if starred and not id in favorites: return false
-	if special and id not in Kit.ALT: return false
+	if special and not Kit.active_skill(id): return false
 	for term in tokens:
 		if not terms[id].contains(term): return false
 	return true

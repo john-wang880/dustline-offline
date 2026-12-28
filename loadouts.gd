@@ -4,10 +4,16 @@ static var OPTIONS=[
 	["ember","frost","carbine","rifle"],
 	["comet","jade","pistol"],
 	["thunder","axe","knife"],["grenade"]]
+const Archive=preload("res://armory/tables.gd")
+const ENTRIES=Archive.ENTRIES
+const EXTRAS=Archive.EXTRAS
 const BASES=[
-	["ember","comet","thunder","grenade"],
-	["frost","jade","axe","grenade"],
-	["carbine","pistol","knife","grenade"]]
+	["A033","B036","C002","D001"],
+	["A069","B009","C035","D009"],
+	["A117","B015","C038","D011"]]
+const SHOWCASES={"mgl":"E003","claymore":"E007","hero_knife":"E004"}
+const MOON=["A124","B037","C036","D018"]
+static var FROM_OLD={"ember":"A033","frost":"A069","carbine":"A012","rifle":"A002","comet":"B003","jade":"B036","pistol":"B001","thunder":"C014","axe":"C001","knife":"C039","grenade":"D003","flash":"D002","kukri":"C002","jack":"A043","barrett":"A022","gatling":"A023","mg3":"A046","aug_a3":"A051","f2k_breach":"A093","saw_field":"A083","ak_gilt":"A127","ak_field":"A033","ak_battle":"A096","type56":"A060","sling":"B014","sling_gilt":"B020","snow":"B028","claymore":"C014","mgl":"A083"}
 static var PAINT={
 	"jade":0x52efad,"axe":0x94d3ff,
 	"ember":0xff7547,"frost":0x47e6ee,"thunder":0xff5240,"comet":0xffce65,
@@ -17,12 +23,12 @@ static var LABELS={
 	"jade":"青隼","axe":"裂冬",
 	"ember":"烬翼","frost":"霜脊","comet":"星陨","thunder":"赤霆",
 	"carbine":"M36","rifle":"K-07","pistol":"P-14","knife":"潮锋短刀",
-	"spore":"蚀星","grenade":"破片手雷","claws":"变异利爪"}
+	"spore":"双束射线","grenade":"破片手雷","claws":"变异利爪"}
 static var TYPES={
 	"jade":"连射手枪","axe":"破冰斧",
 	"ember":"突击步枪","frost":"轻机枪","comet":"重型手枪","thunder":"战刃",
 	"carbine":"木托步枪","rifle":"瞄具步枪","pistol":"手枪","knife":"近战",
-	"spore":"远程孢子","grenade":"投掷物","claws":"近战"}
+	"spore":"母体技能","grenade":"投掷物","claws":"近战"}
 static var PERKS={
 	"jade":"连射击杀后，弹匣自动补充 5 发",
 	"axe":"重击可横扫身前多个目标，减速 1.2 秒",
@@ -54,7 +60,7 @@ const HEROES=["mgl","claymore","warhammer","g11_support","whirl","sunblade","sen
 const TUNING={"ice":"寒芯弹，短时减速","light":"轻量化，换弹提速","steady":"强化握把，后坐降低","quiet":"消声器，散布收窄","burn":"热芯弹，命中追加灼伤"}
 const TRAITS={"bypass":"重击穿透部分护盾","chill":"重击使目标短暂减速","push":"重击击退加强","stun":"可打断对手的攻击动作"}
 # Right-click functions are mounted to individual configurations.
-const ALT={"aug_a3":"launcher","saw_field":"launcher","f2k_breach":"scatter",
+static var ALT={"aug_a3":"launcher","saw_field":"launcher","f2k_breach":"scatter",
 	"g18":"selector","fal":"selector","ak_field":"bayonet","ak_gilt":"bayonet",
 	"ak_battle":"bayonet","type56":"bayonet","sling":"draw","sling_gilt":"draw","snow":"draw"}
 const ALT_DESC={"launcher":"右键发射下挂榴弹，落点范围伤害","scatter":"右键发射下挂霰弹，近身爆发",
@@ -112,6 +118,66 @@ static func _static_init():
 		_register(2,r[0],r[2],FAMILY[base],META[base].form,r[3],r[4],TRAITS[r[8]],base)
 		EDGES[r[0]]={"damage":float(r[5]),"reach":r[6],"wind":r[7],"style":EDGES[base].style,"effect":r[8]}
 	for id in ALT: PERKS[id]=ALT_DESC[ALT[id]]
+	_install_archive()
+
+static func _install_archive():
+	var legacy=OPTIONS
+	OPTIONS=[[],[],[],[]]
+	var translations={}
+	for id in ENTRIES:
+		var item=ENTRIES[id]
+		var slot="ABCD".find(id[0])
+		_register(slot,id,item.name,item.family,item.form,item.finish,item.paint,item.desc,item.base)
+		if item.hero: HERO.append(id)
+		if item.alt!="": ALT[id]=item.alt
+		if slot<2: GUNS[id]=item.stats
+		elif slot==2: EDGES[id]=item.stats
+		else: UTILITY[id]=item.stats
+		translations[_normal(item.name)]=id
+	for slot in 4:
+		for old in legacy[slot]:
+			if old in FROM_OLD: continue
+			var resolved=translations.get(_normal(LABELS[old]),"")
+			if not resolved in OPTIONS[slot]:
+				var scheme=META.get(old,{})
+				var parent=scheme.get("base","")
+				if parent in FROM_OLD: resolved=FROM_OLD[parent]
+				else:
+					var shortlist=OPTIONS[slot].filter(func(k): return FAMILY[k]==FAMILY[old])
+					var alike=shortlist.filter(func(k): return META[k].form==scheme.get("form"))
+					if not alike.is_empty(): shortlist=alike
+					var colors=shortlist.filter(func(k): return META[k].finish==scheme.get("finish"))
+					if not colors.is_empty(): shortlist=colors
+					if not shortlist.is_empty(): resolved=shortlist.front()
+			if resolved in OPTIONS[slot]: FROM_OLD[old]=resolved
+	# Mode-only items never appear in a regular bag.
+	LABELS.mgl="英雄榴弹枪"
+	LABELS.claymore="英雄剑"
+	LABELS.hero_knife="英雄利刃"
+	TYPES.hero_knife="英雄近战"
+	FAMILY.hero_knife="双持"
+	PAINT.hero_knife=0xffc56d
+	META.hero_knife={"form":"fang","finish":"gold","base":""}
+	EDGES.hero_knife={"damage":690.,"strong":1270.,"reach":3.12,"wind":.226,"style":"pair","effect":"heal"}
+	PERKS.hero_knife="英雄双刃   命中回血"
+	HERO.append("hero_knife")
+
+static func _normal(name):
+	return name.to_lower().replace("-","").replace(" ","").replace("·","").replace("鎏金","黄金")
+
+static func model_id(id):
+	return SHOWCASES.get(id,id)
+
+static func accent(id):
+	return Color.hex((PAINT.get(id,0xffb655)<<8)+255)
+
+static func active_skill(id):
+	if id not in ENTRIES: return id in ALT
+	var item=ENTRIES[id]
+	return id in ALT or id in HERO or id in MOON or item.fire in ["蓄力后松开","左手开火","持续锯击"] or item.action.begins_with("重击／") or id in ["D011","D009","D017","B038"]
+
+static func is_gold(id):
+	return id in ENTRIES and ENTRIES[id].gold
 
 static func matching(slot,group=0,standard=false):
 	var ids=[]
@@ -127,7 +193,9 @@ static func read_bags(data):
 		for i in 3:
 			if not data[i] is Array or data[i].size() not in [3,4]: continue
 			for k in data[i].size():
-				if data[i][k] in OPTIONS[k]: result[i][k]=data[i][k]
+				if not data[i][k] is String: continue
+				var next=FROM_OLD.get(data[i][k],data[i][k])
+				if next in OPTIONS[k]: result[i][k]=next
 	return result
 
 static func nameplate(id):
@@ -136,7 +204,7 @@ static func nameplate(id):
 	return LABELS[id]
 
 static func reserve_limit(id):
-	return 0 if GUNS[id].effect=="cell" else GUNS[id].stock*7
+	return GUNS[id].get("reserve",0 if GUNS[id].effect=="cell" else GUNS[id].stock*7)
 
 static func is_scope(id):
 	return id in GUNS and GUNS[id].sight=="scope"
@@ -149,5 +217,4 @@ static func gesture(id):
 	return "thunder"
 
 static func trial_order():
-	# Keep the original sword, knife, axe sequence and the locker icon order.
-	return ["thunder","knife","axe"]+OPTIONS[2].slice(3)
+	return OPTIONS[2].duplicate()

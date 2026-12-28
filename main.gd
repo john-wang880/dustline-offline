@@ -305,6 +305,7 @@ func weapon_id():
 	return [primary,sidearm,blade,"claws",held_throw(),"spore"][weapon]
 
 func backup_throw():
+	if payload in Kit.ENTRIES: return "D003" if payload=="D002" else "D002"
 	return "grenade" if payload=="flash" else "flash"
 
 func held_throw():
@@ -330,7 +331,25 @@ func _load_ammo():
 		mag[i]=counts[0]
 		reserve[i]=counts[1]
 
+func full_ammo():
+	# Top off the weapons currently carried. Each unequipped weapon keeps
+	# its own rounds and attachment state, even across team changes.
+	reload_time=0.
+	for slot in 2:
+		var id=[primary,sidearm][slot]
+		mag[slot]=stock[slot]
+		reserve[slot]=Kit.reserve_limit(id)
+		aux.replenish(id)
+	_remember_ammo()
+
+func short_on_ammo():
+	for slot in 2:
+		var id=[primary,sidearm][slot]
+		if mag[slot]<stock[slot] or reserve[slot]<Kit.reserve_limit(id) or aux.depleted(id): return true
+	return false
+
 func equip(index:int):
+	if player and player.hero: return
 	ballistics.interrupt(self)
 	edge.reset()
 	if player: _remember_ammo()
@@ -342,7 +361,7 @@ func equip(index:int):
 	blade=bags[bag][2]
 	# Each round has one flash and one other throwable. Changing which
 	# one is on key 4 moves the charges with them instead of refilling.
-	if (payload=="flash")!=(bags[bag][3]=="flash"):
+	if (payload in ["flash","D002"])!=(bags[bag][3] in ["flash","D002"]):
 		var swap=grenades
 		grenades=pouch
 		pouch=swap
@@ -358,22 +377,17 @@ func equip(index:int):
 		previous=0 if weapon==2 else 2
 		shoot_time=maxf(shoot_time,ballistics.reserve_time.get(weapon_id(),0.))
 
-func switch_hero_kit():
-	if not player.hero or not finale or player.respawn>0.: return
+func switch_hero_kit(slot:int=-1):
+	if not player.hero or player.respawn>0.: return
+	var next="hero_knife" if slot==0 else ("claymore" if slot==1 or blade=="hero_knife" else "hero_knife")
+	if blade==next: return
 	if melee>0. or windup>0. or aux.stab>0.:
-		tell("动作结束后按 V 切换装备",.78)
+		tell("动作结束后再切换刀剑",.7)
 		return
-	_remember_ammo()
-	cache.disarm(self)
-	hero_kit=not hero_kit
-	# Special issue replaces just the main gun and melee weapon. It is
-	# temporary and shares ammo with identical weapons in all three bags.
-	primary="mgl" if hero_kit else bags[bag][0]
-	blade="claymore" if hero_kit else bags[bag][2]
-	_load_ammo()
+	blade=next
 	fire=false
-	select_weapon(2 if weapon==2 else 0,true)
-	tell("英雄装备    1 榴弹炮    3 巨剑" if hero_kit else "已切回背包 0%d"%(bag+1),1.46)
+	select_weapon(2,true)
+	tell("英雄利刃   命中回血" if blade=="hero_knife" else "英雄剑   重击横扫",.86)
 
 func reset_hero_kit():
 	if not hero_kit: return
@@ -387,6 +401,9 @@ func locker():
 		close_locker(true)
 		return
 	if panel!="" or not state in ["menu","active"]: return
+	if player and player.hero:
+		tell("英雄只使用刀剑   按 V 切换",1.2)
+		return
 	if player and (player.infected or player.respawn>0.):
 		tell("变异体使用利爪",.8)
 		return
@@ -580,6 +597,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 			pitch=-.14
 		elif outpost.active: outpost.restore_view(self)
 	final_start.begin(self)
+	outbreak.reserve(self)
 	if intercept.active: intercept.begin(self)
 	_input_mode(true)
 	if not practice and not retry: sfx.play("start")
@@ -627,11 +645,15 @@ func on_change():
 	sfx.cancel_blade()
 	edge.reset()
 	if clock>0.: _remember_ammo()
-	if player.infected:
+	if player.infected or player.hero:
 		cache.disarm(self)
 		cache.issued=""
 	reset_hero_kit()
-	weapon=3 if player.infected else 0
+	weapon=3 if player.infected else 2 if player.hero else 0
+	if player.hero:
+		hero_kit=true
+		blade="hero_knife"
+		edge.drawn=clock
 	belt_active=false
 	previous=2
 	cure_time=0.
@@ -654,7 +676,8 @@ func on_change():
 	if clock>0:
 		sfx.play("transform")
 		fire=false
-		if player.alpha and player.ascended: tell("按 2 切换蚀星，按 3 切回利爪",2.2)
+		if player.hero: sfx.blade("draw",blade)
+		elif player.alpha and player.ascended: tell("按 2 切换双束射线，按 3 切回利爪",2.2)
 		elif player.infected and player.ascended: tell("终极强化   生命、攻击、跳跃和移速提升",2.2)
 		elif player.infected: tell("已变异   靠近人类并挥爪感染",3.)
 
@@ -784,6 +807,9 @@ func _input(event):
 			if player.infected:
 				select_weapon(1 if weapon==3 else 2)
 				return
+			if player.hero:
+				switch_hero_kit()
+				return
 			var slots=[0,1,2]
 			if grenades>0: slots.append(4)
 			if pouch>0: slots.append(BELT)
@@ -812,7 +838,9 @@ func _input(event):
 			KEY_4: select_weapon(4)
 			KEY_5: select_weapon(BELT)
 			KEY_G: select_weapon(BELT if grenades<=0 or (weapon==4 and not belt_active and pouch>0) else 4)
-			KEY_Q: select_weapon(previous)
+			KEY_Q:
+				if player.hero: switch_hero_kit()
+				else: select_weapon(previous)
 			KEY_SPACE: jumping=true
 			KEY_F: power()
 			KEY_E: use_action()
@@ -826,6 +854,9 @@ func _input(event):
 				if cure_time<=0.: player.promote()
 
 func select_weapon(slot:int,redraw:bool=false):
+	if player.hero and not (redraw and slot==2):
+		if slot in [0,1,2]: switch_hero_kit(slot)
+		return
 	if player.infected:
 		if not player.alpha or not player.ascended or player.respawn>0.: return
 		if slot not in [1,2,3,5]: return
@@ -890,23 +921,26 @@ func power():
 	if player.infected:
 		player.rush()
 		sfx.play("dash")
-		if not intercept.active: tell("母体疾袭   移速提升   短暂减伤" if player.alpha else "疾袭   移速提升",1.25)
+		if not intercept.active: tell("母体护盾   加速并抵抗伤害" if player.alpha else "疾袭   移速提升",1.25)
 	else:
 		player.special=22
 		boost=5.5
 		sfx.play("heal")
-		player.hp=minf(player.max_hp,player.hp+45)
+		player.hp=minf(player.max_hp,player.hp+(540. if player.hero and not duel else 45.))
 		tell("战斗强化   治疗并提升射速",1.6)
+
+func can_evolve():
+	if player.respawn>0. or player.ascended: return false
+	if ultimate: return finale and (not player.infected or player.alpha)
+	return not practice and not duel and phased and not player.infected and attack_percent>=250
 
 func use_action():
 	if player.respawn>0: return
-	if finale and not player.ascended and (not player.infected or player.alpha):
+	if can_evolve():
 		if weapon==4 and melee>0.: return
-		var holding_blade=weapon==2
 		player.evolve()
-		if player.hero and holding_blade: select_weapon(2)
-		tell("母体狂化    2 蚀星    3 利爪" if player.infected else "英雄觉醒    按 V 切换榴弹炮与巨剑")
-	elif serum>0 and not cured and player.infected and cure_time<=0.:
+		tell("母体狂化    2 双束射线    3 利爪" if player.infected else "英雄觉醒    1 利刃    2 英雄剑    V 切换")
+	elif ultimate and not finale and serum>0 and player.infected and cure_time<=0.:
 		cure_time=2.
 		serum=0.
 		player.run_time=0.
@@ -978,6 +1012,7 @@ func _camera(dt:float):
 			sight.basis*=Basis(Vector3.BACK,cut.x)
 	cam.transform=sight
 	cam.fov=lerpf(67.,ballistics.zoom_fov(weapon_id()),ads)+sprint*4.0*weight+(3.6*weight if player.run_time>0 else 0.)
+	arms.rotary=spin
 	arms.charge=aux.tension
 	arms.stab=aux.stab/aux.THRUST
 	arms.attachment=aux.report>0. and weapon_id()==aux.last_id
@@ -1081,15 +1116,15 @@ func _local(dt):
 		cure_time=maxf(0.,cure_time-dt)
 		if cure_time<=0:
 			cured=true
+			player.position=spawn_for(player,true)
+			player.velocity=Vector3.ZERO
 			player.change(false)
-			# Only the carried guns are topped up. Stored bags and spent
-			# consumables keep their own state through faction changes.
-			for slot in 2:
-				mag[slot]=stock[slot]
-				reserve[slot]=Kit.reserve_limit([primary,sidearm][slot])
-				aux.replenish([primary,sidearm][slot])
-			_remember_ammo()
-			tell("血清已生效   回归人类，枪械弹药补满")
+			# Face the arena, not the perimeter, at a fresh spawn.
+			yaw=atan2(player.position.x,player.position.z)
+			pitch=0.
+			sway=Vector2.ZERO
+			full_ammo()
+			tell("血清生效   已在新地点恢复为人类，弹药补满")
 			sfx.play("heal")
 	var sideways=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 	var forward=float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
@@ -1106,7 +1141,9 @@ func _local(dt):
 	sprint=move_toward(sprint,1. if running else 0.,dt*5.)
 	ads=move_toward(ads,1. if zoom and weapon<2 and not ballistics.split(self) and reload_time<=0 else 0.,dt*6.)
 	var pace=[Fighter.RIFLE_PACE,5.55,6.28,preload("res://pounce.gd").CLAW_PACE,5.86,5.75][weapon]*ballistics.speed(weapon_id())
-	var speed=Fighter.stride(pace,sprint,ads,player.infected and player.ascended,player.run_time>0.)
+	var speed=Fighter.stride(pace,sprint,ads,player.infected and player.ascended,duel and player.run_time>0.)
+	if player.infected and not duel and player.run_time>0.:
+		speed*=1.36 if player.alpha else lerpf(2.3327,1.8626,player.hp/player.max_hp)
 	if cure_time>0: speed*=.35
 	var grounded=player.has_footing()
 	player.simulate(dt,dir,speed,jump_held,tuck)
@@ -1178,7 +1215,7 @@ func clear(a:Vector3,b:Vector3):
 func sightline(a:Vector3,b:Vector3) -> bool:
 	return clear(a,b) and not ordnance.obscured(a,b)
 
-func spawn_for(f):
+func spawn_for(f,as_human=false):
 	if intercept.active: return intercept.spawn(self,f)
 	if circuit.active and f!=player: return circuit.revive_at(self)
 	if outpost.active: return outpost.respawn(self,f)
@@ -1187,7 +1224,9 @@ func spawn_for(f):
 		if player.position.distance_to(DUEL_POS[0])>=5: return DUEL_POS[0]
 		return Vector3(1,.04,-7.6)
 	var points=frontier.RESERVES if frontier else Astral.RESERVES if city else (Depot.RESERVES if depot else RESERVES)
-	return outbreak.spawn(self,f,points)
+	var starts=frontier.START if frontier else Astral.START if city else Depot.START if depot else START
+	var base=points+starts
+	return outbreak.spawn(self,f,base+outbreak.ground_pads(self,base),as_human or not f.infected)
 
 func torso_hit(from:Vector3,end:Vector3,feet:Vector3,size:float,compression:float=0.):
 	# Geometry3D cylinders are Z-aligned. Swap Y and Z for upright actors.
@@ -1272,7 +1311,9 @@ func _contact():
 			if profile.effect=="chill": f.chill=maxf(f.chill,1.2)
 			elif profile.effect=="stun": f.interrupt(.68)
 		var shielded=f.shield>0.
-		strike(player,f,damage,false,weapon_id())
+		var impact=damage
+		if not duel and player.infected and f.hero: impact=player.claw_damage(heavy)
+		strike(player,f,impact,false,weapon_id())
 		if player.infected:
 			sparks(f.upper(1.22),Color("ff6138"))
 		else:
@@ -1280,6 +1321,7 @@ func _contact():
 			if outcome>result or (outcome==result and last_damage>shown_damage):
 				shown_damage=last_damage
 				result=outcome
+			if player.hero and blade=="hero_knife": player.hp=minf(player.hp+(24. if duel else 380.),player.max_hp)
 			_edge_sparks(f.upper(1.29),outcome)
 	if not player.infected and heavy and profile.effect=="sun" and targets.size()>=2:
 		player.hp=minf(player.max_hp,player.hp+36.)
@@ -1336,18 +1378,10 @@ func _edge_sparks(pos:Vector3,outcome:int):
 		spark.look_at(spark.position+dir,UP)
 		FX.append({"node":spark,"vel":dir*(2.3+.66*(i%6)),"end":clock+.041+.011*(i%6)})
 
+const BotArms=preload("res://bot_armory.gd")
+
 func bot_shot(a,b,dist):
-	var startpos=a.upper(1.41)-a.basis.z*.69
-	var target=b.upper(1.29)
-	var success=randf()<clampf(.80-.023*dist,.23,.75)
-	if success:
-		strike(a,b,(53. if a.hero else 34.),false)
-	else: target+=Vector3(randf_range(-.9,.9),randf_range(-.73,1.05),randf_range(-.5,.5))
-	trail(startpos,target,Color("ffde80"),.018)
-	var offset=cam.to_local(a.position)
-	if bot_audio<=0 and offset.length()<17:
-		sfx.play("distant",.26*(1.-offset.length()/21.),clampf(offset.x/8.,-1,1))
-		bot_audio=.11
+	BotArms.shot(self,a,b,dist)
 
 func _lost_post(attacker):
 	# Recovery happens inside the enemy's hit frame. An unfinished jump,
@@ -1398,8 +1432,9 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 				drill_until=clock+1.4
 			b.parry()
 			sfx.play("shield",.55)
-		else: amount*=Fighter.RUSH_FACTOR
+		else: amount*=Fighter.RUSH_FACTOR if duel else Fighter.WARD_RATIO
 	b.struck()
+	if b.infected and (source=="bot_round" or source in Kit.GUNS): b.tagged(amount,crit)
 	var technique=Kit.EDGES[source].effect if is_blade and heavy else ""
 	var absorbed=minf(b.shield,amount*(.12 if technique=="bypass" else 1.))
 	if absorbed>0:
@@ -1457,7 +1492,9 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		a.stats[0]+=1
 		if a==player:
 			if source=="jade": mag[1]=mini(stock[1],mag[1]+5)
+			var prev_attack=attack_percent
 			attack_percent=mini(250,attack_percent+(20 if is_blade else 10))
+			if prev_attack<250 and can_evolve(): tell("攻击力已满   按 E 变身人类英雄",2.6)
 			if is_blade:
 				knife_kills+=1
 				blade_streak=blade_streak+1 if clock-slash_time<4.2 else 1
@@ -1477,14 +1514,14 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			_lost_post(a)
 			return
 		b.change(true)
+		a.hp=a.max_hp
 		a.stats[1]+=1
 		if ultimate and not a.alpha:
 			a.infections=mini(a.infections+1,Fighter.PROMOTION_TARGET)
 			if a==player and a.can_promote(): tell("感染达到三人   按 X 进化为母体",2.)
 		if a==player:
 			reward("感染",b.title)
-			player.hp=minf(player.max_hp,player.hp+210.)
-			if ultimate and not finale and not cured and not player.alpha: serum=SERUM_TIME
+			if ultimate and not finale: serum=SERUM_TIME
 	feed.push_front([a.title,b.title,a.infected,clock+4.1])
 	if feed.size()>4: feed.pop_back()
 
@@ -1511,12 +1548,12 @@ func _visual(mesh_instance,position_arg,color):
 	add_child(obj)
 	return obj
 
-func trail(a,b,color,w):
+func trail(a,b,color,w,life=.043):
 	var line=BoxMesh.new()
 	line.size=Vector3(w,w,a.distance_to(b))
 	var obj=_visual(line,(a+b)*.5,color)
 	if a.distance_to(b)>.01: obj.look_at(b,Vector3.RIGHT if absf(a.direction_to(b).y)>.989 else UP)
-	FX.append({"node":obj,"vel":Vector3.ZERO,"end":clock+.043})
+	FX.append({"node":obj,"vel":Vector3.ZERO,"end":clock+life})
 
 func sparks(pos,color):
 	for i in 6:
@@ -1571,14 +1608,13 @@ func _update_items(dt):
 		item.node.position.y=item.pos.y+.36+sin(t*2.)*.063
 		item.node.rotation.y+=dt*.76
 		if player.infected or player.position.distance_to(item.pos)>=1.45: continue
-		var cell=Kit.GUNS[primary].effect=="cell"
-		if reserve[0]<Kit.reserve_limit(primary) or reserve[1]<Kit.reserve_limit(sidearm) or (cell and mag[0]<stock[0]) or aux.depleted(primary) or grenades==0 or pouch==0 or player.hp<player.max_hp:
+		if (not player.hero and (short_on_ammo() or grenades==0 or pouch==0)) or player.hp<player.max_hp:
 			item.delay=19.
-			reserve=[Kit.reserve_limit(primary),Kit.reserve_limit(sidearm)]
-			if cell: mag[0]=stock[0]
-			aux.replenish(primary)
-			grenades=1
-			pouch=1
-			player.hp=minf(player.max_hp,player.hp+32)
+			item.node.visible=false
+			if not player.hero:
+				full_ammo()
+				grenades=1
+				pouch=1
+			player.hp=minf(player.max_hp,player.hp+(480. if player.hero and not duel else 32.))
 			sfx.play("ammo")
-			tell("补给   弹药装满  ·  恢复生命",1.25)
+			tell("补给   恢复生命" if player.hero else "补给   弹匣与备弹已补满  ·  恢复生命",1.25)

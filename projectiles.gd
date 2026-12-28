@@ -4,7 +4,8 @@ extends RefCounted
 # object: each step checks the first piece of cover and then only bodies in front.
 const UP=Vector3.UP
 const CHARGE=.46
-const LOCKOUT=2.65
+const LOCKOUT=1.2
+const BEAM_RANGE=36.
 const WINDUP=.72
 const MORTAR_SPEED=34.
 const MORTAR_GRAVITY=11.2
@@ -54,14 +55,37 @@ func release(g):
 	_launch(g,g.player,p,direction,_seed(g,p))
 
 func _launch(g,source,point:Vector3,direction:Vector3,obj):
+	obj.queue_free()
 	var local=source==g.player
-	var speed=29. if local else 19.
-	var pos=point
-	if local and g.clear(point,point+direction*.62): pos+=direction*.62
-	obj.position=pos
-	obj.scale=Vector3.ONE
-	obj.look_at(pos+direction,Vector3.RIGHT if absf(direction.y)>.98 else UP)
-	active.append({"node":obj,"velocity":direction*speed,"time":1.28,"source":source,"kind":"spore","gravity":0.})
+	var side=direction.cross(UP).normalized()
+	if side.is_zero_approx(): side=Vector3.RIGHT
+	var taken={}
+	# The beams come from separate arms. Trace each from the eye to the
+	# emitter as well: standing directly against a wall must block both.
+	for arm in [-1.,1.]:
+		var start=point+side*(.182*arm)-UP*.083
+		if not g.clear(point,start): continue
+		var end=start+direction*BEAM_RANGE
+		var wall=g.ray(start,end)
+		if wall: end=wall.position
+		var victim=null
+		for f in g.fighters:
+			if f.infected or f.respawn>0.: continue
+			var impact=g.torso_hit(start,end,f.position,1.,f.tuck_ratio*f.TUCK_HEIGHT)
+			var head=Geometry3D.segment_intersects_sphere(start,end,f.upper(1.59),.31)
+			if not head.is_empty() and (impact.is_empty() or start.distance_squared_to(head[0])<start.distance_squared_to(impact[0])): impact=head
+			if impact.is_empty(): continue
+			end=impact[0]
+			victim=f
+		if victim: taken[victim]=taken.get(victim,0)+1
+		var origin=start+direction*minf(.49,start.distance_to(end)*.35)
+		if origin.distance_to(end)>.03:
+			g.trail(origin,end,VIOLET,.069,.084)
+			g.trail(origin,end,CORE,.037,.134)
+		if victim or wall: g.sparks(end,VIOLET)
+	for victim in taken:
+		var hit=(31. if g.duel else 750.)*taken[victim] if victim.hero else 110.
+		g.strike(source,victim,hit,false,"spore")
 	var dist=point.distance_to(g.player.position)
 	if dist<27.: g.sfx.play("pulse",.78 if local else .57*(1.-dist/27.))
 
@@ -75,7 +99,7 @@ func prepare(g,f):
 	var from=f.position+UP*1.45
 	var d=from.distance_to(aim)
 	if d<6. or d>18. or not g.sightline(from,aim): return
-	f.ranged_delay=8.4+f.id*.19
+	f.ranged_delay=4.5+f.id*.19
 	var obj=_seed(g,from)
 	casting[f]={"node":obj,"until":g.clock+WINDUP,"aim":aim,"form":f._form}
 	if f.foe==g.player: g.sfx.play("prime",.49)
@@ -145,8 +169,7 @@ func tick(g,dt:float):
 		shot.time-=dt
 		var wall=g.ray(pos,next)
 		if wall: next=wall.position
-		var spore=shot.kind=="spore"
-		if shot.source.infected!=spore:
+		if shot.source.infected:
 			shot.node.queue_free()
 			active.remove_at(i)
 			continue
@@ -155,7 +178,7 @@ func tick(g,dt:float):
 		var crit=false
 		var hit_point=next
 		for actor in g.fighters:
-			if actor.infected==spore or actor.respawn>0 or actor==shot.source: continue
+			if not actor.infected or actor.respawn>0 or actor==shot.source: continue
 			var scale=1.13 if actor.alpha else 1.
 			var p=actor.upper(1.65*scale)-actor.basis.z*.19
 			var contact=Geometry3D.segment_intersects_sphere(pos,next,p,.321*scale)
@@ -169,11 +192,11 @@ func tick(g,dt:float):
 			hit_point=contact[0]
 			crit=head
 		if victim or wall or shot.time<=0:
-			var explosive=not spore and shot.effect=="explosive"
-			if victim and shot.source.infected==spore and not explosive:
-				var amount=(62. if victim.hero else 110.) if spore else shot.damage*(2.3 if crit else 1.)
-				g.strike(shot.source,victim,amount,crit and not spore,shot.kind)
-			if not spore and (victim or wall):
+			var explosive=shot.effect=="explosive"
+			if victim and not explosive:
+				var amount=shot.damage*(2.3 if crit else 1.)
+				g.strike(shot.source,victim,amount,crit,shot.kind)
+			if victim or wall:
 				var cold=shot.effect=="snow"
 				var center=hit_point+(wall.normal*.041 if wall and not victim else Vector3.ZERO)
 				if explosive:
@@ -182,25 +205,20 @@ func tick(g,dt:float):
 					g.sfx.play("blast",.71*clampf(1.-distance/36.,.13,1.))
 					g.blast_kick=maxf(g.blast_kick,.71*clampf(1.-distance/17.,0.,1.))
 				else: g.ballistics.splash(g,center,shot.damage*(.91 if cold else .59),4.21 if cold else 3.34,shot.kind,victim,cold,shot.source)
-			if victim or wall: g.sparks(hit_point,VIOLET if spore else Color("f5c871"))
+				g.sparks(hit_point,Color("f5c871"))
 			shot.node.queue_free()
 			active.remove_at(i)
 			continue
 		shot.node.position=next
 		# Trace the whole path for collision, but never draw the grenade
 		# or its streak inside a third-person weapon.
-		if not spore and shot.barrel>0.:
+		if shot.barrel>0.:
 			var run=pos.distance_to(next)
 			var hidden=minf(shot.barrel,run)
 			shot.barrel-=hidden
 			if hidden>=run: continue
 			pos=pos.lerp(next,hidden/run)
 		shot.node.visible=true
-		if not spore:
-			if shot.effect=="arrow":
-				shot.node.look_at(next+shot.velocity,Vector3.RIGHT if absf(shot.velocity.normalized().y)>.988 else UP)
-			g.trail(pos,next,Color("c5f7ff") if shot.effect=="snow" else Color("ffcb74"),.07 if shot.effect=="explosive" else .027)
-		if spore:
-			shot.node.rotate_object_local(Vector3.BACK,dt*21.)
-			if pos.distance_to(g.player.position)<21.:
-				g.trail(pos,next,VIOLET,.045)
+		if shot.effect=="arrow":
+			shot.node.look_at(next+shot.velocity,Vector3.RIGHT if absf(shot.velocity.normalized().y)>.988 else UP)
+		g.trail(pos,next,Color("c5f7ff") if shot.effect=="snow" else Color("ffcb74"),.07 if shot.effect=="explosive" else .027)

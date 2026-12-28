@@ -29,10 +29,11 @@ func launch(g,short_throw:bool):
 	if id=="grenade": view=g.arms._parts.shell
 	else:
 		g.arms.prepare(id)
-		view=g.arms.families[id].shell
+		var item=g.arms.families[id]
+		view=item.projectile if item.has("issued") else item.shell
 	shell.mesh=view.mesh
-	shell.material_override=g.arms._opaque
-	shell.scale=Vector3.ONE*.169
+	shell.material_override=view.material_override if id in Kit.ENTRIES else g.arms._opaque
+	shell.scale=Vector3.ONE*(1.35 if id in Kit.ENTRIES else .169)
 	shell.position=center
 	g.add_child(shell)
 	var v=forward*(7.8 if short_throw else 19.5)+UP*(1.48 if short_throw else 3.18)+g.player.velocity*.24

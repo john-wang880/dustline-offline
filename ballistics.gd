@@ -98,7 +98,7 @@ func tick(g,dt):
 # Each trigger operation consumes rounds once. One damage event per target
 # preserves shotgun hit markers, armour, kill rewards and knockback.
 func shoot(g,charge:float=-1.):
-	if g.weapon>1 or g.mag[g.weapon]<=0: return
+	if g.player.hero or g.player.infected or g.weapon>1 or g.mag[g.weapon]<=0: return
 	var id=g.weapon_id()
 	var spec=Kit.GUNS[id]
 	var kind=spec.effect

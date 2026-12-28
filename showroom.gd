@@ -1,5 +1,6 @@
 extends SubViewport
 const Book=preload("res://loadouts.gd")
+const Bank=preload("res://model_bank.gd")
 
 # Build a clean display piece from the same parts used by the player.
 class DisplayModel extends "res://arsenal.gd":
@@ -18,6 +19,10 @@ class DisplayModel extends "res://arsenal.gd":
 
 	func build(id,mat):
 		_opaque=mat
+		var key=Kit.model_id(id)
+		if Bank.has(key):
+			Bank.showcase(self,key,Bank.finish(1,Kit.is_gold(id),Kit.accent(id),id in Kit.HERO))
+			return
 		if id in Kit.META:
 			assemble(self,id,true)
 			return
@@ -59,6 +64,8 @@ func view(id,mat,t:float,turn:=0.):
 		model.build(id,lamp)
 		var blade=id in Book.EDGES
 		base=Basis(Vector3.BACK,1.27 if blade else -.086)*Basis(Vector3.RIGHT,.142)*Basis(Vector3.UP,1.34)
+		if Bank.has(Book.model_id(id)):
+			base=Basis(Vector3.BACK,.18 if blade else -.046)*Basis(Vector3.RIGHT,-.09)*Basis(Vector3.UP,-1.39)
 		var bounds=AABB()
 		for part in model.get_children():
 			if not part.mesh: continue
@@ -66,6 +73,6 @@ func view(id,mat,t:float,turn:=0.):
 			bounds=bb if bounds.size.is_zero_approx() else bounds.merge(bb)
 		model.position=-bounds.get_center()
 		var s=(Transform3D(base,Vector3.ZERO)*bounds).size
-		eye.size=maxf(s.y*1.13,s.x*.54)
+		eye.size=maxf(s.y*1.21,s.x*.548)
 	pivot.basis=Basis(Vector3.UP,sin(t*1.18)*.16+turn)*base
 	return get_texture()

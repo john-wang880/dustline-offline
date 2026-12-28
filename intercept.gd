@@ -87,7 +87,6 @@ func begin(g):
 	# Aim once at the incoming arc. From here the player's mouse is in control.
 	if g.frontier and not attacking: g.pitch=clampf(.282-(perch.y-entry.y)*.094,.024,.39)
 	if not attacking:
-		g.switch_hero_kit()
 		g.blade=repeat_blade
 		g.select_weapon(2,true)
 	enemy.draw_actor(0.)

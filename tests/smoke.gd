@@ -25,6 +25,8 @@ func run():
 	g.bags=g.Kit.BASES.duplicate(true)
 	g.equip(2)
 	g.primary="carbine"
+	g.sidearm="pistol"
+	g.blade="knife"
 	g.ultimate=true
 	g.start()
 	await frames(6)

@@ -5,6 +5,9 @@ const Longarm=preload("res://longarms.gd")
 const Sidearm=preload("res://sidearms.gd")
 const Canister=preload("res://canisters.gd")
 const EdgeForge=preload("res://edged.gd")
+const Issue=preload("res://issued.gd")
+var forms={}
+var rotary=0.
 var families={}
 var recent=[]
 var hand_fired=1
@@ -14,12 +17,29 @@ var stab=0.
 var attachment=false
 
 func assemble(model,id,showcase=false):
+	if Kit.model_id(id) in Issue.Frames:
+		return Issue.mount(self,model,id,forms.get(id,Kit.model_id(id)))
 	var frame=Kit.META[id].form
 	if frame in Longarm.LAYOUTS: return Longarm.new().mount(self,model,id,showcase)
 	if id in Kit.GUNS: return Sidearm.new().mount(self,model,id,showcase)
 	if id in Kit.UTILITY: return Canister.new().mount(self,model,id,showcase)
 	if id in Kit.EDGES: return EdgeForge.new().mount(self,model,id,showcase)
 	return {}
+
+func choose_form(id,key):
+	if not key in Kit.EXTRAS and key!=id: return
+	if forms.get(id,id)==key: return
+	forms[id]=key
+	if not id in _weapons: return
+	var old=_weapons[id]
+	if old==_old_rig: _old_rig=null
+	if id==_current: _current=""
+	old.visible=false
+	old.queue_free()
+	_weapons.erase(id)
+	families.erase(id)
+	_flashes.erase(id)
+	recent.erase(id)
 
 func prepare(id):
 	if not id in Kit.META: return
@@ -629,7 +649,7 @@ func _sleeve(wrist: Vector3, elbow: Vector3) -> void:
 		_tube(STRAP,wrist+d*.338+n*.69,wrist+d*.704+n*.772,.024,.022,8)
 
 func _flash(id: String, rig: Node3D, p: Vector3) -> void:
-	var glow: int = {"ember":Relics.LAVA,"frost":Relics.CYAN,"comet":Relics.PLASMA,"jade":Relics.MINT}.get(id,0xFFCD71)
+	var glow: int = {"ember":Relics.LAVA,"frost":Relics.CYAN,"comet":Relics.PLASMA,"jade":Relics.MINT}.get(id,Kit.PAINT.get(id,0xffcd71))
 	_tube(glow,O,-Z*1.61,0.451,0.014,6)
 	for i in 7:
 		var dir := Vector3(cos(i*TAU/7),sin(i*TAU/7),0)
@@ -784,7 +804,7 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 				elif weapon in Kit.EDGES:
 					p=Vector3(0,0,-6.0)
 					r=O
-					if Kit.EDGES[weapon].style=="pair":
+					if Kit.EDGES[weapon].style=="pair" and not part.get("joined",false):
 						_pair_pose(part,melee,heavy,wide,lower,move)
 					else: _blade_pose(weapon,melee,heavy,wide,lower,move)
 				elif weapon in Kit.GUNS:
@@ -806,7 +826,16 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 						aim.z=-4.52
 					elif shape in ["p90","mp5","ump","ots"]:
 						p=Vector3(2.35*wide,-1.79,-5.251)
-					if part.has("feed"):
+					if part.has("issued"):
+						if sight=="dual":
+							p=Vector3(0,-1.741,-5.504)
+							r=O
+						elif part.pull:
+							p=Vector3(1.66*wide,-.838,-5.494)
+							r=Vector3(.096,.133,-.226)
+							aim=Vector3(1.36,-.44,-6.02)
+						Issue.pose(self,part,weapon,time,dt,wide,ads,reload_progress,recoil,sprint)
+					elif part.has("feed"):
 						part.butt.rotation.x=smoothstep(.13,.95,ads)*(.12 if part.bull else .27)
 						part.butt.scale.z=1.-ads*(.083 if part.bull else .386)
 						_long_action(part,spec,dt,reload_progress,recoil)
@@ -816,7 +845,7 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 							r=O
 							_dual_action(part,wide,ads,reload_progress,recoil,sprint,time)
 						else: _side_action(part,reload_progress,recoil)
-					if sight=="scope": rig.visible=ads<.93
+					rig.visible=ads<.84 or sight!="scope"
 	_prev_melee = melee
 	if _flashes.has(weapon) and Kit.GUNS[weapon].sight!="dual":
 		p = p.lerp(aim,ads)
@@ -848,6 +877,7 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 			if mount.has("secondary_tip"):
 				fire.position=mount.secondary_tip if attachment else mount.tip
 		fire.visible = recoil > 0.695 and weapon not in ["crossbow","bow_gilt","sling","sling_gilt","snow"]
+		if Kit.GUNS[weapon].effect in ["stone","arrow","snow"]: fire.visible=false
 		if fire.visible:
 			fire.rotation.z = time*135.0
 			fire.scale = Vector3.ONE * (recoil - 0.695) * (3.7 - 1.26*ads)
@@ -1520,7 +1550,7 @@ func _pair_pose(part,t,strong,wide,lower,move):
 	var reset=smoothstep(mark+.164,.948,t)
 	var draw=1.-smoothstep(.001,.104,age)
 	var style=Kit.META[_current].form
-	var punch=style in ["punch","knuckle","gloves"]
+	var punch=style in ["punch","knuckle","gloves"] or _current=="hero_knife"
 	var gleam=0.
 	for i in 2:
 		var s=1. if i==0 else -1.
@@ -1530,6 +1560,13 @@ func _pair_pose(part,t,strong,wide,lower,move):
 		if style=="gloves":
 			tilt=Vector3(.074,.113,-.208)
 			ready=Vector3(2.345*wide+.73*lower,-.827-.77*lower,-.319)
+		if _current=="C035":
+			# Keep both curved cutting edges away from the reticle at rest.
+			tilt=Vector3(-1.19,.064,-.164)
+			ready=Vector3(3.245*wide+.55*lower,-1.323-.46*lower,-.585)
+		if _current=="hero_knife":
+			tilt=Vector3(.12,.19,-.168)
+			ready=Vector3(2.597*wide+.64*lower,-1.178-.63*lower,-.428)
 		if style=="tonfa": tilt.x=.171
 		var pose=Transform3D(Basis.from_euler(tilt),ready)
 		pose.origin+=Vector3(.68,-2.909,.24)*draw
@@ -1541,14 +1578,14 @@ func _pair_pose(part,t,strong,wide,lower,move):
 			var normal=axis.cross(Z).normalized()
 			var basis=Basis(normal,axis,normal.cross(axis))*Basis(Y,.21)
 			if style=="tonfa": basis=Basis.looking_at(Vector3(-.482,.029,-.89).normalized(),Y)
-			if style=="gloves": basis=Basis.from_euler(Vector3(-.27,.239,-.279))
+			if style=="gloves" or _current=="hero_knife": basis=Basis.from_euler(Vector3(-.27,.239,-.279))
 			var crossing=Vector3(.014 if i==0 else -.034,.098*s,0.)-basis*part.bevel
 			crossing.z=-4.069-.698*i
 			if punch: crossing.x=maxf(.608,crossing.x)
 			if style=="knuckle":
 				basis=Basis.from_euler(Vector3(-.361,.173,-.311))
 				crossing=Vector3(.691,.39-.226*i,-2.928-.524*i)
-			if style=="gloves":
+			if style=="gloves" or _current=="hero_knife":
 				crossing=Vector3(.846,.167-.342*i,-2.461-.429*i)
 			if style=="tonfa":
 				crossing.z=-2.457-.673*i

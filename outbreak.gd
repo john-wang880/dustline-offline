@@ -2,6 +2,7 @@ extends RefCounted
 
 # The first pair can be drawn from any part of the formation. Favour two
 # fronts and avoid turning the soldier on top of a human player when possible.
+var booked=[]
 var previous=[]
 var recent=[]
 
@@ -28,44 +29,103 @@ func choose(g):
 		selected.append(winner)
 	return selected
 
-func begin(g):
+# Reserve by roster ID before players move. Only reveal on expiry of the
+# countdown. A prior round's actor must never be kept alive by this object.
+func reserve(g):
 	recent.clear()
-	var chosen=choose(g)
-	previous=[]
-	for actor in chosen:
-		previous.append(actor.id)
-		actor.change(true,true)
+	booked.clear()
+	if g.practice or g.duel or g.final_start.active: return
+	for f in choose(g): booked.append(f.id)
+
+func begin(g):
+	previous=booked.duplicate()
+	booked.clear()
+	for actor in g.fighters:
+		if actor.id in previous: actor.change(true,true)
 	g.sfx.play("roar")
 	g.tell("你是母体   按 F 加速追击" if g.player.alpha else "变异爆发   守住阵地",2.1)
 
-func spawn(g,actor,points):
-	var best=-INF
-	var next=points.front()
+var region=RID()
+var pads=[]
+
+func ground_pads(g,base):
+	# Add clear street positions. A pad needs a level footprint, a
+	# navigable approach and free space for a standing player. Cache by
+	# region RID so rebuilt arenas never inherit another map's positions.
+	var map_rid=g.map.region.get_rid()
+	if map_rid==region: return pads
+	var nav=g.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(nav)==0: return []
+	if NavigationServer3D.map_get_closest_point_owner(nav,base[0])!=map_rid: return []
+	pads=[]
+	var space=g.get_world_3d().direct_space_state
+	var test=PhysicsShapeQueryParameters3D.new()
+	test.shape=CylinderShape3D.new()
+	test.shape.height=1.98
+	test.shape.radius=.52
+	test.collision_mask=1
+	var up=Vector3.UP
+	for iz in range(-6,7):
+		for ix in range(-6,7):
+			var sample=Vector3(ix*6.1,.1,iz*6.1)
+			var near=NavigationServer3D.map_get_closest_point(nav,sample)
+			if near.distance_squared_to(sample)>1.6: continue
+			var floor_hit=g.ray(near+up*.65,near-up*.9)
+			if not floor_hit or floor_hit.normal.y<.99: continue
+			var pos=floor_hit.position
+			var balanced=true
+			for step in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+				var edge=pos+step*.52
+				if g.clear(edge+up*.08,edge-up*.08):
+					balanced=false
+					break
+			if not balanced: continue
+			test.transform=Transform3D(Basis.IDENTITY,pos+up*1.02)
+			if not space.intersect_shape(test,1).is_empty(): continue
+			for other in base:
+				if other.distance_squared_to(pos)<5.:
+					balanced=false
+					break
+			if balanced: pads.append(pos)
+	region=map_rid
+	return pads
+
+func spawn(g,actor,points,as_human=false):
+	# Draw within the safest band with extra weight for cover. Avoid the previous
+	# two spawn pads when possible, including on resurrection by serum.
+	var best=-1
+	var choices=[]
 	for pos in points:
 		var nearest=INF
 		var occupied=false
-		var sight=0.
+		var exposed=false
 		for o in g.fighters:
 			if o==actor or o.respawn>0.: continue
 			var d=o.position.distance_to(pos)
 			if d<1.76: occupied=true
-			if o.infected: continue
+			if o.infected!=as_human: continue
 			nearest=minf(nearest,d)
-			if d>28.: continue
-			var eyes=o.position+Vector3.UP*(1.45-o.tuck_ratio*.34)
-			if g.clear(eyes,pos+Vector3.UP*1.24):
-				sight+=1.37 if d<18. else 1.
-		var score=minf(nearest,14.)-minf(3.,sight)*4.5+randf()*3.9
-		if nearest<6.: score-=35.
-		if pos in recent: score-=5.
+			if d>28. or exposed: continue
+			exposed=g.clear(o.position+Vector3.UP*(1.45-o.tuck_ratio*.34),pos+Vector3.UP*1.24)
+		var hazard=false
 		for area in g.ordnance.clouds:
 			if area.kind!="smoke" and area.pos.distance_to(pos)<area.r+1.1:
-				score-=32.
+				hazard=true
 				break
-		if occupied: score-=160.
-		if score>best:
-			best=score
-			next=pos
+		var band=(0 if occupied else 64)+(0 if hazard else 32)
+		band+=16 if nearest>=6. else (8 if nearest>=3.85 else 0)
+		if pos.distance_squared_to(actor.position)>9.: band+=4
+		if points.size()>2 and not pos in recent: band+=2
+		if not exposed and (points.size()<=3 or nearest<6.): band+=1
+		if band>best:
+			choices.clear()
+			best=band
+		if band==best and not pos in choices:
+			choices.append(pos)
+			if not exposed:
+				choices.append(pos)
+				choices.append(pos)
+	var next=choices.pick_random()
 	recent.push_front(next)
 	if recent.size()>2: recent.pop_back()
 	return next+Vector3.UP*.08

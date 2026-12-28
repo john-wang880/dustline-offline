@@ -42,9 +42,9 @@ func _opening(m:int,station:int,team:int):
 	tap(KEY_E)
 	if team==0:
 		tap(KEY_V)
-		check(p.hero and g.hero_kit and g.primary=="mgl" and g.blade=="claymore",prefix+"hero loadout")
-		tap(KEY_3)
-		check(g.weapon==2 and g.weapon_id()=="claymore",prefix+"sword")
+		check(p.hero and g.hero_kit and g.primary==g.bags[g.bag][0] and g.blade=="claymore",prefix+"hero loadout")
+		tap(KEY_1)
+		check(g.weapon==2 and g.weapon_id()=="hero_knife",prefix+"hero knife")
 	else:
 		tap(KEY_2)
 		check(p.alpha and p.ascended and g.weapon==5,prefix+"ascended mother projectile")

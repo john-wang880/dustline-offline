@@ -57,6 +57,9 @@ var _fall_height := 0.0
 var protection := 0.0
 var hurt := 0.0
 var chill := 0.0
+var stagger := 0.
+var slow := 0.
+const DRAG_END := .16
 var stunned:=0.
 var attack := 0.0
 var _form := 0
@@ -75,11 +78,23 @@ var aim := false
 var _contact := -1
 var _seen_at := Vector3.ZERO
 var _seen_time := 0.
+var gun="A012"
+var salvo=0
 var ammo := 24
 var special := 0.0
 var run_time := 0.0
+# The small timing course keeps its short parry window. Full matches
+# use the 2016 data set and the same base stats for humans and bots.
 const RUSH_GUARD := 1.4
+const WARD_TIME := 6.
+const WARD_RECOVERY := 16.
+const WARD_RATIO := .10
 const RUSH_FACTOR := .68
+const MOTHER := 7000.
+const CARRIER := 11000.
+const MATRIARCH := 40000.
+const HERO_LIFE := 7000.
+const RUNNER := 4000.
 var guard_time := 0.
 var cooldown := 0.0
 var step_time := 0.0
@@ -94,6 +109,7 @@ func init(match_game, number:int, label:String, start:Vector3, post:Vector3):
 	game=match_game
 	id=number
 	title=label
+	gun=game.BotArms.issue(id,game.series.number,game.series.arsenal)
 	guard=post
 	position=start
 	collision_layer=2
@@ -125,7 +141,7 @@ func promote():
 	if not can_promote(): return
 	change(true,true,game.finale)
 	if id==0:
-		game.tell("进化成功   终极母体   2 蚀星   3 利爪" if ascended else "进化成功   成为母体",1.9)
+		game.tell("进化成功   终极母体   2 双束射线   3 利爪" if ascended else "进化成功   成为母体",1.9)
 
 func role():
 	if hero: return "人类英雄"
@@ -174,13 +190,22 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	approach={}
 	pursuit.clear()
 	stuck=0.
+	if not mut and not leader:
+		ammo=game.Kit.GUNS[gun].stock
+		salvo=0
 	if mut!=infected: infections=0
 	infected=mut
 	alpha=mut and leader
 	hero=not mut and leader
-	max_hp=(1080. if alpha else 690.) if mut else (260. if hero else 100.)
-	if id==0 and mut: max_hp*=1.25
-	if ascended and mut: max_hp*=1.32
+	if hero: tactics.mode=tactics.SWORD
+	if game.duel:
+		max_hp=(1080. if alpha else 690.) if mut else (260. if hero else 100.)
+		if id==0 and mut: max_hp*=1.25
+		if ascended and mut: max_hp*=1.32
+	elif alpha:
+		max_hp=MATRIARCH if ascended else CARRIER if game.ultimate else MOTHER
+	elif mut: max_hp=RUNNER*(1.22 if ascended else 1.)
+	else: max_hp=HERO_LIFE if hero else 100.
 	hp=max_hp
 	respawn=0
 	_blade_impact=0.
@@ -189,6 +214,8 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	protection=1.2
 	hurt=0
 	chill=0.
+	stagger=0.
+	slow=0.
 	stunned=0.
 	attack=0
 	run_time=0
@@ -209,9 +236,20 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 
 func rush():
 	if not infected or respawn>0. or special>0. or stunned>0.: return
-	run_time=3.2 if id==0 else 1.4
-	special=12. if id==0 else 11.
-	if alpha: guard_time=RUSH_GUARD
+	if game.duel:
+		run_time=3.2 if id==0 else 1.4
+		special=12. if id==0 else 11.
+		if alpha: guard_time=RUSH_GUARD
+		return
+	run_time=WARD_TIME if alpha else 6.
+	special=WARD_RECOVERY if alpha else 12.
+	if alpha: guard_time=WARD_TIME
+
+func claw_damage(heavy:bool):
+	if alpha:
+		if ascended: return 4500. if heavy else 3000.
+		return 3000. if heavy else 1500.
+	return (1500. if heavy else 1000.)*(1.18 if ascended else 1.)
 
 func parry():
 	if guard_time<=0.: return
@@ -234,6 +272,20 @@ func interrupt(seconds:float):
 		game.missiles.casting[self].node.queue_free()
 		game.missiles.casting.erase(self)
 
+func tagged(damage:float,head:bool):
+	# Refresh the slowdown, never compound it pellet by pellet. A heavy
+	# impact holds the peak a little longer, then eases off over 160 ms.
+	if not infected or protection>0. or respawn>0.: return
+	var impact=clampf((damage-48.)/320.,0.,1.)
+	slow=maxf(slow*smoothstep(0.,DRAG_END,stagger),.32+impact*.19+(.08 if head else 0.))
+	stagger=maxf(stagger,.26+.09*impact+(.04 if head else 0.))
+
+func mobility(air:bool=false):
+	var debuff=slow*smoothstep(0.,DRAG_END,stagger)
+	if guard_time>0. or anchored: debuff*=.55
+	if chill>0.: debuff=maxf(debuff,.35)
+	return 1.-minf(.6,debuff)*(.46 if air else 1.)
+
 func struck():
 	safe_time=0.
 	# Absorption (blue shield) and resistance to knockback (amber shell)
@@ -242,7 +294,7 @@ func struck():
 
 func _recover(dt:float):
 	safe_time+=dt
-	if safe_time>3.: hp=minf(hp+dt*10,max_hp)
+	if safe_time>3.: hp=minf(hp+dt*(10. if game.duel else max_hp*.022),max_hp)
 	if not game.ultimate: return
 	if safe_time>=9.: shield=minf(180.,shield+dt*100.)
 	if not game.finale: return
@@ -263,6 +315,8 @@ func tick(dt:float):
 	attack=maxf(attack-dt,0)
 	hurt=maxf(hurt-dt*4,0)
 	chill=maxf(0.,chill-dt)
+	stagger=maxf(0.,stagger-dt)
+	if stagger<=0.: slow=0.
 	special=maxf(special-dt,0)
 	run_time=maxf(run_time-dt,0)
 	guard_time=maxf(guard_time-dt,0.)
@@ -358,6 +412,7 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 	if grounded and (id==0 or tuck or tuck_ratio>0.):
 		_set_tuck(1. if launch else dt,tuck and not launch,true)
 		if not launch: speed*=1.-tuck_ratio*.54
+	if infected: speed*=mobility(not grounded or launch)
 	var walk=direction*speed
 	_heading=direction.normalized() if id and infected and speed>1. and grounded and not aimed_jump and not launch and _claw_target==null and pursuit.timer<=0. else Vector3.ZERO
 	var pass_by=Vector3.ZERO
@@ -461,7 +516,7 @@ func _plan():
 	for other in game.fighters:
 		if other.infected==infected or other.respawn>0: continue
 		var dist=position.distance_to(other.position)
-		if not infected and dist>23: continue
+		if not infected and not hero and dist>23: continue
 		var eyes=upper(1.42)
 		var chest=other.upper()
 		var screen=game.ordnance.screen_between(eyes,chest)
@@ -560,7 +615,9 @@ func _resolve_claw():
 	if delta.length_squared()>=CLAW_RANGE*CLAW_RANGE or delta.dot(_claw_face)<0.: return
 	if absf(delta.cross(_claw_face).y)>CLAW_HALF_WIDTH: return
 	if not game.clear(position+UP*1.25,target.upper(1.04)): return
-	game.strike(self,target,(65 if ascended else 53) if alpha else (57 if ascended else 43),false,"claws")
+	var hit=(65 if ascended else 53) if alpha else (57 if ascended else 43)
+	if target.hero and not game.duel: hit=claw_damage(false)
+	game.strike(self,target,hit,false,"claws")
 
 func _bot(dt:float):
 	if hero and not escape.state: tactics.tick(self,dt)
@@ -644,21 +701,16 @@ func _bot(dt:float):
 				var evade=(-face+face.cross(UP)*sin(game.clock*1.35+id)*.72).normalized()
 				dir=evade if position.y<1.2 or _safe_rush(evade,Vector3.ZERO) else Vector3.ZERO
 			elif position.distance_to(guard)<2.1: dir=Vector3.ZERO
-			var rifle=not hero or tactics.engage(self,foe,dist)
+			var rifle=not hero
+			if hero: tactics.engage(self,foe,dist)
 			if hero and tactics.mode==tactics.SWORD and absf(delta.y)<2.:
 				# Keep the blade within reach. A high guard may take one
 				# step forward only if the next patch of roof is solid.
 				jump=false
-				if dist>3.2 and dist<4.7 and _safe_rush(face,delta):
-					dir=face*.59
+				if dist>2.87 and (position.y<1.2 or _safe_rush(face,delta)):
+					dir=face*(.74 if dist<4.7 else 1.)
 				elif dist>=1.55: dir=Vector3.ZERO
 			if rifle and cooldown<=0 and game.sightline(upper(1.44),foe.upper(1.31)):
-				attack=.17
-				ammo-=1
-				cooldown=randf_range(.15,.235)
-				if ammo<=0:
-					ammo=24
-					cooldown=1.95
 				game.bot_shot(self,foe,dist)
 	elif not infected and position.distance_to(guard)<1.6 and absf(position.y-guard.y)<.14:
 		dir=Vector3.ZERO
@@ -692,12 +744,11 @@ func _bot(dt:float):
 	var speed=(4.55 if not alpha else 4.95) if infected else 3.96
 	if game.high_routes and not infected and not game.phased: speed=4.52
 	if game.finale and infected: speed+=.42
-	if run_time>0: speed*=1.35
+	if run_time>0: speed*=1.35 if game.duel else 1.36 if alpha else 1.62
 	if bounding:
 		if jump and (game.depot or game.frontier): _lane_pace=game.map.landing_pace(position,jump_speed(),GRAVITY)
 		speed=minf(speed,_lane_pace)
-	if chill>0: speed*=.65
-	if hurt>.35: speed*=.7
+	if hurt>.35 and not infected: speed*=.7
 	if infected and game.frontier and game.map.crawl_step(self,dt,speed): return
 	if game.high_routes and pursuit.follow(self,dt,speed): return
 	simulate(dt,dir,speed,jump)

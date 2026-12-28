@@ -5,6 +5,8 @@ extends RefCounted
 const SIZES=[12,16]
 const LENGTHS=[5,7,13]
 const BREAK=5.
+const TIERS=["基础","标准","精英"]
+var arsenal=1
 var size=16
 var length=7
 var number=1
@@ -21,12 +23,15 @@ var closed=false
 var suspended=false
 
 func load_rules(cfg:ConfigFile):
+	var tier=cfg.get_value("game","bot_arsenal",1)
+	arsenal=int(tier) if tier is int and tier>=0 and tier<TIERS.size() else 1
 	var players=cfg.get_value("game","players",16)
 	var rounds=cfg.get_value("game","rounds",7)
 	size=int(players) if players is int and players in SIZES else 16
 	length=int(rounds) if rounds is int and rounds in LENGTHS else 7
 
 func save_rules(cfg:ConfigFile):
+	cfg.set_value("game","bot_arsenal",arsenal)
 	cfg.set_value("game","players",size)
 	cfg.set_value("game","rounds",length)
 

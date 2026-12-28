@@ -169,6 +169,12 @@ func activate(key):
 	if g.panel=="locker":
 		locker.command(g,key)
 		return
+	if g.state=="menu" and key.begins_with("bot_"):
+		var tier=g.series.TIERS.find(key.substr(4))
+		if tier>=0:
+			g.series.arsenal=tier
+			g.apply_options()
+		return
 	if g.state=="menu" and key.begins_with("players_"):
 		var amount=int(key.substr(8))
 		if amount in g.series.SIZES:
@@ -313,7 +319,7 @@ func _options():
 			txt(rows[i][1],xx+127,yy-1,17,TEXT)
 		line(x+40,y+401,x+706,y+401,SOFT)
 		txt("人类",x+44,y+435,17,CYAN)
-		txt("绿箱补血补弹，到金箱旁按 H 领枪。英雄按 V 切换装备。",x+119,y+435,17)
+		txt("绿箱补满弹匣与备弹，金箱旁按 H 领枪。英雄按 V 切换刀剑。",x+119,y+435,17)
 		txt("变异体",x+44,y+477,17,RED)
 		txt("倒下 4 秒后重生。终极变异中感染 3 人可按 X 进化为母体。",x+119,y+477,17)
 		txt("终极",x+44,y+519,17,GOLD)
@@ -682,7 +688,7 @@ func _game():
 				elif f.stunned>0: txt("眩晕",x,y-16,14,GOLD,.5,true)
 				elif f.guard_time>0.: txt("重刀破防",x,y-16,14,CYAN,.5,true)
 				elif f.anchored: txt("金甲" if f.fracture<=0. else "碎甲 %.1f"%f.fracture,x,y-16,14,GOLD,.5,true)
-				elif f.chill>0: txt("减速",x,y-16,14,CYAN,.5,true)
+				elif f.chill>0 or f.stagger>.07: txt("减速",x,y-16,14,CYAN,.5,true)
 				if f.shield>0: rect(x-27,y-4,54*f.shield/180.,3,Color("83bbff"))
 	_radar()
 	if not scoped: g.cache.status(self,g)
@@ -759,7 +765,7 @@ func _game():
 	if p.guard_time>0. and p.respawn<=0.:
 		cut(25,h-148,201,27,PLATE,6)
 		txt("疾袭护盾   %.1f s"%p.guard_time,43,h-135,15,CYAN)
-		rect(34,h-122,181*p.guard_time/p.RUSH_GUARD,3,CYAN)
+		rect(34,h-122,181*p.guard_time/(p.RUSH_GUARD if g.duel else p.WARD_TIME),3,CYAN)
 	if p.anchored and p.respawn<=0.:
 		var armor="金甲 · 免疫击退" if p.fracture<=0. else "金甲   %.1f s"%p.fracture
 		cut(25,h-115,201,28,PLATE,6)
@@ -775,19 +781,25 @@ func _game():
 		txt("%d%%"%g.attack_percent,108,h-70,19,GOLD)
 		for k in 5:
 			cut(172+k*12,h-75,11,13,GOLD if g.attack_percent>=130+k*30 else SOFT,3)
-		cut(width-407,h-85,380,34,PLATE,6)
-		txt("B  英雄" if g.hero_kit else ("B  补给" if g.cache.equipped else "B  背包 0%d"%(g.bag+1)),width-390,h-69,15,TEXT)
-		txt("4  %s × %d"%[Kit.LABELS[g.payload],g.grenades],width-290,h-69,15,GOLD if g.grenades>0 else TEXT)
-		txt("5  %s × %d"%[Kit.LABELS[g.backup_throw()],g.pouch],width-46,h-69,15,CYAN if g.pouch>0 else TEXT,1.)
-		if g.weapon==4: rect(width-155 if g.belt_active else width-290,h-55,105,2,CYAN if g.belt_active else GOLD)
+		if p.hero:
+			cut(width-337,h-85,312,34,PLATE,6)
+			txt("1  利刃",width-317,h-68,16,GOLD if g.blade=="hero_knife" else TEXT)
+			txt("2  英雄剑",width-226,h-68,16,GOLD if g.blade=="claymore" else TEXT)
+			txt("V  切换",width-48,h-68,15,CYAN,1.)
+		else:
+			cut(width-407,h-85,380,34,PLATE,6)
+			txt(("B  补给" if g.cache.equipped else "B  背包 0%d"%(g.bag+1)),width-390,h-69,15,TEXT)
+			txt("4  %s × %d"%[Kit.LABELS[g.payload],g.grenades],width-290,h-69,15,GOLD if g.grenades>0 else TEXT)
+			txt("5  %s × %d"%[Kit.LABELS[g.backup_throw()],g.pouch],width-46,h-69,15,CYAN if g.pouch>0 else TEXT,1.)
+			if g.weapon==4: rect(width-155 if g.belt_active else width-290,h-55,105,2,CYAN if g.belt_active else GOLD)
 	cut(cx-96,h-27,192,40,Color("0a1420ba"),6)
 	rect(cx-80,h-19,23,23,WHITE)
 	txt("F",cx-68,h-8,16,INK,.5)
-	txt(("护盾疾袭" if p.alpha else "疾袭") if p.infected else "战斗强化",cx-45,h-9,15)
+	txt(("母体护盾" if p.alpha else "疾袭") if p.infected else "战斗强化",cx-45,h-9,15)
 	var boosted=p.run_time if p.infected else g.boost
 	txt("生效" if boosted>0 else ("就绪" if p.special<=0 else "%ds"%ceili(p.special)),cx+74,h-9,15,col if p.special<=0 or boosted>0 else TEXT,1.)
 	if p.respawn<=0:
-		if g.finale and not p.ascended and (not p.infected or p.alpha):
+		if g.can_evolve():
 			cut(cx-146,h-85,292,39,PLATE)
 			txt("[ E ]   "+("狂化为终极母体" if p.infected else "变身为人类英雄"),cx,h-68,18,GOLD,.5)
 		elif g.cure_time>0:
@@ -797,9 +809,6 @@ func _game():
 		elif g.serum>0:
 			cut(cx-145,h-85,290,39,PLATE)
 			txt("[ E ]   血清复原     %.1f s"%g.serum,cx,h-68,18,GOLD,.5)
-		elif p.hero and g.ultimate:
-			cut(cx-147,h-73,294,33,PLATE,6)
-			txt("V    切回作战背包" if g.hero_kit else "V    领用榴弹炮与巨剑",cx,h-58,16,GOLD,.5)
 	cut(width-290,h-46,265,62,Color("0a1420c9"),8)
 	var id=g.weapon_id()
 	txt(Kit.nameplate(id),width-263,h-22,16,GOLD if id in Kit.HERO else WHITE)
@@ -866,11 +875,11 @@ func _game():
 		if g.windup>0.:
 			draw_arc(center,23.,-PI*.5,-PI*.5+TAU*progress,36,color,2.8,true)
 	elif g.weapon==3 and p.alpha and p.ascended:
-		txt("2   蚀星",width-55,h-23,16,Color("e291ff"),1.)
+		txt("2   双束射线",width-55,h-23,16,Color("e291ff"),1.)
 	elif g.weapon==3 and not p.alpha and g.ultimate:
 		txt("X  进化母体" if p.can_promote() else "感染  %d / %d"%[p.infections,p.PROMOTION_TARGET],width-55,h-23,16,GOLD if p.can_promote() else WHITE,1.)
 		cut(width-278,h-85,244,31,PLATE,6)
-		txt("进化后无法使用血清" if p.can_promote() else "感染三人可进化为母体",width-156,h-70,15,TEXT,.5)
+		txt("进化将消耗本次血清" if p.can_promote() else "感染三人可进化为母体",width-156,h-70,15,TEXT,.5)
 	elif g.weapon==4: txt("左远投   右近投",width-55,h-23,15,GOLD,1.)
 	else: txt("右键突刺" if Kit.gesture(id)=="knife" else "右键重击",width-55,h-23,16,col,1.)
 	if g.scores and g.state=="active": _scoreboard()
