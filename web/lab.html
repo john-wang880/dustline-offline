@@ -1,0 +1,87 @@
+<dialog id="lab" aria-labelledby="labTitle">
+ <div class="modalbar"><h2 id="labTitle">武器试用</h2><span class="chip">模拟</span>
+  <button id="labPause" class="flat" aria-pressed="false">暂停</button>
+  <button id="labReset" class="flat"><svg><use href="#i-reset"/></svg>重置</button>
+  <button id="labClose" class="icon" aria-label="退出试用"><svg><use href="#i-close"/></svg></button>
+ </div>
+ <section class="lab-main">
+  <div class="lab-pick">
+   <label>武器<select id="labWeapon" aria-label="试用武器"></select></label>
+   <label>模式<select id="labMode" aria-label="试用模式"></select></label>
+   <label>命中部位<select id="labPart"><option value="0">躯干</option><option value="1">头部</option><option value="2">腿部</option><option value="3">腹部</option></select></label>
+   <label>相对距离<select id="labDistance"><option value="0">近</option><option value="1">中</option><option value="2">远</option></select></label>
+   <label>目标数量<select id="labCount"><option>1</option><option>3</option><option>5</option><option>7</option></select></label>
+  </div>
+  <div class="lab-flex">
+   <section class="lab-left">
+    <div class="lab-hero">
+     <div class="lab-model" id="labModel"><img alt="" id="labPhoto"><img alt="" id="labEffect" hidden><div class="lab-caption"><b id="labCode"></b> <span id="labView"></span></div></div>
+     <div class="lab-readout">
+      <div class="lab-ammo"><span id="labAmmo"></span><span id="labReserve"></span><small id="labAmmoType"></small></div>
+      <div id="labState"></div>
+      <div class="lab-progress"><div id="labTimer"></div></div>
+      <div id="labCharge"></div>
+     </div>
+    </div>
+    <div class="lab-actions">
+     <button id="labLeft" class="trigger"><kbd>左键</kbd><b id="leftText"></b></button>
+     <button id="labRight"><kbd>右键</kbd><b id="rightText"></b></button>
+     <button id="labR"><kbd>R</kbd><b id="rText">换弹</b></button>
+     <button id="labF"><kbd>F</kbd><b id="fText">技能</b></button>
+    </div>
+    <div class="lab-aux">
+     <button id="labPrime">预充能量</button>
+     <button id="labWarn">模拟怪物来袭</button>
+     <button id="labQ">Q 切回</button>
+     <button id="labV">V 战绩</button>
+     <button id="labTarget">重置目标</button>
+     <button id="labDual">同时齐射</button>
+     <button id="labCock">扣住右键</button>
+    </div>
+    <p id="labTip" class="quiet"></p>
+    <div id="labDetails">
+      <h3>功能</h3><p id="labDesc"></p>
+      <div id="labTuning"></div>
+      <div class="lab-source"><span id="labPolicy"></span><div id="labSources"></div></div>
+    </div>
+   </section>
+   <section class="lab-right">
+    <div class="lab-tgt">
+     <canvas id="labCanvas" width="440" height="440" aria-label="模拟落点，圆内计入命中"></canvas>
+     <div class="lab-values">
+      <div class="lab-small">单个目标生命</div>
+      <b id="labHealth"></b>
+      <div class="lab-progress"><div id="labLife"></div></div>
+      <div id="labFxState"></div>
+      <div id="labTotal"></div>
+     </div>
+    </div>
+    <div class="lab-checks">
+     <label><input id="labIdeal" type="checkbox" checked>全部命中</label>
+     <label><input id="labArmor" type="checkbox">护甲</label>
+     <label><input id="labWall" type="checkbox">掩体</label>
+     <label><input id="labMoving" type="checkbox">移动</label>
+     <label><input id="labBack" type="checkbox">背身</label>
+    </div>
+    <details id="labGear">
+     <summary>背包和形态 <span>变更后重新装载</span></summary>
+     <div class="lab-checks">
+      <label id="magBox"><input type="checkbox" id="labMag">对应弹匣</label>
+      <label id="bioBox"><input type="checkbox" id="labBio">变异弹匣</label>
+      <label id="roadBox"><input type="checkbox" id="labRoad">背包带 MK 路霸</label>
+      <label id="moonBox">暗月套装 <select id="labSet"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label id="tierBox">潜能 <select id="labTier"><option value="0">初始</option><option value="200">Ⅰ</option><option value="600">Ⅱ</option><option value="2000">Ⅲ</option></select></label>
+      <label id="extraBox">额外雷霆 <select id="labThunder"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+     </div>
+    </details>
+    <div class="lab-journal">
+     <div class="lab-j-head"><h3>动作记录</h3><span id="labClock"></span>
+      <button id="labExport">导出 CSV <svg><use href="#i-down"/></svg></button></div>
+     <div id="labTrace"></div>
+    </div>
+    <p class="quiet" id="labInspect" hidden></p>
+   </section>
+  </div>
+  <p class="lab-note">同一条件有不同实测时选较强值。实测没有覆盖的伤害、散布、手感、技能充能及倍率为演示估算。影棚光效独立设计。模拟值仅用于游戏。</p>
+ </section>
+</dialog>

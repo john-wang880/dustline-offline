@@ -1,0 +1,339 @@
+/* Local sandbox for the balance sheet, hotkeys and event ledger. */
+(() => {
+ 'use strict';
+ function install({$,data,picture,effect,lookup,element}){
+   const modal=$('lab'),select=$('labWeapon'),mode=$('labMode');
+   const {weapons,modes}=data;
+   const canvas=$('labCanvas'),ctx=canvas.getContext('2d');
+   const {Bench,names}=ArchivePlay;
+   let b,paused=false,lastTime=0,loopId=0,previewTo=0,stage='',lastEvent=-1,lastTuning='',lastPaint=-1,inspect=false;
+   const setText=(id,text)=>{const node=$(id);if(node.textContent!==String(text))node.textContent=text};
+   const key=n=>String(n).padStart(2,'0');
+   const pct=n=>Math.max(0,Math.min(100,n)).toFixed(1)+'%';
+   const change=()=>modal.open&&!paused;
+   const recaptures=new Set();
+   const triggers={left:'labLeft',right:'labRight',r:'labR',f:'labF',q:'labQ',v:'labV'};
+   const hot={Space:'left',KeyZ:'right',KeyR:'r',KeyQ:'q',KeyF:'f',KeyV:'v'};
+   const time=v=>Math.max(0,v).toFixed(1)+' 秒';
+   const fmt=v=>Number.isFinite(v)?String(Number(v.toFixed(2))):'—';
+   const bool=id=>$(id).checked;
+   const n=id=>Number($(id).value);
+   const tmode=()=>mode.value;
+   const summary=uid=>weapons[uid];
+   const groups=new Map();
+   for(const w of Object.values(weapons)){
+     if(!groups.has(w.group)){
+        const opt=element('optgroup');opt.label=w.group;select.add(opt);groups.set(w.group,opt);
+     }
+     groups.get(w.group).append(new Option(w.id+'  '+w.name,w.id));
+   }
+   for(const [k,label] of Object.entries(modes))mode.add(new Option(label,k));
+   const tune=()=>{
+     const w=b.w,s=b.score,d=w.origin,tm=b.tm,g=b.w.kind,k=b.bio?'m':b.armor?'a':'h';
+     const replaced=b.charge>.999||b.combined;
+     const sig=[b.id,b.part,b.mode,b.armor,b.wall,b.behind,b.distance,b.combined,b.burstMode,b.zoom,Math.floor(b.charge*100),b.set].join('_');
+     if(sig===lastTuning)return;
+     lastTuning=sig;
+     const rows=[];
+     const put=(label,v,known,suffix='')=>{
+       const div=element('div');
+       div.append(element('small','',label),element('b',known?'':'estimate',(known?'':'≈ ')+fmt(v)+suffix));
+       rows.push(div);
+     };
+     if(tm.reload)put('换弹',b.loadTime,!!d.reload,' s');
+     if(!b.thrown)put('每秒次数',b.rate,tm.rateReported&&!b.combined&&(b.zoom===0||!!(d.aimRate||d.aimRpm)));
+     if(!b.melee&&!b.thrown){
+       put('精准',s.accuracy,w.scoreId===b.id);
+       put('稳定',s.stability,w.scoreId===b.id);
+       put('穿透',s.penetrate,w.scoreId===b.id);
+     }
+     if(s.range)put('范围',s.range,w.scoreId===b.id);
+     if(!b.thrown)put('携带',s.mobility,w.scoreId===b.id);
+     if(s.power)put('威力',s.power,w.scoreId===b.id);
+     const reliable=d[k+b.part]&&!b.ch&&!b.wall&&!b.behind&&!b.distance&&!replaced&&!b.charge&&!b.w.moon&&b.mode!=='head';
+     put(b.melee?'轻击伤害':b.thrown?'中心伤害':'单次全中',b.hitValue(false,b.charge),!!reliable&&!b.thrown);
+     if(w.dmg.alt)put(b.melee?'重击伤害':'近战伤害',b.hitValue(true),!!(d[(b.bio?'altM':b.armor?'altA':'alt')+b.part]&&!b.behind&&!b.ch));
+     if(w.pellets>1)put('单次弹丸',w.pellets,!!d.pellets);
+     $('labTuning').replaceChildren(...rows);
+   };
+   const policy=()=>{
+     const w=b.w;
+     setText('labPolicy','≈ 为估值或条件换算。'+(w.scoreId!==w.id?'缺少原面板，评分参照 '+w.scoreId+'。':'')+
+       '弹量依据为'+w.ammoSource+'。'+(w.known?'有评测记录的项目包括'+w.known+'。':''));
+     const sources=$('labSources');sources.replaceChildren();
+     const link=(text,href,title)=>{
+       const a=element('a','',text+' ↗');a.target='_blank';a.rel='noopener noreferrer';
+       a.href=href;a.title=title||text;sources.append(a);
+     };
+     link(w.panelUrl?'图鉴属性':'武器记录',w.panelUrl||w.refUrl);
+     for(const ref of w.refs){const r=data.sources[ref];link(r.date,r.url,r.title)}
+   };
+   function scatter(){
+     ctx.clearRect(0,0,440,440);ctx.save();ctx.translate(220,210);ctx.lineWidth=1.5;
+     ctx.strokeStyle='#1f3242';
+     for(let i=-4;i<=4;i++){
+       ctx.beginPath();ctx.moveTo(-220,i*46);ctx.lineTo(220,i*46);ctx.moveTo(i*46,-210);ctx.lineTo(i*46,230);ctx.stroke();
+     }
+     const ring=(x,y,r,c,f=null)=>{
+       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+       if(f){ctx.fillStyle=f;ctx.fill()}
+       ctx.strokeStyle=c;ctx.stroke();
+     };
+     const radius=b.part===1?64:128;
+     if(!b.melee&&!b.thrown){
+       for(const r of [180,128,64,26])ring(0,0,r,'#3c5366');
+       ctx.lineWidth=2;
+       ring(0,0,radius,'#74b9ae','#81ebd00c');
+       const spread=b.aim;
+       ctx.setLineDash([6,7]);ring(0,-spread.drift*8,Math.min(195,spread.scatter*8),'#efc378');ctx.setLineDash([]);
+       for(const point of b.markers){
+         const recent=point.serial===b.stats.shots;
+         ctx.globalAlpha=recent?1:Math.max(.24,.72-(b.clock-point.t)/20);
+         const c=point.hit?'#83e7cc':'#ff916e';
+         ring(point.x*8,point.y*8,recent?7.4:5,c,c);
+       }
+       ctx.globalAlpha=1;
+     }else{
+       const moving=b.pending||(b.thrown&&b.stats.shots);
+       const reach=Math.min(192,(b.score.range||63)*2.02);
+       for(const r of [174,120,66])ring(0,0,r,'#385267');
+       ring(0,0,reach,b.thrown?'#efc378':'#7cdac4',moving?'#7cdac426':'#7cdac40b');
+       for(let i=0;i<b.targets;i++){
+         const a=i/Math.max(1,b.targets)*Math.PI*2;
+         const r=b.targets===1?0:reach*.61;
+         ring(r*Math.cos(a),r*Math.sin(a),16,'#83e7cc',moving?'#83e7cc':'#325c60');
+       }
+     }
+     ctx.strokeStyle='#fff6d9';ctx.lineWidth=3;ctx.beginPath();
+     for(const [x,y] of [[0,1],[0,-1],[-1,0],[1,0]]){
+       ctx.moveTo(x*13,y*13);ctx.lineTo(x*26,y*26);
+     }
+     ctx.stroke();
+     ctx.font='23px system-ui, sans-serif';ctx.textAlign='center';ctx.fillStyle='#bdd0da';
+     ctx.fillText(b.melee||b.thrown?'范围示意':b.ideal?'散布示意 · 全中':'散布判定 · 圈内命中',0,214);ctx.restore();
+   }
+   function paint(force=false){
+     if(!b||(!force&&b.clock-lastPaint<1/30))return;
+     lastPaint=b.clock;const w=b.w,now=b.clock;
+     if(stage!==b.visual){
+       stage=b.visual;$('labPhoto').src=picture(stage);
+       setText('labCode',stage);setText('labView',lookup.get(stage).name);
+       const fx=effect(stage);
+       $('labEffect').hidden=true;
+       if(fx)$('labEffect').src=fx;else $('labEffect').removeAttribute('src');
+     }
+     if(lastEvent!==b.serial){
+       const burst=b.recent.find(o=>o.n>lastEvent&&['fire','swing','impact','skill','throw'].includes(o.type));
+       if(burst)previewTo=now+(b.melee||b.thrown||burst.type==='skill'?.76:.35);
+       lastEvent=b.serial;
+       const logs=b.recent.slice(0,7).map(e=>{
+          const r=element('div',e.type);r.append(element('time','',e.time.toFixed(2)+' s'),element('span','',e.message));return r;
+       });
+       $('labTrace').replaceChildren(...logs);
+     }
+     $('labEffect').hidden=!(now<previewTo&&effect(stage)&&$('labEffect').complete&&$('labEffect').naturalWidth>0);
+     $('labPhoto').hidden=!$('labEffect').hidden;
+     setText('labAmmo',b.melee?'∞':b.leftRight?b.arms.join('·'):b.ammo);
+     setText('labReserve',b.melee||b.thrown||b.tm.load==='pool'?'':'/ '+b.reserve);
+     setText('labAmmoType',b.leftRight?'左 · 右 ／ 备弹':w.ammoType+(w.secondary==='grenade'?' · 榴弹 '+b.extra:''));
+     let status='就绪',bar=100,extra='';
+     if(b.melee)extra='范围 '+fmt(b.score.range);
+     if(b.w.kind==='machine'&&b.tm.load==='pool')extra='连续弹池 · 无需换弹';
+     if(b.rateEnergy>0){
+        bar=b.energy;status=names[b.id]+' · '+pct(b.energy);
+        extra=b.energy>=100?'可释放技能':b.id==='A121'?'命中目标可积攒暴怒弹':'可点「预充能量」直接试用';
+        if(b.rage||b.id==='A121')extra='暴怒弹 '+b.rage+' / 3'+(b.rageMode?' · 已切换':'');
+        if(b.awake){status='已觉醒 · 剩余 '+b.awake+' 次';extra='射击消耗觉醒次数'}
+        if(b.buff){
+          const span=b.id==='A118'?b.val.duration:b.ch?b.val.buff:8;
+          status=names[b.id]+' · 剩余 '+time(b.bonusUntil-now);bar=(b.bonusUntil-now)/span*100;
+          extra=(b.free?'免耗弹 · ':'')+'移速 ×'+fmt(b.speed)+(b.allyUntil>now?' · 队友 '+time(b.allyUntil-now):'');
+          if(b.id==='A118'&&b.ch)extra+=' · 生命 '+b.vital;
+        }
+     }else if(!extra)extra=b.thrown?'单次投掷后可重置':'切回 '+fmt(b.tm.swap)+' 秒';
+     if(b.mech&&b.flight.time>1)extra='飞行时间 ×2 · 飞行速度 ×1.3';
+     if(b.w.moon)extra='暗月 '+b.set+' 件 · '+(b.set>=4?'变异强化':b.set>=3?'灰烬':b.set>=2?'额外备弹':'单件');
+     if(b.zoom)status='瞄准 '+b.zoom+' 档';
+     if(b.burstMode)status='三连发';
+     if(b.combined)status='组合形态';
+     if(b.ice)status='冰霜箭';
+     if(b.tm.spin){bar=b.spool*100;status=b.spool>=.9999?'已预热':'预热 '+pct(bar)}
+     if(b.chargeStart>=0){bar=b.charge*100;status=(b.ice?'冰霜箭 · ':'')+'蓄力 '+pct(bar)}
+     if(b.held&&b.thrown)status='松开投掷';
+     if(b.pin>=0)status=b.pin-now>.18?'来袭 '+time(b.pin-now):'右键反击！';
+     if(b.loading){
+       status='装填中 · '+time(b.loading.until-now);
+       bar=100*(now-b.loading.at)/(b.loading.until-b.loading.at);
+     }else if(b.ready>now){status='切换中 · '+time(b.ready-now)}
+     else if(!b.ammo&&!b.melee&&!b.free&&!b.rageMode&&b.extra<=0)status=b.reserve?'按 R 装填':'已用尽 · 重置后再试';
+     if(paused)status='暂停 · '+status;
+     setText('labState',status);setText('labCharge',extra);
+     $('labTimer').style.width=pct(bar);
+     $('labLife').style.width=pct(b.hp*100/b.targetMax);setText('labHealth',b.hp+' / '+b.targetMax);
+     setText('labFxState',Object.entries(b.effects).map(([k,t])=>k+' '+time(t-now)).join(' · ')||'');
+     setText('labTotal','出手  '+b.stats.shots+'   命中  '+b.stats.hits+'\n累计伤害  '+b.stats.damage+'\n击破  '+b.stats.kills+'   换弹  '+b.stats.reloads);
+     setText('labClock',now.toFixed(1)+' s');
+     $('labInspect').hidden=!inspect;
+     if(inspect){
+       const i=b.inspect;
+       setText('labInspect','V  ·  '+i.name+'   击破 '+i.kills+'  /  爆头 '+i.headRate+'%  /  近战 '+i.blade+'  /  总伤害 '+i.damage+(i.instant?'  /  瞬狙 '+i.instant:'')+(i.kept?'  ·  阵亡保留':''));
+     }
+     $('labLeft').classList.toggle('held',b.held);
+     $('labRight').classList.toggle('held',b.rHeld);
+     $('labCock').setAttribute('aria-pressed',String(b.rHeld));
+     if(!b.melee&&!b.thrown)setText('rText',b.loading?'装填中':'换弹');
+     scatter();tune();
+   }
+
+
+   function frame(now){
+     if(!modal.open)return;
+     if(change()){
+       b.advance(Math.min(.08,Math.max(0,now-lastTime)/1000));
+       paint();
+     }
+     lastTime=now;loopId=requestAnimationFrame(frame);
+   }
+   function state(){
+     return {part:n('labPart'),distance:n('labDistance'),targets:n('labCount'),armor:bool('labArmor'),
+       wall:bool('labWall'),moving:bool('labMoving'),behind:bool('labBack'),ideal:bool('labIdeal')};
+   }
+   function reset(){
+     if(b)b.stop();
+     const uid=select.value,w=summary(uid);
+     b=new Bench(data,uid,tmode(),{...state(),magazine:bool('labMag'),bioMag:bool('labBio'),
+       set:n('labSet'),thunder:n('labThunder'),kills:n('labTier'),road:bool('labRoad')});
+     previewTo=0;stage='';lastEvent=-1;lastPaint=-1;lastTuning='';inspect=false;paused=false;
+     setText('labPause','暂停');$('labPause').setAttribute('aria-pressed','false');
+     setText('leftText',w.primary);setText('rightText',w.altName);
+     setText('rText',uid==='C035'?'切换形态':'换弹');setText('fText',w.fSkill||'技能');
+     $('labR').disabled=uid!=='C035'&&!b.loadTime;
+     $('labRight').disabled=w.secondary==='none';
+     $('labF').disabled=!b.canUse||!w.fSkill;
+     $('labPrime').hidden=!b.canUse;
+     $('labWarn').hidden=w.secondary!=='parry'||!b.ch;
+     $('labDual').hidden=!b.leftRight;
+     $('labCock').hidden=w.secondary!=='hold';
+     $('magBox').hidden=b.melee||b.thrown;
+     $('bioBox').hidden=!b.bio||b.melee||b.thrown;
+     $('roadBox').hidden=!b.mech||uid==='A115';
+     $('moonBox').hidden=!w.moon;
+     $('tierBox').hidden=!w.potential;
+     $('extraBox').hidden=w.kind!=='machine';
+     $('labGear').hidden=[...$('labGear').querySelectorAll('label')].every(e=>e.hidden);
+     setText('labDesc',w.description);
+     const tip={
+       hold:'鼠标按住右键再点左键。触屏可点「扣住右键」，再按单发。',
+       spin:'按住左键等待预热，或先按住右键再开火。',
+       parry:b.ch?'点「模拟怪物来袭」，在倒计时末尾用右键反击。':'切到挑战模式可试用一闪。',
+       tip:'按住左键蓄力后松开。切到挑战可更换箭头。',
+       dual:'按住左右键同时开火。触屏可按住「同时齐射」。',
+       scopeCharge:'先按右键开镜，蓄力满后按左键。'
+     }[w.secondary];
+     setText('labTip',tip||'在图上按鼠标左右键，或使用下方按钮。空格主动作，Z 副动作，R 换弹，Q 切回。');
+     $('labArmor').disabled=b.bio||b.melee||b.thrown;
+     $('labWall').disabled=b.melee||b.thrown;
+     $('labMoving').disabled=b.melee||b.thrown;
+     $('labIdeal').disabled=b.melee||b.thrown;
+     $('labPart').disabled=b.thrown;
+     const note=b.canUse&&b.w.fSkill?'可预充后按 F 试用 '+b.w.fSkill:'切换模式或武器将重置本次试用';
+     b.log('setup',note);lastTime=performance.now();policy();paint(true);
+   }
+   function pause(val){
+     if(!b||!modal.open)return;
+     paused=val;b.stop();
+     setText('labPause',paused?'继续':'暂停');
+     $('labPause').setAttribute('aria-pressed',String(paused));
+     paint(true);
+   }
+   function op(k,down){
+     if(!change())return;
+     if(k==='v'&&down)inspect=!inspect;
+     if(k==='both'){
+       b[down?'down':'up']('right');b[down?'down':'up']('left');
+     }else b[down?'down':'up'](k);
+     paint(true);
+   }
+   function bind(id,key){
+     const el=$(id);const taps=new Map();
+     el.addEventListener('contextmenu',e=>e.preventDefault());
+     el.addEventListener('pointerdown',e=>{
+       if(e.button!==0&&e.button!==2)return;
+       const k=key||(e.button===2?'right':'left');
+       e.preventDefault();el.setPointerCapture(e.pointerId);taps.set(e.pointerId,k);op(k,true);
+     });
+     el.addEventListener('pointermove',e=>{
+       if(key||!change()||e.pointerType!=='mouse'||!taps.has(e.pointerId))return;
+       for(const [n,k,active] of [[1,'left',b.held],[2,'right',b.rHeld]])if(!!(e.buttons&n)!==active)op(k,!!(e.buttons&n));
+     });
+     const release=e=>{
+       if(taps.has(e.pointerId)){
+         if(key)op(key,false);
+         else if(e.pointerType==='mouse'){
+           if(!(e.buttons&1))op('left',false);if(!(e.buttons&2))op('right',false);
+         }else op(taps.get(e.pointerId),false);
+         taps.delete(e.pointerId);
+       }
+     };
+     for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,release);
+     el.addEventListener('click',e=>{if(e.detail===0&&key){op(key,true);op(key,false)}});
+   }
+   for(const [k,id] of Object.entries(triggers))bind(id,k);
+   bind('labModel');bind('labDual','both');
+   $('labCock').onclick=()=>op('right',!b.rHeld);
+   $('labPause').onclick=()=>pause(!paused);
+   $('labReset').onclick=reset;
+   $('labTarget').onclick=()=>{b.target(state());b.markers=[];b.log('setup','已重置目标');paint(true)};
+   $('labPrime').onclick=()=>{if(change()){b.prime();paint(true)}};
+   $('labWarn').onclick=()=>{if(change()){b.incoming(1.1);paint(true)}};
+   $('labExport').onclick=()=>{
+     const csv=[['编号','模式','模拟秒','事件','说明','数值','目标数'],...b.trace.map(e=>[b.id,modes[b.mode],e.time,e.type,e.message,e.amount??'',e.targets??''])];
+     const file=new Blob(['\ufeff'+csv.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'});
+     const link=element('a');
+     link.href=URL.createObjectURL(file);link.download=b.id+'-'+modes[b.mode]+'-试用记录.csv';link.click();
+     setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+   };
+   $('labClose').onclick=()=>modal.close();
+   for(const id of ['labWeapon','labMode','labMag','labBio','labThunder','labSet','labTier','labRoad'])$(id).onchange=reset;
+   for(const id of ['labPart','labDistance','labCount','labArmor','labWall','labMoving','labBack','labIdeal'])$(id).onchange=()=>{
+     b.target(state());b.markers=[];lastTuning='';paint(true);
+   };
+   window.addEventListener('keydown',e=>{
+     if(!modal.open||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||!hot[e.code])return;
+     if(e.code==='Space'&&['SELECT','INPUT','BUTTON','SUMMARY'].includes(e.target.tagName))return;
+     if(e.repeat){e.preventDefault();return}
+     e.preventDefault();recaptures.add(e.code);op(hot[e.code],true);
+   });
+   window.addEventListener('keyup',e=>{
+     if(!recaptures.has(e.code))return;
+     recaptures.delete(e.code);e.preventDefault();op(hot[e.code],false);
+   });
+   window.addEventListener('blur',()=>{if(modal.open&&b){b.stop();paint(true)}});
+   document.addEventListener('visibilitychange',()=>{if(document.hidden&&modal.open)pause(true)});
+   modal.addEventListener('close',()=>{
+     cancelAnimationFrame(loopId);b?.stop();recaptures.clear();b=null;
+     $('labPhoto').removeAttribute('src');$('labEffect').removeAttribute('src');
+   });
+   function open(id,shown){
+     const uid=data.variants[id]||id;
+     if(!weapons[uid])return;
+     select.value=uid;
+     mode.value=['A118','A120','A113','A097','A110','A125','C035','C038','C025','C026','C028','C029','D016'].includes(uid)?'challenge':
+       ['A115','A121'].includes(uid)?'mech':weapons[uid].moon?'bio':'match';
+     $('labCount').value='1';$('labPart').value='0';$('labDistance').value='0';
+     for(const i of modal.querySelectorAll('input[type=checkbox]'))i.checked=i.id==='labIdeal';
+     for(const s of ['labThunder','labTier','labSet'])$(s).selectedIndex=0;
+     if(shown&&shown[0]==='H'&&+shown.slice(1)>=4)$('labTier').selectedIndex=((+shown.slice(1)-4)%3)+1;
+     $('labGear').open=false;
+     if(!modal.open)modal.showModal();
+     reset();
+     if(shown==='H001'||/^H00[789]$/.test(shown))b.combined=true;
+     if(shown==='H002'||/^H01[345]$/.test(shown)){b.tap('right');b.advance(b.tm.charge+.01)}
+     if(shown==='H003'){b.prime();b.skill()}
+     paint(true);modal.scrollTop=0;modal.focus({preventScroll:true});
+     cancelAnimationFrame(loopId);lastTime=performance.now();loopId=requestAnimationFrame(frame);
+   }
+   return {open};
+ }
+ globalThis.ArchiveLab={install};
+})();

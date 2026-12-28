@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const {mode,rows,groups,pics} = JSON.parse($('data').textContent);
+  const {mode,rows,groups,pics,effects,effectNames,movies,game} = JSON.parse($('data').textContent);
   $('data').remove();
   const lookup = new Map(rows.map(item => [item.id,item]));
   const desktop = mode==='project';
@@ -11,6 +11,7 @@
   const folder = !packed && (local || !desktop);
   const hasModel = key => packed || (desktop && !local) || files.has(key);
   const picture = key => pics[key] || 'renders/'+key+'.webp';
+  const effect=key=>effects[key];
   const glb = key => 'glb/'+key+'.glb';
   const names = {图鉴:'图鉴记录',补录:'公告补录',形态:'附加形态',旁证:'装备道具',待核:'年份待核'};
   const main = item => ['图鉴','补录'].includes(item.evidence);
@@ -31,7 +32,11 @@
     if (text) obj.textContent=text;
     return obj;
   };
+  const lab=ArchiveLab.install({$,data:game,picture,effect,lookup,element});
+  $('labOpen').onclick=()=>lab.open('A120');
+  $('labDetail').onclick=()=>lab.open(root(selected),selected.id);
   const info = $('info');
+  let preferFx=false;
   let selected = null, visible = [], sequence = [];
   let viewer = null, preferThree = false, epoch = 0, blobURL = null;
   let loadedKey = null, loading = null;
@@ -141,7 +146,7 @@
   $('help').onclick=() => info.showModal();
   $('done').onclick=() => info.close();
   $('close').onclick=() => reader.close();
-  for (const dialog of [reader,info,$('duo'),$('audit')]) {
+  for (const dialog of [reader,info,$('duo'),$('audit'),$('lab')]) {
     dialog.addEventListener('click',e => {
       if (e.target!==dialog) return;
       const {top,left,right,bottom}=dialog.getBoundingClientRect();
@@ -238,7 +243,13 @@
     }
     return loading;
   }
+  function stopMovie(){
+    const video=$('motion');video.pause();video.hidden=true;
+    if(video.hasAttribute('src')){video.removeAttribute('src');video.load()}
+    press($('motionStart'),false);$('motionStart').textContent='播放';
+  }
   function release() {
+    stopMovie();
     epoch++;
     loadedKey=null;
     loading=null;
@@ -251,7 +262,11 @@
     $('message').textContent=str;
   }
   function details(three) {
-    $('photo').setAttribute('aria-pressed',String(!three));
+    stopMovie();
+    $('stage').classList.remove('fx');$('backdrop').hidden=false;
+    $('product').src=picture(selected.id);
+    $('product').alt=selected.name+' · Blender 渲染图';
+    press($('fxStill'),false);press($('photo'),!three);
     press($('three'),three);
     $('product').hidden=three;
     for (const k of ['model','partsBox','tools']) $(k).hidden=!three;
@@ -284,6 +299,26 @@
     status('');
     details(false);
   }
+  function showFx(play=false) {
+    if(!effect(selected.id))return showPhoto();
+    epoch++;preferThree=false;preferFx=true;
+    details(false);status('');press($('photo'),false);press($('fxStill'),true);
+    $('stage').classList.add('fx');$('backdrop').hidden=true;
+    $('product').src=effect(selected.id);$('product').alt=selected.name+' · '+effectNames[selected.id];
+    $('hint').textContent=effectNames[selected.id]+'  /  Blender 第 17 帧';
+    if(play&&movies[selected.id]){
+      const key=selected.id,video=$('motion'),ticket=epoch;
+      video.muted=true;video.src=movies[key];video.hidden=false;$('product').hidden=true;
+      press($('motionStart'),true);$('motionStart').textContent='停止';
+      $('hint').textContent=effectNames[key]+'  /  48 帧循环 · 24 fps';
+      video.play().catch(()=>{
+        if(ticket!==epoch||!reader.open)return;
+        showFx(false);status('这个浏览器无法播放 H.264，请使用系统播放器打开对应视频。');
+      });
+    }
+  }
+  $('fxStill').onclick=()=>showFx(false);
+  $('motionStart').onclick=()=>showFx($('motion').hidden);
   async function showModel() {
     const item=selected;
     if (!hasModel(item.id)) {
@@ -305,7 +340,7 @@
       viewer.wire=$('wire').getAttribute('aria-pressed')==='true';
       if (viewer.mesh!==mesh) viewer.load(mesh);
       else viewer.draw();
-      preferThree=true;
+      preferThree=true;preferFx=false;
     } catch (error) {
       if (ticket!==epoch) return;
       preferThree=false;
@@ -318,6 +353,9 @@
     $('studioFile').href='studio/'+r.chapter+'/'+encodeURIComponent(r.studio);
     $('studioFile').download=r.studio;
     $('studioFile').title=r.studio+' · 5 个静态视角';
+    $('fxFile').hidden=!desktop;
+    $('fxFile').href='action/'+r.chapter+'/'+r.id+'%20FX.blend';
+    $('fxFile').download=r.id+' FX.blend';
     $('book').hidden=!desktop;
     $('book').href='library/'+r.chapter+'.blend';
     $('book').download=r.chapter+'.blend';
@@ -371,6 +409,11 @@
     $('product').src=picture(item.id);
     $('product').alt=item.name+' · Blender 渲染图';
     $('facts').replaceChildren();
+    const w=game.weapons[root(item)];
+    $('labSummary').hidden=!w;
+    $('fxStill').hidden=!effect(item.id);$('motionStart').hidden=!movies[item.id];
+    if(w?.mag)fact('弹量',w.mag+(w.reserve?' / '+w.reserve:'')+' · '+w.ammoSource);
+    if(w?.score.accuracy)fact('精准 / 稳定',w.score.accuracy+' / '+w.score.stability+(w.scoreId===w.id?'':' · 估值'));
     fact('大图位置',item.plate);
     fact('场景',item.chapter.slice(0,2)+'  '+item.group+' / '+pad(item.page));
     fact('网格',item.parts+' 个部件 · '+item.materials+' 种材质');
@@ -387,7 +430,8 @@
     showPhoto();
     if (!reader.open) reader.showModal();
     reader.scrollTop=0;
-    if (preferThree && hasModel(item.id)) showModel();
+    if (preferFx&&effect(item.id))showFx(false);
+    else if (preferThree && hasModel(item.id)) showModel();
   }
   function step(n) {
     if (sequence.length<=1) return;
@@ -407,7 +451,7 @@
     if (viewer) {viewer.bright=on; viewer.draw();}
   };
   $('photo').onclick=() => {
-    preferThree=false;
+    preferThree=false;preferFx=false;
     showPhoto();
   };
   $('three').onclick=() => {
@@ -439,7 +483,7 @@
     showModel();
   };
   document.addEventListener('keydown',e => {
-    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || info.open || $('duo').open || ($('audit').open && !reader.open)) return;
+    if ($('lab').open || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || info.open || $('duo').open || ($('audit').open && !reader.open)) return;
     if (reader.open && (e.key==='ArrowLeft' || e.key==='ArrowRight')) {
       e.preventDefault();
       step(e.key==='ArrowLeft'?-1:1);

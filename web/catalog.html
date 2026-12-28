@@ -6,7 +6,8 @@
 <meta name="color-scheme" content="dark light">
 <meta name="referrer" content="no-referrer">
 <title>初代页游武器图鉴 · Archive 16</title>
-<style>/*#CSS#*/</style>
+<style>/*#CSS#*/
+/*#LAB_CSS#*/</style>
 </head>
 <body id="top">
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="defs" aria-hidden="true"><defs>
@@ -35,7 +36,8 @@
    <div class="intro">
      <div class="kicker">生死狙击 1 &nbsp; / &nbsp; 初代页游资料</div>
      <h1>武器图鉴</h1>
-     <p id="summary"></p><p class="quiet">按历史名称整理的原创静态模型。特殊外观为独立设计。</p>
+     <p id="summary"></p><p class="quiet">按历史名称整理，外观与演示特效独立设计。</p>
+     <button id="labOpen" class="primary">武器试用 <svg><use href="#i-arrow"/></svg></button>
    </div>
    <button class="feature" id="featured"><img id="hero" alt=""><span id="featureTitle"></span></button>
  </section>
@@ -70,9 +72,9 @@
  <div class="spread">
    <div class="visual">
     <div id="stage" class="stage">
-      <img id="product" alt=""><canvas id="model" tabindex="0" hidden aria-label="三维模型，可拖动旋转，使用加减键缩放"></canvas>
+      <img id="product" alt=""><video id="motion" hidden muted playsinline loop preload="none"></video><canvas id="model" tabindex="0" hidden aria-label="三维模型，可拖动旋转，使用加减键缩放"></canvas>
       <div class="viewtop">
-       <div class="seg"><button id="photo" aria-pressed="true">渲染图</button><button id="three" aria-pressed="false"><svg><use href="#i-cube"/></svg>3D</button></div>
+       <div class="seg"><button id="photo" aria-pressed="true">外观</button><button id="fxStill" aria-pressed="false">特效</button><button id="motionStart" aria-pressed="false" hidden>播放</button><button id="three" aria-pressed="false"><svg><use href="#i-cube"/></svg>3D</button></div>
        <button class="icon" id="backdrop" title="切换背景" aria-label="切换背景" aria-pressed="false"><svg><use href="#i-sun"/></svg></button>
       </div>
       <div class="viewbottom" id="tools" hidden>
@@ -89,11 +91,13 @@
      <div id="tags"></div><h2 id="name"></h2>
      <div id="aliases"></div>
      <p id="notes"></p>
+     <div id="labSummary" class="actions"><button id="labDetail">试用这件武器 ↗</button></div>
      <dl id="facts"></dl>
      <div id="family" hidden></div>
      <div id="sources"></div>
      <div class="actions">
        <a class="primary" id="studioFile" hidden><svg><use href="#i-down"/></svg>单件 .blend</a>
+       <a id="fxFile" hidden>特效 .blend</a>
        <a id="book" title="下载 Blender 分册" hidden>整册 .blend</a>
        <a class="primary" id="save"><svg><use href="#i-down"/></svg>下载 GLB</a>
        <button class="flat" id="locate" hidden>选择 GLB 目录</button>
@@ -103,6 +107,7 @@
  </div>
  </section>
 </dialog>
+<!--LAB_UI-->
 <dialog id="duo" aria-labelledby="duoTitle">
  <div class="modalbar">
    <h2 id="duoTitle">双件对照</h2>
@@ -142,6 +147,8 @@
  <section class="info">
    <div class="titleline"><h2 id="infoTitle">浏览与取用</h2><button id="done" class="icon" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
    <p>按 <kbd>/</kbd> 搜索，可输入「沙鹰」「MP5」「A009」等。点开模型后，按 <kbd>←</kbd> 和 <kbd>→</kbd> 浏览当前结果，<kbd>Esc</kbd> 退出。</p>
+   <h3>特效和试用</h3>
+   <p>在详情中查看外观、特效和三维模型。带「播放」的条目可循环观看两秒的 Blender 演示。特效工程中 01 是道具，02 是独立效果集合。普通武器可选「试用这件武器」调整模式、目标、距离和背包，原始图鉴评分与模拟输出分开显示。没有数字资料的部分为试算。</p>
    <h3>双件对照</h3>
    <p>点详情页顶部的「对照」，在左右两栏选择道具。同一原型的不同款式会排在前面。「联动 3D」可同步旋转、缩放和切换视角。统一比例使用项目美术单位，无法据此推断实物尺寸。</p>
    <h3>如何在 Blender 找到模型</h3>
@@ -151,7 +158,7 @@
    <p id="help3d"></p><p>3D 面板可旋转、缩放和逐件隐藏部件。单个 GLB 保留分层、颜色与金属度等材质信息。程序木纹、细微凹凸和完整灯光请在 Blender 查看。</p>
    <h3>资料范围</h3>
    <p id="scope"></p><p>期别按历史资料归档，旁证日期指资料上标注的日期。它们未必对应首发日。公开记录无法排除遗漏短期活动或内测物品。</p>
-   <p>本库为独立创作的静态道具。名称用于检索早期页游资料。模型未校准实物尺寸。外部来源在点击链接时才会打开。</p>
+   <p>道具与光效均为独立创作。名称用于检索早期页游资料。模型未校准实物尺寸。外部来源在点击链接时才会打开。</p>
  </section>
 </dialog>
 <input id="files" type="file" multiple webkitdirectory hidden accept=".glb">
@@ -160,6 +167,8 @@
 <script>/*#VIEWER#*/</script>
 <script>/*#DUO#*/</script>
 <script>/*#LEDGER#*/</script>
+<script>/*#ENGINE#*/</script>
+<script>/*#LAB#*/</script>
 <script>/*#APP#*/</script>
 </body>
 </html>

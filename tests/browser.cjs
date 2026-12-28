@@ -31,7 +31,7 @@ async function run() {
       const u=new URL(request.url());
       const key=u.pathname.slice(1);
       if (u.host==='archive.invalid' && request.method()==='GET' &&
-          /^(models\/[A-H]\d{3}\.js|renders\/[A-H]\d{3}\.webp)$/.test(key)) {
+          /^(models\/[A-H]\d{3}\.js|(?:renders|effects)\/[A-H]\d{3}\.webp)$/.test(key)) {
         await route.fulfill({status:200,body:fs.readFileSync(path.join(dir,key)),
           contentType:key.endsWith('.js')?'text/javascript':'image/webp'});
       } else {

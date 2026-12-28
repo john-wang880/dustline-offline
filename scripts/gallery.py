@@ -68,10 +68,25 @@ def enc(data):
     return b64encode(data).decode('ascii')
 
 
-def page(rows, mode, source):
+def page(rows, mode, source,partial=False):
+    from rules import build
+    from atlas import FX_HIGHLIGHTS
+    game=build()
+    fx_by_id={r['编号']:r for r in table('fx.csv')}
+    motion={};fxpics={};fxnames={}
     pics={}
     for item in rows:
         key=item['id']
+        fx=ROOT/'effects'/(key+'.webp')
+        if fx.exists():
+            fxpics[key]=str(fx.relative_to(ROOT)) if mode=='project' else 'data:image/webp;base64,'+enc(fx.read_bytes())
+            fxnames[key]=fx_by_id[key]['特效名称']
+        elif not partial:raise ValueError('Missing effect '+key)
+        video=ROOT/'motion'/(key+'.mp4')
+        if video.exists():
+            if mode!='single':motion[key]=str(video.relative_to(ROOT))
+            elif key in FX_HIGHLIGHTS:motion[key]='data:video/mp4;base64,'+enc(video.read_bytes())
+        elif not partial:raise ValueError('Missing movie '+key)
         path=source/(key+'.webp')
         with path.open('rb') as f:
             head=f.read(12)
@@ -79,10 +94,11 @@ def page(rows, mode, source):
                 raise ValueError(str(path))
         if mode!='project':
             pics[key]='data:image/webp;base64,'+enc(path.read_bytes())
-    data=dict(mode=mode, rows=rows, groups=CHAPTERS, pics=pics)
+    data=dict(mode=mode, rows=rows, groups=CHAPTERS, pics=pics, effects=fxpics, effectNames=fxnames, movies=motion, game=game)
     base=ROOT/'web'
     html=(base/'catalog.html').read_text('utf-8')
-    for token,file in [('CSS','catalog.css'),('VIEWER','viewer.js'),('DUO','compare.js'),('LEDGER','ledger.js'),('APP','catalog.js')]:
+    html=html.replace('<!--LAB_UI-->',(base/'lab.html').read_text('utf-8'))
+    for token,file in [('LAB_CSS','lab.css'),('ENGINE','mechanics.js'),('LAB','lab.js'),('CSS','catalog.css'),('VIEWER','viewer.js'),('DUO','compare.js'),('LEDGER','ledger.js'),('APP','catalog.js')]:
         marker='/*#'+token+'#*/'
         body=(base/file).read_text('utf-8')
         if html.count(marker)!=1 or '</script' in body.lower() or '</style' in body.lower():
@@ -101,9 +117,12 @@ def pack(target,html,items):
         put('打开方法.txt',
             '先解压整个文件夹，再用较新的 Chrome、Edge、Firefox 或 Safari 打开 index.html。\n'
             '点击详情中的「对照」可同步查看两件道具。可离线查看 3D 或下载单件 GLB。models 文件夹中是压缩过的原始 GLB 数据。\n'
+            '武器试用提供模式、装填、瞄准、技能和目标参数。点击播放查看 motion 文件夹中的 Blender 动画。\n'
             '页面不会自动访问外部网络。历史资料链接需联网查看。\n')
         for item in items:
             key=item['id']
+            movie=ROOT/'motion'/(key+'.mp4')
+            if movie.exists():put('motion/'+movie.name,movie.read_bytes())
             raw=(ROOT/'glb'/(key+'.glb')).read_bytes()
             if hashlib.sha256(raw).hexdigest()!=item['sha256']:
                 raise ValueError('GLB checksum mismatch '+key)
@@ -117,6 +136,7 @@ def main():
     ap.add_argument('--index',type=Path)
     ap.add_argument('--single',type=Path)
     ap.add_argument('--packed',type=Path)
+    ap.add_argument('--partial',action='store_true',help='Local test while some animations are not ready yet')
     args=ap.parse_args()
     if not any((args.index,args.single,args.packed)):
         args.index=ROOT/'index.html'
@@ -124,7 +144,7 @@ def main():
     for mode,target in (('project',args.index),('single',args.single),('packed',args.packed)):
         if not target:continue
         target.parent.mkdir(parents=True,exist_ok=True)
-        html=page(rows,mode,args.source)
+        html=page(rows,mode,args.source,args.partial)
         if mode=='packed':
             pack(target,html,rows)
         else:
