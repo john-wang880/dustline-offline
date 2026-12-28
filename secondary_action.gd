@@ -202,5 +202,6 @@ func _contact(g):
 	g.strike(g.player,victim,data.x*g.attack_multiplier(),data.y>0.,"mounted")
 	if mode=="saber": g.sparks(victim.upper(1.35),Color("fff4a2"))
 	if mode=="butt": g.blast_kick=.34
+	if Kit.is_gold(last_id): g.Gilding.accent(g,victim.upper(1.34)-aim*.28,victim.respawn>0.)
 	g.sparks(victim.position+UP*1.28,Color("ff9043"))
 	g.sfx.play("guard",.41,.03,.82)

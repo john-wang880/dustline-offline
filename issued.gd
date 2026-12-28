@@ -91,6 +91,9 @@ static func _blade(m,rig,id,key,side):
 
 static func _edge(m,rig,id,key):
 	var data=_blade(m,rig,id,key,"r")
+	if Kit.is_gold(id):
+		data.spark=preload("res://gilding.gd").gleam(data.hand,data.bevel,1.6)
+		data.spark.visible=false
 	if Kit.EDGES[id].style=="pair" and not data.joined:
 		data.pair=_blade(m,rig,id,key,"l")
 	elif id=="claymore" or data.joined:

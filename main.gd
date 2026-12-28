@@ -31,6 +31,9 @@ var draft=[]
 var locker_tab=0
 var saved_ammo={}
 var ordnance=Ordnance.new()
+const Tracer=preload("res://tracer.gd")
+const Gilding=preload("res://gilding.gd")
+const Valor=preload("res://valor.gd")
 const Impact=preload("res://impact.gd")
 var skills=preload("res://weapon_skills.gd").new()
 var kickback=preload("res://kickback.gd").new()
@@ -55,6 +58,7 @@ var spin=0.
 var ember_shots=0
 var attack_flash=-10.
 var attack_added=0
+var assist=false
 var attack_percent=100
 var knife_kills=0
 var slash_time=-10.
@@ -570,6 +574,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	last_kill=-10.
 	attack_flash=-10.
 	attack_added=0
+	assist=false
 	state="active"
 	panel=""
 	serum=0.
@@ -1088,6 +1093,8 @@ func _camera(dt:float):
 	arms.injecting=1.-cure_time/INJECTION_TIME if cure_time>0. else 0.
 	arms.cast_amount=clampf(1.-windup/missiles.CHARGE,0.,1.) if weapon==5 and windup>0. else 0.
 	arms.update_view(clock,dt,weapon_id(),movement,ads,1.-reload_time/reload_max if reload_time>0 else 0.,recoil,phase,sprint,heavy)
+	for fx in FX:
+		if fx.has("trace"): Tracer.paint(self,fx)
 
 # Normalise only round-off at exact second boundaries. HUD, tactical map
 # and simulation all use the same remaining time, including the last tick.
@@ -1428,8 +1435,7 @@ func _contact():
 		if duel and not player.infected and blade in Kit.ENTRIES and heavy:
 			impact=maxf(impact,f.max_hp+f.shield)
 		if player.hero and not duel:
-			impact=(3240. if heavy else 1720.) if blade=="claymore" else (2380. if heavy else 1340.)
-			impact*=1.+(attack_multiplier()-1.)*.38
+			impact=Valor.hero_damage(attack_multiplier(),blade=="claymore",heavy)
 		strike(player,f,impact,crit,weapon_id())
 		if player.infected:
 			sparks(f.upper(1.22),Color("ff6138"))
@@ -1438,8 +1444,12 @@ func _contact():
 			if outcome>result or (outcome==result and last_damage>shown_damage):
 				shown_damage=last_damage
 				result=outcome
-			if player.hero and blade=="hero_knife": player.hp=minf(player.hp+(24. if duel else 380.),player.max_hp)
-			_edge_sparks(f.upper(1.29),outcome)
+			if duel and player.hero and blade=="hero_knife": player.hp=minf(player.hp+24.,player.max_hp)
+			var mark=f.upper(1.29)
+			var depth=maxf(.32,(mark-eye).dot(facing)-.38)
+			mark.y=clampf(eye.y+facing.y*depth,mark.y-.46,mark.y+.41)
+			_edge_sparks(mark,outcome)
+			if Kit.is_gold(blade): Gilding.accent(self,mark+Vector3.BACK.rotated(UP,yaw)*.37,outcome==Blade.FINISH,1.15)
 	skills.riposte=false
 	if not player.infected and heavy and profile.effect=="sun" and targets.size()>=2:
 		player.hp=minf(player.max_hp,player.hp+36.)
@@ -1479,6 +1489,7 @@ func _edge_sparks(pos:Vector3,outcome:int):
 	var forward=Vector3.BACK.rotated(UP,yaw)
 	var tangent=(side+UP*(.39 if heavy else -.31)).normalized()
 	var along=tangent.cross(forward)
+	var near_scale=clampf(pos.distance_to(_eye())*.44,.11,1.)
 	var tint=Color("7bdcff") if outcome==Blade.GUARD else Color("ffa22b")
 	if outcome==Blade.FINISH:
 		_edge_burst(pos+forward*.38)
@@ -1489,10 +1500,10 @@ func _edge_sparks(pos:Vector3,outcome:int):
 		var spread=sin(i*4.11)*(.22 if i%3 else .68)
 		var dir=tangent*(-1. if i%3 else 1.)+along*spread+forward*(.18+.12*cos(i))
 		var shard=BoxMesh.new()
-		shard.size=Vector3(.008,.007,.063+.034*(i%4))*clampf(pos.distance_to(_eye())*.61,.31,1.)
-		var spark=_visual(shard,pos+forward*.32+dir*(.07+.042*(i%5)),tint if i%3 else Color("fff9db"))
+		shard.size=Vector3(.008,.007,.063+.034*(i%4))*near_scale
+		var spark=_visual(shard,pos+forward*.32+dir*(.07+.042*(i%5))*near_scale,tint if i%3 else Color("fff9db"))
 		spark.look_at(spark.position+dir,UP)
-		FX.append({"node":spark,"vel":dir*(2.3+.66*(i%6)),"end":clock+.041+.011*(i%6)})
+		FX.append({"node":spark,"vel":dir*(2.3+.66*(i%6))*near_scale,"end":clock+.041+.011*(i%6)})
 
 const BotArms=preload("res://bot_armory.gd")
 
@@ -1572,6 +1583,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	a.stats[2]+=dealt
 	b.hp=maxf(0.,b.hp-amount)
 	b.hurt=1.
+	Valor.award(self,a,b,dealt,is_blade or source=="hero_cut",(heavy and is_blade) or source=="hero_cut",source=="hero_knife")
 	if b.infected and b.shield<=0. and not b.anchored:
 		# Nearby AI defenders buy room to retreat. Player aim and received
 		# knockback stay independent of this crowd-balancing rule.
@@ -1621,15 +1633,8 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			serum=0.
 			cure_time=0.
 		a.stats[0]+=1
-		if a!=player: a.squad.damage_scale=minf(2.5,a.squad.damage_scale+(.20 if source=="hero_cut" else .10))
 		if a==player:
 			if source=="jade": mag[1]=mini(stock[1],mag[1]+5)
-			var prev_attack=attack_percent
-			attack_percent=mini(250,attack_percent+(20 if is_blade else 10))
-			if prev_attack<attack_percent:
-				attack_added=(attack_added if clock-attack_flash<.06 else 0)+(attack_percent-prev_attack)
-				attack_flash=clock
-			if prev_attack<250 and can_evolve(): tell("攻击力已满   按 E 变身人类英雄",2.6)
 			if is_blade:
 				knife_kills+=1
 				blade_streak=blade_streak+1 if clock-slash_time<4.2 else 1
@@ -1716,6 +1721,9 @@ func _update_items(dt):
 		if fx.end<=clock:
 			fx.node.queue_free()
 			FX.remove_at(i)
+		elif fx.has("trace"): continue
+		elif fx.has("shine") or fx.has("foil"):
+			Gilding.move(fx,clock,dt)
 		elif fx.has("burst"):
 			var remaining=(fx.end-clock)/BURST_LIFE
 			fx.node.modulate.a=remaining*remaining

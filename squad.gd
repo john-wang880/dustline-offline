@@ -11,6 +11,9 @@ var next_step=0.
 var mark=-1
 var urgency=0.
 var damage_scale=1.
+var tag_time=-20.
+var contribution=0
+var pressure=0
 var sidestep=0.
 var hops=0
 var dodges=0
@@ -29,6 +32,8 @@ var injection=0.
 var consider=0.
 
 func reset():
+	tag_time=-20.
+	contribution=0
 	evade=Vector3.ZERO
 	flank=Vector3.ZERO
 	next_step=0.

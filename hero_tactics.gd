@@ -103,7 +103,7 @@ func _sweep(f):
 		if not g.clear(from,center): continue
 		# A cone fixed on wind-up allows a sidestep. No retargeting or
 		# invisible hits through a stair, parapet or crate.
-		var force=3240.*(1.+(f.squad.damage_scale-1.)*.38)
+		var force=g.Valor.hero_damage(f.squad.damage_scale,true,true)
 		g.strike(f,victim,profile.damage*1.44 if g.duel else force,false,"hero_cut")
 		hit=true
 		connects+=1
@@ -129,5 +129,5 @@ func engage(f,target,dist:float):
 	if face.is_zero_approx(): face=-f.basis.z
 	_begin(CUT,CUT_LENGTH)
 	swings+=1
-	f.cooldown=CUT_LENGTH+.15
+	f.cooldown=CUT_LENGTH+.046
 	_cue(f,"swing",.84,.76)

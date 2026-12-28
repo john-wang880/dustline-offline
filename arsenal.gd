@@ -662,6 +662,8 @@ func _flash(id: String, rig: Node3D, p: Vector3) -> void:
 	var fire := _commit(rig)
 	fire.position = p
 	fire.visible = false
+	if Kit.is_gold(id):
+		preload("res://gilding.gd").gleam(fire,-Z*.4,4.3)
 	_flashes[id] = fire
 
 func update_view(time: float, dt: float, weapon: String, move: float, ads: float, reload_progress: float, recoil: float, melee: float, sprint: float, heavy: bool = false) -> void:
@@ -1427,6 +1429,11 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		glint.y = smoothstep(.029,.049,age)-smoothstep(.075,.104,age)
 	_blade_finish.set_shader_parameter("blade_glint",glint)
 	hand.transform = pose
+	if added and families[weapon].has("spark"):
+		var star=families[weapon].spark
+		star.visible=glint.y>.10
+		star.position=Vector3(0,clampf(glint.x,.18,bevel.y),bevel.z+.105)
+		star.scale=Vector3.ONE*maxf(.004,glint.y*2.32)
 	if weapon=="flail":
 		_flail_follow(families[weapon],pose,t,heavy,age,move)
 	if two_handed:

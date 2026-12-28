@@ -121,7 +121,7 @@ static func attack(h,g,y):
 	var tip="上限 250%"
 	if full:
 		tip="E  变身" if g.can_evolve() and not g.ultimate else "已满"
-	elif g.attack_added>0 and sec<1.5: tip="+%d%%"%g.attack_added
+	elif g.attack_added>0 and sec<1.5: tip=("助攻 +" if g.assist else "+")+"%d%%"%g.attack_added
 	elif g.attack_percent>100: tip="还差 %d%%"%(250-g.attack_percent)
 	h.txt(tip,289,y-98,15,hue if full or sec<1.5 else DIM,1.)
 	h.line(38,y-80,291,y-80,Color("010611"),2.)
@@ -134,6 +134,9 @@ static func attack(h,g,y):
 			glow=glow.lerp(WHITE,shine*.79)
 		if lit and (n-j)*10<=g.attack_added: glow=glow.lerp(WHITE,bloom)
 		ramp(h,x,y-78,12.,15.,4.1,glow.lerp(WHITE,.46) if lit else Color("4c5b68"),glow if lit else Color("243140"))
+		if j==n and not g.ultimate and not g.duel and g.player.squad.pressure>0:
+			var height=g.player.squad.pressure*15./g.Valor.STEP
+			ramp(h,x,y-63-height,8.+.273*height,height,.273*height,SUN,GOLD)
 		if lit: h.line(x+.5,y-63,x+7,y-63,Color(glow,.39),2.)
 		if j==n-1 and bloom>.01: flash(h,x+7,y-78,15.*bloom,Color(WHITE,bloom))
 	if full: h.line(35,y-119,305,y-119,Color(hue,.9),1.6)

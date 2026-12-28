@@ -85,6 +85,7 @@ func detonate(g,center:Vector3,id="grenade",echo=false):
 	if kind=="smoke":
 		g.sfx.play("smoke",.7)
 		return
+	if Kit.is_gold(id): g.Gilding.accent(g,center+UP*.39,true,2.7)
 	var distance=g.cam.position.distance_to(center)
 	g.sfx.play("blast",clampf(1.1-distance/38.,.15,1.)*(.51 if kind in ["heal","flash","ice"] else 1.))
 	if kind=="ice": g.sfx.play("shatter",.78)

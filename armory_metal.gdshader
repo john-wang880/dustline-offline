@@ -56,7 +56,16 @@ void fragment() {
 	// A narrow travelling glint follows the actual golden lacquer only.
 	float sweep=band(dot(local,vec3(.95,-.36,.27))+1.-mod(TIME*1.53,5.2),.081);
 	float sharp=band(dot(local,vec3(.95,-.36,.27))+1.-mod(TIME*1.53,5.2),.014);
-	lit+=gold*(vec3(1.,.81,.35)*(.056+sweep*.31)+vec3(1.,.94,.69)*sharp*.61);
+	// Gold needs a dark reflected field between the horizon and the long
+	// light sources. Saturating yellow on every plane obscures engraving.
+	float horizon=r.y + .069*sin(19.*local.x+4.*local.z) + .054*r.z;
+	float dark=band(horizon+.085,.235)*.39+band(horizon-.47,.144)*.24;
+	float satin=.51 + face*.32 + aperture*.16 - dark;
+	vec3 alloy=vec3(1.,.628,.166)*satin+base*vec3(.136,.087,.061);
+	alloy+=vec3(1.,.802,.457)*(strip*.88+arc*.89+band(horizon-.156,.057)*.37);
+	alloy+=vec3(.99,.924,.619)*(.124*rim+sharp*.84+sweep*.29);
+	alloy+=vec3(.716,.54,.21)*emissive*.77;
+	lit=mix(lit,alloy,gold);
 	lit+=tint*emissive*pulse*.19;
 	lit+=vec3(.025,.037,.055)*(.5+.5*facet.y);
 	// Preserve embossed panel boundaries on bright finishes.

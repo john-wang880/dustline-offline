@@ -290,9 +290,13 @@ func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ri
 			# Starting an occlusion ray exactly on the surface may put it
 			# inside a thin wall. Keep the blast on the side it struck.
 			impacts.append(end+wall.normal*.041)
-			g.sparks(end,Color("ffd68e"))
+			if Kit.is_gold(id): g.Gilding.accent(g,end+wall.normal*.056,false,.86)
+			else: g.sparks(end,Color("ffd68e"))
 		if visible and (n<3 or n==pellets-1):
 			var side=(1 if n==0 else -1) if hand==0 else hand
+			if id in Kit.ENTRIES:
+				g.Tracer.emit(g,id,side,end,tint,enhanced or Kit.is_gold(id))
+				continue
 			var offset=Vector3((.226 if double else .123)*side,-.12,-.83)
 			var start=from+sight.basis*offset
 			if not g.clear(from,start): start=from
@@ -327,7 +331,8 @@ func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ri
 		if spec.tune=="burn" and not dead:
 			burns[f]={"form":f._form,"next":.29,"count":3,"damage":power*.082}
 		g.sparks(hit.point,Color("91ceff") if f.shield>0 or id=="frost" else Color("ff5636"))
-		if surge or Kit.is_gold(id) or enhanced: g.sparks(hit.point,tint)
+		if Kit.is_gold(id): g.Gilding.accent(g,hit.point,dead,1.42 if dead else 1.)
+		elif surge or enhanced: g.sparks(hit.point,tint)
 		if kind=="nova": splash(g,hit.point,power*.43,3.41,id,f,false)
 		if linked and conduct==null: conduct=f
 	if kind=="nova" and victims.is_empty() and not impacts.is_empty(): splash(g,impacts[0],power*.43,3.41,id,null,false)

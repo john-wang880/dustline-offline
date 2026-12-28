@@ -213,7 +213,8 @@ func tick(g,dt:float):
 					if cold and victim and victim.protection<=0.:
 						victim.chill=maxf(victim.chill,2.4)
 						if shot.ice and shot.charge>=.98: victim.interrupt(.66)
-				g.sparks(hit_point,Color("86d7ff") if cold else Color("f5c871"))
+				if g.Kit.is_gold(shot.kind): g.Gilding.accent(g,center,victim!=null and victim.respawn>0.,1.56)
+				else: g.sparks(hit_point,Color("86d7ff") if cold else Color("f5c871"))
 			# Continue at the first contact. The next sweep checks the wall
 			# again, so a thin partition behind a victim blocks the arrow.
 			if victim and shot.through>0 and shot.time>0.:
