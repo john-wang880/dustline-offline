@@ -2,6 +2,12 @@
 
 想要装备一把 AK47，可先在[对照表](../catalog/mapping.csv)查到 A002。打开对应的人物持械场景，就能看到持枪、开火、拆下弹匣和重新装填的动作。要给自己的角色装配同一款道具，取静态 GLB，在自己的角色骨架手部挂点对齐。
 
+## 直接试用动作
+
+- 在[十二款演示](Archive16-Demo.mp4)中先看整体效果，片内按编号分章。选择[八种技能](Archive16-Skills.mp4)可看终极变异动作。
+- 在[赤砂防线 2.6.1](../integration/dustline/README.md)中，解压 [16 套装备入门包](Archive16-Dustline-Starter.zip)至游戏源码根目录并在 Godot 编辑器打开 `archive16/dustline.tscn` 按 F6。按 F2 试装，按英文逗号还原装备，按英文句号切回原变异体。游戏判定和原有主场景不变。
+- 已持有全量持械与人物 GLB 时，可用[外部素材接入包](Archive16-Dustline-Link.zip)。按[对应表](../catalog/dustline.csv)选择武器，表内的「同类演示」只表示用法或装备栏相近。
+
 ## 选择文件
 
 |需要|文件示例|内容|

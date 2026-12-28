@@ -1,0 +1,197 @@
+﻿装备键,原栏位,赤砂防线显示名,外观关系,素材编号,生死狙击资料词,人物代号,动作顺序,持械工程,动作文件,入门包有该模型
+ember,主武器,烬翼,同类演示,A113,魔龙骑士,斑鬣,切出 / 持握 / 射击 / 刺刀 / 龙威 / 整匣换弹 / 复位,equipped/A113.blend,playback/A113.glb,是
+frost,主武器,霜脊,同类演示,A069,雷霆之怒,砂轮,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A069.blend,playback/A069.glb,是
+carbine,主武器,M36,同类演示,A002,AK47,砾岩,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A002.blend,playback/A002.glb,是
+rifle,主武器,K-07,同类演示,A012,M4A1,沉潮,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A012.blend,playback/A012.glb,是
+ak47,主武器,AK-47,同型,A002,AK47,砾岩,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A002.blend,playback/A002.glb,是
+m4a1,主武器,M4A1,同型,A012,M4A1,沉潮,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A012.blend,playback/A012.glb,是
+ar15,主武器,AR-15,同型,A006,AR15,寒汀,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A006.blend,playback/A006.glb,否
+qbz95,主武器,95 式,同型,A001,95式,岬角,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A001.blend,playback/A001.glb,否
+aug,主武器,AUG,同型,A008,AUG,南十字,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,equipped/A008.blend,playback/A008.glb,否
+famas,主武器,FAMAS,同型,A011,FAMAS,弦音,切出 / 持握 / 射击 / 三连发切换 / 整匣换弹 / 复位,equipped/A011.blend,playback/A011.glb,否
+an94,主武器,AN-94,同型,A005,AN94,弧光,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A005.blend,playback/A005.glb,否
+scar,主武器,SCAR-L,同系列或变体,A017,SCAR,北纬,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A017.blend,playback/A017.glb,否
+ak12,主武器,AK-12,同型,A024,AK12,青藤,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A024.blend,playback/A024.glb,否
+m4a4,主武器,M4A4,同系列或变体,A080,M4A4军魂,斑鬣,切出 / 持握 / 射击 / 枪托 / 整匣换弹 / 复位,equipped/A080.blend,playback/A080.glb,否
+type56,主武器,56 式,同型,A060,56式步枪,渡鸦,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,equipped/A060.blend,playback/A060.glb,否
+m14,主武器,M14 EBR,同型,A066,M14EBR,枫影,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A066.blend,playback/A066.glb,否
+sg551,主武器,SG 551,同型,A070,SG551,燕尾,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,equipped/A070.blend,playback/A070.glb,否
+hk416,主武器,HK416,同系列或变体,A075,HK416爱丽丝,潮汐,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A075.blend,playback/A075.glb,否
+fal,主武器,FAL,同型,A076,FAL,潮汐,切出 / 持握 / 射击 / 三连发切换 / 整匣换弹 / 复位,equipped/A076.blend,playback/A076.glb,否
+xm8,主武器,XM8,同型,A079,XM8,铜羽,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A079.blend,playback/A079.glb,否
+ots,主武器,OC-14,同系列或变体,A088,OTS糖果,长夏,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A088.blend,playback/A088.glb,否
+f2k,主武器,F2000,同系列或变体,A093,FN2K暴君,长夏,切出 / 持握 / 射击 / 下挂榴弹 / 整匣换弹 / 复位,equipped/A093.blend,playback/A093.glb,否
+g11,主武器,G11,同系列或变体,A084,终结者,弥雾,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,equipped/A084.blend,playback/A084.glb,否
+whirl,主武器,旋流,同类演示,A108,AD16狂鲨,漫游,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,equipped/A108.blend,playback/A108.glb,否
+arc,主武器,离子弧,同类演示,A111,绿魂,斑鬣,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A111.blend,playback/A111.glb,否
+mp5,主武器,MP5,同型,A016,MP5,北港,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A016.blend,playback/A016.glb,否
+uzi,主武器,双持 UZI,同系列或变体,A040,双持蓝魔,砾岩,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,equipped/A040.blend,playback/A040.glb,否
+fmg,主武器,双持 FMG9,同系列或变体,A086,猎魔双鱼,枫影,切出 / 持握 / 交替射击 / 右手开火 / 整匣换弹 / 复位,equipped/A086.blend,playback/A086.glb,否
+mpair,主武器,双持 M11,同类演示,A040,双持蓝魔,砾岩,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,equipped/A040.blend,playback/A040.glb,否
+p90,主武器,P90,同型,A062,P90,云帆,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A062.blend,playback/A062.glb,否
+thompson,主武器,汤姆逊,同型,A067,汤姆逊冲锋,火绒,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A067.blend,playback/A067.glb,否
+bizon,主武器,PP-19,同系列或变体,A071,PP19地狱犬,弧光,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A071.blend,playback/A071.glb,否
+ump,主武器,UMP45,同型,A090,UMP45,青藤,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A090.blend,playback/A090.glb,否
+m249,主武器,M249,同型,A015,M249,高隼,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A015.blend,playback/A015.glb,否
+rpk,主武器,RPK,同型,A020,RPK,岬角,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A020.blend,playback/A020.glb,否
+gatling,主武器,M134,同系列或变体,A023,加特林,沉潮,切出 / 持握 / 按住预热 / 射击 / 整匣换弹 / 复位,equipped/A023.blend,playback/A023.glb,否
+mg3,主武器,MG3,同系列或变体,A046,MG3炼狱,铜羽,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A046.blend,playback/A046.glb,否
+kac,主武器,KAC LMG,同系列或变体,A074,KAC收割者,北港,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A074.blend,playback/A074.glb,否
+sentry,主武器,哨戒,同类演示,A095,G11门神,准星,切出 / 持握 / 射击 / 复位,equipped/A095.blend,playback/A095.glb,否
+lancer,主武器,脉冲塔,同类演示,A115,MK路霸,泊湾,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A115.blend,playback/A115.glb,否
+helix,主武器,双螺旋,同类演示,A103,黄金收割者,燕尾,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A103.blend,playback/A103.glb,否
+m3,主武器,M3,同型,A041,M3,银杉,切出 / 持握 / 射击 / 逐发补入 / 复位,equipped/A041.blend,playback/A041.glb,否
+jack,主武器,气锤,同型,A043,气锤,银杉,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A043.blend,playback/A043.glb,否
+xm1014,主武器,XM1014,同型,A054,XM1014,藤花,切出 / 持握 / 射击 / 逐发补入 / 复位,equipped/A054.blend,playback/A054.glb,否
+maul,主武器,双持 MAUL,同型,A061,双持MAUL,枫影,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,equipped/A061.blend,playback/A061.glb,否
+striker,主武器,破门者,同类演示,A077,毁灭者,弦音,切出 / 持握 / 射击 / 逐发补入 / 复位,equipped/A077.blend,playback/A077.glb,否
+m1887,主武器,M1887,同型,A089,M1887,赤原,切出 / 持握 / 射击 / 逐发补入 / 复位,equipped/A089.blend,playback/A089.glb,否
+awp,主武器,AWP,同系列或变体,A009,AWM,高隼,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A009.blend,playback/A009.glb,否
+awm,主武器,AWM,同型,A009,AWM,高隼,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A009.blend,playback/A009.glb,否
+svd,主武器,SVD,同型,A027,SVD,漫游,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A027.blend,playback/A027.glb,否
+barrett,主武器,M107,同型,A022,巴雷特M107,长夏,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A022.blend,playback/A022.glb,否
+msr,主武器,MSR,同型,A026,雷明顿MSR,拂晓,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A026.blend,playback/A026.glb,否
+lr4,主武器,LR4,同系列或变体,A052,特种LR4,静音,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A052.blend,playback/A052.glb,否
+qbu10,主武器,10 式,同型,A036,10式狙击,渡鸦,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A036.blend,playback/A036.glb,否
+dsr,主武器,DSR-1,同型,A072,DSR-1,寒汀,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A072.blend,playback/A072.glb,否
+scout,主武器,Scout,同型,A073,Scout,砾岩,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A073.blend,playback/A073.glb,否
+qbu88,主武器,88 式,同型,A085,88式狙击,静音,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A085.blend,playback/A085.glb,否
+m200,主武器,M200,同系列或变体,A091,M200影袭,砂轮,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A091.blend,playback/A091.glb,否
+solar,主武器,日蚀,同类演示,A078,炎魔咆哮,风切,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A078.blend,playback/A078.glb,否
+mgl,主武器,雷鸣榴弹炮,同类演示,E003,人类英雄榴弹枪,折光,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/E003.blend,playback/E003.glb,否
+g11_support,主武器,G11 堡垒,同系列或变体,A095,G11门神,准星,切出 / 持握 / 射击 / 复位,equipped/A095.blend,playback/A095.glb,否
+crossbow,主武器,复合弩,同系列或变体,A048,幻影弩箭,高隼,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,equipped/A048.blend,playback/A048.glb,否
+ak_field,主武器,AK-47 A,同型,A003,AK47-A,渡鸦,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,equipped/A003.blend,playback/A003.glb,否
+ak_silver,主武器,AK 银沙,同系列或变体,A035,白银AK47,沉潮,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,equipped/A035.blend,playback/A035.glb,否
+ak_gilt,主武器,AK 鎏金,同系列或变体,A127,黄金AK47,枫影,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,equipped/A127.blend,playback/A127.glb,否
+ak_flower,主武器,AK 蔷薇,同系列或变体,A050,AK47玫瑰,北纬,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,equipped/A050.blend,playback/A050.glb,否
+ak_battle,主武器,AK 灰狼,同系列或变体,A004,AK47-战魂,燕尾,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,equipped/A004.blend,playback/A004.glb,否
+ak_ash,主武器,AK 焦土,同系列或变体,A033,AK47炎煌,南十字,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,equipped/A033.blend,playback/A033.glb,否
+ak_glass,主武器,AK 星环,同系列或变体,A064,AK47荣耀,震山,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,equipped/A064.blend,playback/A064.glb,否
+m4_field,主武器,M4A1 A,同型,A013,M4A1-A,铜羽,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A013.blend,playback/A013.glb,否
+m4_s,主武器,M4A1 S,同型,A014,M4A1-S,斑鬣,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A014.blend,playback/A014.glb,否
+m4_glass,主武器,M4 星环,同系列或变体,A065,M4A1荣耀,鹫爪,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A065.blend,playback/A065.glb,否
+m4_silver,主武器,M4 银沙,同系列或变体,A037,白银M4A1,燕尾,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A037.blend,playback/A037.glb,否
+m4_ice,主武器,M4 极霜,同系列或变体,A034,M4A1冰锋,寒汀,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A034.blend,playback/A034.glb,否
+m4_gilt,主武器,M4 鎏金,同系列或变体,A128,黄金M4A1,云帆,切出 / 持握 / 射击 / 枪托 / 整匣换弹 / 复位,equipped/A128.blend,playback/A128.glb,否
+m4_night,主武器,M4 夜幕,同系列或变体,A092,M4A1冥王星,拂晓,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A092.blend,playback/A092.glb,否
+a4_beam,主武器,A4 光轨,同系列或变体,A053,M4A4镭射,岬角,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A053.blend,playback/A053.glb,否
+a4_field,主武器,A4 沙狐,同系列或变体,A080,M4A4军魂,斑鬣,切出 / 持握 / 射击 / 枪托 / 整匣换弹 / 复位,equipped/A080.blend,playback/A080.glb,否
+ar_s,主武器,AR-15 S,同型,A007,AR15-S,砾岩,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A007.blend,playback/A007.glb,否
+famas_r,主武器,FAMAS R,同型,A019,FAMAS-R,静音,切出 / 持握 / 射击 / 三连发切换 / 整匣换弹 / 复位,equipped/A019.blend,playback/A019.glb,否
+scar_s,主武器,SCAR S,同型,A021,SCAR-S,藤花,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A021.blend,playback/A021.glb,否
+scar_gilt,主武器,SCAR 鎏金,同系列或变体,A055,黄金SCAR,长夏,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A055.blend,playback/A055.glb,否
+scar_rose,主武器,SCAR 花火,同系列或变体,A081,SCAR七夕,高隼,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A081.blend,playback/A081.glb,否
+an_eye,主武器,AN 远星,同系列或变体,A063,AN94鹰眼,银杉,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,equipped/A063.blend,playback/A063.glb,否
+m14_gilt,主武器,EBR 鎏金,同系列或变体,A082,黄金M14EBR,泊湾,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A082.blend,playback/A082.glb,否
+qbz_field,主武器,95 改,同系列或变体,A018,特种95式,弥雾,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A018.blend,playback/A018.glb,否
+qbz_burn,主武器,95 焦土,同系列或变体,A045,95式烈焰,风切,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A045.blend,playback/A045.glb,否
+aug_a3,主武器,AUG A3,同型,A051,AUGA3,弥雾,切出 / 持握 / 射击 / 下挂榴弹 / 整匣换弹 / 复位,equipped/A051.blend,playback/A051.glb,否
+f2k_breach,主武器,F2000 破袭,同系列或变体,A093,FN2K暴君,长夏,切出 / 持握 / 射击 / 下挂榴弹 / 整匣换弹 / 复位,equipped/A093.blend,playback/A093.glb,否
+qbz_gilt,主武器,95 鎏金,同系列或变体,A094,黄金95式,枫影,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A094.blend,playback/A094.glb,否
+hk_white,主武器,416 白昼,同系列或变体,A075,HK416爱丽丝,潮汐,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A075.blend,playback/A075.glb,否
+ots_rose,主武器,OC 玫瑰,同系列或变体,A088,OTS糖果,长夏,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A088.blend,playback/A088.glb,否
+uzi_gilt,主武器,UZI 鎏金,同系列或变体,A058,黄金双持UZI,砂轮,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,equipped/A058.blend,playback/A058.glb,否
+bizon_gilt,主武器,PP 鎏金,同系列或变体,A087,黄金地狱犬,藤花,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A087.blend,playback/A087.glb,否
+saw_silver,主武器,249 银沙,同系列或变体,A032,白银M249,鹫爪,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A032.blend,playback/A032.glb,否
+saw_field,主武器,249 蟒纹,同系列或变体,A083,M249狂蟒,北纬,切出 / 持握 / 射击 / 下挂榴弹 / 整匣换弹 / 复位,equipped/A083.blend,playback/A083.glb,否
+rpk_s,主武器,RPK S,同型,A025,RPK-S,砂轮,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A025.blend,playback/A025.glb,否
+rpk_silver,主武器,RPK 银沙,同系列或变体,A039,白银RPK,寒汀,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A039.blend,playback/A039.glb,否
+rpk_gilt,主武器,RPK 鎏金,同系列或变体,A029,黄金RPK,云帆,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A029.blend,playback/A029.glb,否
+mg3_ash,主武器,MG3 焦土,同系列或变体,A046,MG3炼狱,铜羽,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A046.blend,playback/A046.glb,否
+gat_gilt,主武器,M134 鎏金,同系列或变体,A031,黄金加特林,震山,切出 / 持握 / 按住预热 / 射击 / 整匣换弹 / 复位,equipped/A031.blend,playback/A031.glb,否
+gat_festival,主武器,M134 红杉,同系列或变体,A068,圣诞加特林,沉潮,切出 / 持握 / 按住预热 / 射击 / 整匣换弹 / 复位,equipped/A068.blend,playback/A068.glb,否
+gat_silver,主武器,M134 银沙,同系列或变体,A049,白银加特林,泊湾,切出 / 持握 / 按住预热 / 射击 / 整匣换弹 / 复位,equipped/A049.blend,playback/A049.glb,否
+jack_gilt,主武器,气锤 鎏金,同系列或变体,A057,黄金气锤,青藤,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/A057.blend,playback/A057.glb,否
+lr4_field,主武器,LR4 哨兵,同系列或变体,A052,特种LR4,静音,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A052.blend,playback/A052.glb,否
+awm_s,主武器,AWM S,同型,A010,AWM-S,潮汐,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A010.blend,playback/A010.glb,否
+awm_gilt,主武器,AWM 鎏金,同系列或变体,A028,黄金AWM,枫影,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A028.blend,playback/A028.glb,否
+ten_star,主武器,10 赤曜,同系列或变体,A059,10式红星,拂晓,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A059.blend,playback/A059.glb,否
+bar_gilt,主武器,107 鎏金,同系列或变体,A030,黄金巴雷特,银杉,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A030.blend,playback/A030.glb,否
+bar_silver,主武器,107 银沙,同系列或变体,A042,白银巴雷特,照夜,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,equipped/A042.blend,playback/A042.glb,否
+bow_gilt,主武器,复合弩 鎏金,同系列或变体,A056,黄金弩箭,赤原,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,equipped/A056.blend,playback/A056.glb,否
+comet,副武器,星陨,同类演示,B036,蝰蛇,弦音,切出 / 持握 / 射击 / 近战刀 / 整匣换弹 / 复位,equipped/B036.blend,playback/B036.glb,是
+jade,副武器,青隼,同类演示,B013,黑白双煞,静音,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,equipped/B013.blend,playback/B013.glb,是
+pistol,副武器,P-14,同类演示,B001,GLOCK,北港,切出 / 持握 / 射击 / 三连发切换 / 整匣换弹 / 复位,equipped/B001.blend,playback/B001.glb,是
+usp,副武器,USP45,同系列或变体,B002,USP,弧光,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B002.blend,playback/B002.glb,否
+g18,副武器,Glock 18,同系列或变体,B001,GLOCK,北港,切出 / 持握 / 射击 / 三连发切换 / 整匣换弹 / 复位,equipped/B001.blend,playback/B001.glb,是
+eagle,副武器,沙漠之鹰,同型,B003,沙漠之鹰,潮汐,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B003.blend,playback/B003.glb,否
+twineagle,副武器,双持沙鹰,同型,B010,双持沙鹰,北纬,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,equipped/B010.blend,playback/B010.glb,否
+m500,副武器,M500,同型,B005,M500,风切,切出 / 持握 / 射击 / 整组补弹 / 复位,equipped/B005.blend,playback/B005.glb,否
+python,副武器,巨蟒,同型,B012,柯尔特巨蟒,静音,切出 / 持握 / 射击 / 整组补弹 / 复位,equipped/B012.blend,playback/B012.glb,否
+beretta,副武器,Beretta 92,同型,B017,Beretta92,青藤,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B017.blend,playback/B017.glb,否
+qsz,副武器,92 式,同型,B018,92式,砂轮,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B018.blend,playback/B018.glb,否
+cz75,副武器,CZ 75,同系列或变体,B022,CZ75迅猛龙,云帆,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B022.blend,playback/B022.glb,否
+m1911,副武器,M1911,同型,B023,M1911,银杉,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B023.blend,playback/B023.glb,否
+px4,副武器,PX4,同系列或变体,B024,PX4风暴,震山,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B024.blend,playback/B024.glb,否
+mauser,副武器,M1932,同型,B039,毛瑟M1932,铜羽,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B039.blend,playback/B039.glb,否
+twin,副武器,双持竞赛枪,同类演示,B013,黑白双煞,静音,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,equipped/B013.blend,playback/B013.glb,是
+flint,副武器,骑兵火铳,同类演示,B019,如意火铳,火绒,切出 / 持握 / 射击 / 逐次复位 / 复位,equipped/B019.blend,playback/B019.glb,否
+sling,副武器,爆破弹弓,同类演示,B014,炎爆弹弓,藤花,切出 / 持握 / 拉满与释放 / 补弹 / 复位,equipped/B014.blend,playback/B014.glb,否
+sawn,副武器,双管短铳,同类演示,B021,撕裂者,枫影,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B021.blend,playback/B021.glb,否
+snow,副武器,雪球炮,同型,B028,雪球炮,沉潮,切出 / 持握 / 射击 / 补充弹药 / 复位,equipped/B028.blend,playback/B028.glb,否
+eagle_a,副武器,沙鹰 A,同型,B004,DEAGLE-A,弦音,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B004.blend,playback/B004.glb,否
+eagle_silver,副武器,沙鹰 银沙,同系列或变体,B007,白银沙漠之鹰,斑鬣,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B007.blend,playback/B007.glb,否
+eagle_gilt,副武器,沙鹰 鎏金,同系列或变体,B006,黄金沙漠之鹰,铜羽,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,equipped/B006.blend,playback/B006.glb,否
+eagle_iris,副武器,沙鹰 极光,同系列或变体,B008,幻彩沙漠之鹰,高隼,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B008.blend,playback/B008.glb,否
+twineagle_gilt,副武器,双鹰 鎏金,同系列或变体,B009,双持黄金沙鹰,泊湾,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,equipped/B009.blend,playback/B009.glb,否
+twin_gilt,副武器,竞赛 鎏金,同类演示,B025,黄金双煞,鹫爪,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,equipped/B025.blend,playback/B025.glb,否
+eagle_beam,副武器,沙鹰 光轨,同系列或变体,B016,镭射沙鹰,赤原,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B016.blend,playback/B016.glb,否
+eagle_glass,副武器,沙鹰 星环,同系列或变体,B026,荣耀沙鹰,南十字,切出 / 持握 / 射击 / 整匣换弹 / 复位,equipped/B026.blend,playback/B026.glb,否
+python_gilt,副武器,巨蟒 鎏金,同系列或变体,B015,黄金巨蟒,长夏,切出 / 持握 / 射击 / 整组补弹 / 复位,equipped/B015.blend,playback/B015.glb,否
+m500_ash,副武器,M500 焦土,同系列或变体,B027,M500野火,火绒,切出 / 持握 / 射击 / 整组补弹 / 复位,equipped/B027.blend,playback/B027.glb,否
+sling_gilt,副武器,弹弓 鎏金,同系列或变体,B020,黄金弹弓,漫游,切出 / 持握 / 拉满与释放 / 补弹 / 复位,equipped/B020.blend,playback/B020.glb,否
+twin_dark,副武器,双持夜巡,同类演示,B037,暗月双鹰,弦音,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,equipped/B037.blend,playback/B037.glb,否
+thunder,近战,赤霆,同类演示,C035,夺命双镰,藤花,切出 / 持握 / 连击 / 组合与拆分 / 重击／烈风 / 复位,equipped/C035.blend,playback/C035.glb,是
+axe,近战,裂冬,同类演示,C001,军用手斧,高隼,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C001.blend,playback/C001.glb,是
+knife,近战,潮锋短刀,同类演示,C039,小刀,岬角,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C039.blend,playback/C039.glb,是
+bayonet,近战,刺刀,同类演示,C039,小刀,岬角,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C039.blend,playback/C039.glb,是
+kris,近战,马来剑,同型,C008,马来剑,长夏,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C008.blend,playback/C008.glb,否
+spike,近战,三棱军刺,同型,C022,三棱军刺,渡鸦,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C022.blend,playback/C022.glb,否
+fang,近战,双匕首,同系列或变体,C012,双持毒牙,弥雾,切出 / 持握 / 连击 / 重击 / 复位,equipped/C012.blend,playback/C012.glb,否
+pushdagger,近战,格斗爪,同类演示,C031,铁甲钢拳,鹫爪,切出 / 持握 / 连击 / 重击 / 复位,equipped/C031.blend,playback/C031.glb,否
+tonfa,近战,双持警棍,同型,C005,双持警棍,静音,切出 / 持握 / 连击 / 重击 / 复位,equipped/C005.blend,playback/C005.glb,否
+gloves,近战,拳套,同型,C007,拳套,藤花,切出 / 持握 / 连击 / 重击 / 复位,equipped/C007.blend,playback/C007.glb,否
+knuckle,近战,指虎,同型,C020,指虎,火绒,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C020.blend,playback/C020.glb,否
+kukri,近战,尼泊尔弯刀,同型,C002,尼泊尔军刀,拂晓,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C002.blend,playback/C002.glb,否
+machete,近战,开山刀,同系列或变体,C004,丛林砍刀,弥雾,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C004.blend,playback/C004.glb,否
+scimitar,近战,波斯弯刀,同型,C016,波斯弯刀,银杉,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C016.blend,playback/C016.glb,否
+claymore,近战,赤曜巨剑,同类演示,E007,英雄剑,陨星,切出 / 持握 / 轻击 / 重击 / 复位,equipped/E007.blend,playback/E007.glb,否
+warhammer,近战,震山锤,沿用游戏外观,,,,,,,否
+sunblade,近战,曜石重剑,同类演示,C029,钻石剑,潮汐,切出 / 持握 / 轻击 / 重击／一闪 / 复位,equipped/C029.blend,playback/C029.glb,否
+sword,近战,花纹钢剑,同类演示,C028,木剑,照夜,切出 / 持握 / 轻击 / 重击／一闪 / 复位,equipped/C028.blend,playback/C028.glb,否
+light,近战,光束剑,同系列或变体,C014,激光剑,枫影,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C014.blend,playback/C014.glb,否
+sickle,近战,长柄镰刀,同系列或变体,C015,死神镰刀,云帆,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C015.blend,playback/C015.glb,否
+shovel,近战,工兵铲,同系列或变体,C010,特种军铲,青藤,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C010.blend,playback/C010.glb,否
+hatchet,近战,手斧,同型,C001,军用手斧,高隼,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C001.blend,playback/C001.glb,是
+bat,近战,棒球棍,同系列或变体,C013,新年球棒,漫游,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C013.blend,playback/C013.glb,否
+pick,近战,登山镐,同型,C017,登山镐,震山,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C017.blend,playback/C017.glb,否
+crowbar,近战,撬棍,同型,C019,撬棍,南十字,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C019.blend,playback/C019.glb,否
+flail,近战,流星锤,同型,C021,流星锤,沉潮,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C021.blend,playback/C021.glb,否
+antler,近战,鹿角钩,同系列或变体,C026,圣诞鹿角,砾岩,切出 / 持握 / 连击 / 重击／一闪 / 复位,equipped/C026.blend,playback/C026.glb,否
+mace,近战,棱刺战棍,同系列或变体,C027,狼牙棒,北港,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C027.blend,playback/C027.glb,否
+kukri_silver,近战,弯刀 银沙,同系列或变体,C006,白银尼泊尔军刀,岬角,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C006.blend,playback/C006.glb,否
+kukri_gilt,近战,弯刀 鎏金,同系列或变体,C003,黄金尼泊尔军刀,北纬,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C003.blend,playback/C003.glb,否
+kukri_glass,近战,弯刀 星环,同系列或变体,C023,荣耀尼泊尔,燕尾,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C023.blend,playback/C023.glb,否
+machete_worn,近战,砍刀 荒火,同系列或变体,C024,战损砍刀,弧光,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C024.blend,playback/C024.glb,否
+shovel_field,近战,军铲 荒野,同系列或变体,C010,特种军铲,青藤,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C010.blend,playback/C010.glb,否
+shovel_gilt,近战,军铲 鎏金,同系列或变体,C009,黄金军铲,赤原,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C009.blend,playback/C009.glb,否
+hatchet_gilt,近战,手斧 鎏金,同系列或变体,C011,黄金手斧,砂轮,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C011.blend,playback/C011.glb,否
+fang_gilt,近战,双刃 鎏金,同系列或变体,C018,黄金毒牙,鹫爪,切出 / 持握 / 连击 / 重击 / 复位,equipped/C018.blend,playback/C018.glb,否
+bayonet_gilt,近战,刺刀 鎏金,同类演示,C022,三棱军刺,渡鸦,切出 / 持握 / 轻击 / 重击 / 复位,equipped/C022.blend,playback/C022.glb,否
+light_prism,近战,棱镜剑,同系列或变体,C025,彩虹激光剑,拂晓,切出 / 持握 / 轻击 / 重击／一闪 / 复位,equipped/C025.blend,playback/C025.glb,否
+grenade,投掷,破片手雷,同类演示,D003,手雷,青藤,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D003.blend,playback/D003.glb,是
+he,投掷,高爆手雷,同型,D001,高爆手雷,长夏,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D001.blend,playback/D001.glb,否
+flash,投掷,闪光弹,同型,D002,闪光弹,赤原,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D002.blend,playback/D002.glb,是
+smoke,投掷,烟雾弹,沿用游戏外观,,,,,,,否
+double,投掷,二段爆竹,同系列或变体,D011,双响炮,鹫爪,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D011.blend,playback/D011.glb,否
+sugar,投掷,糖果雷,同系列或变体,D006,糖果高爆,漫游,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D006.blend,playback/D006.glb,否
+jacko,投掷,南瓜雷,同系列或变体,D010,南瓜高爆,燕尾,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D010.blend,playback/D010.glb,是
+disc,投掷,月饼雷,同系列或变体,D013,月饼高爆,火绒,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D013.blend,playback/D013.glb,否
+heart,投掷,心跳雷,同系列或变体,D008,甜心高爆,云帆,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D008.blend,playback/D008.glb,否
+trick,投掷,弹跳雷,同类演示,D012,愚人高爆,南十字,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D012.blend,playback/D012.glb,否
+mint,投掷,寒潮雷,同系列或变体,D016,冰霜手雷,寒汀,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D016.blend,playback/D016.glb,否
+pearl,投掷,银沙高爆,同系列或变体,D007,白银高爆手雷,枫影,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D007.blend,playback/D007.glb,否
+aurora,投掷,极光雷,同类演示,D005,幻彩高爆手雷,拂晓,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D005.blend,playback/D005.glb,否
+sunburst,投掷,鎏金高爆,同系列或变体,D009,黄金高爆,银杉,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D009.blend,playback/D009.glb,否
+terrain,投掷,沙纹高爆,同类演示,D017,荣耀高爆,弧光,切出 / 持握 / 蓄势与投出 / 收手 / 复位,equipped/D017.blend,playback/D017.glb,否

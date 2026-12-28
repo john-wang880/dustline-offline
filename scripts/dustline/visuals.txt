@@ -1,0 +1,38 @@
+# Dustline 2.6.1 ID, Archive 16 ID or '-' to keep the installed mesh.
+# + visual substitution by slot, ~ family rather than exactly the same named configuration.
+# The right-hand values only change the rendering.
+ember=+A113 frost=+A069 carbine=+A002 rifle=+A012
+comet=+B036 jade=+B013 pistol=+B001
+thunder=+C035 axe=+C001 knife=+C039 grenade=+D003
+
+ak47=A002 m4a1=A012 ar15=A006 qbz95=A001 aug=A008 famas=A011 an94=A005 scar=~A017 ak12=A024
+m4a4=~A080 type56=A060 m14=A066 sg551=A070 hk416=~A075 fal=A076 xm8=A079 ots=~A088 f2k=~A093
+g11=~A084 whirl=+A108 arc=+A111 mp5=A016 uzi=~A040 fmg=~A086 mpair=+A040 p90=A062
+thompson=A067 bizon=~A071 ump=A090 m249=A015 rpk=A020 gatling=~A023 mg3=~A046 kac=~A074
+sentry=+A095 lancer=+A115 helix=+A103 m3=A041 jack=A043 xm1014=A054 maul=A061 striker=+A077 m1887=A089
+awp=~A009 awm=A009 svd=A027 barrett=A022 msr=A026 lr4=~A052 qbu10=A036 dsr=A072 scout=A073 qbu88=A085
+m200=~A091 solar=+A078 mgl=+E003 g11_support=~A095 crossbow=~A048
+
+usp=~B002 g18=~B001 eagle=B003 twineagle=B010 m500=B005 python=B012 beretta=B017 qsz=B018
+cz75=~B022 m1911=B023 px4=~B024 mauser=B039 twin=+B013 flint=+B019 sling=+B014 sawn=+B021 snow=B028
+
+bayonet=+C039 kris=C008 spike=C022 fang=~C012 pushdagger=+C031 tonfa=C005 gloves=C007 knuckle=C020
+kukri=C002 machete=~C004 scimitar=C016 claymore=+E007 warhammer=- sunblade=+C029 sword=+C028 light=~C014
+sickle=~C015 shovel=~C010 hatchet=C001 bat=~C013 pick=C017 crowbar=C019 flail=C021 antler=~C026 mace=~C027
+
+he=D001 flash=D002 smoke=- double=~D011 sugar=~D006 jacko=~D010 disc=~D013 heart=~D008 trick=+D012
+mint=~D016 pearl=~D007 aurora=+D005 sunburst=~D009 terrain=+D017
+
+ak_field=A003 ak_silver=~A035 ak_gilt=~A127 ak_flower=~A050 ak_battle=~A004 ak_ash=~A033 ak_glass=~A064
+m4_field=A013 m4_s=A014 m4_glass=~A065 m4_silver=~A037 m4_ice=~A034 m4_gilt=~A128 m4_night=~A092
+a4_beam=~A053 a4_field=~A080 ar_s=A007 famas_r=A019 scar_s=A021 scar_gilt=~A055 scar_rose=~A081
+an_eye=~A063 m14_gilt=~A082 qbz_field=~A018 qbz_burn=~A045 aug_a3=A051 f2k_breach=~A093 qbz_gilt=~A094
+hk_white=~A075 ots_rose=~A088 uzi_gilt=~A058 bizon_gilt=~A087 saw_silver=~A032 saw_field=~A083
+rpk_s=A025 rpk_silver=~A039 rpk_gilt=~A029 mg3_ash=~A046 gat_gilt=~A031 gat_festival=~A068 gat_silver=~A049
+jack_gilt=~A057 lr4_field=~A052 awm_s=A010 awm_gilt=~A028 ten_star=~A059 bar_gilt=~A030 bar_silver=~A042
+bow_gilt=~A056 eagle_a=B004 eagle_silver=~B007 eagle_gilt=~B006 eagle_iris=~B008 twineagle_gilt=~B009
+twin_gilt=+B025 eagle_beam=~B016 eagle_glass=~B026 python_gilt=~B015 m500_ash=~B027 sling_gilt=~B020
+twin_dark=+B037
+
+kukri_silver=~C006 kukri_gilt=~C003 kukri_glass=~C023 machete_worn=~C024 shovel_field=~C010 shovel_gilt=~C009
+hatchet_gilt=~C011 fang_gilt=~C018 bayonet_gilt=+C022 light_prism=~C025

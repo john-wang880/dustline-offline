@@ -4,7 +4,15 @@
 
 [武器大图](docs/Archive16-Weapons.jpg)　[武器特效大图](docs/Archive16-EffectsWeapons.jpg)　[逐件对照表](catalog/mapping.csv)　[技能与操作](catalog/functions.csv)　[变异体技能视频](docs/Archive16-Skills.mp4)　[八体技能同屏](docs/Archive16-Synchronised.png)
 
+### 在赤砂防线试用
+
+使用 [2.6.1 源码工程](https://github.com/john-wang880/dustline-offline/tree/8f37b9ac0706efb7c94acac2a18f3d542f135831)和 Godot 4.7.2。把[试用包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Dustline-Starter.zip)中的 `archive16` 目录放在 `project.godot` 旁，打开 `archive16/dustline.tscn` 按 **F6**，按 Enter 开局，按 **F2** 选择本栏外观。可先看[选择界面](docs/Dustline-picker.png)、[特效页](docs/Dustline-choice.png)、[开火](docs/Dustline-fire.png)、[换弹](docs/Dustline-insert.png)和[八体测试画面](docs/Dustline-lineup.png)。F5 仍启动原有游戏。
+
+试用包含 16 套持械与 8 套终极变异造型。持有本备份工程全部模型时也可只取[接入包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Dustline-Link.zip)，在场景的 Assets Path 选择包含 `playback` 和 `repertory` 的目录。选择其他外观会保留游戏原来的弹药、伤害和命中判定。对应关系及回退项见 [196 个装备位](catalog/dustline.csv)和[操作说明](integration/dustline/README.md)。
+
 ### 小包下载
+
+[12 款持械操作合片](docs/Archive16-Demo.mp4)为 73 秒的分章视频。可直接查看 AK47 换弹、夺命双镰变形、南瓜高爆投掷及皓月神弓拉弓的手部动作。
 
 **[Blender 原生入门包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Blender-Starter.zip)** 含 45 个可编辑工程和一个本地取用面板。打开 `equipped/A002.blend` 看换弹，打开 `cast/V005.blend` 看技能。要追加到自己的工程，可从磁盘安装内层的 Archive16-Tools.zip，按 N 打开 Archive 16，指定解压后的根目录。详见[取用面板说明](integration/blender/README.md)、[持械预览](docs/Blender-Panel.png)、[铁甲体预览](docs/Blender-Armor.png)和[45 个工程的测试记录](catalog/blender_starter.csv)。
 

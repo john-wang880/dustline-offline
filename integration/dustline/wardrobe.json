@@ -1,0 +1,1182 @@
+{
+ "schema": 1,
+ "source": "8f37b9ac0706efb7c94acac2a18f3d542f135831",
+ "bindings": {
+  "ember": {
+   "slot": "A",
+   "label": "烬翼",
+   "id": "A113",
+   "kind": "+"
+  },
+  "frost": {
+   "slot": "A",
+   "label": "霜脊",
+   "id": "A069",
+   "kind": "+"
+  },
+  "carbine": {
+   "slot": "A",
+   "label": "M36",
+   "id": "A002",
+   "kind": "+"
+  },
+  "rifle": {
+   "slot": "A",
+   "label": "K-07",
+   "id": "A012",
+   "kind": "+"
+  },
+  "ak47": {
+   "slot": "A",
+   "label": "AK-47",
+   "id": "A002",
+   "kind": "="
+  },
+  "m4a1": {
+   "slot": "A",
+   "label": "M4A1",
+   "id": "A012",
+   "kind": "="
+  },
+  "ar15": {
+   "slot": "A",
+   "label": "AR-15",
+   "id": "A006",
+   "kind": "="
+  },
+  "qbz95": {
+   "slot": "A",
+   "label": "95 式",
+   "id": "A001",
+   "kind": "="
+  },
+  "aug": {
+   "slot": "A",
+   "label": "AUG",
+   "id": "A008",
+   "kind": "="
+  },
+  "famas": {
+   "slot": "A",
+   "label": "FAMAS",
+   "id": "A011",
+   "kind": "="
+  },
+  "an94": {
+   "slot": "A",
+   "label": "AN-94",
+   "id": "A005",
+   "kind": "="
+  },
+  "scar": {
+   "slot": "A",
+   "label": "SCAR-L",
+   "id": "A017",
+   "kind": "~"
+  },
+  "ak12": {
+   "slot": "A",
+   "label": "AK-12",
+   "id": "A024",
+   "kind": "="
+  },
+  "m4a4": {
+   "slot": "A",
+   "label": "M4A4",
+   "id": "A080",
+   "kind": "~"
+  },
+  "type56": {
+   "slot": "A",
+   "label": "56 式",
+   "id": "A060",
+   "kind": "="
+  },
+  "m14": {
+   "slot": "A",
+   "label": "M14 EBR",
+   "id": "A066",
+   "kind": "="
+  },
+  "sg551": {
+   "slot": "A",
+   "label": "SG 551",
+   "id": "A070",
+   "kind": "="
+  },
+  "hk416": {
+   "slot": "A",
+   "label": "HK416",
+   "id": "A075",
+   "kind": "~"
+  },
+  "fal": {
+   "slot": "A",
+   "label": "FAL",
+   "id": "A076",
+   "kind": "="
+  },
+  "xm8": {
+   "slot": "A",
+   "label": "XM8",
+   "id": "A079",
+   "kind": "="
+  },
+  "ots": {
+   "slot": "A",
+   "label": "OC-14",
+   "id": "A088",
+   "kind": "~"
+  },
+  "f2k": {
+   "slot": "A",
+   "label": "F2000",
+   "id": "A093",
+   "kind": "~"
+  },
+  "g11": {
+   "slot": "A",
+   "label": "G11",
+   "id": "A084",
+   "kind": "~"
+  },
+  "whirl": {
+   "slot": "A",
+   "label": "旋流",
+   "id": "A108",
+   "kind": "+"
+  },
+  "arc": {
+   "slot": "A",
+   "label": "离子弧",
+   "id": "A111",
+   "kind": "+"
+  },
+  "mp5": {
+   "slot": "A",
+   "label": "MP5",
+   "id": "A016",
+   "kind": "="
+  },
+  "uzi": {
+   "slot": "A",
+   "label": "双持 UZI",
+   "id": "A040",
+   "kind": "~"
+  },
+  "fmg": {
+   "slot": "A",
+   "label": "双持 FMG9",
+   "id": "A086",
+   "kind": "~"
+  },
+  "mpair": {
+   "slot": "A",
+   "label": "双持 M11",
+   "id": "A040",
+   "kind": "+"
+  },
+  "p90": {
+   "slot": "A",
+   "label": "P90",
+   "id": "A062",
+   "kind": "="
+  },
+  "thompson": {
+   "slot": "A",
+   "label": "汤姆逊",
+   "id": "A067",
+   "kind": "="
+  },
+  "bizon": {
+   "slot": "A",
+   "label": "PP-19",
+   "id": "A071",
+   "kind": "~"
+  },
+  "ump": {
+   "slot": "A",
+   "label": "UMP45",
+   "id": "A090",
+   "kind": "="
+  },
+  "m249": {
+   "slot": "A",
+   "label": "M249",
+   "id": "A015",
+   "kind": "="
+  },
+  "rpk": {
+   "slot": "A",
+   "label": "RPK",
+   "id": "A020",
+   "kind": "="
+  },
+  "gatling": {
+   "slot": "A",
+   "label": "M134",
+   "id": "A023",
+   "kind": "~"
+  },
+  "mg3": {
+   "slot": "A",
+   "label": "MG3",
+   "id": "A046",
+   "kind": "~"
+  },
+  "kac": {
+   "slot": "A",
+   "label": "KAC LMG",
+   "id": "A074",
+   "kind": "~"
+  },
+  "sentry": {
+   "slot": "A",
+   "label": "哨戒",
+   "id": "A095",
+   "kind": "+"
+  },
+  "lancer": {
+   "slot": "A",
+   "label": "脉冲塔",
+   "id": "A115",
+   "kind": "+"
+  },
+  "helix": {
+   "slot": "A",
+   "label": "双螺旋",
+   "id": "A103",
+   "kind": "+"
+  },
+  "m3": {
+   "slot": "A",
+   "label": "M3",
+   "id": "A041",
+   "kind": "="
+  },
+  "jack": {
+   "slot": "A",
+   "label": "气锤",
+   "id": "A043",
+   "kind": "="
+  },
+  "xm1014": {
+   "slot": "A",
+   "label": "XM1014",
+   "id": "A054",
+   "kind": "="
+  },
+  "maul": {
+   "slot": "A",
+   "label": "双持 MAUL",
+   "id": "A061",
+   "kind": "="
+  },
+  "striker": {
+   "slot": "A",
+   "label": "破门者",
+   "id": "A077",
+   "kind": "+"
+  },
+  "m1887": {
+   "slot": "A",
+   "label": "M1887",
+   "id": "A089",
+   "kind": "="
+  },
+  "awp": {
+   "slot": "A",
+   "label": "AWP",
+   "id": "A009",
+   "kind": "~"
+  },
+  "awm": {
+   "slot": "A",
+   "label": "AWM",
+   "id": "A009",
+   "kind": "="
+  },
+  "svd": {
+   "slot": "A",
+   "label": "SVD",
+   "id": "A027",
+   "kind": "="
+  },
+  "barrett": {
+   "slot": "A",
+   "label": "M107",
+   "id": "A022",
+   "kind": "="
+  },
+  "msr": {
+   "slot": "A",
+   "label": "MSR",
+   "id": "A026",
+   "kind": "="
+  },
+  "lr4": {
+   "slot": "A",
+   "label": "LR4",
+   "id": "A052",
+   "kind": "~"
+  },
+  "qbu10": {
+   "slot": "A",
+   "label": "10 式",
+   "id": "A036",
+   "kind": "="
+  },
+  "dsr": {
+   "slot": "A",
+   "label": "DSR-1",
+   "id": "A072",
+   "kind": "="
+  },
+  "scout": {
+   "slot": "A",
+   "label": "Scout",
+   "id": "A073",
+   "kind": "="
+  },
+  "qbu88": {
+   "slot": "A",
+   "label": "88 式",
+   "id": "A085",
+   "kind": "="
+  },
+  "m200": {
+   "slot": "A",
+   "label": "M200",
+   "id": "A091",
+   "kind": "~"
+  },
+  "solar": {
+   "slot": "A",
+   "label": "日蚀",
+   "id": "A078",
+   "kind": "+"
+  },
+  "mgl": {
+   "slot": "A",
+   "label": "雷鸣榴弹炮",
+   "id": "E003",
+   "kind": "+"
+  },
+  "g11_support": {
+   "slot": "A",
+   "label": "G11 堡垒",
+   "id": "A095",
+   "kind": "~"
+  },
+  "crossbow": {
+   "slot": "A",
+   "label": "复合弩",
+   "id": "A048",
+   "kind": "~"
+  },
+  "ak_field": {
+   "slot": "A",
+   "label": "AK-47 A",
+   "id": "A003",
+   "kind": "="
+  },
+  "ak_silver": {
+   "slot": "A",
+   "label": "AK 银沙",
+   "id": "A035",
+   "kind": "~"
+  },
+  "ak_gilt": {
+   "slot": "A",
+   "label": "AK 鎏金",
+   "id": "A127",
+   "kind": "~"
+  },
+  "ak_flower": {
+   "slot": "A",
+   "label": "AK 蔷薇",
+   "id": "A050",
+   "kind": "~"
+  },
+  "ak_battle": {
+   "slot": "A",
+   "label": "AK 灰狼",
+   "id": "A004",
+   "kind": "~"
+  },
+  "ak_ash": {
+   "slot": "A",
+   "label": "AK 焦土",
+   "id": "A033",
+   "kind": "~"
+  },
+  "ak_glass": {
+   "slot": "A",
+   "label": "AK 星环",
+   "id": "A064",
+   "kind": "~"
+  },
+  "m4_field": {
+   "slot": "A",
+   "label": "M4A1 A",
+   "id": "A013",
+   "kind": "="
+  },
+  "m4_s": {
+   "slot": "A",
+   "label": "M4A1 S",
+   "id": "A014",
+   "kind": "="
+  },
+  "m4_glass": {
+   "slot": "A",
+   "label": "M4 星环",
+   "id": "A065",
+   "kind": "~"
+  },
+  "m4_silver": {
+   "slot": "A",
+   "label": "M4 银沙",
+   "id": "A037",
+   "kind": "~"
+  },
+  "m4_ice": {
+   "slot": "A",
+   "label": "M4 极霜",
+   "id": "A034",
+   "kind": "~"
+  },
+  "m4_gilt": {
+   "slot": "A",
+   "label": "M4 鎏金",
+   "id": "A128",
+   "kind": "~"
+  },
+  "m4_night": {
+   "slot": "A",
+   "label": "M4 夜幕",
+   "id": "A092",
+   "kind": "~"
+  },
+  "a4_beam": {
+   "slot": "A",
+   "label": "A4 光轨",
+   "id": "A053",
+   "kind": "~"
+  },
+  "a4_field": {
+   "slot": "A",
+   "label": "A4 沙狐",
+   "id": "A080",
+   "kind": "~"
+  },
+  "ar_s": {
+   "slot": "A",
+   "label": "AR-15 S",
+   "id": "A007",
+   "kind": "="
+  },
+  "famas_r": {
+   "slot": "A",
+   "label": "FAMAS R",
+   "id": "A019",
+   "kind": "="
+  },
+  "scar_s": {
+   "slot": "A",
+   "label": "SCAR S",
+   "id": "A021",
+   "kind": "="
+  },
+  "scar_gilt": {
+   "slot": "A",
+   "label": "SCAR 鎏金",
+   "id": "A055",
+   "kind": "~"
+  },
+  "scar_rose": {
+   "slot": "A",
+   "label": "SCAR 花火",
+   "id": "A081",
+   "kind": "~"
+  },
+  "an_eye": {
+   "slot": "A",
+   "label": "AN 远星",
+   "id": "A063",
+   "kind": "~"
+  },
+  "m14_gilt": {
+   "slot": "A",
+   "label": "EBR 鎏金",
+   "id": "A082",
+   "kind": "~"
+  },
+  "qbz_field": {
+   "slot": "A",
+   "label": "95 改",
+   "id": "A018",
+   "kind": "~"
+  },
+  "qbz_burn": {
+   "slot": "A",
+   "label": "95 焦土",
+   "id": "A045",
+   "kind": "~"
+  },
+  "aug_a3": {
+   "slot": "A",
+   "label": "AUG A3",
+   "id": "A051",
+   "kind": "="
+  },
+  "f2k_breach": {
+   "slot": "A",
+   "label": "F2000 破袭",
+   "id": "A093",
+   "kind": "~"
+  },
+  "qbz_gilt": {
+   "slot": "A",
+   "label": "95 鎏金",
+   "id": "A094",
+   "kind": "~"
+  },
+  "hk_white": {
+   "slot": "A",
+   "label": "416 白昼",
+   "id": "A075",
+   "kind": "~"
+  },
+  "ots_rose": {
+   "slot": "A",
+   "label": "OC 玫瑰",
+   "id": "A088",
+   "kind": "~"
+  },
+  "uzi_gilt": {
+   "slot": "A",
+   "label": "UZI 鎏金",
+   "id": "A058",
+   "kind": "~"
+  },
+  "bizon_gilt": {
+   "slot": "A",
+   "label": "PP 鎏金",
+   "id": "A087",
+   "kind": "~"
+  },
+  "saw_silver": {
+   "slot": "A",
+   "label": "249 银沙",
+   "id": "A032",
+   "kind": "~"
+  },
+  "saw_field": {
+   "slot": "A",
+   "label": "249 蟒纹",
+   "id": "A083",
+   "kind": "~"
+  },
+  "rpk_s": {
+   "slot": "A",
+   "label": "RPK S",
+   "id": "A025",
+   "kind": "="
+  },
+  "rpk_silver": {
+   "slot": "A",
+   "label": "RPK 银沙",
+   "id": "A039",
+   "kind": "~"
+  },
+  "rpk_gilt": {
+   "slot": "A",
+   "label": "RPK 鎏金",
+   "id": "A029",
+   "kind": "~"
+  },
+  "mg3_ash": {
+   "slot": "A",
+   "label": "MG3 焦土",
+   "id": "A046",
+   "kind": "~"
+  },
+  "gat_gilt": {
+   "slot": "A",
+   "label": "M134 鎏金",
+   "id": "A031",
+   "kind": "~"
+  },
+  "gat_festival": {
+   "slot": "A",
+   "label": "M134 红杉",
+   "id": "A068",
+   "kind": "~"
+  },
+  "gat_silver": {
+   "slot": "A",
+   "label": "M134 银沙",
+   "id": "A049",
+   "kind": "~"
+  },
+  "jack_gilt": {
+   "slot": "A",
+   "label": "气锤 鎏金",
+   "id": "A057",
+   "kind": "~"
+  },
+  "lr4_field": {
+   "slot": "A",
+   "label": "LR4 哨兵",
+   "id": "A052",
+   "kind": "~"
+  },
+  "awm_s": {
+   "slot": "A",
+   "label": "AWM S",
+   "id": "A010",
+   "kind": "="
+  },
+  "awm_gilt": {
+   "slot": "A",
+   "label": "AWM 鎏金",
+   "id": "A028",
+   "kind": "~"
+  },
+  "ten_star": {
+   "slot": "A",
+   "label": "10 赤曜",
+   "id": "A059",
+   "kind": "~"
+  },
+  "bar_gilt": {
+   "slot": "A",
+   "label": "107 鎏金",
+   "id": "A030",
+   "kind": "~"
+  },
+  "bar_silver": {
+   "slot": "A",
+   "label": "107 银沙",
+   "id": "A042",
+   "kind": "~"
+  },
+  "bow_gilt": {
+   "slot": "A",
+   "label": "复合弩 鎏金",
+   "id": "A056",
+   "kind": "~"
+  },
+  "comet": {
+   "slot": "B",
+   "label": "星陨",
+   "id": "B036",
+   "kind": "+"
+  },
+  "jade": {
+   "slot": "B",
+   "label": "青隼",
+   "id": "B013",
+   "kind": "+"
+  },
+  "pistol": {
+   "slot": "B",
+   "label": "P-14",
+   "id": "B001",
+   "kind": "+"
+  },
+  "usp": {
+   "slot": "B",
+   "label": "USP45",
+   "id": "B002",
+   "kind": "~"
+  },
+  "g18": {
+   "slot": "B",
+   "label": "Glock 18",
+   "id": "B001",
+   "kind": "~"
+  },
+  "eagle": {
+   "slot": "B",
+   "label": "沙漠之鹰",
+   "id": "B003",
+   "kind": "="
+  },
+  "twineagle": {
+   "slot": "B",
+   "label": "双持沙鹰",
+   "id": "B010",
+   "kind": "="
+  },
+  "m500": {
+   "slot": "B",
+   "label": "M500",
+   "id": "B005",
+   "kind": "="
+  },
+  "python": {
+   "slot": "B",
+   "label": "巨蟒",
+   "id": "B012",
+   "kind": "="
+  },
+  "beretta": {
+   "slot": "B",
+   "label": "Beretta 92",
+   "id": "B017",
+   "kind": "="
+  },
+  "qsz": {
+   "slot": "B",
+   "label": "92 式",
+   "id": "B018",
+   "kind": "="
+  },
+  "cz75": {
+   "slot": "B",
+   "label": "CZ 75",
+   "id": "B022",
+   "kind": "~"
+  },
+  "m1911": {
+   "slot": "B",
+   "label": "M1911",
+   "id": "B023",
+   "kind": "="
+  },
+  "px4": {
+   "slot": "B",
+   "label": "PX4",
+   "id": "B024",
+   "kind": "~"
+  },
+  "mauser": {
+   "slot": "B",
+   "label": "M1932",
+   "id": "B039",
+   "kind": "="
+  },
+  "twin": {
+   "slot": "B",
+   "label": "双持竞赛枪",
+   "id": "B013",
+   "kind": "+"
+  },
+  "flint": {
+   "slot": "B",
+   "label": "骑兵火铳",
+   "id": "B019",
+   "kind": "+"
+  },
+  "sling": {
+   "slot": "B",
+   "label": "爆破弹弓",
+   "id": "B014",
+   "kind": "+"
+  },
+  "sawn": {
+   "slot": "B",
+   "label": "双管短铳",
+   "id": "B021",
+   "kind": "+"
+  },
+  "snow": {
+   "slot": "B",
+   "label": "雪球炮",
+   "id": "B028",
+   "kind": "="
+  },
+  "eagle_a": {
+   "slot": "B",
+   "label": "沙鹰 A",
+   "id": "B004",
+   "kind": "="
+  },
+  "eagle_silver": {
+   "slot": "B",
+   "label": "沙鹰 银沙",
+   "id": "B007",
+   "kind": "~"
+  },
+  "eagle_gilt": {
+   "slot": "B",
+   "label": "沙鹰 鎏金",
+   "id": "B006",
+   "kind": "~"
+  },
+  "eagle_iris": {
+   "slot": "B",
+   "label": "沙鹰 极光",
+   "id": "B008",
+   "kind": "~"
+  },
+  "twineagle_gilt": {
+   "slot": "B",
+   "label": "双鹰 鎏金",
+   "id": "B009",
+   "kind": "~"
+  },
+  "twin_gilt": {
+   "slot": "B",
+   "label": "竞赛 鎏金",
+   "id": "B025",
+   "kind": "+"
+  },
+  "eagle_beam": {
+   "slot": "B",
+   "label": "沙鹰 光轨",
+   "id": "B016",
+   "kind": "~"
+  },
+  "eagle_glass": {
+   "slot": "B",
+   "label": "沙鹰 星环",
+   "id": "B026",
+   "kind": "~"
+  },
+  "python_gilt": {
+   "slot": "B",
+   "label": "巨蟒 鎏金",
+   "id": "B015",
+   "kind": "~"
+  },
+  "m500_ash": {
+   "slot": "B",
+   "label": "M500 焦土",
+   "id": "B027",
+   "kind": "~"
+  },
+  "sling_gilt": {
+   "slot": "B",
+   "label": "弹弓 鎏金",
+   "id": "B020",
+   "kind": "~"
+  },
+  "twin_dark": {
+   "slot": "B",
+   "label": "双持夜巡",
+   "id": "B037",
+   "kind": "+"
+  },
+  "thunder": {
+   "slot": "C",
+   "label": "赤霆",
+   "id": "C035",
+   "kind": "+"
+  },
+  "axe": {
+   "slot": "C",
+   "label": "裂冬",
+   "id": "C001",
+   "kind": "+"
+  },
+  "knife": {
+   "slot": "C",
+   "label": "潮锋短刀",
+   "id": "C039",
+   "kind": "+"
+  },
+  "bayonet": {
+   "slot": "C",
+   "label": "刺刀",
+   "id": "C039",
+   "kind": "+"
+  },
+  "kris": {
+   "slot": "C",
+   "label": "马来剑",
+   "id": "C008",
+   "kind": "="
+  },
+  "spike": {
+   "slot": "C",
+   "label": "三棱军刺",
+   "id": "C022",
+   "kind": "="
+  },
+  "fang": {
+   "slot": "C",
+   "label": "双匕首",
+   "id": "C012",
+   "kind": "~"
+  },
+  "pushdagger": {
+   "slot": "C",
+   "label": "格斗爪",
+   "id": "C031",
+   "kind": "+"
+  },
+  "tonfa": {
+   "slot": "C",
+   "label": "双持警棍",
+   "id": "C005",
+   "kind": "="
+  },
+  "gloves": {
+   "slot": "C",
+   "label": "拳套",
+   "id": "C007",
+   "kind": "="
+  },
+  "knuckle": {
+   "slot": "C",
+   "label": "指虎",
+   "id": "C020",
+   "kind": "="
+  },
+  "kukri": {
+   "slot": "C",
+   "label": "尼泊尔弯刀",
+   "id": "C002",
+   "kind": "="
+  },
+  "machete": {
+   "slot": "C",
+   "label": "开山刀",
+   "id": "C004",
+   "kind": "~"
+  },
+  "scimitar": {
+   "slot": "C",
+   "label": "波斯弯刀",
+   "id": "C016",
+   "kind": "="
+  },
+  "claymore": {
+   "slot": "C",
+   "label": "赤曜巨剑",
+   "id": "E007",
+   "kind": "+"
+  },
+  "warhammer": {
+   "slot": "C",
+   "label": "震山锤",
+   "id": "",
+   "kind": "-"
+  },
+  "sunblade": {
+   "slot": "C",
+   "label": "曜石重剑",
+   "id": "C029",
+   "kind": "+"
+  },
+  "sword": {
+   "slot": "C",
+   "label": "花纹钢剑",
+   "id": "C028",
+   "kind": "+"
+  },
+  "light": {
+   "slot": "C",
+   "label": "光束剑",
+   "id": "C014",
+   "kind": "~"
+  },
+  "sickle": {
+   "slot": "C",
+   "label": "长柄镰刀",
+   "id": "C015",
+   "kind": "~"
+  },
+  "shovel": {
+   "slot": "C",
+   "label": "工兵铲",
+   "id": "C010",
+   "kind": "~"
+  },
+  "hatchet": {
+   "slot": "C",
+   "label": "手斧",
+   "id": "C001",
+   "kind": "="
+  },
+  "bat": {
+   "slot": "C",
+   "label": "棒球棍",
+   "id": "C013",
+   "kind": "~"
+  },
+  "pick": {
+   "slot": "C",
+   "label": "登山镐",
+   "id": "C017",
+   "kind": "="
+  },
+  "crowbar": {
+   "slot": "C",
+   "label": "撬棍",
+   "id": "C019",
+   "kind": "="
+  },
+  "flail": {
+   "slot": "C",
+   "label": "流星锤",
+   "id": "C021",
+   "kind": "="
+  },
+  "antler": {
+   "slot": "C",
+   "label": "鹿角钩",
+   "id": "C026",
+   "kind": "~"
+  },
+  "mace": {
+   "slot": "C",
+   "label": "棱刺战棍",
+   "id": "C027",
+   "kind": "~"
+  },
+  "kukri_silver": {
+   "slot": "C",
+   "label": "弯刀 银沙",
+   "id": "C006",
+   "kind": "~"
+  },
+  "kukri_gilt": {
+   "slot": "C",
+   "label": "弯刀 鎏金",
+   "id": "C003",
+   "kind": "~"
+  },
+  "kukri_glass": {
+   "slot": "C",
+   "label": "弯刀 星环",
+   "id": "C023",
+   "kind": "~"
+  },
+  "machete_worn": {
+   "slot": "C",
+   "label": "砍刀 荒火",
+   "id": "C024",
+   "kind": "~"
+  },
+  "shovel_field": {
+   "slot": "C",
+   "label": "军铲 荒野",
+   "id": "C010",
+   "kind": "~"
+  },
+  "shovel_gilt": {
+   "slot": "C",
+   "label": "军铲 鎏金",
+   "id": "C009",
+   "kind": "~"
+  },
+  "hatchet_gilt": {
+   "slot": "C",
+   "label": "手斧 鎏金",
+   "id": "C011",
+   "kind": "~"
+  },
+  "fang_gilt": {
+   "slot": "C",
+   "label": "双刃 鎏金",
+   "id": "C018",
+   "kind": "~"
+  },
+  "bayonet_gilt": {
+   "slot": "C",
+   "label": "刺刀 鎏金",
+   "id": "C022",
+   "kind": "+"
+  },
+  "light_prism": {
+   "slot": "C",
+   "label": "棱镜剑",
+   "id": "C025",
+   "kind": "~"
+  },
+  "grenade": {
+   "slot": "D",
+   "label": "破片手雷",
+   "id": "D003",
+   "kind": "+"
+  },
+  "he": {
+   "slot": "D",
+   "label": "高爆手雷",
+   "id": "D001",
+   "kind": "="
+  },
+  "flash": {
+   "slot": "D",
+   "label": "闪光弹",
+   "id": "D002",
+   "kind": "="
+  },
+  "smoke": {
+   "slot": "D",
+   "label": "烟雾弹",
+   "id": "",
+   "kind": "-"
+  },
+  "double": {
+   "slot": "D",
+   "label": "二段爆竹",
+   "id": "D011",
+   "kind": "~"
+  },
+  "sugar": {
+   "slot": "D",
+   "label": "糖果雷",
+   "id": "D006",
+   "kind": "~"
+  },
+  "jacko": {
+   "slot": "D",
+   "label": "南瓜雷",
+   "id": "D010",
+   "kind": "~"
+  },
+  "disc": {
+   "slot": "D",
+   "label": "月饼雷",
+   "id": "D013",
+   "kind": "~"
+  },
+  "heart": {
+   "slot": "D",
+   "label": "心跳雷",
+   "id": "D008",
+   "kind": "~"
+  },
+  "trick": {
+   "slot": "D",
+   "label": "弹跳雷",
+   "id": "D012",
+   "kind": "+"
+  },
+  "mint": {
+   "slot": "D",
+   "label": "寒潮雷",
+   "id": "D016",
+   "kind": "~"
+  },
+  "pearl": {
+   "slot": "D",
+   "label": "银沙高爆",
+   "id": "D007",
+   "kind": "~"
+  },
+  "aurora": {
+   "slot": "D",
+   "label": "极光雷",
+   "id": "D005",
+   "kind": "+"
+  },
+  "sunburst": {
+   "slot": "D",
+   "label": "鎏金高爆",
+   "id": "D009",
+   "kind": "~"
+  },
+  "terrain": {
+   "slot": "D",
+   "label": "沙纹高爆",
+   "id": "D017",
+   "kind": "+"
+  }
+ }
+}
