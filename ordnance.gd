@@ -94,7 +94,7 @@ func detonate(g,center:Vector3,id="grenade",echo=false):
 	g.add_child(light)
 	light.position=center+UP*.27
 	light.omni_range=8.
-	light.light_color=paint if kind in ["glue","heal","ice","flash"] else Color("ffaf52")
+	light.light_color=paint if kind in ["glue","heal","ice","flash","prism"] else Color("ffaf52")
 	light.light_energy=4.
 	g.FX.append({"node":light,"vel":Vector3.ZERO,"end":g.clock+.12})
 	for i in 32:
@@ -105,7 +105,7 @@ func detonate(g,center:Vector3,id="grenade",echo=false):
 		mesh.radial_segments=7
 		mesh.rings=4
 		var c=[0xfff6aeff,0xffb937ff,0xf36328ff,0x644e3fff][i%4] if i<14 else 0xffdf76ff
-		if kind in ["glue","ice","heal","flash"]: c=0xf3faffff if i%3==0 else ((Kit.PAINT[id]<<8)+255)
+		if kind in ["glue","ice","heal","flash","prism"]: c=0xf3faffff if i%3==0 else ((Kit.PAINT[id]<<8)+255)
 		var node=g._visual(mesh,center+u*.16,Color.hex(c))
 		var vel=u*(randf_range(2.,6.) if i<14 else randf_range(9.,21.))
 		g.FX.append({"node":node,"vel":vel,"end":g.clock+randf_range(.13,.33)})
@@ -125,6 +125,7 @@ func detonate(g,center:Vector3,id="grenade",echo=false):
 			f.interrupt(2.4)
 			g.sparks(point,Color.WHITE)
 			continue
+		if kind=="prism": f.interrupt(1.17)
 		if kind=="ice": f.chill=maxf(f.chill,4.)
 		var falloff=1.-pow(d/data.radius,1.3)
 		g.strike(g.player,f,data.damage*falloff*g.attack_multiplier(),false,"grenade",center)

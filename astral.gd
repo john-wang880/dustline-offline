@@ -40,6 +40,12 @@ const LANTERN=0xffdf99
 const OBSIDIAN=0x384354
 const SAPPHIRE=0x4377a0
 var gold_glass=SurfaceTool.new()
+var glass_material:StandardMaterial3D
+var env:Environment
+var sky_material:ShaderMaterial
+var daylight=true
+var lamps=[]
+var halos=[]
 
 func location(p:Vector3):
 	if p.x < -17: return "西风台" if p.y>1.2 else "染坊外街"
@@ -63,8 +69,9 @@ func jump_lane(p:Vector3,goal:Vector3) -> Vector3:
 		return Vector3(clampf(dx,-.9,.9),0,-1.).normalized()
 	return V
 
-const MOON_SHADER="""
+const SKY_SHADER="""
 shader_type sky;
+uniform bool day=false;
 float hash(vec2 p) {
 	vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
 	p3+=dot(p3,p3.yzx+19.19);
@@ -100,29 +107,63 @@ void sky() {
 	float bank=value_noise(uv)*.526+value_noise(uv*2.08)*.269+value_noise(uv*4.13)*.141+value_noise(uv*8.27)*.064;
 	float vapour=smoothstep(.479,.81,bank)*(.13+.45*(1.-h));
 	col=mix(col,mix(vec3(.773,.627,.596),vec3(.265,.362,.52),h*1.644),vapour);
+	if (day) {
+		vec3 light=normalize(vec3(1.015,1.241,.646));
+		float theta=length(light-d);
+		float dust=pow(1.-h,6.5);
+		float corona=.616*exp(-theta*6.)+1.32*exp(-theta*39.);
+		vec3 sky_color=mix(vec3(.27,.643,.874),vec3(.044,.292,.622),smoothstep(.18,.953,h));
+		vec2 w=d.xz/max(.082,d.y)*vec2(.556,1.527);
+		float body=value_noise(w)*.532+value_noise(w*2.2)*.232+value_noise(w*3.94)*.146;
+		body+=value_noise(w*8.43)*.084+value_noise(w*15.89)*.054+value_noise(w*35.03)*.031;
+		float band=smoothstep(.468,.79,body);
+		float feather=smoothstep(.28,.77,value_noise(w*vec2(.34,3.218)+2.43))*smoothstep(.3,.75,bank);
+		vec3 c=mix(vec3(.828,.846,.892),vec3(1.,.998,.974),smoothstep(.592,.681,body));
+		sky_color=mix(sky_color,c,clamp(.838*band+.24*feather,0.,1.));
+		sky_color+=corona*vec3(1.,.838,.568);
+		col=mix(sky_color,vec3(.997,.879,.69),dust);
+	}
 	COLOR=col;
 }
 """
 
 func _light():
 	gold_glass.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var env=super._light()
+	env=super._light()
 	var sh=Shader.new()
-	sh.code=MOON_SHADER
-	var material=ShaderMaterial.new()
-	material.shader=sh
-	env.sky.sky_material=material
+	sh.code=SKY_SHADER
+	sky_material=ShaderMaterial.new()
+	sky_material.shader=sh
+	env.sky.sky_material=sky_material
+	illuminate(daylight)
+	sun.shadow_bias=.097
+	sun.directional_shadow_max_distance=68.
+	env.fog_sky_affect=.0
+
+func illuminate(day:bool):
+	daylight=day
+	sky_material.set_shader_parameter("day",day)
+	for light in lamps: light.visible=not day
+	for halo in halos: halo.visible=not day
+	if glass_material: glass_material.albedo_color=Color("5d7a8e") if day else Color("f9b866")
+	if day:
+		sun.position=Vector3(33.,40.35,21.)
+		sun.look_at(V,Y)
+		sun.light_color=Color("fff0cd")
+		sun.light_energy=1.23
+		env.ambient_light_color=Color("d3ddf7")
+		env.ambient_light_energy=.63
+		env.fog_light_color=Color("f6ceaa")
+		env.fog_density=.00525
+		return
 	sun.position=Vector3(25.,38.,-38.)
 	sun.look_at(V,Y)
 	sun.light_color=Color("a6ceff")
 	sun.light_energy=.875
-	sun.shadow_bias=.097
-	sun.directional_shadow_max_distance=68.
 	env.ambient_light_color=Color("a9bff6")
 	env.ambient_light_energy=.565
 	env.fog_light_color=Color("868bbc")
 	env.fog_density=.00543
-	env.fog_sky_affect=.0
 
 func _ground():
 	slab(0,0,58.,53.,.43,FIELD,-.43)
@@ -585,6 +626,9 @@ func _halo(p:Vector3,r:float,color:Color):
 	sprite.modulate=color
 	sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sprite)
+	if color.r>.6:
+		halos.append(sprite)
+		sprite.visible=not daylight
 
 func _lamp(p:Vector3,color:Color,reach:float,energy:float):
 	var light=OmniLight3D.new()
@@ -595,6 +639,9 @@ func _lamp(p:Vector3,color:Color,reach:float,energy:float):
 	light.light_energy=energy
 	light.light_specular=.217
 	add_child(light)
+	if color.r>.6:
+		lamps.append(light)
+		light.visible=not daylight
 
 
 func _lantern(p:Vector3,drop:float,bright=false):
@@ -639,7 +686,8 @@ func _finish():
 	var mat=StandardMaterial3D.new()
 	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-	mat.albedo_color=Color("f9b866")
+	glass_material=mat
+	mat.albedo_color=Color("5d7a8e") if daylight else Color("f9b866")
 	gold_glass.set_material(mat)
 	gold_glass.index()
 	var mesh=MeshInstance3D.new()

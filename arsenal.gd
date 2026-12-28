@@ -9,6 +9,9 @@ var families={}
 var recent=[]
 var hand_fired=1
 var shot_age=20.
+var charge=0.
+var stab=0.
+var attachment=false
 
 func assemble(model,id,showcase=false):
 	var frame=Kit.META[id].form
@@ -816,7 +819,23 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 		p.z += recoil*0.438
 		r.x += recoil*(0.068-ads*0.047)
 		r.z += recoil*0.022
+		if stab>0.:
+			var u=1.-stab
+			var load=smoothstep(.0,.177,u)-smoothstep(.19,.326,u)
+			var stab_out=smoothstep(.186,.352,u)-smoothstep(.417,.824,u)
+			p+=Vector3(.171,-.149,.855)*load+Vector3(-1.56,1.009,-1.633)*stab_out
+			r+=Vector3(.076,-.035,-.197)*load+Vector3(-.069,-.117,.127)*stab_out
+		if charge>0.:
+			p+=Vector3(-.617,.271,-1.139)*charge
+			r+=Vector3(-.051,-.037,.077)*charge
+		if attachment:
+			p.z+=.473*recoil
+			r.x+=.049*recoil
 		var fire: MeshInstance3D = _flashes[weapon]
+		if weapon in families:
+			var mount=families[weapon]
+			if mount.has("secondary_tip"):
+				fire.position=mount.secondary_tip if attachment else mount.tip
 		fire.visible = recoil > 0.695 and weapon not in ["crossbow","bow_gilt","sling","sling_gilt","snow"]
 		if fire.visible:
 			fire.rotation.z = time*135.0
@@ -824,7 +843,7 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 			if weapon in Kit.META:
 				var spec=Kit.GUNS[weapon]
 				if spec.tune=="quiet" or spec.effect=="quiet": fire.scale*=.319
-				elif spec.pellets>2: fire.scale*=1.41
+				elif spec.pellets>2 or attachment: fire.scale*=1.41
 	var draw := 0.0 if blade else smoothstep(0.,.824,_draw)
 	p += Vector3(.619,-3.226,.187)*draw
 	r += Vector3(-.438,-.27,-.495)*draw
@@ -1384,7 +1403,7 @@ func _side_action(part,reload,recoil):
 		part.hinge.transform=Transform3D(Basis(X,-.665*drop),O)
 		part.hinge.position=pivot-part.hinge.basis*pivot
 	if part.has("rubber"):
-		var flex=.039+.961*smoothstep(.10,.46,shot_age)
+		var flex=.039+.961*smoothstep(.10,.46,shot_age)+charge*.589
 		part.rubber.scale.z=flex
 
 var shot_step=0
@@ -1415,13 +1434,18 @@ func _pair_pose(part,t,strong,wide,lower,move):
 	var follow=smoothstep(mark,mark+.23,t)
 	var reset=smoothstep(mark+.164,.948,t)
 	var draw=1.-smoothstep(.001,.104,age)
-	var punch=Kit.META[_current].form in ["punch","knuckle"]
+	var style=Kit.META[_current].form
+	var punch=style in ["punch","knuckle","gloves"]
 	var gleam=0.
 	for i in 2:
 		var s=1. if i==0 else -1.
 		var pieces=part if i==0 else part.pair
 		var ready=Vector3(2.884*wide+.619*lower,(-.934 if punch else -1.474)-.64*lower-.103*move,-.271)
 		var tilt=Vector3(-.96 if not punch else -.588,.325,.344)
+		if style=="gloves":
+			tilt=Vector3(.074,.113,-.208)
+			ready=Vector3(2.345*wide+.73*lower,-.827-.77*lower,-.319)
+		if style=="tonfa": tilt.x=.171
 		var pose=Transform3D(Basis.from_euler(tilt),ready)
 		pose.origin+=Vector3(.68,-2.909,.24)*draw
 		pose.basis*=Basis(Z,.97*draw)
@@ -1431,11 +1455,21 @@ func _pair_pose(part,t,strong,wide,lower,move):
 			var axis=Vector3(-.49,.367,-.791).normalized()
 			var normal=axis.cross(Z).normalized()
 			var basis=Basis(normal,axis,normal.cross(axis))*Basis(Y,.21)
+			if style=="tonfa": basis=Basis.looking_at(Vector3(-.482,.029,-.89).normalized(),Y)
+			if style=="gloves": basis=Basis.from_euler(Vector3(-.27,.239,-.279))
 			var crossing=Vector3(.014 if i==0 else -.034,.098*s,0.)-basis*part.bevel
 			crossing.z=-4.069-.698*i
-			if punch: crossing.x=maxf(.601,crossing.x)
+			if punch: crossing.x=maxf(.608,crossing.x)
+			if style=="knuckle":
+				basis=Basis.from_euler(Vector3(-.361,.173,-.311))
+				crossing=Vector3(.691,.39-.226*i,-2.928-.524*i)
+			if style=="gloves":
+				crossing=Vector3(.846,.167-.342*i,-2.461-.429*i)
+			if style=="tonfa":
+				crossing.z=-2.457-.673*i
 			var contact=Transform3D(basis,crossing)
 			var past=Transform3D(Basis.from_euler(Vector3(-1.473,1.017,.091)),Vector3(-1.094,-2.762,-3.07-.718*i))
+			if style=="tonfa": past=Transform3D(Basis.from_euler(Vector3(-.181,.814,.143)),Vector3(1.316,-1.603,-2.46))
 			if punch: past=Transform3D(Basis.from_euler(tilt),Vector3(1.419,-1.489,-2.525))
 			pose=pose.interpolate_with(wind,pull).interpolate_with(contact,drive).interpolate_with(past,follow)
 			pose.origin.y+=sin(PI*drive)*.236-sin(PI*follow)*.557
@@ -1448,5 +1482,5 @@ func _pair_pose(part,t,strong,wide,lower,move):
 			pose.origin.x*=-1.
 			pose.basis=pose.basis.scaled(Vector3(-1,1,1))
 		pieces.hand.transform=pose
-		_anchor(pieces.arm,pose*GRIP_WRIST,Vector3(s*4.16*wide,-4.8,1.587))
+		_anchor(pieces.arm,pose*(EdgeForge.CUFF if style=="gloves" else GRIP_WRIST),Vector3(s*4.16*wide,-4.8,1.587))
 	_blade_finish.set_shader_parameter("blade_glint",Vector2(part.bevel.y+(t-mark)*17.,gleam))

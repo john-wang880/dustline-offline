@@ -453,7 +453,7 @@ func _bot(dt:float):
 		elif off.length()<2.6:
 			dir=(off+approach.normal*.48).normalized()
 	var bounding=false
-	if infected and foe!=null and (game.depot or game.night) and not climbing:
+	if infected and foe!=null and (game.depot or game.city) and not climbing:
 		var lane=game.map.jump_lane(position,foe.position)
 		if not lane.is_zero_approx():
 			dir=lane

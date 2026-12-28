@@ -29,6 +29,7 @@ var draft=[]
 var locker_tab=0
 var saved_ammo={}
 var ordnance=Ordnance.new()
+var aux=preload("res://secondary_action.gd").new()
 var ballistics=preload("res://ballistics.gd").new()
 var missiles=preload("res://projectiles.gd").new()
 var grenades=1
@@ -58,14 +59,17 @@ const FINAL_WINDOW=45.
 const SERUM_TIME=15.
 const respawn_delay=4.
 var map
+# Keep one sky RID alive across transitions, including before the first frame.
+var sky:=Sky.new()
 var depot=false
-var night=true
+var city=true
+var daylight=true
 var practice=false
 var drill=0
 var progress=0
 var landed=0.
 var map_title:String:
-	get: return "星井古城" if night else ("沙港货场" if depot else "日灼要塞")
+	get: return "星井古城" if city else ("沙港货场" if depot else "日灼要塞")
 var cam=Camera3D.new()
 var arms=Equipment.new()
 var sfx=preload("res://sfx.gd").new()
@@ -166,9 +170,10 @@ func _ready():
 		bag=clampi(int(options.get_value("gear","bag",0)),0,2)
 		initial_team=options.get_value("game","team",0)
 		depot=options.get_value("game","depot",true)
-		night=options.get_value("game","night",true)
+		city=options.get_value("game","city",true)
+		daylight=options.get_value("game","sun",true)
 	equip(bag)
-	change_map(depot,night)
+	change_map(depot,city)
 	apply_options()
 	for i in 3:
 		var actor=Character.new()
@@ -179,21 +184,29 @@ func _ready():
 	go_menu()
 
 func courses():
-	return Astral.DRILLS if night else Depot.DRILLS
+	return Astral.DRILLS if city else Depot.DRILLS
+
+func cycle_light():
+	if not city or state!="menu": return
+	daylight=not daylight
+	map.illuminate(daylight)
+	apply_options()
 
 func next_map():
-	if night: change_map(true)
+	if city: change_map(true)
 	elif depot: change_map(false)
 	else: change_map(false,true)
 
-func change_map(use_depot:bool,use_night:bool=false):
-	if map and night==use_night and depot==(use_depot and not use_night): return
+func change_map(use_depot:bool,use_city:bool=false):
+	if map and city==use_city and depot==(use_depot and not use_city): return
 	if map:
 		remove_child(map)
 		map.queue_free()
-	night=use_night
-	depot=use_depot and not night
-	map=Astral.new() if night else (Depot.new() if depot else Fort.new())
+	city=use_city
+	depot=use_depot and not city
+	map=Astral.new() if city else (Depot.new() if depot else Fort.new())
+	map.sky=sky
+	if city: map.daylight=daylight
 	add_child(map)
 	map.sun.shadow_enabled=quality
 	if not gallery.is_empty(): go_menu()
@@ -216,7 +229,8 @@ func apply_options():
 	options.set_value("gear","bag",bag)
 	options.set_value("game","team",initial_team)
 	options.set_value("game","depot",depot)
-	options.set_value("game","night",night)
+	options.set_value("game","city",city)
+	options.set_value("game","sun",daylight)
 	if prefs_path!="": options.save(prefs_path)
 
 func weapon_id():
@@ -232,7 +246,7 @@ func _load_ammo():
 	for i in 2:
 		var id=[primary,sidearm][i]
 		stock[i]=Kit.GUNS[id].stock
-		var counts=saved_ammo.get(id,[stock[i],stock[i]*7])
+		var counts=saved_ammo.get(id,[stock[i],Kit.reserve_limit(id)])
 		mag[i]=counts[0]
 		reserve[i]=counts[1]
 
@@ -263,7 +277,7 @@ func locker():
 	if player and (player.infected or player.respawn>0.):
 		tell("变异体使用利爪",.8)
 		return
-	if player and (melee>0. or windup>0.):
+	if player and (melee>0. or windup>0. or aux.stab>0.):
 		tell("动作完成后再切换背包",.72)
 		return
 	if state=="active": pause()
@@ -310,27 +324,26 @@ func go_menu():
 	arms.rotation=Vector3.ZERO
 	var poses=[Vector3(-.74,0,9.66),Vector3(5.68,0,-2.95),Vector3(7.14,1.75,5.10)]
 	if depot: poses=[Vector3(-2.39,0,17.5),Vector3(3.54,0,11.8),Vector3(.24,2.44,14.75)]
-	if night: poses=[Vector3(-.412,0,17.581),Vector3(7.848,0,14.1),Vector3(14.09,4.85,8.193)]
+	if city: poses=[Vector3(-.412,0,17.581),Vector3(7.848,0,14.1),Vector3(14.09,4.85,8.193)]
 	for i in gallery.size(): gallery[i].position=poses[i]
 	cam.position=Vector3(-2.3,1.15,21.24) if depot else Vector3(-.65,1.15,13.4)
-	if night: cam.position=Vector3(-.487,1.144,21.496)
+	if city: cam.position=Vector3(-.487,1.144,21.496)
 	cam.rotation=Vector3(.143,0,0)
 	cam.fov=61
 	arms.visible=true
 	for actor in gallery: actor.visible=true
 
-func _trial_blade():
+func _trial_blade(step:int=1):
 	if weapon==4 and melee>0.: return
-	var order=["thunder","knife","axe"]
-	if bags[bag][2] in Kit.META: order=Kit.OPTIONS[2]
-	blade=order[(order.find(blade)+1)%order.size()]
+	var order=Kit.trial_order()
+	blade=order[posmod(order.find(blade)+step,order.size())]
 	fire=false
 	select_weapon(2,true)
 	drill_hint=Kit.LABELS[blade]+"    "+Kit.PERKS[blade]
 	drill_until=clock+1.4
 
 func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false):
-	if (training or sparring) and not (night or depot): change_map(true)
+	if (training or sparring) and not (city or depot): change_map(true)
 	# T replaces both actors without rebuilding the training map. Keep
 	# their scorecards and the trial weapon outside the persistent loadout.
 	var trial=blade
@@ -378,8 +391,8 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 	harm_time=0.
 	hit_time=0.
 	arms.visible=true
-	var starts=Astral.START if night else (Depot.START if depot else START)
-	var posts=Astral.POSTS if night else (Depot.POSTS if depot else POSTS)
+	var starts=Astral.START if city else (Depot.START if depot else START)
+	var posts=Astral.POSTS if city else (Depot.POSTS if depot else POSTS)
 	for i in range(1 if practice else (2 if duel else NAMES.size())):
 		var f=Fighter.new()
 		add_child(f)
@@ -387,7 +400,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 		if i==0: player=f
 		var spawn=courses()[drill].start if practice else starts[i]
 		f.init(self,i,NAMES[i],DUEL_POS[i] if duel else spawn,posts[i])
-	var ammo=Astral.AMMO if night else Depot.AMMO if depot else [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]
+	var ammo=Astral.AMMO if city else Depot.AMMO if depot else [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]
 	if not practice:
 		for pos in ammo: spawn_ammo(pos)
 	else:
@@ -414,6 +427,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 	_camera(0.)
 
 func _input_mode(capture):
+	aux.wipe_input()
 	ballistics.buffered=0.
 	ballistics.right_buffer=0.
 	edge.pending=0
@@ -523,6 +537,9 @@ func _input(event):
 		yaw-=event.screen_relative.x*f
 		pitch=clampf(pitch-event.screen_relative.y*f,-1.46,1.46)
 	elif event is InputEventMouseButton:
+		if event.button_index==MOUSE_BUTTON_RIGHT and aux.pointer(self,event.pressed):
+			zoom=false
+			return
 		if event.pressed: ballistics.pressed(self,event.button_index)
 		if weapon==5 and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and missiles.cooldown<=0 and windup<=0 and player.respawn<=0:
 			missiles.primed=true
@@ -543,7 +560,7 @@ func _input(event):
 				elif duel: start(false,0,true,true)
 			KEY_Y:
 				if practice: start(true,(drill+1)%courses().size())
-				elif duel: _trial_blade()
+				elif duel: _trial_blade(-1 if event.shift_pressed else 1)
 			KEY_R: reload_gun()
 			KEY_1: select_weapon(0)
 			KEY_2: select_weapon(1)
@@ -602,7 +619,7 @@ func select_weapon(slot:int,redraw:bool=false):
 	else: sfx.play("select",.55)
 
 func reload_gun():
-	if weapon>1 or reload_time>0 or mag[weapon]>=stock[weapon] or reserve[weapon]==0: return
+	if weapon>1 or aux.stab>0. or reload_time>0 or mag[weapon]>=stock[weapon] or reserve[weapon]==0: return
 	ballistics.interrupt(self)
 	reload_max=Kit.GUNS[weapon_id()].reload
 	if player.hero or boost>0: reload_max*=.65
@@ -686,6 +703,9 @@ func _camera(dt:float):
 	cam.position=target
 	cam.rotation=Vector3(pitch+shake,yaw,cut.x+(sin(clock*54)*blast_kick*.022-.018*player.hurt)*weight+(sin(bob*.5)*.006*movement+lean)*anim)
 	cam.fov=lerpf(67.,ballistics.zoom_fov(weapon_id()),ads)+sprint*4.0*weight+(3.6*weight if player.run_time>0 else 0.)
+	arms.charge=aux.tension
+	arms.stab=aux.stab/aux.THRUST
+	arms.attachment=aux.report>0. and weapon_id()==aux.last_id
 	arms.cast_amount=clampf(1.-windup/missiles.CHARGE,0.,1.) if weapon==5 and windup>0. else 0.
 	arms.update_view(clock,dt,weapon_id(),movement,ads,1.-reload_time/reload_max if reload_time>0 else 0.,recoil,phase,sprint,heavy)
 
@@ -776,14 +796,15 @@ func _local(dt):
 			# consumables keep their own state through faction changes.
 			for slot in 2:
 				mag[slot]=stock[slot]
-				reserve[slot]=stock[slot]*7
+				reserve[slot]=Kit.reserve_limit([primary,sidearm][slot])
+				aux.replenish([primary,sidearm][slot])
 			_remember_ammo()
 			tell("血清已生效   回归人类，枪械弹药补满")
 			sfx.play("heal")
 	var sideways=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 	var forward=float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
 	var dir=Vector3(sideways,0,forward).normalized().rotated(UP,yaw)
-	var running=Input.is_key_pressed(KEY_SHIFT) and dir.length_squared()>0 and not fire and not zoom
+	var running=Input.is_key_pressed(KEY_SHIFT) and dir.length_squared()>0 and not fire and not zoom and aux.stab<=0. and not aux.trigger
 	sprint=move_toward(sprint,1. if running else 0.,dt*5.)
 	ads=move_toward(ads,1. if zoom and weapon<2 and not ballistics.split(self) and reload_time<=0 else 0.,dt*6.)
 	var speed=[4.92,5.55,6.28,6.4,5.86,5.75][weapon]*(1.+sprint*.38)*(1.-ads*.4)
@@ -804,6 +825,7 @@ func _local(dt):
 	recoil=maxf(0.,recoil-dt*7.6)
 	kick=move_toward(kick,0,dt*6)
 	shoot_time-=dt
+	var secondary=aux.tick(self,dt)
 	if not fire or reload_time>0: spin=move_toward(spin,0.,dt*2.4)
 	var was_throwing=weapon==4 and melee>0
 	melee=maxf(0,melee-dt)
@@ -834,7 +856,7 @@ func _local(dt):
 			missiles.primed=false
 			windup=missiles.CHARGE
 			sfx.play("prime",.63)
-	elif ((ballistics.wants_fire(self) if weapon<2 else fire) or (zoom and weapon>=2) or (weapon==2 and edge.pending!=0)) and shoot_time<=0 and cure_time<=0:
+	elif not secondary and ((ballistics.wants_fire(self) if weapon<2 else fire) or (zoom and weapon>=2) or (weapon==2 and edge.pending!=0)) and shoot_time<=0 and cure_time<=0:
 		if weapon==4:
 			if grenades>0:
 				heavy=zoom
@@ -859,7 +881,7 @@ func spawn_for(f):
 		if player.position.distance_to(DUEL_POS[0])>=5: return DUEL_POS[0]
 		return Vector3(1,.04,-7.6)
 	var best=-INF
-	var points=Astral.RESERVES if night else (Depot.RESERVES if depot else RESERVES)
+	var points=Astral.RESERVES if city else (Depot.RESERVES if depot else RESERVES)
 	var choice=points.front()
 	for p in points:
 		var score=32.
@@ -959,6 +981,9 @@ func _contact():
 				shown_damage=last_damage
 				result=outcome
 			_edge_sparks(f.position+UP*1.29,outcome)
+	if not player.infected and heavy and profile.effect=="sun" and targets.size()>=2:
+		player.hp=minf(player.max_hp,player.hp+36.)
+		sfx.play("heal",.352)
 	# A sweep may hit several targets. Give it one accent, not stacked audio.
 	if result!=Blade.MISS:
 		edge.land(clock,result)
@@ -1048,6 +1073,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			impulse=2.8
 		if a==player:
 			if source=="grenade": impulse=9.8
+			elif source=="mounted": impulse=8.3
 			elif source in Kit.GUNS: impulse=Kit.GUNS[source].push
 			elif source in ["heat","arc_hit"]: impulse=.26
 			elif technique=="pull": impulse=-7.5
@@ -1193,9 +1219,13 @@ func _update_items(dt):
 		if not item.node.visible: continue
 		item.node.position.y=item.pos.y+.36+sin(t*2.)*.063
 		item.node.rotation.y+=dt*.76
-		if not player.infected and player.position.distance_to(item.pos)<1.45 and (reserve[0]<stock[0]*7 or reserve[1]<stock[1]*7 or grenades==0 or player.hp<player.max_hp):
+		if player.infected or player.position.distance_to(item.pos)>=1.45: continue
+		var cell=Kit.GUNS[primary].effect=="cell"
+		if reserve[0]<Kit.reserve_limit(primary) or reserve[1]<Kit.reserve_limit(sidearm) or (cell and mag[0]<stock[0]) or aux.depleted(primary) or grenades==0 or player.hp<player.max_hp:
 			item.delay=19.
-			reserve=[stock[0]*7,stock[1]*7]
+			reserve=[Kit.reserve_limit(primary),Kit.reserve_limit(sidearm)]
+			if cell: mag[0]=stock[0]
+			aux.replenish(primary)
 			grenades=1
 			player.hp=minf(player.max_hp,player.hp+32)
 			sfx.play("ammo")

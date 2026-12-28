@@ -50,9 +50,15 @@ const FILTERS=[
 	["全部","手枪","左轮","双持","特种","英雄"],
 	["全部","短刃","长刃","双持","工具","英雄"],
 	["全部","爆破","战术"]]
-const HEROES=["lancer","solar","arc","helix","light_prism","kukri_glass","m500_ash","ak_ash","eagle_glass"]
-const TUNING={"light":"轻量化，换弹提速","steady":"强化握把，后坐降低","quiet":"消声器，散布收窄","burn":"热芯弹，命中追加灼伤"}
+const HEROES=["whirl","sunblade","sentry","lancer","solar","arc","helix","light_prism","kukri_glass","m500_ash","ak_ash","eagle_glass"]
+const TUNING={"ice":"寒芯弹，短时减速","light":"轻量化，换弹提速","steady":"强化握把，后坐降低","quiet":"消声器，散布收窄","burn":"热芯弹，命中追加灼伤"}
 const TRAITS={"bypass":"重击穿透部分护盾","chill":"重击使目标短暂减速","push":"重击击退加强","stun":"可打断对手的攻击动作"}
+# Right-click functions are mounted to individual configurations.
+const ALT={"aug_a3":"launcher","saw_field":"launcher","f2k_breach":"scatter",
+	"g18":"selector","fal":"selector","ak_field":"bayonet","ak_gilt":"bayonet",
+	"ak_battle":"bayonet","type56":"bayonet","sling":"draw","sling_gilt":"draw","snow":"draw"}
+const ALT_DESC={"launcher":"右键发射下挂榴弹，落点范围伤害","scatter":"右键发射下挂霰弹，近身爆发",
+	"selector":"右键切换连射和三连发","bayonet":"右键刺刀突刺，近距离击退一人","draw":"按住右键蓄力，松开发射，弹道更平直"}
 static var META={}
 static var FAMILY={"ember":"步枪","frost":"机枪","carbine":"步枪","rifle":"步枪",
 	"comet":"手枪","jade":"手枪","pistol":"手枪","knife":"短刃","thunder":"长刃","axe":"工具","grenade":"爆破"}
@@ -105,6 +111,7 @@ static func _static_init():
 		var base=r[1]
 		_register(2,r[0],r[2],FAMILY[base],META[base].form,r[3],r[4],TRAITS[r[8]],base)
 		EDGES[r[0]]={"damage":float(r[5]),"reach":r[6],"wind":r[7],"style":EDGES[base].style,"effect":r[8]}
+	for id in ALT: PERKS[id]=ALT_DESC[ALT[id]]
 
 static func matching(slot,group=0,standard=false):
 	var ids=[]
@@ -128,6 +135,9 @@ static func nameplate(id):
 	if id in GUNS or id in ["thunder","axe"]: return LABELS[id]+"   "+TYPES[id]
 	return LABELS[id]
 
+static func reserve_limit(id):
+	return 0 if GUNS[id].effect=="cell" else GUNS[id].stock*7
+
 static func is_scope(id):
 	return id in GUNS and GUNS[id].sight=="scope"
 
@@ -137,3 +147,7 @@ static func gesture(id):
 		"point": return "knife"
 		"chop","wide": return "axe"
 	return "thunder"
+
+static func trial_order():
+	# Keep the original sword, knife, axe sequence and the locker icon order.
+	return ["thunder","knife","axe"]+OPTIONS[2].slice(3)

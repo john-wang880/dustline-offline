@@ -20,7 +20,9 @@ func _initialize():
 func setup():
 	g.set_process(false)
 	var flags=OS.get_cmdline_user_args()
-	g.change_map(not ("night" in flags or "fort" in flags),"night" in flags)
+	var city="night" in flags or "city" in flags
+	g.change_map(not (city or "fort" in flags),city)
+	if city and g.daylight==("night" in flags): g.cycle_light()
 	g.initial_team=0
 	g.bags=g.Kit.BASES.duplicate(true)
 	g.equip(0)

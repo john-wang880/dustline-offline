@@ -42,8 +42,9 @@ func tap(button:int):
 	event.pressed=false
 	g._input(event)
 
-func key(code:int):
+func key(code:int,shift:bool=false):
 	var event=InputEventKey.new()
+	event.shift_pressed=shift
 	event.physical_keycode=code
 	event.keycode=code
 	event.pressed=true
@@ -61,16 +62,21 @@ func trial():
 	expect(g.drill_until<g.clock,"switch to gun dismisses the trial hint")
 	key(KEY_Y)
 	expect(g.weapon_id()=="axe" and g.previous==0,"Y from rifle goes directly to the next blade")
+	for i in range(3,g.Kit.OPTIONS[2].size()):
+		key(KEY_Y)
+		expect(g.weapon_id()==g.Kit.OPTIONS[2][i] and g.bags==bags,"trial reaches every blade without overwriting bags")
 	key(KEY_Y)
 	expect(g.weapon_id()=="thunder","trial cycles back to the first blade")
+	key(KEY_Y,true)
+	expect(g.weapon_id()==g.Kit.OPTIONS[2][-1],"Shift + Y wraps to the last trial blade")
+	key(KEY_Y)
 	key(KEY_Y)
 	tap(MOUSE_BUTTON_RIGHT)
 	tick(.12)
 	expect(g.windup>0. and g.heavy,"tap during trial draw starts a thrust")
 	key(KEY_Y)
 	expect(g.melee==0 and g.windup==0 and g.edge.pending==0,"trial cancels a pending attack")
-	key(KEY_Y)
-	key(KEY_Y)
+	key(KEY_Y,true)
 	target=g.fighters[1]
 	reset_target(3.8)
 	g.swipe(true)

@@ -22,6 +22,8 @@ const LAYOUTS={
 	"ots":["bull","laminate",-2.4,-5.06,-5.81,1.29,"arc",2.84],
 	"f2k":["bull","arc",-2.61,-5.97,-6.62,1.26,"stanag",2.96],
 	"g11":["bull","plate",-2.21,-6.42,-6.92,1.26,"top",3.32],
+	"rush":["boot","synth",-3.07,-5.82,-6.63,-2.35,"slant",3.37],
+	"watch":["bull","synth",-2.37,-6.89,-7.885,1.42,"power",3.61],
 	"arc":["bull","synth",-2.52,-5.98,-6.91,1.26,"power",3.25],
 	"mp5":["wire","taper",-2.87,-5.11,-5.95,-2.12,"stick",3.14],
 	"p90":["bull","arc",-2.57,-4.97,-5.43,1.25,"top",2.04],
@@ -88,6 +90,7 @@ func build():
 	_barrel()
 	_sight()
 	_signature()
+	_auxiliary()
 	part("receiver")
 	_feeder()
 	_moving_parts()
@@ -231,7 +234,7 @@ func _jacket():
 		"tube":
 			m._barrel(stock,end,front,.461)
 			for i in 4: m._barrel(MATTE,end+.12+i*.227,end+.174+i*.227,.479)
-			if form=="aug":
+			if form=="aug" and id=="aug":
 				m._tube(stock,Vector3(0,-.17,-3.63),Vector3(0,-1.86,-4.),.302,.246,12)
 				for i in 6: m._barrel(DARK,-4.67+i*.098,-4.61+i*.098,.241,.16)
 			if form=="chey":
@@ -316,10 +319,8 @@ func _barrel():
 	if spec.effect=="heavy" or form=="sun": device="heavy"
 	if spec.tune=="quiet" or spec.effect=="quiet": device="quiet"
 	muzzle(bore,0,radius,device)
-	if form=="type56":
-		m._tube(GUN,Z*(-7.66)-Y*.228,Z*(-5.76)-Y*.424,.098,.044)
-		m._tube(BLADE,Z*(-6.91)-Y*.296,Z*(-5.32)-Y*.475,.082,.008,4)
-	if form in ["mg3","rpk","kac","saw","qbu","svd","msr","bar","awm","chey","sun","ten","dsr"]:
+	if form=="type56": m._tube(GUN,Z*(-7.66)-Y*.228,Z*(-5.76)-Y*.424,.098,.044)
+	if form in ["mg3","rpk","kac","saw","qbu","svd","msr","bar","awm","chey","sun","ten","dsr"] and id!="saw_field":
 		var z=end-.241
 		m._box(DARK,0,-.224,z,.686,.367,.323,.036)
 		for s in [-1.,1.]:
@@ -328,6 +329,51 @@ func _barrel():
 			m._tube(FE,a,b,.081,.064)
 			m._tube(RUBBER,b,b-Z*.21,.127,.112)
 			m._tube(MATTE,a-X*.07,a+X*.07,.173,-1,8)
+
+func _auxiliary():
+	var kind=Kit.ALT.get(id,"")
+	if kind=="bayonet":
+		m._box(MATTE,0,-.259,bore+.713,.262,.439,.358,.062)
+		m._tube(body,Vector3(0,-.429,bore+1.786),Vector3(0,-.429,bore+.162),.144,-1,10)
+		m._box(GUN,0,-.418,bore+.17,.243,.769,.094,.026)
+		m._panel(STEEL,.129,[bore+.138,-.297,bore-1.569,-.314,bore-2.557,-.436,bore-1.946,-.604,bore+.138,-.594],.022)
+		m._panel(EDGE,.139,[bore-2.54,-.434,bore-1.657,-.518,bore+.08,-.505,bore+.119,-.599,bore-1.773,-.604],.013)
+		for side in [-1.,1.]:
+			m._box(GUN,.073*side,-.417,bore-.704,.023,.04,1.33,.006)
+	elif kind in ["launcher","scatter"]:
+		var z=bore+.588
+		var y=-.743
+		var r=.329 if kind=="launcher" else .241
+		m._box(stock,0,-.396,(front+z)*.5,.698,.367,front-z-.134,.074)
+		m._barrel(MATTE,z,front+.311,r,y)
+		m._barrel(GUN,z-.229,z+.193,r*1.083,y)
+		m._barrel(INK,z-.25,z-.207,r*.812,y)
+		for j in 7:
+			var a=z+.641+j*.177
+			m._barrel(body if j%3 else DARK,a,a+.107,r*1.194,y)
+		m._barrel(trim,z+.277,z+.374,r*1.054,y)
+		m._box(DARK,0,y-.044,front+.077,.736,.591,.747,.084)
+		if kind=="scatter":
+			m._barrel(GUN,z+.145,front,.14,y-.375)
+			m._barrel(trim,z+.142,z+.302,.175,y-.375)
+		data.secondary_tip=Vector3(0,y,z-.248)
+	if form=="watch":
+		# A continuous bottom-feed flywheel braced by a pair of cooling vanes.
+		m._tube(DARK,Vector3(-.68,-.453,.833),Vector3(.68,-.453,.833),.754,-1,16)
+		for side in [-1.,1.]:
+			var p=Vector3(.681*side,-.453,.833)
+			m._tube(stock,p,p+X*side*.131,.667,.583,16)
+			hoop(trim,p+X*.144*side,Y,Z,.49,.031,12)
+			m._tube(body,p+X*side*.143,p+X*.176*side,.288,-1,8)
+			for i in 8:
+				m._slash(trim,side*.632,-.116,end+.228+i*.431,.184,.239,.177)
+		m._barrel(GUN,bore+.321,end+.224,.227)
+	elif form=="rush":
+		for i in 5:
+			var p=Vector3(-.515,.455,-.624-i*.287)
+			m._tube(body,p-X*.107,p+X*1.139,.119,.105,8)
+			m._tube(trim,p-X*.135,p-X*.102,.094,-1,8)
+		m._panel(stock,.479,[-4.,-.361,-4.329,-1.474,-4.778,-1.316,-4.581,-.284],.047)
 
 func _sight():
 	var rail=.553

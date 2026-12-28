@@ -106,6 +106,12 @@ func run():
 			check(g.arms._current==id,"equipped rig "+id)
 			if spec.pellets>2: check(before-primary.hp>spec.damage*2.,"grouped pellet damage "+id)
 			g.reload_gun()
+			if spec.effect=="cell":
+				check(g.reload_time<=0. and g.reserve[slot]==0,"single ammo pool "+id)
+				g.player.position=g.supply[0].pos
+				g._update_items(DT)
+				check(g.mag[slot]==g.stock[slot],"continuous feed restored on pickup")
+				continue
 			check(g.reload_time>0.,"reload starts "+id)
 			g._local(spec.reload*.445)
 			g._camera(.033)

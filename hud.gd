@@ -157,6 +157,7 @@ func activate(key):
 		"again": g.start(g.practice,g.drill,g.duel)
 		"train": g.start(true)
 		"duel": g.start(false,0,true)
+		"sky": g.cycle_light()
 		"map":
 			g.next_map()
 			g.apply_options()
@@ -258,11 +259,11 @@ func _menu():
 		var label_text=["人类","母体","随机"][g.initial_team] if j==0 else Kit.LABELS[g.primary]
 		txt(label_text,left+77,yy+18,17,GOLD if over else WHITE)
 		icon("next",left+182,yy+20,TEXT,.58)
-	var play_w=216 if (g.depot or g.night) else 278
+	var play_w=216 if (g.depot or g.city) else 278
 	action("play","开始战斗",x-5,by+173,play_w,70)
 	var left_play=x+play_w+3
-	var sub_w=103 if (g.depot or g.night) else 146
-	for id in (["train","duel"] if (g.depot or g.night) else ["duel"]):
+	var sub_w=103 if (g.depot or g.city) else 146
+	for id in (["train","duel"] if (g.depot or g.city) else ["duel"]):
 		var hot=button(id,left_play,by+173,sub_w,70)
 		cut(left_play,by+173,sub_w,70,Color("3e5363") if hot else Color("1c3143"),8)
 		txt("跳箱练习" if id=="train" else "刀战特训",left_play+sub_w*.5,by+206,20,WHITE,.5)
@@ -275,6 +276,20 @@ func _menu():
 		icon(op[1],xx+12,yy,color,.88)
 		txt(op[2],xx+36,yy-1,17,color)
 	var px=width-306
+	if g.city:
+		var hot=button("sky",px-144,height-79,138,43)
+		cut(px-144,height-79,138,43,Color("35475c") if hot else Color("091522df"),7)
+		var c=Vector2(px-116,height-58)
+		if g.daylight:
+			draw_circle(c,6.,GOLD,true,-1.,true)
+			for k in 8:
+				var dir=Vector2.from_angle(TAU*k/8.)
+				draw_line(c+dir*8.,c+dir*12.,GOLD,2.,true)
+		else:
+			draw_arc(c,9.,-.47,PI*1.47,24,Color("99d5ff"),3.,true)
+			draw_arc(c+Vector2(5,-4),8.,.4,PI*1.224,24,Color("99d5ff"),3.,true)
+		txt("白昼" if g.daylight else "月夜",px-93,height-59,17,WHITE)
+		icon("next",px-29,height-58,GOLD if hot else TEXT,.62)
 	var over_map=button("map",px,height-79,253,43)
 	cut(px,height-79,253,43,Color("35475c") if over_map else Color("091522df"),7)
 	icon("pin",px+29,height-57,RED,.87)
@@ -300,7 +315,7 @@ func _options():
 	var y=p.y
 	icon("close",x+692,y+52,RED if button("close",x+670,y+31,44,44) else WHITE)
 	if help:
-		var rows=[["W A S D","移动"],["鼠标左键","射击或近战"],["Shift","冲刺"],["鼠标右键","瞄准 / 近战重击"],["空格 / Ctrl","按住连跳 / 空中收腿"],["R","装填弹药"],["1 / 2 / 3","主武器 / 副武器 / 近战"],["Q / 滚轮","切回上把 / 轮换"],["F","强化或疾袭"],["E","血清 / 终局变身"],["Tab / Esc","战绩面板 / 暂停游戏"],["B","切换与配置背包"],["4 / G","手雷，左远投右近投"],["空格","爬梯时蹬离"]]
+		var rows=[["W A S D","移动"],["鼠标左键","射击或近战"],["Shift","冲刺"],["鼠标右键","瞄准 / 特技 / 重击"],["空格 / Ctrl","按住连跳 / 空中收腿"],["R","装填弹药"],["1 / 2 / 3","主武器 / 副武器 / 近战"],["Q / 滚轮","切回上把 / 轮换"],["F","强化或疾袭"],["E","血清 / 终局变身"],["Tab / Esc","战绩面板 / 暂停游戏"],["B","切换与配置背包"],["4 / G","手雷，左远投右近投"],["空格","爬梯时蹬离"]]
 		for i in rows.size():
 			var xx=x+41+(i%2)*352
 			var yy=y+120+(i/2)*41
@@ -391,7 +406,7 @@ func _radar():
 		if pos.z>16.: loc="南墙栈道"
 		elif abs(pos.x)<8 and pos.z< -5: loc="北木桥"
 		elif pos.y>4.3 and abs(pos.x)<10: loc="拱门顶"
-	if g.depot or g.night: loc=g.map.location(pos)
+	if g.depot or g.city: loc=g.map.location(pos)
 	txt(loc,p.x,197,15,WHITE,.5,true)
 
 func _scoreboard():
@@ -484,7 +499,7 @@ func _game():
 		var wait=g.fighters[1].respawn
 		if g.clock<g.drill_until: txt(g.drill_hint,cx,78,17,GOLD,.5,true)
 		elif wait>0: txt("复活    %.1f 秒       T 重来    Y 换刀"%wait,cx,78,17,WHITE,.5,true)
-		else: txt("左键轻击    右键重击    Y 换刀    T 重来    B 背包",cx,78,16,WHITE,.5,true)
+		else: txt("左键轻击    右键重击    Y 下一把    Shift + Y 上一把    T 重来    B 背包",cx,78,16,WHITE,.5,true)
 	else:
 		cut(cx-149,9,93,39,Color("0c3145d1"),8)
 		cut(cx+56,9,93,39,Color("621c18c9"),8)
@@ -571,14 +586,34 @@ func _game():
 	txt(Kit.nameplate(id),width-263,h-22,16,GOLD if id in Kit.HERO else WHITE)
 	if g.weapon<2:
 		var spec=Kit.GUNS[id]
-		if spec.effect=="split":
+		var mode=Kit.ALT.get(id,"")
+		if mode!="":
+			cut(width-272,h-119,237,28,PLATE,6)
+			var detail=""
+			var tone=GOLD
+			match mode:
+				"scatter","launcher":
+					var count=g.aux.amount(id)
+					detail="右键    %s    × %d"%["榴弹" if mode=="launcher" else "霰弹",count]
+					if count==0: tone=RED
+				"selector": detail="右键切换     "+("三连发" if g.aux.selected.get(id,false) else "连射")
+				"draw":
+					detail="右键    松开发射" if g.aux.trigger else "按住右键    蓄力"
+					if g.aux.trigger: draw_arc(center,27.,-PI*.5,-PI*.5+TAU*g.aux.tension,40,GOLD,3.,true)
+				"bayonet": detail="右键    刺刀突刺"
+			txt(detail,width-154,h-106,14,tone,.5)
+		elif spec.effect=="cell":
+			cut(width-240,h-119,199,28,PLATE,6)
+			txt("整盘供弹    拾取补给装填",width-141,h-106,14,CYAN,.5)
+		elif spec.effect=="split":
 			cut(width-274,h-119,239,28,PLATE,6)
 			txt("左键 / 右键  独立开火    双键齐射",width-153,h-106,14,Color("ffbe9b"),.5)
-		elif spec.effect=="arc":
+		elif spec.effect in ["ripple","arc"]:
 			cut(width-220,h-119,186,28,PLATE,6)
-			var charge=g.ballistics.actions.get(id,0)%4
-			txt("电弧",width-204,h-106,14,CYAN)
-			for k in 4: cut(width-150+k*25,h-111,22,11,CYAN if k<charge else SOFT,2)
+			var count=6 if spec.effect=="ripple" else 4
+			var charge=g.ballistics.actions.get(id,0)%count
+			txt("贯穿" if count==6 else "电弧",width-204,h-106,14,CYAN)
+			for k in count: cut(width-150+k*100./count,h-111,100./count-3,11,CYAN if k<charge else SOFT,2)
 		if id in ["ember","frost"] or spec.effect=="spin":
 			var n=5 if id=="ember" else 8
 			var heat=g.ember_shots%5 if id=="ember" else roundi(g.spin*8)
@@ -591,7 +626,7 @@ func _game():
 		var current=g.mag[g.weapon]
 		var low_ammo=current<maxi(1,mini(8,ceili(g.stock[g.weapon]*.22)))
 		txt(current,width-111,h-25,31,RED if low_ammo else WHITE,1.)
-		txt("/  %d"%g.reserve[g.weapon],width-54,h-21,16,TEXT,1.)
+		txt("/  %d"%g.reserve[g.weapon] if spec.effect!="cell" else "余量",width-54,h-21,16,TEXT,1.)
 		rect(width-265,h+1,211,5,SOFT)
 		rect(width-265,h+1,211.*current/g.stock[g.weapon],5,RED if low_ammo else col)
 		if g.reload_time>0:

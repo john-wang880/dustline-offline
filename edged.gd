@@ -11,14 +11,17 @@ const BLADES={
 	"chopper":[[0,-.437,.267,.117],[1.06,-.394,.348,.121],[3.74,-.546,.467,.113],[4.948,-.668,.563,.114],[5.611,-.681,.263,.072],[6.05,-.559,-.472,.032]],
 	"sabre":[[.004,-.359,.346,.104],[1.276,-.39,.312,.118],[2.673,-.556,.287,.119],[3.987,-.779,.144,.106],[5.064,-1.139,-.075,.099],[5.961,-1.599,-.632,.076],[6.653,-2.186,-1.422,.046],[7.215,-2.826,-2.819,.004]],
 	"sword":[[.104,-.486,.482,.138],[.659,-.413,.427,.162],[3.976,-.333,.356,.127],[5.771,-.241,.291,.084],[6.425,-.153,.183,.053],[7.394,.009,.013,.004]],
+	"sunblade":[[.077,-.656,.748,.203],[.836,-.772,.619,.22],[1.526,-.458,.52,.204],[5.476,-.384,.67,.153],[5.784,-.568,.636,.142],[6.637,-.434,.665,.121],[7.476,.384,.389,.004]],
 	"punch":[[-.317,-.264,.244,.129],[.218,-.32,.322,.121],[.952,-.18,.21,.087],[1.829,0,.002,.004]]}
+const CUFF=Vector3(.315,-1.586,.356)
 const HEADS={
+	"sunblade":Vector3(0,6.45,.446),"gloves":Vector3(0,-.563,-.748),
 	"bayonet":Vector3(0,3.534,.01),"kris":Vector3(0,3.67,.081),"spike":Vector3(0,4.216,0.),
 	"kukri":Vector3(0,5.122,1.463),"chopper":Vector3(0,5.007,.49),"sabre":Vector3(0,6.164,-.908),
 	"sword":Vector3(0,6.76,.09),"beam":Vector3(0,6.538,.138),"scythe":Vector3(0,5.624,2.396),
 	"shovel":Vector3(0,5.789,.67),"hatchet":Vector3(0,4.737,1.443),"bat":Vector3(0,5.91,.443),
 	"pick":Vector3(0,4.128,1.938),"pry":Vector3(0,4.711,.739),"mace":Vector3(0,5.235,.735),
-	"flail":Vector3(0,6.168,.66),"tonfa":Vector3(0,3.613,.441),"antler":Vector3(0,3.539,.376),
+	"flail":Vector3(0,6.168,.66),"tonfa":Vector3(0,1.136,-3.496),"antler":Vector3(0,3.539,.376),
 	"fang":Vector3(0,2.997,.46),"knuckle":Vector3(0,.106,-.621),"punch":Vector3(0,1.521,0.)}
 
 func build():
@@ -27,9 +30,9 @@ func build():
 		_hilt()
 		_steel()
 	elif form=="beam": _beam()
-	elif form in ["tonfa","knuckle","antler"]: _paired()
+	elif form in ["tonfa","knuckle","antler","gloves"]: _paired()
 	else: _implement()
-	m._fist(-.903,0)
+	if form!="gloves": m._fist(-.903,0)
 	part("hand",true)
 	if not display:
 		m._sleeve(O,Y*3.6)
@@ -100,6 +103,15 @@ func _steel():
 			m._tube(BLADE,at,at+Vector3(0,.148,-.151),.119,.004,4)
 	if form=="chopper":
 		for j in 3: hoop(GUN,Vector3(-.124,4.431+j*.347,-.292),Y,Z,.074,.016)
+	if form=="sunblade":
+		m._panel(R.BRASS,.296,[.13,.41,.84,.389,1.426,.806,1.046,.132,.111,-.128],.055)
+		m._panel(R.GOLD,.248,[-.07,.065,-.988,.123,-1.447,.973,-.719,.416,-.077,.42],.038)
+		for side in [-1.,1.]:
+			hoop(R.GOLD,X*side*.246+Y*.824,Y,Z,.456,.081,12)
+			m._joint(R.LAVA,Vector3(.288*side,.811,0),.23)
+			m._panel(R.OBSIDIAN,.068,[-.246,1.547,-.089,5.716,.324,6.556,.176,2.268,.01,1.557],.014,.194*side)
+			for i in 4:
+				m._tube(R.LAVA,Vector3(.234*side,1.774+i*.418,.022),Vector3(.232*side,1.996+i*.418,.048),.047,.037,6)
 	if form=="sword":
 		for side in [-1.,1.]:
 			m._panel(R.GOLD,.079,[-.314,.144,-.097,1.396,.034,1.653,.202,.557,.126,.183],.019,.152*side)
@@ -121,7 +133,35 @@ func _beam():
 		m._tube(body,p*.389+Y*.735,p*.289+Y*1.426,.116,.023,5)
 
 func _paired():
-	if form=="knuckle":
+	if form=="gloves":
+		var red=0xba251e
+		var seam=0x781516
+		var stitch=0xf4d693
+		var pad=0xe33e28
+		var at=Vector3(.039,-.663,-.124)
+		var dir=(CUFF-at).normalized()
+		m._tube(seam,at+dir*.392,CUFF,.518,.569,18)
+		for span in [[.0,.213,red,.545],[.166,.215,stitch,.551],[.221,.312,INK,.566],[.319,.451,red,.57],[.437,.466,stitch,.571]]:
+			m._tube(span[2],CUFF-dir*span[0],CUFF-dir*span[1],span[3],-1,16)
+		m._tube(red,at-Y*.509,at+Y*.333,.544,.641,18)
+		m._joint(red,at-Y*.345-Z*.103,.559)
+		m._joint(pad,at+Y*.342-Z*.072,.642)
+		m._joint(red,at-X*.321+Y*.336+Z*.273,.394)
+		m._tube(seam,at+Z*.446-Y*.274,at+Z*.413+Y*.196,.181,.116)
+		for j in 4:
+			m._tube(stitch,at+Vector3(.149,j*.132-.291,.51),at+Vector3(-.123,j*.132-.209,.486),.026,-1,7)
+		# Side seams follow the leather roll, ending in a reinforced patch.
+		for side in [-1.,1.]:
+			var u=Vector3(side*.442,0,.37)
+			for j in 11:
+				var a=-.57+j*.103
+				var b=a+.09
+				m._tube(seam,at+u+Y*a+X*side*(a+.434)*.064,at+u+Y*b+X*side*(b+.434)*.064,.022,-1,7)
+		var medallion=at+X*.634+Y*.295
+		m._tube(seam,medallion-X*.062,medallion+X*.049,.283,.214,12)
+		hoop(stitch,medallion+X*.047,Y,Z,.189,.031,8)
+		m._tube(0xebbc67,medallion+X*.048,medallion+X*.069,.141,-1,4)
+	elif form=="knuckle":
 		m._tube(R.BRASS,-Y*1.611,-Y*.082,.145)
 		m._panel(R.GOLD,.176,[-.033,-.063,-.624,-.035,-.691,-.207,-.526,-.413,-.517,-1.477,-.056,-1.823,.043,-1.681,-.447,-1.409,-.447,-.203,.044,-.252],.026)
 		for i in 4:
@@ -130,11 +170,13 @@ func _paired():
 			m._tube(body,p-Z*.16,p-Z*.308,.112,.054,6)
 	elif form=="tonfa":
 		_wrap(-1.796,-.016,.223,MATTE)
-		m._tube(DARK,Y*(-.368),Z*.583-Y*.368,.166)
-		m._tube(MATTE,Z*.577-Y*1.851,Z*.577+Y*4.128,.178,.224,12)
-		m._tube(stock,Z*.577+Y*.125,Z*.577+Y*3.982,.234,.267,12)
-		for y in [-1.817,-.516,-.279,.327,3.684,3.848,4.039]:
-			m._tube(trim,Z*.577+Y*(y-.044),Z*.577+Y*(y+.043),.279,-1,12)
+		var hub=Y*.071
+		var axis=Vector3(0,.291,-.957).normalized()
+		m._tube(DARK,-Y*.48,hub,.175)
+		m._tube(MATTE,hub-axis*1.525,hub+axis*4.105,.205,.239,12)
+		m._tube(stock,hub+axis*.341,hub+axis*4.031,.237,.256,12)
+		for h in [-1.521,-.413,-.299,.383,3.651,3.866,4.022]:
+			m._tube(trim,hub+axis*(h-.044),hub+axis*(h+.043),.269,-1,12)
 	else:
 		_wrap(-1.847,-.091,.231,stock)
 		m._tube(R.BRASS,-Y*.271,Y*.237,.312,.383,10)

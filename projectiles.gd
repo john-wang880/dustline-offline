@@ -97,10 +97,18 @@ func _casts(g):
 		if diff.length_squared()<1.: obj.queue_free()
 		else: _launch(g,f,point,diff.normalized(),obj)
 
-func launch_human(g,id,point:Vector3,direction:Vector3,power:float):
+func launch_human(g,id,point:Vector3,direction:Vector3,power:float,charge:float=-1.,launcher:bool=false):
 	var effect=g.Kit.GUNS[id].effect
 	var speed=71. if effect=="arrow" else (35. if effect=="stone" else 27.)
 	var gravity=3.2 if effect=="arrow" else (13. if effect=="stone" else 6.5)
+	if launcher:
+		effect="explosive"
+		speed=34.
+		gravity=11.2
+	elif charge>=0.:
+		speed*=lerpf(1.,1.947,charge)
+		gravity*=lerpf(1.,.358,charge)
+		power*=lerpf(1.,1.716,charge)
 	var obj
 	if effect=="arrow":
 		var shaft=BoxMesh.new()
@@ -113,7 +121,7 @@ func launch_human(g,id,point:Vector3,direction:Vector3,power:float):
 		obj.look_at(point+direction,Vector3.RIGHT if absf(direction.y)>.99 else UP)
 	else:
 		var ball=SphereMesh.new()
-		ball.radius=.122 if effect=="snow" else .066
+		ball.radius=.122 if effect=="snow" else (.096 if launcher else .066)
 		ball.height=ball.radius*2.
 		ball.radial_segments=10
 		ball.rings=6
@@ -156,13 +164,19 @@ func tick(g,dt:float):
 			hit_point=contact[0]
 			crit=head
 		if victim or wall or shot.time<=0:
-			if victim and shot.source.infected==spore:
+			var explosive=not spore and shot.effect=="explosive"
+			if victim and shot.source.infected==spore and not explosive:
 				var amount=(62. if victim.hero else 110.) if spore else shot.damage*(2.3 if crit else 1.)
 				g.strike(shot.source,victim,amount,crit and not spore,shot.kind)
 			if not spore and (victim or wall):
 				var cold=shot.effect=="snow"
 				var center=hit_point+(wall.normal*.041 if wall and not victim else Vector3.ZERO)
-				g.ballistics.splash(g,center,shot.damage*(.91 if cold else .59),4.21 if cold else 3.34,shot.kind,victim,cold)
+				if explosive:
+					g.ballistics.splash(g,center,shot.damage,5.75,shot.kind,null,false)
+					var distance=center.distance_to(g.player.position)
+					g.sfx.play("blast",.71*clampf(1.-distance/36.,.13,1.))
+					g.blast_kick=maxf(g.blast_kick,.71*clampf(1.-distance/17.,0.,1.))
+				else: g.ballistics.splash(g,center,shot.damage*(.91 if cold else .59),4.21 if cold else 3.34,shot.kind,victim,cold)
 			if victim or wall: g.sparks(hit_point,VIOLET if spore else Color("f5c871"))
 			shot.node.queue_free()
 			active.remove_at(i)
@@ -172,7 +186,7 @@ func tick(g,dt:float):
 		if not spore:
 			if shot.effect=="arrow":
 				shot.node.look_at(next+shot.velocity,Vector3.RIGHT if absf(shot.velocity.normalized().y)>.988 else UP)
-			g.trail(pos,next,Color("c5f7ff") if shot.effect=="snow" else Color("ffcb74"),.027)
+			g.trail(pos,next,Color("c5f7ff") if shot.effect=="snow" else Color("ffcb74"),.07 if shot.effect=="explosive" else .027)
 		if spore:
 			shot.node.rotate_object_local(Vector3.BACK,dt*21.)
 			if pos.distance_to(g.player.position)<21.:

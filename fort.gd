@@ -55,6 +55,7 @@ var body := StaticBody3D.new()
 var region := NavigationRegion3D.new()
 var footprints := []
 var sun := DirectionalLight3D.new()
+var sky:Sky
 var colors := {}
 
 func _ready():
@@ -74,7 +75,7 @@ func _ready():
 	_nav()
 
 func _light():
-	var sky := Sky.new()
+	if not sky: sky=Sky.new()
 	var sm := ProceduralSkyMaterial.new()
 	sm.sky_top_color = Color("305575")
 	sm.sky_horizon_color = Color("d2d6d1")

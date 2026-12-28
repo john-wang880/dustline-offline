@@ -24,12 +24,17 @@ func _initialize():
 func run():
 	g.set_process(false)
 	g.set_physics_process(false)
-	check(g.night and not g.depot,"default observatory")
+	check(g.city and not g.depot,"default observatory")
+	var courtyard=g.map
+	g.hud.activate("sky")
+	check(not g.daylight and g.map==courtyard and not g.map.daylight,"night lighting keeps collision and navigation")
+	g.hud.activate("sky")
+	check(g.daylight and g.map==courtyard and g.map.daylight,"daylight restored")
 	var titles=[g.map_title]
 	for i in 3:
 		g.next_map()
 		if not g.map_title in titles: titles.append(g.map_title)
-	check(titles.size()==3 and g.night,"map rotation")
+	check(titles.size()==3 and g.city,"map rotation")
 	g.ultimate=true
 	g.initial_team=0
 	g.start()

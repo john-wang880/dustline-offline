@@ -64,6 +64,14 @@ func build():
 				m._box(R.WHITE,side*.354,.06,0,.066,.147,.635,.013)
 				m._box(R.WHITE,side*.354,.06,0,.068,.571,.148,.019)
 			top=.457
+		"prism":
+			m._tube(R.OBSIDIAN,-Y*.664,Y*.498,.503,.533,10)
+			for k in 10:
+				var axis=X.rotated(Y,TAU*k/10.)
+				m._tube([R.LAVA,R.GOLD,R.MINT,R.CYAN,R.PLASMA][k%5],axis*.492-Y*.528,axis*.508+Y*.421,.127,.151,5)
+			for y in [-.632,.338]:
+				m._tube(stock,Y*y,Y*(y+.161),.608,-1,10)
+			m._tube(trim,Y*.481,Y*.654,.512,.346,10)
 		"crystal":
 			m._tube(GUN,-Y*.646,Y*.634,.414,-1,8)
 			for k in 8:

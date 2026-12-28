@@ -19,11 +19,13 @@ func _init():
 
 func reset(g):
 	interrupt(g)
+	g.aux.reset()
 	actions.clear()
 	burns.clear()
 	reserve_time.clear()
 
 func interrupt(g):
+	g.aux.interrupt()
 	burst=0
 	buffered=0.
 	right_buffer=0.
@@ -94,7 +96,7 @@ func tick(g,dt):
 
 # Each trigger operation consumes rounds once. One damage event per target
 # preserves shotgun hit markers, armour, kill rewards and knockback.
-func shoot(g):
+func shoot(g,charge:float=-1.):
 	if g.weapon>1 or g.mag[g.weapon]<=0: return
 	var id=g.weapon_id()
 	var spec=Kit.GUNS[id]
@@ -122,15 +124,17 @@ func shoot(g):
 		g.spin=minf(1.,g.spin+(.125 if id=="frost" else .067))
 	var surge=id=="ember" and g.ember_shots%5==0
 	var linked=kind=="arc" and actions[id]%4==0
+	var ripple=kind=="ripple" and actions[id]%6==0
 	var interval=spec.period
-	if kind in ["pair","burst"]:
+	if kind in ["pair","burst"] or g.aux.selected.get(id,false):
+		if kind not in ["pair","burst"]: interval*=.632
 		if burst<=0: burst=2 if kind=="pair" else 3
 		burst=mini(burst-1,g.mag[g.weapon])
 		if burst<=0: interval=.164 if kind=="pair" else .173
 	else: burst=0
 	var heat_factor=1.-.35*g.spin if id=="frost" or kind=="spin" else 1.
 	interval*=heat_factor*(.78 if g.boost>0 or g.player.hero else 1.)
-	g.shoot_time=maxf(.012,interval-timing_error)
+	g.shoot_time=maxf(.012,interval-minf(timing_error,.016667))
 	reserve_time[id]=g.shoot_time
 	timing_error=0.
 	g.recoil=1.
@@ -142,11 +146,20 @@ func shoot(g):
 	var dir=Vector3(rng.randf_range(-jitter,jitter),rng.randf_range(-jitter,jitter),-1.)
 	g.kick=minf(1.42,g.kick+spec.kick)
 	if kind in ["stone","snow","arrow"]:
-		g.missiles.launch_human(g,id,from,(g.cam.global_basis*dir).normalized(),power)
+		g.missiles.launch_human(g,id,from,(g.cam.global_basis*dir).normalized(),power,charge)
 		return
+	if ripple:
+		g.sfx.play("jump_arc",.44,.12,1.194)
+		power*=1.45
+	group(g,id,spec,power,dir,rounds,hand,surge,linked,ripple)
+
+func group(g,id,spec,power,dir,rounds=1,hand=1,surge=false,linked=false,ripple=false):
+	var from=g.cam.position
+	var double=spec.sight=="dual"
+	var kind=spec.effect
 	var pellets=spec.pellets*rounds
 	var cap=1
-	if kind=="heavy": cap=3
+	if kind=="heavy" or ripple: cap=3
 	elif id=="comet" or kind=="pierce" or (kind=="bolt" and g.ads>.77): cap=2
 	var tint=Color.hex((Kit.PAINT[id]<<8)+255) if id in Kit.HERO else Color("ffe599")
 	var victims={}
@@ -200,7 +213,10 @@ func shoot(g):
 			best=g.last_damage
 			critical=hit.crit
 			fatal=dead
-		if id=="frost": f.chill=maxf(f.chill,.56)
+		if id=="frost" or spec.tune=="ice": f.chill=maxf(f.chill,.56 if id=="frost" else .352)
+		if (ripple or kind=="scatter") and not f.anchored and f.shield<=0. and not dead:
+			var planar=(f.position-g.player.position)*Vector3(1,0,1)
+			f.push=(f.push+planar.normalized()*(5.1 if ripple else 4.41)).limit_length(9.3)
 		if spec.tune=="burn" and not dead:
 			burns[f]={"form":f._form,"next":.29,"count":3,"damage":power*.082}
 		g.sparks(hit.point,Color("91ceff") if f.shield>0 or id=="frost" else Color("ff5636"))

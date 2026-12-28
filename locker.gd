@@ -99,7 +99,7 @@ func _stats(id):
 	if id in Kit.GUNS:
 		var gun=Kit.GUNS[id]
 		var dmg="%d × %d"%[gun.damage,gun.pellets] if gun.pellets>1 else str(roundi(gun.damage))
-		return [["单发伤害",dmg,gun.damage*gun.pellets/1020.],["射速 / 分",str(roundi(60./gun.period)),.043/gun.period],["弹匣容量",str(gun.stock),gun.stock/100.],["换弹 / 秒","%.2f"%gun.reload,1.-gun.reload/3.7]]
+		return [["单发伤害",dmg,gun.damage*gun.pellets/1020.],["射速 / 分",str(roundi(60./gun.period)),.043/gun.period],["弹匣容量",str(gun.stock),gun.stock/100.],["供弹","整盘",1.] if gun.effect=="cell" else ["换弹 / 秒","%.2f"%gun.reload,1.-gun.reload/3.7]]
 	if id in Kit.EDGES:
 		var edge=Kit.EDGES[id]
 		return [["轻击伤害",str(roundi(edge.damage)),edge.damage/680.],["重击伤害",str(roundi(edge.damage*2.05)),edge.damage*2.05/1380.],["重击 / 米","%.2f"%edge.reach,edge.reach/3.5],["前摇 / 秒","%.3f"%edge.wind,1.-edge.wind/.495]]
