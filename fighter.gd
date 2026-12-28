@@ -82,6 +82,7 @@ var _contact := -1
 var _seen_at := Vector3.ZERO
 var _seen_time := 0.
 var gun="A012"
+var squad=preload("res://squad.gd").new()
 var salvo=0
 var reload_time=0.
 var ammo := 24
@@ -175,6 +176,7 @@ func reset_motion(keep_jump:bool=false):
 func change(mut:bool,leader:bool=false,final_form:bool=false):
 	_form+=1
 	_claw_target=null
+	squad.reset()
 	tactics.reset()
 	# Evolving in midair preserves the jump the guard already committed to.
 	# Infection, respawn and other changes cancel every pending manoeuvre.
@@ -344,7 +346,10 @@ func tick(dt:float):
 		reload_time=maxf(0.,reload_time-dt)
 		if reload_time<=0.: ammo=game.Kit.GUNS[gun].stock
 	if not infected and id==0: game.survival+=dt
+	if id!=0 and squad.treatment(self,dt): return
 	if id!=0 and can_promote(): promote()
+	if id!=0 and not game.ultimate and not game.duel and not infected and not hero and squad.damage_scale>=2.5:
+		evolve()
 	if game.finale and infected and not alpha and not ascended:
 		evolve()
 	elif game.finale and id!=0 and not ascended and game.remain<game.FINAL_WINDOW-float(id%5)*.62:
@@ -529,7 +534,7 @@ func _plan():
 	for other in game.fighters:
 		if other.infected==infected or other.respawn>0: continue
 		var dist=position.distance_to(other.position)
-		if not infected and not hero and dist>23: continue
+		if not infected and not hero and dist>31: continue
 		var eyes=upper(1.42)
 		var chest=other.upper()
 		var screen=game.ordnance.screen_between(eyes,chest)
@@ -547,6 +552,7 @@ func _plan():
 		var clear=not screen and game.clear(eyes,chest)
 		if not clear and not infected: continue
 		var rank=dist+(0. if clear else 9.)
+		if not infected and not hero and not game.duel: rank=squad.motive(other,dist)
 		if other==game.player and infected: rank*=.88
 		# At a fork two visible guards can keep trading places in the
 		# nearest-target ranking. Prefer the current chase unless a target
@@ -576,6 +582,7 @@ func _plan():
 		pursuit.clear()
 		return
 	think=randf_range(.18,.32)
+	if infected: squad.hunt(self)
 	# Some attackers take a direct ladder shortcut while the rest flank via ramps.
 	if not climbing:
 		approach={}
@@ -699,8 +706,8 @@ func _bot(dt:float):
 		var dist=delta.length()
 		face=(delta*MASK_XZ).normalized()
 		if infected:
-			if (dist<6.2 or (game.duel and dist<10.75)) and _safe_rush(face,delta):
-				dir=face
+			if ((dist<6.2 and not squad.crossing) or (game.duel and dist<10.75)) and _safe_rush(face,delta):
+				dir=squad.angle_in(face,dist)
 			if dist<1.05: dir=Vector3.ZERO
 			if delta.y>1. and delta.y<2.45 and (delta*MASK_XZ).length()<2.5:
 				dir=face
@@ -717,7 +724,10 @@ func _bot(dt:float):
 					var cue=game.steps.placement(game,self)
 					game.sfx.play("claw",.38,cue.y,cue.z)
 		else:
-			if dist<6.6 and (position.y-foe.position.y)<1.25:
+			if not hero and not game.duel and dist<(9.6 if reload_time>0. else 7.72) and absf(delta.y)<1.65 and pursuit.timer<=0.:
+				dir=squad.dodge(self,face,dist)
+				jump=squad.jump_clear(self,dist)
+			elif dist<6.6 and (position.y-foe.position.y)<1.25:
 				# Kiting on a loading platform is safe only while there is
 				# footing behind the defender. Never back off an open ledge.
 				var evade=(-face+face.cross(UP)*sin(game.clock*1.35+id)*.72).normalized()
@@ -759,18 +769,19 @@ func _bot(dt:float):
 		dir=face*maxf(0.,dir.dot(face))
 	if hero and tactics.hold():
 		face=tactics.face
-		dir=Vector3.ZERO
+		dir=tactics.footwork(self,foe)
 		jump=false
 	if face.length_squared()>.01:
 		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),minf(1.,dt*14))
 	var speed=(4.55 if not alpha else 4.95) if infected else 3.96
 	if game.high_routes and not infected and not game.phased: speed=4.52
+	if not infected and not hero and squad.urgency>time_alive: speed=5.81 if reload_time>0. else 4.92
 	if game.finale and infected: speed+=.42
 	if run_time>0: speed*=1.35 if game.duel else 1.36 if alpha else 1.62
 	if bounding:
 		if jump and (game.depot or game.frontier): _lane_pace=game.map.landing_pace(position,jump_speed(),GRAVITY)
 		speed=minf(speed,_lane_pace)
-	if hurt>.35 and not infected: speed*=.7
+	if hurt>.35 and not infected: speed*=.88
 	if infected and game.frontier and game.map.crawl_step(self,dt,speed): return
 	if game.high_routes and pursuit.follow(self,dt,speed): return
 	simulate(dt,dir,speed,jump)

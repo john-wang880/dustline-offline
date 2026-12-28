@@ -115,6 +115,36 @@ func location(p:Vector3):
 func freight_routes():
 	return DRILLS
 
+# The windmill's two approach boxes are offset sideways. Standing against
+# the high box does not give enough height. Back out to the copper stripe,
+# take the low box, then angle the second jump toward the new centre.
+func _wind_box(goal:Vector3):
+	var course=COURSES[5]
+	for i in 2:
+		if absf(goal.y-course.heights[i])>.19: continue
+		if absf(goal.x-course.xs[i])<course.bounds[i].x and absf(goal.z-course.centers[i])<course.bounds[i].y: return i
+	return -1
+
+func assault_goal(p:Vector3,goal:Vector3):
+	var box_id=_wind_box(goal)
+	if box_id>=0 and p.y<goal.y-.69:
+		var course=COURSES[5]
+		if p.y<.79:
+			return Vector3(course.xs[0],0.,course.centers[0]+2.36)
+	return super.assault_goal(p,goal)
+
+func jump_lane(p:Vector3,goal:Vector3)->Vector3:
+	var box_id=_wind_box(goal)
+	if box_id>=0:
+		var route=COURSES[5]
+		if p.z>route.start.z+.67 or p.z<route.centers[1]-.76 or p.x<route.xs[0]-1.86 or p.x>route.xs[1]+1.49: return V
+		if p.y>goal.y-.28: return V
+		var step=1 if box_id==1 and p.y>1.04 and p.z<route.centers[0]+.53 else 0
+		if step==0 and p.z<route.centers[0]-1.66: return V
+		var target=Vector3(route.xs[step],p.y,route.centers[step])
+		return p.direction_to(target)
+	return super.jump_lane(p,goal)
+
 func _light():
 	gold_glass.begin(Mesh.PRIMITIVE_TRIANGLES)
 	env=super._light()

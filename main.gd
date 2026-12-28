@@ -1515,8 +1515,8 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	# A drawn weapon's heavy cut can stop the mother's rush. Bayonets,
 	# projectiles and quick cuts do not cancel her charge.
 	if b.guard_time>0.:
-		if is_blade and heavy:
-			if duel and rush_drill:
+		if (is_blade and heavy) or source=="hero_cut":
+			if duel and rush_drill and a==player:
 				var clean=last_claw<clock-(Fighter.RUSH_GUARD-b.guard_time)-.001
 				if clean: cuts_stopped+=1
 				drill_hint=("无伤破防" if clean else "破防前已受伤   提前出刀")+"    起手 %.2f 米"%launch_gap
@@ -1545,6 +1545,9 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		if a!=player and b!=player and b.position.distance_squared_to(a.position)<25.:
 			impulse=2.8
 		if source=="hero_cut": impulse=6.7
+		if a!=player and source in Kit.ENTRIES and source in Kit.GUNS:
+			impulse=Kit.GUNS[source].push*(.85 if b!=player else .42)
+			if b.guard_time>0.: impulse*=.71
 		if a==player:
 			if source=="grenade": impulse=9.8
 			elif source=="mounted": impulse=8.3
@@ -1584,6 +1587,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			serum=0.
 			cure_time=0.
 		a.stats[0]+=1
+		if a!=player: a.squad.damage_scale=minf(2.5,a.squad.damage_scale+(.20 if source=="hero_cut" else .10))
 		if a==player:
 			if source=="jade": mag[1]=mini(stock[1],mag[1]+5)
 			var prev_attack=attack_percent
@@ -1614,6 +1618,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		b.change(true)
 		a.hp=a.max_hp
 		a.stats[1]+=1
+		if a!=player: a.squad.infection(a)
 		if ultimate and not a.alpha:
 			a.infections=mini(a.infections+1,Fighter.PROMOTION_TARGET)
 			if a==player and a.can_promote(): tell("感染达到三人   按 X 进化为母体",2.)

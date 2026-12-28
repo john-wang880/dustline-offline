@@ -15,11 +15,11 @@ static func issue(number:int,round_num:int,rank:int):
 
 static func chance(id,dist:float,lateral:float):
 	var kind=Kit.FAMILY[id]
-	var base=.755-.0228*dist
-	if kind=="狙击": base=.456+.007*dist
+	var base=.842-.0172*dist
+	if kind=="狙击": base=.503+.006*dist
 	if kind=="冲锋": base+=.04-.006*dist
 	if kind=="霰弹": base+=.048-.012*dist
-	return clampf(base-minf(.16,lateral*.022),.102,.78)
+	return clampf(base-minf(.16,lateral*.022),.15,.85)
 
 static func shot(g,a,b,dist:float):
 	if a.infected or a.hero or a.respawn>0. or a.reload_time>0. or not b.infected or b.respawn>0.: return
@@ -30,12 +30,13 @@ static func shot(g,a,b,dist:float):
 	var target=b.upper(1.26)
 	var direction=start.direction_to(target)
 	var lateral=absf(b.velocity.dot(direction.cross(Vector3.UP)))
-	var success=randf()<chance(id,dist,lateral)
+	a.squad.track(b)
+	var success=randf()<minf(.92,chance(id,dist,lateral)+.103*a.squad.focus)
 	var hits=1
 	var head=false
 	var pellet=spec.pellets>1
 	if success:
-		head=randf()<(.165 if kind=="狙击" else .057)
+		head=randf()<(.193 if kind=="狙击" else .094+.058*a.squad.focus)
 		if head: target=b.upper(1.61)
 		# A muzzle past the edge of a wall does not shoot through that wall.
 		if not g.sightline(a.upper(1.44),target) or not g.clear(start,target): success=false
@@ -44,7 +45,7 @@ static func shot(g,a,b,dist:float):
 		var mult=1.
 		var base=Kit.ENTRIES[id].impact.get("base",[])
 		if head: mult=float(base[1])/base[0] if base.size() and base[0]>0 else 2.
-		var amount=spec.damage*(hits-1.+mult)
+		var amount=spec.damage*(hits-1.+mult)*a.squad.damage_scale
 		g.strike(a,b,amount,head,id)
 	else:
 		target+=Vector3(randf_range(-.9,.9),randf_range(-.73,.93),randf_range(-.5,.5))
@@ -53,11 +54,12 @@ static func shot(g,a,b,dist:float):
 	a.attack=.132
 	a.ammo-=1
 	a.salvo+=1
-	var length=10 if kind=="机枪" else 6 if kind=="冲锋" else 4
+	var length=18 if kind=="机枪" else 10 if kind=="冲锋" else 8
+	if dist<7.25: length+=5
 	a.cooldown=spec.period
 	if spec.period<.22 and a.salvo>=length:
 		a.salvo=0
-		a.cooldown+=randf_range(.205,.406)
+		a.cooldown+=randf_range(.124,.265)
 	if a.ammo<=0:
 		a.salvo=0
 		a.reload_time=spec.reload

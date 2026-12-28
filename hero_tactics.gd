@@ -80,6 +80,15 @@ func _cue(f,name:String,level:float,tone:float=1.):
 	var cue=f.game.steps.placement(f.game,f)
 	if cue.x>.015: f.game.sfx.play(name,level*cue.x,cue.y,cue.z*tone)
 
+# Locked swing direction, mobile feet. Keep a narrow margin outside the
+# claws when there is room to backpedal. Keep the full arc dodgeable.
+func footwork(f,target):
+	if f.game.duel or action!=CUT or not target or not f.has_footing(): return Vector3.ZERO
+	var gap=(target.position-f.position)*FLAT
+	if gap.dot(face)<.42 or gap.length()>2.76 or absf(gap.cross(face).y)>1.66: return Vector3.ZERO
+	if not f.squad._room(f,-face,1.04): return Vector3.ZERO
+	return -face*(.9 if contact else .69)
+
 func _sweep(f):
 	var g=f.game
 	var from=f.position+UP*1.39
@@ -94,7 +103,8 @@ func _sweep(f):
 		if not g.clear(from,center): continue
 		# A cone fixed on wind-up allows a sidestep. No retargeting or
 		# invisible hits through a stair, parapet or crate.
-		g.strike(f,victim,profile.damage*1.44 if g.duel else 3240.,false,"hero_cut")
+		var force=3240.*(1.+(f.squad.damage_scale-1.)*.38)
+		g.strike(f,victim,profile.damage*1.44 if g.duel else force,false,"hero_cut")
 		hit=true
 		connects+=1
 		if victim.respawn>0.:
