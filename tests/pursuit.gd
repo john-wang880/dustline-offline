@@ -2,6 +2,9 @@ extends "res://tests/astral.gd"
 
 var a
 var all
+const DECK=Vector3(2.8,4.24,7.41)
+const WEAVER=Vector3(-5.02,3.65,7.41)
+const PLANK=Vector3(9.72,4.85,7.41)
 const SHOP=Vector3(24.03,5.5,4.963)
 const NORTH=Vector3(22.51,4.454,-9.7)
 const BELL=Vector3(15.1,4.85,6.44)
@@ -45,7 +48,8 @@ func run():
 	a=all[2]
 	g.fighters=[g.player,a]
 	for alpha in [true,false]:
-		for pair in [[BELL,SHOP],[SHOP,NORTH],[NORTH,ARCH],[WIND,OUTLOOK]]:
+		for pair in [[BELL,SHOP],[SHOP,NORTH],[NORTH,ARCH],[WIND,OUTLOOK],
+				[WEAVER,DECK],[PLANK,DECK],[WEAVER,PLANK],[WEAVER,BELL]]:
 			encounter(pair[0],pair[1],true,alpha)
 			encounter(pair[1],pair[0],true,alpha)
 	for pair in [[Map.START[5],Vector3(-19.267,0,-20.03)],[Map.RESERVES[4],Map.POSTS[1]],[Map.RESERVES[5],Map.POSTS[5]],[Map.RESERVES[2],NORTH],

@@ -15,7 +15,7 @@ const AMBER=Color("ffca65")
 const ABOVE=2.18
 const LABELS=[
 	[["天文院",.5,-20.3],["双拱风楼",-17.34,-20.13],["观星台",-5.95,-20.95],["西风台",-21.4,-1.2],["染坊",-16.8,-4.32],["铜匠铺",23.12,-3.05],["星井",5.9,-2.96],
-	["织坊",-6.62,10.31],["东钟楼",15.39,8.17],["南市集",1.6,17.9],["北吊台",21.37,-9.94],["星廊",.94,-7.51]],
+	["织坊",-6.62,10.31],["东钟楼",15.39,8.17],["铜索吊台",2.8,7.414],["南市集",1.6,17.9],["北吊台",21.37,-9.94],["星廊",.94,-7.51]],
 	[["北站台",.6,-20.12],["过街廊桥",3.8,-11.6],["一号仓库",-15.,-1.7],["转运广场",3.3,3.27],["卸货台",2.,10.19],["水泵房",19.95,5.02],["南货场",9.45,20.17]],
 	[["北集市",3.,-14.85],["西侧高台",-10.5,6.03],["拱门长街",1.52,-2.91],["东侧高台",13.55,.74],["南广场",.46,12.31]]]
 var layers=[[],[]]
@@ -131,7 +131,7 @@ func _ground(h,g,upper,visible):
 	for item in labels:
 		var label=item[0]
 		if not upper:
-			if label in ["北吊台","观星台"]: continue
+			if label in ["北吊台","观星台","铜索吊台"]: continue
 			if label=="双拱风楼": label="风楼下巷"
 			label={"染坊":"底巷","星廊":"月门暗道","过街廊桥":"桥下通道","卸货台":"装卸通道","铜匠铺":"铜匠内廊"}.get(label,label)
 		var q=origin+Vector2(item[1],item[2])*scale
@@ -236,7 +236,7 @@ func _training_key(h,g,x,y):
 	h.txt("按数字键换路线" if g.practice else "按数字键换守点",x,y+12,18,h.WHITE)
 	for i in routes.size():
 		var selected=i==g.drill
-		var at=y+51+i*34
+		var at=y+46+i*(30 if routes.size()>6 else 34)
 		var color=AMBER if selected else LIGHT
 		if selected: h.rect(x-4,at-15,216,30,Color("ffcc601e"))
 		h.rect(x,at-11,23,22,AMBER if selected else HIGH)

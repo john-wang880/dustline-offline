@@ -62,7 +62,25 @@ func drive(g):
 		crouch=g.drill==2 and n>=33
 	elif g.drill==3: _rooftops(g)
 	elif g.drill==4: _diagonal(g,n)
-	else: _windcourt(g,n)
+	elif g.drill==5: _windcourt(g,n)
+	else: _sky_ferry(g)
+
+func _sky_ferry(g):
+	var p=g.player
+	match stage:
+		0,2:
+			forward=-1.
+			if p.position.x>=(-2.79 if stage==0 else 4.67): _takeoff()
+		1,3,5:
+			if age>15 and p.has_footing(): _advance()
+			else: forward=-1.
+		4:
+			if age<=9 and p.position.x<10.34:
+				forward=-1.
+				return
+			_turn(g,-PI*.5,-1.035,24)
+			if age>=27: forward=-1.
+			if age>=32: _takeoff()
 
 func _windcourt(g,n):
 	var p=g.player

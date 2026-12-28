@@ -48,7 +48,11 @@ const COURSES=DRILLS+[
 	{"title":"风楼挑梁","start":Vector3(-17.39,.04,-7.25),"heights":[1.396,2.994,4.42,5.50],
 	 "xs":[-17.921,-16.,-15.66,-5.954],"centers":[-11.168,-13.883,-20.085,-21.025],
 	 "bounds":[Vector2(1.54,1.57),Vector2(1.4,1.49),Vector2(2.38,2.62),Vector2(2.09,2.66)],
-	 "directions":["从木架下助跑，跳上带铜条的矮箱","稍向右转，起跳后按 Ctrl 收腿上双层箱","正对右拱门，从箱子边缘跳上风楼","右转沿木梁助跑，跨过巷口到观星台"]}]
+	 "directions":["从木架下助跑，跳上带铜条的矮箱","稍向右转，起跳后按 Ctrl 收腿上双层箱","正对右拱门，从箱子边缘跳上风楼","右转沿木梁助跑，跨过巷口到观星台"]},
+	{"title":"吊台飞渡","start":Vector3(-5.23,3.69,7.414),"yaw":-PI*.5,"heights":[4.24,4.85,6.171],
+	 "xs":[2.8,9.64,12.852],"centers":[7.414,7.414,5.951],
+	 "bounds":[Vector2(2.61,1.56),Vector2(1.94,1.26),Vector2(1.24,1.24)],
+	 "directions":["从织坊靠近边沿起跳，落在铜索吊台","向前跑到金色压条前，跳上钟楼挑板","落地稍向左转，斜跳到钟楼北箱"]}]
 const INDIGO=0x283e63
 const TEAL=0x19747c
 const TURQUOISE=0x2b9597
@@ -85,6 +89,8 @@ func opening():
 	return result
 
 func location(p:Vector3):
+	if p.x>.17 and p.x<5.48 and p.z>5.96 and p.z<8.88 and p.y>3.8: return "铜索吊台"
+	if p.x>11.65 and p.x<14.05 and p.z>4.73 and p.z<7.23 and p.y>5.96: return "钟楼北箱"
 	if p.z< -17.52 and p.x< -10.33 and p.x> -21.54:
 		if p.y>3.88: return "风楼挑梁" if p.x> -13.46 else "双拱风楼"
 		return "风楼下巷"
@@ -231,6 +237,8 @@ func _nav():
 	region.navigation_layers=7
 	for r in ladders:
 		_connect_path(r.foot+r.normal*.86,r.foot-r.normal*.86+Y*r.top,"ladder")
+	_connect_path(Vector3(-2.986,3.65,7.414),Vector3(1.174,4.24,7.414),"gap")
+	_connect_path(Vector3(4.439,4.24,7.414),Vector3(8.647,4.85,7.414),"gap")
 	_connect_path(Vector3(18.856,4.85,6.328),Vector3(22.67,5.50,6.328),"gap")
 	_connect_path(Vector3(24.15,5.50,-5.01),Vector3(24.15,4.454,-9.49),"gap")
 	_connect_path(Vector3(19.406,4.454,-9.317),Vector3(14.967,3.65,-9.317),"gap")
@@ -287,6 +295,7 @@ func _stack(x,z,w,d,h,count=1,style=0,base=0.):
 func _courtyard():
 	_weavers()
 	_bell()
+	preload("res://sky_ferry.gd").build(self)
 	_west()
 	_dyeworks()
 	_aqueduct()

@@ -501,7 +501,12 @@ func _bot(dt:float):
 			var target=game.player.position
 			var ready=position.distance_to(target)<=8.18
 			if cresting:
-				ready=absf(target.y-position.y)<1.24 and position.distance_to(target)<5.47 and game.sightline(position+UP*1.35,target+UP*1.2)
+				# When the last hurdle is a single crate, show the guard
+				# before the leap. The claw can connect while still rising.
+				var height=target.y-position.y
+				var range_m=position.distance_to(target)
+				var last_step=has_footing() and height>=1.24 and height<1.48 and range_m<4.04
+				ready=(last_step or (absf(height)<1.24 and range_m<5.47)) and game.sightline(position+UP*1.35,target+UP*1.2)
 			if ready:
 				rush()
 				game.sfx.play("dash",.62)
