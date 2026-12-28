@@ -2,13 +2,12 @@ extends "res://tests/escape.gd"
 
 # Outer tread corners in the local foot frame. A pose can be correct at
 # the ankle while the front of the sole still goes through the wood.
-func _boot(m,idx:int):
+func _boot(m):
 	var sk=m._skeleton
-	var foot=sk.transform*sk.get_bone_global_pose(idx)
 	var minimum=INF
-	for x in [-.058,.058]:
-		for z in [-.184,.067]:
-			minimum=minf(minimum,(foot*Vector3(x,-.097,z)).y)
+	for sample in m._sole:
+		var foot=sk.transform*sk.get_bone_global_pose(sample[0])
+		minimum=minf(minimum,(foot*sample[1]).y)
 	return minimum
 
 func _scene(high:bool,hero:bool,num:int):
@@ -28,7 +27,6 @@ func _scene(high:bool,hero:bool,num:int):
 	var before=e.arrived
 	var m=f.model
 	var sk=m._skeleton
-	var joint=m.Joint
 	var last=Vector3.ZERO
 	var step_max=0.
 	var airborne_min=INF
@@ -43,17 +41,15 @@ func _scene(high:bool,hero:bool,num:int):
 		if e.state or e.arrived==before:e.drive(f,DT)
 		else:f.simulate(DT,Vector3.ZERO,0.,false)
 		f.draw_actor(g.clock)
-		var y=minf(_boot(m,joint.L_FOOT),_boot(m,joint.R_FOOT))
-		var eye=sk.transform*sk.get_bone_global_pose(joint.HEAD).origin
+		var y=_boot(m)
+		var eye=sk.transform*sk.get_bone_global_pose(m.HEAD).origin
 		var corrected=eye+UP*f.tuck_ratio*f.TUCK_HEIGHT
 		if n>0:step_max=maxf(step_max,corrected.distance_to(last))
 		last=corrected
 		if hero:
-			var rig=sk.get_bone_global_pose(joint.RIG)
-			for hand in [joint.L_HAND,joint.R_HAND]:
-				var wrist=sk.get_bone_global_pose(hand)
-				var socket=rig*Vector3(0.,0.,(.091 if hand==joint.L_HAND else -.091))
-				grip_error=maxf(grip_error,socket.distance_to(wrist.origin))
+			var socket=m._carrier.transform*Vector3(-.121,0.,0.)
+			var palm=sk.get_bone_global_pose(m.L_HAND)
+			grip_error=maxf(grip_error,socket.distance_to(palm.origin))
 		if f.has_footing():
 			planted=minf(planted,y)
 			if e.arrived>before: slide_error=maxf(slide_error,absf(y))
@@ -65,9 +61,9 @@ func _scene(high:bool,hero:bool,num:int):
 	check(n_air>26 and e.arrived==before+1,"complete visible flight for guard %d"%num)
 	check(step_max<.14,"no abrupt head offset from takeoff or landing %.3f"%step_max)
 	check(airborne_min>-.035 and planted>-.035,"boot stays above physical feet %.3f %.3f"%[airborne_min,planted])
-	check(air_height>(.335 if high else .195) and lift==(1. if high else 0.),"legs lift during flight")
+	check(air_height>(.335 if high else .195) and lift==(1. if high else 0.),"legs lift during flight high=%s, hip=%.3f sole=%.3f"%[high,lift,air_height])
 	check(slide_error<.035 and f.tuck_ratio==0. and f.has_footing(),"lead foot plants on landing")
-	if hero:check(grip_error<.001,"both wrists stay on the sword through flight")
+	if hero:check(grip_error<.035,"palm stays on the pommel through flight %.4f"%grip_error)
 
 func run():
 	g.set_process(false)

@@ -50,7 +50,7 @@ static func _array(raw:PackedByteArray,off:int,total:int,dim:int,kind:int):
 	buf.append_array(raw.slice(off,off+total*dim*4))
 	return bytes_to_var(buf)
 
-static func unpack(raw:PackedByteArray,offset:int,n:int,ni:int,rigged=false):
+static func unpack(raw:PackedByteArray,offset:int,n:int,ni:int,rigged=false,levels:Array=[]):
 	var arrays=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=_array(raw,offset,n,3,TYPE_PACKED_VECTOR3_ARRAY)
@@ -62,8 +62,15 @@ static func unpack(raw:PackedByteArray,offset:int,n:int,ni:int,rigged=false):
 		var skin=offset+48*n+ni*4
 		arrays[Mesh.ARRAY_BONES]=raw.slice(skin,skin+16*n).to_int32_array()
 		arrays[Mesh.ARRAY_WEIGHTS]=raw.slice(skin+16*n,skin+32*n).to_float32_array()
+	var lods={}
+	if rigged:
+		var cursor=offset+80*n+ni*4
+		for i in levels.size():
+			var size=int(levels[i])*4
+			lods[[.012,.031][i]]=raw.slice(cursor,cursor+size).to_int32_array()
+			cursor+=size
 	var mesh=ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],lods)
 	return mesh
 
 static func get_model(id:String):

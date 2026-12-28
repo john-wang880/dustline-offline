@@ -1,5 +1,8 @@
 extends CharacterBody3D
 const Model = preload("res://characters.gd")
+const FieldFX=preload("res://field_fx.gd")
+var silhouette:MeshInstance3D
+const Infantry = preload("res://infantry.gd")
 const UP = Vector3.UP
 const MASK_XZ = Vector3(1,0,1)
 const GRAVITY := 22.
@@ -80,6 +83,7 @@ var _seen_at := Vector3.ZERO
 var _seen_time := 0.
 var gun="A012"
 var salvo=0
+var reload_time=0.
 var ammo := 24
 var special := 0.0
 var run_time := 0.0
@@ -125,9 +129,7 @@ func init(match_game, number:int, label:String, start:Vector3, post:Vector3):
 	shape.position=UP*(BODY_HEIGHT*.5)
 	_collider=shape
 	add_child(shape)
-	if id!=0:
-		model=Model.new()
-		add_child(model)
+	if id!=0: silhouette=FieldFX.shadow(self)
 	change(false)
 
 func evolve():
@@ -190,6 +192,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	approach={}
 	pursuit.clear()
 	stuck=0.
+	reload_time=0.
 	if not mut and not leader:
 		ammo=game.Kit.GUNS[gun].stock
 		salvo=0
@@ -228,9 +231,16 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	aim=false
 	path.clear()
 	visible=true
-	if model:
+	if id!=0:
+		if not model or (model is Model)!=mut:
+			if model:
+				model.hide()
+				model.queue_free()
+			model=Model.new() if mut else Infantry.new()
+			add_child(model)
 		model.position=Vector3.ZERO
-		model.setup(("alpha" if alpha else "mutant") if mut else ("hero" if hero else "soldier"),id)
+		if mut: model.setup("alpha" if alpha else "mutant",id)
+		else: model.setup(id,game.series.number,gun,hero)
 	else:
 		game.on_change()
 
@@ -330,6 +340,9 @@ func tick(dt:float):
 			else: game.outbreak.reform(game,self)
 		return
 	time_alive+=dt
+	if reload_time>0.:
+		reload_time=maxf(0.,reload_time-dt)
+		if reload_time<=0.: ammo=game.Kit.GUNS[gun].stock
 	if not infected and id==0: game.survival+=dt
 	if id!=0 and can_promote(): promote()
 	if game.finale and infected and not alpha and not ascended:
@@ -775,6 +788,7 @@ func draw_actor(t:float):
 	if model:
 		visible=respawn<=0. or respawn>game.respawn_delay-1.
 		if not visible: return
+		FieldFX.floor_spot(self,silhouette)
 		var armor=0.
 		if anchored and respawn<=0.: armor=.85 if fracture<=0. else .62+.35*cos(fracture*17.)
 		model.set_protection(protection if infected else 0.,armor,guard_time if respawn<=0. else 0.)
@@ -803,5 +817,6 @@ func draw_actor(t:float):
 			if pounce.state==pounce.RUN: model.gather=1.-smoothstep(0.,.16,pounce.elapsed)
 			if pounce.state==pounce.FLIGHT: model.vault=pounce.elapsed/pounce.duration
 			if has_footing() and attack<=0.: model.landing=landing_impact
+		if not infected: model.motion(self)
 		if hero: model.carry(tactics)
 		model.animate(t,clampf((velocity*MASK_XZ).length()/4.,0,1),swing,hurt,death,not is_on_floor(),_blade_impact if respawn>0. else 0.)

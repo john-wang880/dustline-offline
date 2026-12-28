@@ -22,7 +22,7 @@ static func chance(id,dist:float,lateral:float):
 	return clampf(base-minf(.16,lateral*.022),.102,.78)
 
 static func shot(g,a,b,dist:float):
-	if a.infected or a.hero or a.respawn>0. or not b.infected or b.respawn>0.: return
+	if a.infected or a.hero or a.respawn>0. or a.reload_time>0. or not b.infected or b.respawn>0.: return
 	var id=a.gun
 	var spec=Kit.GUNS[id]
 	var kind=Kit.FAMILY[id]
@@ -60,7 +60,7 @@ static func shot(g,a,b,dist:float):
 		a.cooldown+=randf_range(.205,.406)
 	if a.ammo<=0:
 		a.salvo=0
-		a.ammo=spec.stock
+		a.reload_time=spec.reload
 		a.cooldown=maxf(a.cooldown,spec.reload)
 	var tint=Kit.accent(id).lerp(Color("ffdfa1"),.59)
 	g.trail(start,target,tint,.014 if kind!="狙击" else .029)
