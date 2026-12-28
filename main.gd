@@ -52,6 +52,10 @@ var slash_time=-10.
 var blade_streak=0
 var edge=Blade.new()
 var duel=false
+var rush_drill=false
+var cuts_stopped=0
+var launch_gap=-1.
+var last_claw=-10.
 var drill_hint=""
 var drill_until=-1.
 var defeats=0
@@ -413,8 +417,12 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 		for f in fighters: tally.append(f.stats.duplicate())
 	else:
 		defeats=0
+		cuts_stopped=0
+		rush_drill=false
 		attack_percent=100
 		knife_kills=0
+	launch_gap=-1.
+	last_claw=-10.
 	slash_time=-10.
 	edge.reset()
 	grenades=1
@@ -475,7 +483,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 	humans=fighters.size()
 	mutants=0
 	if duel:
-		fighters[1].change(true)
+		fighters[1].change(true,rush_drill)
 		if not tally.is_empty():
 			blade=trial_blade
 			for i in tally.size(): fighters[i].stats=tally[i]
@@ -648,6 +656,10 @@ func _input(event):
 			KEY_T:
 				if practice: start(true,drill)
 				elif duel: start(false,0,true,true)
+			KEY_Z:
+				if duel:
+					rush_drill=not rush_drill
+					start(false,0,true,true)
 			KEY_Y:
 				if practice: start(true,(drill+1)%courses().size())
 				elif duel: _trial_blade(-1 if event.shift_pressed else 1)
@@ -992,6 +1004,7 @@ func shoot():
 	ballistics.shoot(self)
 
 func swipe(strong:bool=false):
+	if duel and rush_drill and strong: launch_gap=player.position.distance_to(fighters[1].position)
 	heavy=strong
 	shoot_time=(.81 if heavy else .41) * (.85 if player.ascended else 1.)
 	var duration=Equipment.AXE_LENGTH if player.infected else Kit.EDGES[blade].wind/Equipment.HEAVY_HIT
@@ -1139,6 +1152,11 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	# projectiles and quick cuts do not cancel her charge.
 	if b.guard_time>0.:
 		if is_blade and heavy:
+			if duel and rush_drill:
+				var clean=last_claw<clock-(Fighter.RUSH_GUARD-b.guard_time)-.001
+				if clean: cuts_stopped+=1
+				drill_hint=("无伤破防" if clean else "破防前已受伤   提前出刀")+"    起手 %.2f 米"%launch_gap
+				drill_until=clock+1.4
 			b.parry()
 			sfx.play("shield",.55)
 		else: amount*=Fighter.RUSH_FACTOR
@@ -1174,6 +1192,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		var outward=((b.position-impact)*Vector3(1,0,1)).normalized()
 		b.push=(b.push+outward*impulse).limit_length(12.5 if technique=="push" else 8.6)
 	if b==player:
+		if duel and rush_drill: last_claw=clock
 		sfx.play("hurt")
 		harm_time=.66
 		var dir=cam.to_local(a.position)
@@ -1214,7 +1233,8 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			player.position=DUEL_POS[0]
 			yaw=0.
 			pitch=-.07
-			a.change(true)
+			a.change(true,rush_drill)
+			last_claw=-10.
 			a.position=DUEL_POS[1]
 			a.velocity=Vector3.ZERO
 			_camera(0.)

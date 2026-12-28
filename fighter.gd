@@ -445,6 +445,15 @@ func _resolve_claw():
 	game.strike(self,target,(65 if ascended else 53) if alpha else (57 if ascended else 43),false)
 
 func _bot(dt:float):
+	if game.duel and game.rush_drill and alpha and time_alive<1.85:
+		if protection>0.:
+			var toward=game.player.position-position
+			rotation.y=atan2(-toward.x,-toward.z)
+			simulate(dt,Vector3.ZERO,0.,false)
+			return
+		if special<=0. and position.distance_to(game.player.position)<=8.18:
+			rush()
+			game.sfx.play("dash",.62)
 	if _claw_target!=null and attack<=CLAW_LENGTH-CLAW_HIT+.000001:
 		_resolve_claw()
 	think-=dt
@@ -461,7 +470,7 @@ func _bot(dt:float):
 		var dist=delta.length()
 		face=(delta*MASK_XZ).normalized()
 		if infected:
-			if dist<6.2 and _safe_rush(face,delta):
+			if (dist<6.2 or (game.duel and dist<10.75)) and _safe_rush(face,delta):
 				dir=face
 			if dist<1.05: dir=Vector3.ZERO
 			if delta.y>1. and delta.y<2.45 and (delta*MASK_XZ).length()<2.5:

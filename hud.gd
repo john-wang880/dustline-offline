@@ -544,13 +544,23 @@ func _game():
 		return
 	if g.duel:
 		cut(cx-194,10,388,44,PLATE,7)
-		txt("刀战特训",cx-166,31,19,GOLD)
+		txt("疾袭反制" if g.rush_drill else "刀战特训",cx-166,31,19,GOLD)
 		txt("斩杀  %02d"%g.knife_kills,cx-37,31,18,CYAN)
 		txt("失守  %02d"%g.defeats,cx+80,31,18,WHITE)
 		var wait=g.fighters[1].respawn
 		if g.clock<g.drill_until: txt(g.drill_hint,cx,78,17,GOLD,.5,true)
 		elif wait>0: txt("复活    %.1f 秒       T 重来    Y 换刀"%wait,cx,78,17,WHITE,.5,true)
-		else: txt("左键轻击    右键重击    Y 下一把    Shift + Y 上一把    T 重来    B 背包",cx,78,16,WHITE,.5,true)
+		elif g.rush_drill:
+			var enemy=g.fighters[1]
+			var gap=p.position.distance_to(enemy.position)
+			var state="准备   %.1f 秒"%enemy.protection if enemy.protection>0. else ("重刀打断疾袭" if enemy.guard_time>0. else "继续追击")
+			txt(state+"    距离 %.2f 米"%gap,cx,78,17,CYAN if enemy.guard_time>0. else WHITE,.5,true)
+		else: txt("左键轻击    右键重击    Y 下一把    Shift + Y 上一把    T 重来",cx,78,16,WHITE,.5,true)
+		cut(width-249,20,225,41,PLATE,6)
+		txt("Z   普通对练" if g.rush_drill else "Z   练习反制母体疾袭",width-138,40,16,GOLD,.5)
+		if g.rush_drill:
+			txt("无伤破防   %02d"%g.cuts_stopped,width-48,84,17,CYAN,1.,true)
+			txt("T 重来    Y 换刀",width-48,113,16,WHITE,1.,true)
 	else:
 		cut(cx-149,9,93,39,Color("0c3145d1"),8)
 		cut(cx+56,9,93,39,Color("621c18c9"),8)
