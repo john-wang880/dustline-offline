@@ -260,10 +260,11 @@ def swords():
         cx(7.41,72.11,0,1.73,'line',n=22,be=.24)
         orb(72.03,0,0,1.69,1.73,1.73,'line')
         if flag('rainbow'):
-            hues=('red','orange','yellow','green','teal','blue','purple')
+            part('八色光带')
+            hues=('red','orange','yellow','mint','teal','azure','blue','purple')
             for i,hue in enumerate(hues):
-                a=7.61+i*9.16
-                cx(a,a+9.03,0,1.82,'glow_'+hue,n=22,be=.13)
+                a=7.61+i*8.02
+                cx(a,a+7.89,0,1.82,'glow_'+hue,n=22,be=.13)
             for j in range(6):
                 with moved(rx=j*60):
                     box(39.61,1.76,63.91,.17,.16,'line',b=.061)

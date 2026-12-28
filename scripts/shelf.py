@@ -3,18 +3,12 @@ import sys,os
 sys.path.insert(0,os.path.dirname(os.path.realpath(__file__)))
 from workshop import *
 from collections import defaultdict
-from uuid import uuid5, NAMESPACE_URL
 from math import ceil,sqrt
 from finishes import srgb
 import finishes
 import numpy as np
 
-CHAPTERS=['步枪','狙击枪','机枪','冲锋枪','霰弹枪','弓弩','副武器','近战武器','投掷武器','模式装备','随身道具','待核年份','附加形态']
-SLUGS=['Rifles','Marksman','Support','SMG','Shotguns','Archery','Sidearms','Melee','Throwables','Mode','Gear','Undated','Variants']
-CATALOGS={group:str(uuid5(NAMESPACE_URL,'urn:dustline:archive-16:'+s)) for group,s in zip(CHAPTERS,SLUGS)}
-def chap(group):
-    i=CHAPTERS.index(group)
-    return f'{i+1:02d}_{SLUGS[i]}'
+from ledger import CHAPTERS, SLUGS, CATALOGS, chap, pages, evidence, synonyms, parents
 
 def uv_project(mesh):
     """Pack a non-overlapping planar chart per face. All UV fit in a single tile per mesh."""
@@ -120,13 +114,24 @@ def asset(coll,row,thumbdir):
     coll.asset_mark()
     ad=coll.asset_data
     ad.catalog_id=CATALOGS[row['group']]
-    ad.description=f"{row['name']} | {row['slot']} · {row['group']} | {row['period']} · 原创静态道具"
+    proof=evidence(row)
+    date=f" · 资料 {proof['date']}" if proof else ""
+    family=parents(row)
+    extra=' · '+row['note'] if row['note'] else ''
+    ad.description=f"{row['name']} | {row['group']} · {row['period']}{date}{extra} | 原创静态道具"
     ad.author='Dustline · Archive 16'
-    for tag in sorted(set([row['id'],row['group'],row['slot'],row['period'],row['shape'],row['finish'],row['name']])):
+    for tag in sorted(set([row['id'],row['group'],row['slot'],row['period'],row['shape'],row['finish'],row['name'],row['evidence'],*synonyms(row),*family])):
         ad.tags.new(tag)
     coll['ID']=row['id'];coll['来源']=row['source']
     coll['名称']=row['name'];coll['日期依据']=row['evidence']
     coll['期别']=str(row['period'])
+    if row['note']:coll['补充说明']=row['note']
+    if family:coll['关联条目']=' / '.join(family)
+    if proof:
+        coll['检索别名']=' / '.join(synonyms(row))
+        coll['资料日期']=proof['date']
+        coll['日期旁证']=proof['url']
+        coll['旁证类型']=proof['evidence']
     if thumbdir:
         path=thumbdir/(row['id']+'.png')
         if not path.exists():path=thumbdir/(row['id']+'.webp')
@@ -220,18 +225,15 @@ def board(scene,objects,title,index,subtitle,mode=False,columns=4,rows=4):
 
 
 def make_group(group,records,skip,templates):
-    pages=ceil(len(records)/12)
-    per,remainder=divmod(len(records),pages)
-    for j in range(pages):
+    trays=list(pages(records))
+    for j,data in enumerate(trays):
         idx=CHAPTERS.index(group)+1
         label=f'{idx:02d}   {group}   /   {j+1:02d}'
         page=bpy.data.scenes.new(label)
-        a=j*per+min(j,remainder)
-        data=records[a:a+per+int(j<remainder)]
         n=len(data)
         col=4 if n in (7,8,10,11,12) else min(3,n) if n!=4 else 2
         line=ceil(n/col)
-        board(page,data,group,f'{j+1:02d}  /  {pages:02d}',f'{SLUGS[idx-1].upper()}      +      {len(records):02d}   MODELS',columns=col,rows=line)
+        board(page,data,group,f'{j+1:02d}  /  {len(trays):02d}',f'{SLUGS[idx-1].upper()}      +      {len(records):02d}   MODELS',columns=col,rows=line)
         templates.append(page)
 
 def save_book(rows,path,thumbdir=None,verify=False,hero=False,pic=None,project_uv=True):
@@ -281,6 +283,17 @@ def save_book(rows,path,thumbdir=None,verify=False,hero=False,pic=None,project_u
         '左右手、组合件和各部件都已设置独立旋转中心。集合已标记为资产，可在资产浏览器的当前文件中按编号或中文名搜索。\n'
         '图鉴和活动记录只用于识别条目。涂装、纹饰及特殊枪体为独立设计。\n')
     guide.write('\n'+'\n'.join(f"{row['id']}   {row['name']}   {row['group']}   {row['source']}" for row in rows))
+    more=bpy.data.texts.new('别名与出处.txt')
+    more.write('页面日期为一条公开资料的日期，并非首发日期。附加形态指向原始条目。\n\n')
+    for row in rows:
+        ref=evidence(row)
+        more.write(f"{row['id']}   {row['name']}   {row['evidence']}   {row['note']}\n")
+        if ref:
+            more.write(f"    {ref['date']}  {ref['evidence']}   {ref['title']}\n    {ref['url']}\n")
+            if synonyms(row):more.write('    检索名    '+' / '.join(synonyms(row))+'\n')
+    notes=bpy.data.texts.new('收录口径.md')
+    notes.write((ROOT/'catalog'/'README.md').read_text(encoding='utf-8')+'\n')
+    notes.write((ROOT/'catalog'/'boundary.md').read_text(encoding='utf-8'))
     ofl=bpy.data.texts.new('OFL.txt');ofl.write((ROOT/'resources/OFL.txt').read_text())
     for sc in bpy.data.scenes:
         sc.render.filepath='//renders/'+sc.name

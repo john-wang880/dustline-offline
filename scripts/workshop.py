@@ -18,8 +18,7 @@ from blades import *
 from throwables import *
 from extras import *
 
-def read_rows():
-    return list(csv.DictReader((ROOT/'catalog'/'armory.csv').open(encoding='utf-8-sig')))
+from ledger import read_rows
 
 def draw(row):
     sh=row['shape']

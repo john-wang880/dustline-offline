@@ -7,6 +7,7 @@ from mathutils import Vector
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE/'scripts'))
 from shelf import CATALOGS, CHAPTERS, chap, read_rows
+from ledger import evidence, synonyms, parents
 
 def data(items,field,size=1,dtype=np.int32):
     a=np.empty(len(items)*size,dtype=dtype)
@@ -41,6 +42,17 @@ def verify_mesh(obj,deep):
         abc=vert[tri].astype(np.float64)
         edges=np.cross(abc[:,1]-abc[:,0],abc[:,2]-abc[:,0])
         assert np.all(np.einsum('ij,ij->i',edges,edges)>0),(obj.name,'zero-area triangle')
+        # The generator appends independent closed solids in order. Restore
+        # those contiguous ranges from connectivity, including mirrored parts.
+        edge_pairs=data(mesh.edges,'vertices',2)
+        last=np.arange(len(vert),dtype=np.int32)
+        np.maximum.at(last,edge_pairs.min(1),edge_pairs.max(1))
+        end=np.flatnonzero(np.maximum.accumulate(last)==np.arange(len(vert)))
+        assert len(end)==int(obj['实体数']),(obj.name,'islands',len(end),obj['实体数'])
+        solid_ids=np.searchsorted(end,tri[:,0])
+        assert np.all(np.searchsorted(end,tri)==solid_ids[:,None]),obj.name
+        volume6=np.bincount(solid_ids,weights=np.einsum('ij,ij->i',edges,abc[:,0]))
+        assert (volume6>0).all(),(obj.name,'signed volume',np.flatnonzero(volume6<=0)[:8])
         uvmin=coords.min(0);uvmax=coords.max(0)
         assert (uvmax-uvmin).min()>1e-6,(obj.name,'uv extent')
         assert (data(mesh.polygons,'material_index')<len(mesh.materials)).all(),obj.name
@@ -54,6 +66,7 @@ def audit(path,rows,deep=False):
     assert not list(bpy.data.libraries)
     assert all(f.packed_file for f in bpy.data.fonts if f.filepath!='<builtin>' and f.name!='Bfont'),path
     assert bpy.data.texts.get('阅读说明.txt') and bpy.data.texts.get('OFL.txt')
+    assert bpy.data.texts.get('别名与出处.txt') and bpy.data.texts.get('收录口径.md')
     for scene in bpy.data.scenes:
         assert scene.camera and scene.camera.data.type=='ORTHO'
         assert any(c.name.startswith('00 · 展板') for c in scene.collection.children)
@@ -67,6 +80,9 @@ def audit(path,rows,deep=False):
         assert c.preview and min(c.preview.image_size)>0,uid
         tags=set(t.name for t in c.asset_data.tags)
         assert {r['name'],r['group'],r['id']}.issubset(tags),uid
+        assert set(synonyms(r)+parents(r)).issubset(tags),uid
+        if ref:=evidence(r):
+            assert c['资料日期']==ref['date'] and c['日期旁证']==ref['url'],uid
         roots=[o for o in c.objects if not o.parent]
         assert len(roots)==1 and roots[0].type=='EMPTY',uid
         root=roots[0]
@@ -101,6 +117,11 @@ def audit(path,rows,deep=False):
         hi=np.array(root.location)+maximum*np.array(root.scale)
         assert lo[0]>-3.23 and hi[0]<3.23 and lo[2]>-1.77 and hi[2]<1.41 and hi[1]<1.45,(uid,lo,hi)
         assert len(materials)>=2,uid
+        if uid=='C025':
+            rainbow=next(ob for ob in parts if ob['部件']=='八色光带')
+            assert len({m.name for m in rainbow.data.materials if m.name.startswith('glow_')})==8
+        if uid in ('A110','A125'):
+            assert all(any(tip in ob['部件'] for ob in parts) for tip in ('穿透箭头','冰霜箭头','备用箭夹'))
         index.append(dict(id=uid,name=r['name'],group=r['group'],parts=len(parts),groups=len(subs),
                           solids=solids,materials=len(materials),vertices=v,faces=p,triangles=t))
     print('CHECKED',path.name,'assets',len(assets),'scenes',len(bpy.data.scenes),'vertices',sum(o['vertices'] for o in index),flush=True)

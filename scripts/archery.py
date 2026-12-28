@@ -80,14 +80,15 @@ def bow():
     ring((12.1,-5.71,11.59),X,2.61,.59,'plate')
     ring((12.34,-5.71,11.59),X,2.27,.18,'light')
     box(2.37,2.87,2.44,.69,3.91,'trim',-2.11,b=.19,cut=.29)
-    part('主箭')
+    part('主箭 · 冰霜箭头' if gold else '主箭 · 穿透箭头')
     arrow(19.61,3.38,59.24,-2.86,barb=gold)
-    part('备用箭与异形箭头')
+    part('备用箭夹')
     for k in (1.14,5.43):
         zz=-7.13-(16.41-k)*.21256
         cy(k,zz,1.74,5.76,1.13,'body')
         cy(k,zz,5.61,6.09,.94,'trim')
         cy(k,zz,6.06,6.19,.56,'metal')
+    part('备用箭 · 穿透箭头' if gold else '备用箭 · 冰霜箭头')
     with moved(16.41,5.23,-7.13,ry=-12):arrow(0,0,54.16,s=.97,barb=not gold)
 
 def crossbow():
