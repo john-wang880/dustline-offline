@@ -23,7 +23,7 @@ func inspect_scene(source: String) -> void:
     if doc.append_from_file(source, status) != OK:
         fail("Invalid GLB")
         return
-    var root := doc.generate_scene(status, 24)
+    var root := doc.generate_scene(status, 24, false, false)
     if not root:
         fail("Missing scene")
         return

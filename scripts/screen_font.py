@@ -1,0 +1,32 @@
+"""Build an OFL-labelled screen font from Noto Sans CJK SC Regular."""
+from fontTools import subset
+from fontTools.ttLib import TTFont
+from pathlib import Path
+from ledger import ROOT
+import sys,shutil,unicodedata
+src=Path(sys.argv[1] if len(sys.argv)>1 else '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc')
+folder=ROOT/'integration/godot'
+font=TTFont(src,fontNumber=2)
+sample='\n'.join((folder/file).read_text() for file in ('studio.gd','archive_actor.gd','armory.json','project.godot'))
+chars=set(''.join(chr(n) for n in range(32,127))+'…—–°×·。、，。％　｜'+sample)
+chars.discard('\ufeff')
+chars={ch for ch in chars if unicodedata.category(ch)[0]!='C'}
+cmap=font.getBestCmap()
+missing=[ch for ch in chars if ord(ch) not in cmap]
+assert not missing,missing
+opt=subset.Options()
+opt.name_IDs=['*']
+opt.layout_features=[]
+sb=subset.Subsetter(options=opt);sb.populate(text=''.join(sorted(chars)));sb.subset(font)
+for n in font['name'].names:
+    data={1:'Archive Studio',3:'ArchiveStudio16',4:'Archive Studio Regular',
+          6:'ArchiveStudio-Regular',16:'Archive Studio',17:'Regular'}
+    if n.nameID in data:n.string=data[n.nameID].encode(n.getEncoding())
+cff=font['CFF '].cff
+cff.fontNames[0]='ArchiveStudio-Regular'
+cff.topDictIndex[0].FamilyName='Archive Studio'
+cff.topDictIndex[0].FullName='Archive Studio Regular'
+font.save(folder/'Studio.otf')
+license=(ROOT/'resources/OFL.txt').read_text().split('\n',1)[1]
+(folder/'OFL.txt').write_text('Archive Studio is a renamed display subset of Noto Sans CJK SC Regular.\n'+license)
+print('SCREEN_FONT',len(chars),(folder/'Studio.otf').stat().st_size)

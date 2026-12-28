@@ -13,6 +13,8 @@
 |[终极变异查看器](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Mutants-Viewer.zip)|八种造型与完整骨骼动作。可切换相机、回放技能、导出 PNG 和每个角色的 GLB|
 |[武器图鉴与试用](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Weapons-Viewer.zip)|334 件外观图与特效图、12 段示例视频、240 款试用和资料表。实时三维需另取 glb 文件夹|
 
+**[Godot 终极变异小包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Godot-Mutants.zip)** 含八套变异体和母体，完整解压后在 Godot 4.7.2 导入 `integration/godot/project.godot`，按 F5 运行。可在右上方选 00 跟随动作，也可选 05 看脸部，06 看技能。详见[接入说明](integration/godot/README.md)。
+
 本分支可持续更新。要固定已检查的道具、角色和持械模型，可使用[首批完整模型快照 c5afd2f](https://github.com/john-wang880/dustline-offline/tree/c5afd2f54038514fc1bf769d67d0e7f5c58f3d67)。按编号查文件的方法见[素材取用说明](docs/start.md)。
 
 ![六种变异体与两种母体的独立造型](docs/Archive16-Mutants.jpg)
@@ -61,6 +63,12 @@
 终极变异按 2016 年资料保留 **疾风体、咆哮体、缠绕体、魅影、铁甲体、妖姬、母体、终极母体**。点开[镜头与技能帧号](docs/mutation.md)或[生命与攻击对照](catalog/mutants.csv)查看每一项的依据和估计。技能特写只演示一次施放，持续时间另见参数表。
 
 ![终极变异技能示例](docs/Archive16-Skills.jpg)
+
+## 在 Godot 中使用
+
+用本分支的 [Godot 示例](integration/godot) 可直接检索模型、逐帧查看动作、切换镜头。示例每次只加载一个模型，能按参数表调整换弹动画时长。单独在编辑器中导入带动作 GLB 时，请关闭动画导入选项 Remove Immutable Tracks，避免片段切换后出现残留特效。
+
+[终极母体射线](docs/Godot-Ultimate.png)　[第一人称](docs/Godot-First.png)　[换弹近景](docs/Godot-Reload.png)
 
 ## 文件位置
 
