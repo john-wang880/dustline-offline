@@ -35,6 +35,7 @@ func test():
 	await frames(4)
 	seed(173)
 	var g=game
+	g.ballistics.rng.seed=173
 	g.change_map(false)
 	await frames(3)
 	check(g.state=="menu","title screen")
@@ -84,6 +85,10 @@ func test():
 	check(target.push.length()>4.,"unshielded mutant receives knockback")
 	target.shield=180.
 	hp_snapshot(g,target)
+	# The regeneration tick advances the target's pursuit by a tenth of
+	# a second. Return it to the firing line before the critical hit.
+	target.position=g.player.position+Vector3.FORWARD*6
+	target.rotation.y=PI
 	target.shield=0.
 	g.pitch=.049
 	g._camera(0.)

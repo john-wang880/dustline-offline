@@ -16,10 +16,68 @@ var turn=0.
 var dragging=false
 var target=Rect2()
 var ids=[]
+var index=preload("res://armory_index.gd").new()
+var counts=[0,0,0,0]
+
+func setup(h,g):
+	index.prepare(h,query.bind(g))
+
+func query(t,g):
+	index.update(t)
+	if g.panel!="locker": return
+	group=0
+	refresh(g)
+	if not ids.is_empty(): return
+	for slot in 4:
+		if counts[slot]>0:
+			select_tab(g,slot)
+			page=0
+			break
+
+func clear_search(g):
+	index.field.text=""
+	query("",g)
+
+func shortcut(g,event):
+	if index.field.has_focus():
+		if event.keycode==KEY_ESCAPE:
+			clear_search(g)
+			index.blur()
+			g.get_viewport().set_input_as_handled()
+		elif event.keycode in [KEY_ENTER,KEY_KP_ENTER]:
+			if not ids.is_empty(): choose(g,ids[page*PAGE])
+			index.blur()
+			g.get_viewport().set_input_as_handled()
+		# Character input and IME composition go to the native LineEdit.
+		return true
+	if event.keycode==KEY_SLASH or (event.ctrl_pressed and event.keycode==KEY_F):
+		index.focus()
+		g.get_viewport().set_input_as_handled()
+		return true
+	if event.keycode==KEY_F:
+		toggle_favorite(g,g.draft[g.pending_bag][g.locker_tab])
+		return true
+	if event.keycode==KEY_ESCAPE and not index.field.text.is_empty():
+		clear_search(g)
+		return true
+	return false
+
+func toggle_favorite(g,id):
+	index.favorite(g,id)
+	g.sfx.play("select",.49)
+	if index.starred:
+		var before=page
+		refresh(g)
+		page=mini(before,pages()-1)
+
+func choose(g,id):
+	g.draft[g.pending_bag][g.locker_tab]=id
+	turn=0.
 
 func open(g):
 	standard=false
 	dragging=false
+	index.reset(g.options.get_value("gear","favorites",[]))
 	select_tab(g,0)
 
 func select_tab(g,slot):
@@ -31,7 +89,9 @@ func select_tab(g,slot):
 
 func refresh(g,find_current=false):
 	page=0
-	ids=Kit.matching(g.locker_tab,group,standard)
+	for slot in 4:
+		counts[slot]=index.find_items(slot,0,standard).size()
+	ids=index.find_items(g.locker_tab,group,standard)
 	if find_current:
 		var n=ids.find(g.draft[g.pending_bag][g.locker_tab])
 		if n>=0: page=floori(float(n)/PAGE)
@@ -42,18 +102,26 @@ func pages():
 func flip(direction):
 	page=posmod(page+direction,pages())
 
-func handle(event):
+func handle(g,event):
 	if event is InputEventMouseMotion and dragging:
 		turn=wrapf(turn+event.relative.x*.012,-PI,PI)
 		return true
 	if event is InputEventMouseButton:
+		if index.field.get_rect().has_point(event.position) and not dragging: return true
 		if event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
 			dragging=false
 			return true
 		if not event.pressed: return false
+		if index.field.has_focus(): index.blur()
 		if event.button_index==MOUSE_BUTTON_WHEEL_UP or event.button_index==MOUSE_BUTTON_WHEEL_DOWN:
 			flip(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
 			return true
+		if event.button_index==MOUSE_BUTTON_RIGHT:
+			for key in g.hud.buttons:
+				if key.begins_with("gear") and g.hud.buttons[key].has_point(event.position):
+					toggle_favorite(g,Kit.OPTIONS[g.locker_tab][int(key.trim_prefix("gear"))])
+					return true
+		if g.hud.buttons.get("star",Rect2()).has_point(event.position): return false
 		if target.has_point(event.position):
 			if event.button_index==MOUSE_BUTTON_LEFT: dragging=true
 			elif event.button_index==MOUSE_BUTTON_RIGHT: turn=0.
@@ -69,6 +137,19 @@ func command(g,key):
 	elif key=="standard":
 		standard=not standard
 		refresh(g,true)
+	elif key=="star":
+		toggle_favorite(g,g.draft[g.pending_bag][g.locker_tab])
+	elif key=="starred":
+		index.starred=not index.starred
+		query(index.field.text,g)
+	elif key=="special":
+		index.special=not index.special
+		query(index.field.text,g)
+	elif key=="clear_filters":
+		index.special=false
+		index.starred=false
+		standard=false
+		clear_search(g)
 	elif key.begins_with("bag"):
 		g.pending_bag=int(key.trim_prefix("bag"))
 		select_tab(g,g.locker_tab)
@@ -79,8 +160,7 @@ func command(g,key):
 	elif key.begins_with("gear"):
 		var k=int(key.trim_prefix("gear"))
 		if k>=0 and k<Kit.OPTIONS[g.locker_tab].size():
-			g.draft[g.pending_bag][g.locker_tab]=Kit.OPTIONS[g.locker_tab][k]
-			turn=0.
+			choose(g,Kit.OPTIONS[g.locker_tab][k])
 
 func _paint(id):
 	return Color.hex((Kit.PAINT[id]<<8)+255)
@@ -107,6 +187,7 @@ func _stats(id):
 	return [["中心伤害",str(int(shell.damage)),shell.damage/1460.],["半径 / 米","%.1f"%shell.radius,shell.radius/9.],["引信 / 秒","%.2f"%shell.fuse,1.-shell.fuse/2.45],["初始携带","1",1.]]
 
 func _header(h,g,x,y):
+	index.field.position=Vector2(x+741,y+28)
 	for i in 3:
 		var left=x+273+149*i
 		var active=i==g.pending_bag
@@ -133,6 +214,8 @@ func _categories(h,g,x,y):
 		h.rect(x+40,yy,207,117,ACTIVE if active else (SLATE if hover else TILE))
 		h.rect(x+40,yy,4,117,color if active else Color("314659"))
 		h.txt("0%d    "%(i+1)+["主武器","副武器","近战","投掷"][i],x+57,yy+18,15,h.WHITE if active else DIM)
+		if index.starred or index.special or not index.tokens.is_empty():
+			h.txt(str(counts[i]),x+204,yy+18,14,h.CYAN if counts[i] else DIM,1.)
 		if active: h.icon("next",x+226,yy+17,color,.63)
 		_pic(h,id,x+153,yy+60,127)
 		h.txt(Kit.LABELS[id],x+57,yy+96,17,color if id in Kit.HERO else h.WHITE)
@@ -145,6 +228,13 @@ func _categories(h,g,x,y):
 		if active or hover: h.rect(xx,y+111,85,42,SLATE)
 		if active: h.rect(xx,y+151,85,3,h.RED)
 		h.txt(filters[j],xx+42,y+131,17,h.GOLD if filters[j]=="英雄" else (h.WHITE if active or hover else DIM),.5)
+	for j in 2:
+		var pos=x+1000+84*j
+		var active=index.starred if j==0 else index.special
+		var hot=h.button("starred" if j==0 else "special",pos,y+111,79,42)
+		h.rect(pos,y+111,79,42,ACTIVE if active or hot else TILE)
+		h.txt("收藏" if j==0 else "特技",pos+39,y+131,16,h.CYAN if active else (h.WHITE if hot else h.TEXT),.5)
+		if active: h.rect(pos,y+151,79,3,h.CYAN)
 	h.txt("共  %d  件"%ids.size(),x+1256,y+132,16,h.TEXT,1.)
 
 func _show(h,g,id,x,y):
@@ -162,6 +252,8 @@ func _show(h,g,id,x,y):
 	var sub=Kit.TYPES[id]
 	if id in Kit.META and not Kit.META[id].base.is_empty(): sub+="   /   "+Kit.LABELS[Kit.META[id].base]+" 改型"
 	h.txt(sub,x+21,y+56,15,DIM)
+	var favorite=h.button("star",x+328,y+9,42,42)
+	h.txt("★",x+349,y+27,23,h.GOLD if id in index.favorites else (h.WHITE if favorite else Color("506a7e")),.5)
 	if id in Kit.HERO:
 		h.cut(x+383,y+14,90,28,Color(paint,.151),6)
 		h.txt("英雄级",x+428,y+27,16,paint,.5)
@@ -196,8 +288,13 @@ func _cards(h,g,id,x,y):
 		if key in Kit.HERO:
 			h.poly([Vector2(left+1,top+1),Vector2(left+20,top+1),Vector2(left+1,top+20)],h.GOLD)
 		_pic(h,key,left+75,top+34,132 if hot else 124)
-		h.txt(Kit.LABELS[key],left+75,top+73,16,paint if active or key in Kit.HERO else h.WHITE,.5)
-	if ids.is_empty(): h.txt("当前筛选下没有装备",x+233,y+195,18,DIM,.5)
+		if key in index.favorites: h.txt("★",left+136,top+12,15,h.GOLD,.5)
+		h.txt(Kit.LABELS[key],left+75,top+73,_fit(h,Kit.LABELS[key],16,143),paint if active or key in Kit.HERO else h.WHITE,.5)
+	if ids.is_empty():
+		h.txt("右键点击装备卡片即可收藏" if index.starred and index.favorites.is_empty() else "当前筛选下没有装备",x+233,y+155,18,DIM,.5)
+		var hot=h.button("clear_filters",x+153,y+188,160,42)
+		h.rect(x+153,y+188,160,42,ACTIVE if hot else TILE)
+		h.txt("清除筛选",x+233,y+208,17,h.CYAN,.5)
 	for j in 2:
 		var xx=x+(308 if j else 0)
 		var hot=h.button("next" if j else "prev",xx,y+402,158,35) if pages()>1 else false
@@ -215,5 +312,7 @@ func draw(h,g):
 	_show(h,g,selected,x+275,y+174)
 	_cards(h,g,selected,x+790,y+174)
 	h.line(x+40,y+632,x+1256,y+632,h.SOFT)
-	h.txt("1 / 2 / 3  选背包      滚轮  翻页      B  装备      Esc  取消",x+42,y+678,17,h.TEXT)
+	var tip="1 / 2 / 3  选背包      滚轮  翻页      右键卡片  收藏      B  装备      Esc  取消"
+	if index.field.has_focus(): tip="输入型号或中文名，空格分隔关键词      回车  选本页首件      Esc  清空搜索"
+	h.txt(tip,x+42,y+678,17,h.TEXT)
 	h.action("equip","装备背包",x+996,y+649,260,56)

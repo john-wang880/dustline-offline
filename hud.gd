@@ -26,6 +26,7 @@ var shade=GradientTexture2D.new()
 func init(match_game):
 	g=match_game
 	add_child(viewer)
+	locker.setup(self,g)
 	for i in 48: rim.append(Vector2.from_angle(i*TAU/48.)*78.)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -138,7 +139,7 @@ func button(id,x,y,w,h):
 	return buttons[id].has_point(pointer)
 
 func menu_input(event):
-	if g.panel=="locker" and locker.handle(event): return
+	if g.panel=="locker" and locker.handle(g,event): return
 	if not event is InputEventMouseButton or not event.pressed or event.button_index!=MOUSE_BUTTON_LEFT: return
 	if g.state=="active": return
 	for key in buttons:
@@ -193,7 +194,9 @@ func _draw():
 	center=size*.5
 	pointer=get_local_mouse_position()
 	buttons.clear()
-	if g.panel!="locker": viewer.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	if g.panel!="locker":
+		viewer.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		locker.index.field.visible=false
 	if g.state=="menu": _menu()
 	else: _game()
 	if g.state in ["paused","end"] or g.panel!="":

@@ -287,6 +287,8 @@ func locker():
 	hud.locker.open(self)
 
 func close_locker(accept:bool):
+	hud.locker.index.blur()
+	hud.locker.index.field.visible=false
 	if accept:
 		drill_until=-1.
 		bags=draft.duplicate(true)
@@ -496,6 +498,7 @@ func _notification(what):
 func _input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		if panel=="locker":
+			if hud.locker.shortcut(self,event): return
 			match event.keycode:
 				KEY_1,KEY_2,KEY_3: hud.activate("bag"+str(event.keycode-KEY_1))
 				KEY_A,KEY_LEFT,KEY_PAGEUP: hud.activate("prev")
