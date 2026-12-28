@@ -166,7 +166,7 @@ func test():
 	check(g.player.hp==127.,"evolution cannot be repeated")
 	g.remain=41.
 	await frames(3)
-	check(victim.alpha and victim.ascended,"computer controlled transformation")
+	check(victim.infected and victim.ascended and not victim.alpha,"ordinary bot gains final stats without becoming an alpha")
 	g.remain=.01
 	await frames(3)
 	check(g.state=="end" and g.human_win,"successful defense ends the round")

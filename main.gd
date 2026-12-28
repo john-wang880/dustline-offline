@@ -485,7 +485,8 @@ func on_change():
 	if clock>0:
 		sfx.play("transform")
 		fire=false
-		if player.infected and player.ascended: tell("按 2 切换蚀星，按 3 切回利爪",2.2)
+		if player.alpha and player.ascended: tell("按 2 切换蚀星，按 3 切回利爪",2.2)
+		elif player.infected and player.ascended: tell("终极强化   生命、攻击、跳跃和移速提升",2.2)
 		elif player.infected: tell("已变异   靠近人类并挥爪感染",3.)
 
 func tell(msg:String,seconds:float=1.95):
@@ -573,10 +574,12 @@ func _input(event):
 			KEY_SPACE: jumping=true
 			KEY_F: power()
 			KEY_E: use_action()
+			KEY_X:
+				if cure_time<=0.: player.promote()
 
 func select_weapon(slot:int,redraw:bool=false):
 	if player.infected:
-		if not player.ascended or player.respawn>0.: return
+		if not player.alpha or not player.ascended or player.respawn>0.: return
 		if slot not in [1,2,3,5]: return
 		var next=5 if slot in [1,5] else 3
 		if next==weapon: return
@@ -645,7 +648,7 @@ func power():
 
 func use_action():
 	if player.respawn>0: return
-	if finale and not player.ascended:
+	if finale and not player.ascended and (not player.infected or player.alpha):
 		player.evolve()
 		tell("母体狂化    2 蚀星    3 利爪" if player.infected else "英雄觉醒   射击与刀锋强化")
 	elif serum>0 and not cured and player.infected and cure_time<=0.:
@@ -1144,6 +1147,9 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			return
 		b.change(true)
 		a.stats[1]+=1
+		if ultimate and not a.alpha:
+			a.infections=mini(a.infections+1,Fighter.PROMOTION_TARGET)
+			if a==player and a.can_promote(): tell("感染达到三人   按 X 进化为母体",2.)
 		if a==player:
 			reward("感染",b.title)
 			player.hp=minf(player.max_hp,player.hp+210.)

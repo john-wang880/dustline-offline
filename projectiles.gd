@@ -45,7 +45,7 @@ func _seed(g,point:Vector3):
 
 func release(g):
 	primed=false
-	if not g.player.ascended or not g.player.infected or g.player.respawn>0.: return
+	if not g.player.ascended or not g.player.alpha or g.player.respawn>0.: return
 	cooldown=LOCKOUT
 	var direction=Vector3.FORWARD.rotated(Vector3.RIGHT,g.pitch).rotated(UP,g.yaw)
 	var p=g._eye()

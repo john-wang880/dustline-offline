@@ -252,7 +252,7 @@ func _menu():
 			poly([Vector2(xx+181,by+61),Vector2(xx+204,by+38),Vector2(xx+204,by+61)],RED)
 			line(xx+192,by+54,xx+195,by+57,WHITE,1.5)
 			line(xx+195,by+57,xx+201,by+50,WHITE,1.5)
-	txt("感染他人可获血清，最后 45 秒按 E 变身。" if g.ultimate else "人类坚守到最后，变异体需要感染所有人。",x,by+85,16,TEXT)
+	txt("最后 45 秒，人类和母体按 E 变身，变异体自动强化。" if g.ultimate else "人类坚守到最后，变异体需要感染所有人。",x,by+85,16,TEXT)
 	for j in 2:
 		var left=x+j*217
 		var yy=by+111
@@ -329,7 +329,7 @@ func _options():
 		txt("人类",x+44,y+435,17,CYAN)
 		txt("守到计时结束。触碰绿色补给箱恢复生命和弹药。",x+119,y+435,17)
 		txt("变异体",x+44,y+477,17,RED)
-		txt("挥爪感染人类，倒下 4 秒后重生。面向梯子按 W 可攀爬。",x+119,y+477,17)
+		txt("倒下 4 秒后重生。终极变异中感染 3 人可按 X 进化为母体。",x+119,y+477,17)
 		txt("终极",x+44,y+519,17,GOLD)
 		txt("普通变异体感染他人后 15 秒内按 E 注射血清，耗时 2 秒。",x+119,y+519,17)
 		txt("血清每局一次。最后 45 秒血清失效，按 E 变身。",x+119,y+552,17)
@@ -362,10 +362,12 @@ func _result():
 	var y=p.y
 	txt(("人类" if g.human_win else "变异体")+"胜利",center.x,y+162,58,CYAN if g.human_win else RED,.5)
 	txt(g.map_title+"   /   "+("终极变异" if g.ultimate else "经典变异")+"   /   "+("已变异" if g.player.infected else "人类幸存"),center.x,y+224,17,TEXT,.5)
-	for i in 4:
-		var xx=x+107+i*153
-		txt(["击杀","感染","总伤害","存活时间"][i],xx,y+281,17,TEXT,.5)
-		txt(g.player.stats[i] if i<3 else str(int(g.survival))+" 秒",xx,y+325,29,WHITE,.5)
+	var totals=g.player.stats+[str(int(g.survival))+" 秒",g.player.merit()]
+	for i in 5:
+		var xx=x+91+i*123
+		txt(["击杀","感染","总伤害","存活时间","积分"][i],xx,y+268,17,TEXT,.5)
+		txt(totals[i],xx,y+309,27,GOLD if i==4 else WHITE,.5)
+	txt("持刀斩杀   %d 次        额外积分   +%d        最高攻击力   %d%%"%[g.knife_kills,30*g.knife_kills,g.attack_percent],center.x,y+355,16,GOLD,.5)
 	action("menu","返回主菜单",x+44,y+385,245,62,false)
 	action("again","再来一局",x+307,y+385,323,62)
 
@@ -413,16 +415,17 @@ func _radar():
 	txt(loc,p.x,197,15,WHITE,.5,true)
 
 func _scoreboard():
-	var p=pane("战绩面板",730,649)
-	for i in 5:
-		txt(["队员","阵营","击杀","感染","伤害"][i],p.x+[83,245,403,501,615][i],p.y+121,17,TEXT,.5)
+	var p=pane("战绩面板",814,649)
+	for i in 6:
+		txt(["队员","身份","击杀","感染","伤害","积分"][i],p.x+[104,258,393,484,594,719][i],p.y+121,17,TEXT,.5)
 	for f in g.fighters:
 		var yy=p.y+162+f.id*39
-		if f==g.player: rect(p.x+32,yy-17,666,36,Color("ffffff1c"))
+		if f==g.player: rect(p.x+32,yy-17,750,36,Color("ffffff1c"))
 		var c=RED if f.infected else CYAN
-		txt(f.title,p.x+83,yy,17,WHITE,.5)
-		txt("变异体" if f.infected else "人类",p.x+245,yy,17,c,.5)
-		for k in 3: txt(f.stats[k],p.x+[403,501,615][k],yy,17,WHITE,.5)
+		txt(f.title,p.x+104,yy,17,WHITE,.5)
+		txt(f.role(),p.x+258,yy,17,GOLD if f.hero else c,.5)
+		for k in 3: txt(f.stats[k],p.x+[393,484,594][k],yy,17,WHITE,.5)
+		txt(f.merit(),p.x+719,yy,17,GOLD,.5)
 
 func _drill_hud():
 	var data=g.courses()[g.drill]
@@ -545,8 +548,7 @@ func _game():
 	cut(21,h-46,255,62,Color("0a1420c9"),8)
 	icon("cross",52,h-21,RED if low else col,.88)
 	txt(ceili(p.hp),77,h-25,29,WHITE)
-	var role=("狂化母体" if p.ascended else ("变异母体" if p.alpha else "变异体")) if p.infected else ("人类英雄" if p.hero else "人类守卫")
-	txt(role,251,h-23,16,col,1)
+	txt(p.role(),251,h-23,16,col,1)
 	rect(40,h+1,211,6,SOFT)
 	rect(40,h+1,211*p.hp/p.max_hp,6,RED if low else col)
 	if p.anchored and p.respawn<=0.:
@@ -574,7 +576,7 @@ func _game():
 	var boosted=p.run_time if p.infected else g.boost
 	txt("生效" if boosted>0 else ("就绪" if p.special<=0 else "%ds"%ceili(p.special)),cx+74,h-9,15,col if p.special<=0 or boosted>0 else TEXT,1.)
 	if p.respawn<=0:
-		if g.finale and not p.ascended:
+		if g.finale and not p.ascended and (not p.infected or p.alpha):
 			cut(cx-146,h-85,292,39,PLATE)
 			txt("[ E ]   "+("狂化为终极母体" if p.infected else "变身为人类英雄"),cx,h-68,18,GOLD,.5)
 		elif g.cure_time>0:
@@ -649,8 +651,12 @@ func _game():
 		txt("3    切回利爪",width-55,h-69,16,WHITE,1.,true)
 		if g.windup>0.:
 			draw_arc(center,23.,-PI*.5,-PI*.5+TAU*progress,36,color,2.8,true)
-	elif g.weapon==3 and p.ascended:
+	elif g.weapon==3 and p.alpha and p.ascended:
 		txt("2   蚀星",width-55,h-23,16,Color("e291ff"),1.)
+	elif g.weapon==3 and not p.alpha and g.ultimate:
+		txt("X  进化母体" if p.can_promote() else "感染  %d / %d"%[p.infections,p.PROMOTION_TARGET],width-55,h-23,16,GOLD if p.can_promote() else WHITE,1.)
+		cut(width-278,h-85,244,31,PLATE,6)
+		txt("进化后无法使用血清" if p.can_promote() else "感染三人可进化为母体",width-156,h-70,15,TEXT,.5)
 	elif g.weapon==4: txt("左远投   右近投",width-55,h-23,15,GOLD,1.)
 	else: txt("右键突刺" if Kit.gesture(id)=="knife" else "右键重击",width-55,h-23,16,col,1.)
 	if g.scores and g.state=="active": _scoreboard()

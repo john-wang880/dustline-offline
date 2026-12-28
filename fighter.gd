@@ -23,6 +23,8 @@ var title := ""
 var infected := false
 var alpha := false
 var hero := false
+const PROMOTION_TARGET := 3
+var infections := 0
 var hp := 100.0
 var max_hp := 100.0
 var ascended := false
@@ -96,7 +98,25 @@ func init(match_game, number:int, label:String, start:Vector3, post:Vector3):
 
 func evolve():
 	if ascended or respawn>0: return
-	change(infected,true,true)
+	change(infected,not infected or alpha,true)
+
+func can_promote():
+	return game.ultimate and infected and not alpha and infections>=PROMOTION_TARGET and respawn<=0.
+
+func promote():
+	if not can_promote(): return
+	change(true,true,game.finale)
+	if id==0:
+		game.tell("进化成功   终极母体   2 蚀星   3 利爪" if ascended else "进化成功   成为母体",1.9)
+
+func role():
+	if hero: return "人类英雄"
+	if not infected: return "人类守卫"
+	if alpha: return "终极母体" if ascended else "变异母体"
+	return "强化变异体" if ascended else "变异体"
+
+func merit():
+	return stats[0]*10+stats[1]*15+floori(stats[2]/200.)+(game.knife_kills*30 if id==0 else 0)
 
 func change(mut:bool,leader:bool=false,final_form:bool=false):
 	_form+=1
@@ -118,6 +138,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	grace=0.
 	climbing=false
 	approach={}
+	if mut!=infected: infections=0
 	infected=mut
 	alpha=mut and leader
 	hero=not mut and leader
@@ -202,7 +223,10 @@ func tick(dt:float):
 		return
 	time_alive+=dt
 	if not infected and id==0: game.survival+=dt
-	if game.finale and id!=0 and not ascended and game.remain<game.FINAL_WINDOW-float(id%5)*.62:
+	if id!=0 and can_promote(): promote()
+	if game.finale and infected and not alpha and not ascended:
+		evolve()
+	elif game.finale and id!=0 and not ascended and game.remain<game.FINAL_WINDOW-float(id%5)*.62:
 		evolve()
 	if infected: _recover(dt)
 	if id!=0:
@@ -211,7 +235,7 @@ func tick(dt:float):
 			simulate(dt,Vector3.ZERO,0.,false)
 			return
 		_bot(dt)
-		if ascended and infected and game.ultimate and game.finale:
+		if ascended and alpha and game.ultimate and game.finale:
 			ranged_delay=maxf(0.,ranged_delay-dt)
 			game.missiles.prepare(game,self)
 
@@ -391,7 +415,7 @@ func _resolve_claw():
 	if delta.length_squared()>=CLAW_RANGE*CLAW_RANGE or delta.dot(_claw_face)<0.: return
 	if absf(delta.cross(_claw_face).y)>CLAW_HALF_WIDTH: return
 	if not game.clear(position+UP*1.25,target.position+UP*1.04): return
-	game.strike(self,target,(65 if ascended else 53) if alpha else 43,false)
+	game.strike(self,target,(65 if ascended else 53) if alpha else (57 if ascended else 43),false)
 
 func _bot(dt:float):
 	if _claw_target!=null and attack<=CLAW_LENGTH-CLAW_HIT+.000001:
