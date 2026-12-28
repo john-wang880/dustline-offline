@@ -65,16 +65,25 @@ func _line(f)->bool:
 	var field=f.game.frontier
 	windup=ROOFTOP_PREP if field else PREP
 	if field:
+		# Two headings may start on the same roof. Choose the closest
+		# marker with a real sightline, independent of the data order.
+		var dist=2.64
+		lane=-1
 		for i in field.LEAPS.size():
 			var approach=field.LEAPS[i]
-			if absf(f.position.y-approach.start.y)>.11 or f.position.distance_squared_to(approach.start)>2.64: continue
-			origin=approach.start
+			var range2=f.position.distance_squared_to(approach.start)
+			if absf(f.position.y-approach.start.y)>.11 or range2>dist: continue
+			var previous=endpoint
 			endpoint=field.TEAMS[i][0]
+			if not _valid(f):
+				endpoint=previous
+				continue
+			origin=approach.start
 			heading=((endpoint-origin)*FLAT).normalized()
 			lane=i
 			released=approach.release/60.
-			return true
-		return false
+			dist=range2
+		return lane>=0
 	if absf(f.position.y-3.65)>.12: return false
 	var city=f.game.Astral
 	if f.position.distance_squared_to(ARCADE)<4.84:

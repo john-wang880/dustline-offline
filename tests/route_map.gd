@@ -72,7 +72,7 @@ func run():
 	var chart=g.hud.chart
 	chart.origin=Vector2(370,325)
 	chart.scale=10.
-	for name in ["city","depot","pass","quarry"]:
+	for name in ["city","depot","pass","quarry","harbor"]:
 		g.select_arena(name)
 		await physics_frame
 		_switches(chart)

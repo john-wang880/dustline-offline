@@ -98,7 +98,7 @@ func run():
 	g.ultimate=true
 	g.bags=g.Kit.BASES.duplicate(true)
 	g.equip(0)
-	for name in ["city","depot","pass","quarry"]:
+	for name in ["city","depot","pass","quarry","harbor"]:
 		g.select_arena(name)
 		await _sync_navigation()
 		for n in g.courses().size():

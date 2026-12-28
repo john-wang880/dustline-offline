@@ -1,4 +1,4 @@
-"""Mesh builder for the two outdoor arenas. All coordinates are in game metres.
+"""Mesh builder for the outdoor arenas. All coordinates are in game metres.
 
 Each editable asset is a separate Blender mesh. GPU batches and primitive
 hit volumes are derived from the same dimensions. Only the latter are used
@@ -277,8 +277,9 @@ class Site:
             u=(i+.5)/steps
             phi=2.39996323*i
             samples.append((sqrt(u)*cos(phi),sqrt(u)*sin(phi),sqrt(1-u)))
+        limit_x,limit_z=(45,35) if self.name=='harbor' else (32,29)
         def ao(p,n):
-            if fast or p.y>11 or abs(p.x)>32 or abs(p.z)>29: return 1.
+            if fast or p.y>11 or abs(p.x)>limit_x or abs(p.z)>limit_z: return 1.
             key=tuple(round(a*25) for a in p)+tuple(round(a*5) for a in n)
             if key in cache: return cache[key]
             u=n.cross(Z if abs(n.z)<.86 else X).normalized()

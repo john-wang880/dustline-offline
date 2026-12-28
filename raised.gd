@@ -36,6 +36,7 @@ func jump_lane(p:Vector3,goal:Vector3) -> Vector3:
 const SKY_SHADER="""
 shader_type sky;
 uniform bool day=false;
+uniform bool coast=false;
 float hash(vec2 p) {
 	vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
 	p3+=dot(p3,p3.yzx+19.19);
@@ -67,25 +68,25 @@ void sky() {
 	float disc=1.-smoothstep(.067,.0687,dist);
 	float powder=value_noise(d.xy*74.)*.083+value_noise(d.xy*167.)*.061;
 	col=mix(col,vec3(1.03,1.03,1.012)-powder*vec3(.93,.88,.79),disc);
-	vec2 uv=d.xz/max(.17,d.y)*vec2(2.,3.42);
+	vec2 uv=d.xz/sqrt(.017+d.y*d.y)*vec2(2.,3.42);
 	float bank=value_noise(uv)*.526+value_noise(uv*2.08)*.269+value_noise(uv*4.13)*.141+value_noise(uv*8.27)*.064;
-	float vapour=smoothstep(.479,.81,bank)*(.13+.45*(1.-h));
+	float vapour=smoothstep(.479,.81,bank)*(.13+.45*(1.-h))*smoothstep(.011,.156,h);
 	col=mix(col,mix(vec3(.773,.627,.596),vec3(.265,.362,.52),h*1.644),vapour);
 	if (day) {
-		vec3 light=normalize(vec3(1.015,1.241,.646));
+		vec3 light=normalize(coast?vec3(-.671,1.,.886):vec3(1.015,1.241,.646));
 		float theta=length(light-d);
 		float dust=pow(1.-h,6.5);
 		float corona=.616*exp(-theta*6.)+1.32*exp(-theta*39.);
 		vec3 sky_color=mix(vec3(.27,.643,.874),vec3(.044,.292,.622),smoothstep(.18,.953,h));
-		vec2 w=d.xz/max(.082,d.y)*vec2(.556,1.527);
+		vec2 w=d.xz/sqrt(.0039+h*h)*vec2(.556,1.527);
 		float body=value_noise(w)*.532+value_noise(w*2.2)*.232+value_noise(w*3.94)*.146;
 		body+=value_noise(w*8.43)*.084+value_noise(w*15.89)*.054+value_noise(w*35.03)*.031;
 		float band=smoothstep(.468,.79,body);
 		float feather=smoothstep(.28,.77,value_noise(w*vec2(.34,3.218)+2.43))*smoothstep(.3,.75,bank);
 		vec3 c=mix(vec3(.828,.846,.892),vec3(1.,.998,.974),smoothstep(.592,.681,body));
-		sky_color=mix(sky_color,c,clamp(.838*band+.24*feather,0.,1.));
+		sky_color=mix(sky_color,c,clamp(.838*band+.24*feather,0.,1.)*smoothstep(.036,.169,h));
 		sky_color+=corona*vec3(1.,.838,.568);
-		col=mix(sky_color,vec3(.997,.879,.69),dust);
+		col=mix(sky_color,coast?vec3(.705,.858,.916):vec3(.997,.879,.69),dust);
 	}
 	COLOR=col;
 }

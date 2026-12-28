@@ -1,7 +1,8 @@
 extends "res://tests/astral.gd"
 # Stress replay. Measure single contact with a stationary, unarmed survivor
-# from each of the eight reserves and twelve starts. Set -- quick to use
-# one actor and only the reserves. Use -- filter name to isolate one post.
+# from each reserve and start. -- quick checks the first eight reserves
+# with one actor (or all three forms in mixed mode). Use -- filter to
+# select destinations by name.
 var mixed=false
 var crouched=false
 var destinations={
@@ -128,7 +129,13 @@ func duration(a,start,point,k):
 	a.stuck=0.
 	g.clock=0.
 	seed(k)
-	for i in 1080:
+	# The farthest pair in the dock is over 95 m apart. Budget the
+	# unboosted running time plus corners and climbs for long crossings.
+	# Keep the original 18 s limit for existing maps and close chases.
+	var ticks=1080
+	if g.arena=="harbor":
+		ticks=maxi(ticks,ceili(60.*(start.distance_to(point)/4.55+9.5)))
+	for i in ticks:
 		g.clock+=DT
 		a.tick(DT)
 		if p.infected:return i*DT

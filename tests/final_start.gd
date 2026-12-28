@@ -113,9 +113,9 @@ func run():
 	check(g.ultimate and not system.selected and not system.active,"full round by default")
 	g.hud.activate("period")
 	check(system.selected and not system.active,"explicit shortcut selected")
-	for m in 6:
-		g.select_arena(["city","depot","fort","pass","quarry","city"][m])
-		if m==5: g.cycle_light()
+	for m in 7:
+		g.select_arena(["city","depot","fort","pass","quarry","harbor","city"][m])
+		if m==6: g.cycle_light()
 		await _sync_navigation()
 		var count=system.formations(g).size()
 		for team in 2:

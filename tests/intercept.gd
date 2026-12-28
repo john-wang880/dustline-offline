@@ -178,7 +178,7 @@ func run():
 		await physics_frame
 		_counters(lane)
 		await physics_frame
-	for key in ["pass","quarry"]:
+	for key in ["pass","quarry","harbor"]:
 		g.select_arena(key)
 		await _sync_navigation()
 		for lane in g.frontier.LEAPS.size():

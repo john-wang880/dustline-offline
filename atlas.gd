@@ -3,6 +3,7 @@ extends RefCounted
 # A static photograph keeps the active arena and its navigation region alive
 # until a selection is confirmed. See tools/levels/views.gd for the views.
 const INDEX={
+	"harbor":["赤湾船坞","大图  ·  船坞突围","蹬高箱上甲板，沿东吊台转向蓝箱。西边还有一条蹲行检修道。"],
 	"pass":["白砾关城","石桥与箱阵","穿过桥拱进中庭。登上盐仓后，可以跳过木棚转移到东哨。"],
 	"quarry":["雾岭矿场","断桥与吊盘","踩木坡冲上断桥。守吊盘时，别忘了听身后铁梯的脚步声。"],
 	"city":["星井古城","屋脊追逐","从织坊的长桥一路向北。登上日晷台后，留心母体的飞扑。"],
@@ -50,31 +51,31 @@ func draw(h,g):
 	var y=panel.y+111.
 	var moved=h.pointer.distance_squared_to(last_mouse)>1.
 	if moved: last_mouse=h.pointer
-	h.txt("数字键 1 至 5 直接选择",x+279,panel.y+50,17,h.TEXT)
+	h.txt("数字键 1 至 %d 直接选择"%g.MAPS.size(),x+279,panel.y+50,17,h.TEXT)
 	var close=h.button("close",x+938,panel.y+27,107,43)
 	h.cut(x+938,panel.y+27,107,43,h.SOFT if close else Color("203341"),5)
 	h.txt("返回   Esc",x+991,panel.y+47,17,h.GOLD if close else h.TEXT,.5)
 	var w=327.
 	for i in g.MAPS.size():
 		var id=g.MAPS[i]
-		var row=y+102*i
-		if h.button("pick_"+id,x,row,w,93) and moved: current=i
+		var row=y+86*i
+		if h.button("pick_"+id,x,row,w,78) and moved: current=i
 	for i in g.MAPS.size():
 		var id=g.MAPS[i]
-		var row=y+102*i
+		var row=y+86*i
 		var chosen=current==i
 		var active=g.arena==id
-		h.rect(x,row,w,93,Color("2b4759") if chosen else Color("182c3b"))
-		_photo(h,id,x+12,row+13,119,67)
-		h.rect(x+12,row+13,25,23,h.GOLD if chosen else Color("081421e4"))
-		h.txt(i+1,x+24,row+24,15,h.INK if chosen else h.WHITE,.5)
-		h.txt(INDEX[id][0],x+148,row+29,23,h.WHITE)
-		h.txt(INDEX[id][1],x+148,row+62,16,h.TEXT)
+		h.rect(x,row,w,78,Color("2b4759") if chosen else Color("182c3b"))
+		_photo(h,id,x+12,row+6,119,67)
+		h.rect(x+12,row+6,25,23,h.GOLD if chosen else Color("081421e4"))
+		h.txt(i+1,x+24,row+17,15,h.INK if chosen else h.WHITE,.5)
+		h.txt(INDEX[id][0],x+148,row+24,23,h.WHITE)
+		h.txt(INDEX[id][1],x+148,row+55,16,h.TEXT)
 		if active:
-			h.txt("当前",x+w-13,row+29,14,h.CYAN,1.)
+			h.txt("当前",x+w-13,row+24,14,h.CYAN,1.)
 		if chosen:
-			h.rect(x,row,4,93,h.RED)
-			h.icon("next",x+w-24,row+62,h.GOLD,.63)
+			h.rect(x,row,4,78,h.RED)
+			h.icon("next",x+w-24,row+55,h.GOLD,.63)
 	var key=g.MAPS[current]
 	var scene=INDEX[key]
 	var px=x+350
@@ -87,7 +88,7 @@ func draw(h,g):
 	var stations=g.FIELDS[key].LANES.size() if key in g.FIELDS else g.final_start.LANES[key].size()
 	var text="终局守点  %d"%stations
 	if count: text+="     /     跳箱路线  %d"%count
-	if key in ["pass","quarry","city"]: text+="     /     昼夜可选"
+	if key in g.FIELDS or key=="city": text+="     /     昼夜可选"
 	h.txt(text,px+wide-19,y+363,16,h.TEXT,1.)
 	h.txt(scene[2],px,y+418,18,h.WHITE)
 	h.line(px,y+443,px+wide,y+443,h.SOFT)

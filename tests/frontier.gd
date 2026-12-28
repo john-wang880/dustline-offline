@@ -164,7 +164,7 @@ func run():
 	g.set_process(false)
 	g.set_physics_process(false)
 	g.initial_team=0
-	for name in ["pass","quarry"]:
+	for name in ["pass","quarry","harbor"]:
 		g.select_arena(name)
 		await _sync_navigation()
 		g.start()

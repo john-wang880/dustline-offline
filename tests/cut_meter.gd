@@ -87,7 +87,7 @@ func run():
 	var args=OS.get_cmdline_user_args()
 	var full="grid" in args
 	var attempted=0
-	for key in ["city","pass","quarry"]:
+	for key in ["city","pass","quarry","harbor"]:
 		if full and (key=="city" or (args.size()>1 and key not in args)): continue
 		g.select_arena(key)
 		if g.frontier: await _sync_navigation()

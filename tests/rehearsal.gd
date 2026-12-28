@@ -6,7 +6,7 @@ extends "res://tests/trials.gd"
 func run():
 	g.set_process(false)
 	g.set_physics_process(false)
-	for key in ["pass","quarry"]:
+	for key in ["pass","quarry","harbor"]:
 		g.select_arena(key)
 		await _sync_navigation()
 		for i in g.courses().size():

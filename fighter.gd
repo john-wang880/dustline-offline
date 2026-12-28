@@ -350,7 +350,10 @@ func tick(dt:float):
 	if id!=0 and can_promote(): promote()
 	if id!=0 and not game.ultimate and not game.duel and not infected and not hero and squad.damage_scale>=2.5:
 		evolve()
-	if game.finale and infected and not alpha and not ascended:
+	if game.finale and infected and not ascended and (not alpha or (id!=0 and pounce.state==pounce.SET and time_alive>=.2)):
+		# A mother already committed to a roof should transform before
+		# the run-up. Waiting for its ordinary staggered turn makes it
+		# a stationary rifle target long before it can attempt the jump.
 		evolve()
 	elif game.finale and id!=0 and not ascended and game.remain<game.FINAL_WINDOW-float(id%5)*.62:
 		evolve()
@@ -622,7 +625,15 @@ func _safe_rush(face:Vector3,delta:Vector3) -> bool:
 		if not game.clear(left,left+face*.91) or not game.clear(right,right+face*.91): return false
 	# Stay on the routed bridge or stair until direct pursuit has footing.
 	var probe=position+face*.87
-	return not game.clear(probe+UP*.52,probe-UP*1.08)
+	if not game.clear(probe+UP*.52,probe-UP*1.08): return true
+	# A short step down onto a second crate sits just outside the walk
+	# probe. Confirm a real lower landing before leaving the ledge, so a
+	# high mutant cannot oscillate between the edge and the rear ladder.
+	if infected and delta.y<-.53 and delta.length_squared()<14.:
+		var reach=position+face*minf(1.69,(delta*MASK_XZ).length())
+		var land=game.ray(reach+UP*.37,reach-UP*1.58)
+		return land and land.normal.y>.77 and absf(land.position.y-position.y-delta.y)<.29
+	return false
 
 func _resolve_claw():
 	# Consume even a miss. Replanning must never transfer a committed swipe
@@ -700,6 +711,14 @@ func _bot(dt:float):
 	if path_index<path.size():
 		dir=((path[path_index]-position)*MASK_XZ).normalized()
 	var jump=stuck>.52 and is_on_floor()
+	if game.frontier and has_footing() and path_index<path.size() and pursuit.timer<=0.:
+		# Recast can route across the very first riser from its side. A
+		# capsule walking into the vertical cheek must clear the lip before
+		# it can walk up the slope. Test the real obstacle, not a timer.
+		var step_to=path[path_index]-position
+		if step_to.y>.34 and step_to.y<.88 and step_to.length_squared()<2.28:
+			if test_move(global_transform,dir*.21) and game.clear(upper(),upper()+UP*1.72+dir*.76):
+				jump=true
 	var face=dir
 	if aim and foe!=null:
 		var delta:Vector3=foe.position-position

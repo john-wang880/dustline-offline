@@ -50,7 +50,7 @@ func run():
 	for i in g.MAPS.size():
 		g.next_map()
 		if not g.map_title in titles: titles.append(g.map_title)
-	check(titles.size()==5 and g.city,"map rotation")
+	check(titles.size()==g.MAPS.size() and g.city,"map rotation")
 	g.ultimate=true
 	g.initial_team=0
 	g.start()

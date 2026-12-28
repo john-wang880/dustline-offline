@@ -10,6 +10,7 @@ func _picker():
 	tap(KEY_DOWN)
 	tap(KEY_RIGHT)
 	tap(KEY_DOWN)
+	tap(KEY_RIGHT)
 	check(g.hud.atlas.current==0 and g.map==first,"preview wraps without spawning a second region")
 	tap(KEY_ESCAPE)
 	check(g.panel=="" and g.map==first,"escape cancels")

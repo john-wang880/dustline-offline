@@ -18,7 +18,7 @@ func run():
 	await physics_frame
 	g.set_process(false)
 	g.set_physics_process(false)
-	for name in ["city","depot","pass","quarry"]:
+	for name in ["city","depot","pass","quarry","harbor"]:
 		g.select_arena(name)
 		await physics_frame
 		for i in g.courses().size():

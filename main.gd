@@ -87,8 +87,8 @@ var city=true
 const PassMap=preload("res://passage.gd")
 const QuarryMap=preload("res://quarry.gd")
 const Frontier=preload("res://frontier.gd")
-const MAPS=["pass","quarry","city","depot","fort"]
-const FIELDS={"pass":PassMap,"quarry":QuarryMap}
+const MAPS=["pass","quarry","city","depot","fort","harbor"]
+const FIELDS={"pass":PassMap,"quarry":QuarryMap,"harbor":preload("res://harbor.gd")}
 var arena="city"
 var frontier
 var high_routes:bool:
@@ -219,19 +219,19 @@ func _ready():
 		sfx.personal.enabled=options.get_value("game","personal",true)
 	if not prefs_path.is_empty(): sfx.personal.apply(sfx._bank,sfx.loose)
 	equip(bag)
-	# Retain v2.4 choices. A new installation opens on the customs yard.
+	# Preserve saved map preferences. A new installation opens at the dry dock.
 	var previous="city" if city else "depot" if depot else "fort"
-	if not loaded and not prefs_path.is_empty(): previous="pass"
+	if not loaded and not prefs_path.is_empty(): previous="harbor"
 	var key=options.get_value("game","arena",previous)
 	select_arena(key if key is String and key in MAPS else previous)
 	if fullscreen and not is_fullscreen(): set_fullscreen(true)
 	fullscreen=is_fullscreen()
 	apply_options()
 	for i in 3:
-		var actor=Character.new()
+		var actor=Fighter.Infantry.new() if i==1 else Character.new()
 		add_child(actor)
-		actor.rotation.y=PI+[-.13,.25,.75][i]
-		actor.setup("alpha" if i==0 else "mutant",i)
+		actor.rotation.y=PI+[.27,-.88,.75][i]
+		if i!=1: actor.setup("alpha" if i==0 else "mutant",i)
 		gallery.append(actor)
 	go_menu()
 
@@ -258,6 +258,7 @@ func select_arena(key:String):
 	arena=key
 	city=key=="city"
 	depot=key=="depot"
+	cam.far=295. if key=="harbor" else 165.
 	frontier=FIELDS.get(key)
 	map=Frontier.new(frontier) if frontier else Astral.new() if city else Depot.new() if depot else Fort.new()
 	map.sky=sky
@@ -373,6 +374,7 @@ func equip(index:int):
 		grenades=pouch
 		pouch=swap
 	payload=bags[bag][3]
+	if not player and not gallery.is_empty(): _arm_sentry()
 	belt_active=false
 	_load_ammo()
 	if player:
@@ -457,6 +459,16 @@ func cleanup():
 	supply.clear()
 	feed.clear()
 
+# Display the equipment actually selected in the locker. No first-person
+# arms overlap the map control while the menu camera is active.
+func _arm_sentry():
+	var item=primary if primary in Kit.ENTRIES else Kit.FROM_OLD.get(primary,"A033")
+	var guard=gallery[1]
+	guard.setup([2,16,7][bag],1,item,false)
+	guard._tilt=-.19
+	guard._bend=guard._tilt
+	guard.animate(t,0.,0.,0.,0.)
+
 func go_menu():
 	series.begin(false)
 	state="menu"
@@ -475,13 +487,19 @@ func go_menu():
 	if depot: poses=[Vector3(-2.39,0,17.5),Vector3(3.54,0,11.8),Vector3(.24,2.44,14.75)]
 	if city: poses=[Vector3(-.412,0,17.581),Vector3(7.848,0,14.1),Vector3(14.09,4.85,8.193)]
 	if frontier: poses=frontier.GALLERY
-	for i in gallery.size(): gallery[i].position=poses[i]
+	gallery[0].position=poses[0]+Vector3(-.13,0.,-.45)
+	gallery[2].position=poses[2]
 	cam.position=Vector3(-2.3,1.15,21.24) if depot else Vector3(-.65,1.15,13.4)
 	if city: cam.position=Vector3(-.487,1.144,21.496)
 	if frontier: cam.position=frontier.CAMERA
-	cam.rotation=Vector3(.143,0,0)
+	cam.rotation=Vector3(.058,0,0)
 	cam.fov=61
-	arms.visible=true
+	arms.visible=false
+	if not gallery.is_empty():
+		var ratio=get_viewport().get_visible_rect().size.aspect()
+		var x_offset=1.158*clampf(ratio*9./16.,.89,1.21)
+		gallery[1].position=cam.position+Vector3(x_offset,-cam.position.y,-1.76)
+		_arm_sentry()
 	for actor in gallery: actor.visible=true
 
 func _trial_blade(step:int=1):
@@ -986,10 +1004,15 @@ func use_action():
 func _process(dt):
 	t+=dt
 	if state=="menu":
+		if frontier: map.animate(t)
 		cam.rotation.y=sin(t*.24)*.011
-		for i in gallery.size():
-			gallery[i].animate(i*.8+.38+.021*sin(t*1.65+i),.98,.27 if i==0 else .0,0,0)
-		arms.update_view(t,dt,primary,0,0,0,0,0,0)
+		if not gallery.is_empty():
+			gallery[0].animate(.69+.026*sin(t*1.53),.72,.116+.022*sin(t*1.31),0.,0.)
+			gallery[2].animate(2.17+.047*sin(t*1.65),.97,0.,0.,0.)
+			var guard=gallery[1]
+			guard.rotation.y=PI-.899+.035*sin(t*.764)
+			guard._tilt=-.193+.01*sin(t*1.673)
+			guard.animate(t,0.,0.,0.,0.)
 	elif state=="active" and not _viewing_route() and not circuit.stopped:
 		for f in fighters: f.draw_actor(clock)
 		if city:

@@ -101,7 +101,7 @@ func run():
 	g.final_start.selected=true
 	g.ultimate=true
 	var full="grid" in OS.get_cmdline_user_args()
-	for key in ["pass","quarry"]:
+	for key in ["pass","quarry","harbor"]:
 		g.select_arena(key)
 		await _sync_navigation()
 		for i in g.frontier.LEAPS.size():

@@ -80,7 +80,7 @@ func run():
 	space=g.get_world_3d().direct_space_state
 	g.ultimate=true
 	system.selected=true
-	for key in ["pass","quarry"]:
+	for key in ["pass","quarry","harbor"]:
 		g.select_arena(key)
 		await _sync_navigation()
 		tap(KEY_M)

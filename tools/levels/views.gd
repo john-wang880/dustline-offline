@@ -3,6 +3,9 @@ extends SceneTree
 # Generate the in-game selector photographs directly from the play scenes.
 # Run with a 16:9 viewport. No debug overlays or external imagery.
 const VIEWS={
+	"harbor":[[Vector3(-13.71,5.71,19.1),Vector3(7.3,4.77,-7.14),67.],
+		[Vector3(-6.2,5.84,-3.68),Vector3(21.21,5.26,1.36),66.],
+		[Vector3(18.41,6.57,17.371),Vector3(-4.92,4.64,-9.2),64.]],
 	"pass":[[Vector3(.07,1.76,15.38),Vector3(1,2.2,-9.94),66.],
 		[Vector3(8.41,5.8,12.14),Vector3(-4.,2.88,-9.),72.],
 		[Vector3(-5.14,3.18,10.38),Vector3(.46,3.31,-7.),66.]],
@@ -18,7 +21,7 @@ const VIEWS={
 	"fort":[[Vector3(1.07,2.54,10.58),Vector3(1.,3.75,-4.),69.],
 		[Vector3(-9.47,5.4,8.38),Vector3(3.7,3.72,-5.47),66.],
 		[Vector3(12.7,6.46,6.89),Vector3(-6.9,3.62,-4.),65.]]}
-const PICKS={"pass":1,"quarry":0,"city":1,"depot":0,"fort":1}
+const PICKS={"harbor":0,"pass":1,"quarry":0,"city":1,"depot":0,"fort":1}
 func _initialize():
 	call_deferred("run")
 
@@ -30,8 +33,17 @@ func run():
 	g.set_process(false)
 	g.set_physics_process(false)
 	var args=OS.get_cmdline_user_args()
+	var restrict_to=""
+	if args.size()>=2 and args[0]=="only":
+		restrict_to=args[1]
+		if not restrict_to in VIEWS:
+			printerr("Unknown map ",restrict_to)
+			quit(1)
+			return
+		args=args.slice(2)
 	var preview=args.size()>0
 	for id in VIEWS:
+		if restrict_to!="" and id!=restrict_to: continue
 		g.select_arena(id)
 		for m in g.gallery: m.visible=false
 		g.arms.visible=false

@@ -5,6 +5,10 @@ extends "res://raised.gd"
 # clearance below the galleries. Never collide against decorative trim.
 var layout
 var is_mine=false
+var port=false
+var beacon:MeshInstance3D
+var pilot:MeshInstance3D
+var sea:ShaderMaterial
 var scenery:Node3D
 var material_cache={}
 const Patina=preload("res://arenas/patina.gdshader")
@@ -16,6 +20,7 @@ var cloth:ShaderMaterial
 func _init(spec):
 	layout=spec
 	is_mine=spec.ID=="quarry"
+	port=spec.ID=="harbor"
 	routes=layout.DRILLS.duplicate()
 	if is_mine:
 		# The extra pair of crates stops just short of the bridge.
@@ -60,6 +65,14 @@ func landing_pace(p:Vector3,rise:float,gravity:float)->float:
 
 func _dress(node:Node):
 	if node is MeshInstance3D:
+		if node.name=="Ocean":
+			sea=ShaderMaterial.new()
+			sea.shader=preload("res://arenas/water.gdshader")
+			sea.set_shader_parameter("daylight",daylight)
+			node.set_surface_override_material(0,sea)
+			return
+		if node.name=="Beacon": beacon=node
+		if node.name=="Pilot": pilot=node
 		if node.name.begins_with("Hoist_"): wheels.append(node)
 		if node.name=="Pennants":
 			cloth=ShaderMaterial.new()
@@ -89,6 +102,8 @@ func _dress(node:Node):
 					if code==7 and is_mine: power=Vector3(1.18,1.19,1.21)
 					if code==10 and not is_mine: power=Vector3(.89,.895,.91)
 					if code==13: power=Vector3(1.19,1.21,1.23)
+					if port and code in [6,8,9,11]:
+						power*=1.15 if code==8 else 1.26 if code==9 else 1.09
 					m.set_shader_parameter("gain",power)
 					m.set_shader_parameter("rough",.76 if code in [8,9] else .94)
 					m.set_shader_parameter("weather",is_mine)
@@ -101,6 +116,12 @@ func _dress(node:Node):
 	for child in node.get_children(): _dress(child)
 
 func animate(t:float):
+	if sea: sea.set_shader_parameter("dock_time",t)
+	if beacon: beacon.rotation.y=.564*t
+	if pilot:
+		pilot.position.y=-1.08+.058*sin(2.32*t)+.038*sin(1.19*t)
+		pilot.rotation.x=.026*sin(1.3*t)
+		pilot.rotation.z=.018*sin(1.91*t+.87)
 	if cloth: cloth.set_shader_parameter("breeze",t)
 	# Two drums on the same drive, taking up opposite ends of a rope.
 	# A counterweight rises as the other descends. The stroke eases at
@@ -144,6 +165,7 @@ func illuminate(day:bool):
 	daylight=day
 	sky_material.set_shader_parameter("day",day)
 	for light in lamps: light.visible=not day
+	if sea: sea.set_shader_parameter("daylight",day)
 	for m in material_cache.values():
 		if m is ShaderMaterial: m.set_shader_parameter("lit",_power())
 	if day:
@@ -162,6 +184,19 @@ func illuminate(day:bool):
 		env.ambient_light_energy=.69 if not is_mine else .875
 		env.fog_light_color=Color("868bbc") if not is_mine else Color("647898")
 		env.fog_density=.00543 if not is_mine else .00475
+	if port:
+		sun.directional_shadow_max_distance=91.
+		sky_material.set_shader_parameter("coast",true)
+		if day:
+			sun.position=Vector3(-23.5,35.,31.)
+			sun.light_energy=1.071
+			env.ambient_light_color=Color("e1eeff")
+			env.ambient_light_energy=.677
+			env.fog_light_color=Color("a9becb")
+			env.fog_density=.00217
+		else:
+			env.fog_light_color=Color("7080a4")
+			env.fog_density=.00358
 	sun.look_at(V,Y)
 
 func location(p:Vector3):
