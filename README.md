@@ -1,18 +1,32 @@
 # 赤砂防线 · Dustline
 
-从染坊穿过双拱，在风楼顶沿木梁跳上观星台。等母体跃过缺口，切刀迎击。赤砂防线是一款本地第一人称变异生存游戏，你和 11 名电脑角色同场，全程离线。
+从织坊跳上半空的吊台，穿过钟楼，在北侧屋顶用重刀拦住扑来的母体。赤砂防线是一款本地第一人称变异生存游戏，你和 11 名电脑角色同场，全程离线。
 
-**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.1.0/Dustline-2.1-Windows-x64.zip)　·　[下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.1.0/Dustline-2.1-Linux-x64.zip)　·　[2.1.0 版本说明](https://github.com/john-wang880/dustline-offline/releases/tag/v2.1.0)**
+**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.2.0/Dustline-2.2-Windows-x64.zip)　·　[下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.2.0/Dustline-2.2-Linux-x64.zip)　·　[2.2.0 版本说明](https://github.com/john-wang880/dustline-offline/releases/tag/v2.2.0)**
 
-[风楼四段跳与重刀守点 · 23 秒](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.1.0/Dustline-2.1-Outposts.mp4)　·　[完整工程](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.1.0/Dustline-2.1-Source.zip)　·　[下载校验值](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.1.0/SHA256SUMS.txt)
+[一爪感染环线追逐 · 26 秒](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.2.0/Dustline-2.2-Chase.mp4)　·　[完整工程](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.2.0/Dustline-2.2-Source.zip)　·　[下载校验值](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.2.0/SHA256SUMS.txt)
 
-![在风楼和观星台之间迎击跃过木梁的母体](docs/beam.jpg)
+![在北吊台用右键重击迎击疾袭母体](docs/chase.jpg)
 
 解压整个压缩包。Windows 双击 `Dustline.exe`，Linux 在解压目录运行 `./Dustline.x86_64`。若解压工具未保留执行权限，先运行 `chmod +x Dustline.x86_64`。建议使用支持 OpenGL 3.3 的显卡。**F11** 切换全屏。画面卡顿时可在游戏设置里关闭动态阴影与抗锯齿。
 
+## 从屋顶跑一圈
+
+选「星井古城」和「跳箱练习」，按住 **M** 再按 **8**，松开 **M**。按 **J** 看一圈示范，也可以直接按 **C** 开始追逐。
+
+|从织坊跳到铜索吊台|按住 M 查看七个落点|
+|---|---|
+|![星井上空的木制吊台](docs/ferry.jpg)|![跑过长桥，回到织坊](docs/lap-route.jpg)|
+
+- **抢先跑**　移动后开始计时。跳上前五个标记，进星廊后绕过两只木箱，最后两个标记直接跑过。回到织坊就能接下一圈。掉下去或被感染，按 **T** 重来。
+- **迎击**　默认对手从身后的长桥追来。按 **V** 让它从铜匠铺截路，**Z** 切换普通变异体和疾袭母体。**3** 切刀，**右键** 重击。被斩的对手 4 秒后重新加入追逐，复活时与你相距至少 8 米。
+- **计时**　单跑与追逐的成绩分开保存。追逐按来路、对手和感染规则区分纪录。示范不计成绩。在正式对局里也能走这条路线，途中跌回地面可以重新爬梯上楼。
+
+实机视频由脚本操作角色，一镜跑完一圈，保留游戏音效。第 5.3、13.1 和 20.8 秒分别能看到三次重击命中，随后出现斩印。整段没有配乐。
+
 ## 第一次进古城
 
-1. **练高箱**　右下角选「星井古城」，进「跳箱练习」，按住 **M** 再按 **3** 选「钟楼高箱」。按 **J** 看示范，注意亮起来的按键。按 **W** 助跑，接近箱面时按住空格，离地再按 **Ctrl** 收腿。太早按会变成地面蹲行。
+1. **练高箱**　右下角选「星井古城」，进「跳箱练习」，按住 **M** 再按 **3** 选「钟楼高箱」。按 **J** 看示范，注意亮起来的按键。按 **W** 助跑，接近箱面时按住空格，离地再按 **Ctrl** 收腿。太早按会变成地面蹲行。普通跳能升高约 1.55 米，收腿能达到约 1.89 米。跳矮了看屏幕上方的提示。
 2. **练守点**　直接按 **C** 到钟楼顶。先看变异体从高箱进攻，按 **V** 让它改走侧梯，按 **Z** 练习迎击疾袭母体。切到 **3** 持刀，瞄准胸口，用右键重击。背包 01 的赤霆可在直线来敌相距约 3.4 米时起手。对方仍在爬梯时要考虑高度差。
 3. **打一局**　选「终极变异」和人类。想练躲爪，可以把「感染」调到「一爪感染」。普通人类一旦被有效爪击命中就变异。英雄和受保护的角色例外。进入对局后按住 **M**，滚动滚轮查看地面或屋顶，松开继续瞄准。看图期间回合继续。
 
@@ -28,6 +42,8 @@
 | 04 屋脊折跳 | 东跳到铜匠铺，折向北吊台，最后向西跳 | 进星廊后向下看，留意追兵的脚步 |
 | 05 染坊斜跳 | 斜跳青毯，转向红毯，再跳罗盘砖 | 从西侧接近守在星廊的人类 |
 | 06 风楼挑梁 | 从染坊进双拱，第二跳收腿，登上风轮台后右转过梁 | 登顶观星台，木梁和侧梯都能上来 |
+| 07 吊台飞渡 | 从织坊跳上铜索吊台，再到钟楼挑板，最后斜跳北箱 | 北箱高 6.17 米，注意吊台和铜匠铺两条来路 |
+| 08 城顶环线 | 五次跳跃接两段跑动，沿长桥回到织坊 | 中途可从星廊转向风楼，或从钟楼下到内廊 |
 
 ![钟楼第二跳，演示下方显示实际按键](docs/coach.jpg)
 
@@ -35,11 +51,13 @@
 
 ### 在同一张图练守点
 
-**按住 M，再按数字键。** 古城可选 1 至 6，沙港可选 1 至 3。练习时打开地图会暂停，滚轮切换地面和高台。左边是路线和落点，右边是每个落点的高度和累计用时。按 **C** 在练跳和守点间切换，无需先跑完路线。
+**按住 M，再按数字键。** 古城按 1 至 7 选固定守点，按 8 进环线。沙港可选 1 至 3。练习时打开地图会暂停，滚轮切换地面和高台。左边是路线和落点，右边是每个落点的高度和累计用时。按 **C** 在练跳和守点间切换，无需先跑完路线。
 
 |练跳 · 风楼挑梁|守点 · 钟楼|
 |---|---|
 |![沿木梁跳上观星台](docs/route-wind.jpg)|![高箱和侧梯的进攻位置](docs/post-bell.jpg)|
+
+[观看风楼四段跳和重刀守点](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.1.0/Dustline-2.1-Outposts.mp4)
 
 看红色字母判断来路。每处守点有两条进攻路线，按 **V** 切换。守点期间按 **Y** 试下一把刀，按 **Shift + Y** 试上一把。按 **T** 重来保留试用刀、来路和战绩。被攻破后双方回到各自的出发点。想只练平地迎击，可以从主菜单进入「刀战特训」。
 
@@ -86,7 +104,7 @@ godot --headless --path . --export-release "Windows Desktop" ../build/Windows/Du
 godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 ```
 
-地图在 `astral.gd`、`depot.gd` 和 `fort.gd`。分层地图与守点练习见 `field_map.gd` 和 `outpost.gd`，跳箱计时及示范见 `traversal.gd` 和 `coach.gd`，电脑追击见 `pursuit.gd` 与 `fighter.gd`。回合逻辑在 `main.gd`，刀击反馈在 `blade_feedback.gd`、`melee_audio.gd` 和 `slash.gd`。
+地图在 `astral.gd`、`depot.gd` 和 `fort.gd`。铜索吊台和环线分别在 `sky_ferry.gd` 和 `skyline.gd`。分层地图与守点练习见 `field_map.gd` 和 `outpost.gd`，跳箱计时及示范见 `traversal.gd` 和 `coach.gd`，电脑追击见 `pursuit.gd` 与 `fighter.gd`。回合逻辑在 `main.gd`，刀击反馈在 `blade_feedback.gd`、`melee_audio.gd` 和 `slash.gd`。
 
 [玩法参考和测试范围](docs/field-notes.md)包含移动、追击、变异和整局测试的复现方式。已在 Linux 及 Wine 10 环境验证。Windows 程序未签名，尚未在原生 Windows 设备上测试。
 
