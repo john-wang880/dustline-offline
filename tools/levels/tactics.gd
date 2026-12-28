@@ -18,12 +18,13 @@ func run():
 		quit(1)
 		return
 	root.msaa_3d=Viewport.MSAA_4X
-	for name in ["pass","quarry"]:
+	for name in ["pass","quarry","harbor"]:
+		if args.size()>1 and not name in args: continue
 		g.select_arena(name)
 		for m in g.gallery: m.visible=false
 		g.arms.visible=false
 		var mine=name=="quarry"
-		var span=61.3 if mine else 56.2
+		var span=95.4 if name=="harbor" else 61.3 if mine else 56.2
 		var center=Vector3(360*span/1440.,1.85,.731)
 		g.map.env.fog_enabled=false
 		g.map.sun.directional_shadow_max_distance=120.
@@ -71,6 +72,22 @@ class Tactical extends Node2D:
 		["绕着支柱移动，留意排水房和输送线。","沿东坡进井架，或绕到北墙爬梯。"],
 		["守高箱和北梯，踩吊盘退到破碎站。","从北梯包抄，或连跳两层高箱。"],
 		["守南梯和吊盘，失守沿输送线向北撤。","从梯口进攻，或走井架上方的输送线。"]]
+	const PORT=[
+		["西侧可跳到货台，北阶失守就往西撤。","踩南边的箱子冲正面，或绕去北阶。"],
+		["注意东侧桥头，北阶受压时跳下码头。","借窄箱登顶，或利用北边的台阶。"],
+		["留意船尾高箱，向北能退上指挥室。","从船尾连跳，或走西侧舷梯。"],
+		["别贴着箱沿站，听到脚步就看东梯。","爬东梯，或从转运台跳上蓝箱。"]]
+	const PORT_TIPS=[
+		"盯住西侧货台，母体会掠过仓顶边缘。",
+		"母体从东边扑下，出刀后向侧面撤。",
+		"留意东吊台，绕船楼能躲开这一扑。",
+		"盯紧北侧的转运台，躲避时注意脚下。"]
+	const PORT_LABELS=[
+		["海关仓",-13.,13.,3.65],["西货台",-28.6,12.3,4.2],["引航站",-33.,-10.6,3.56],
+		["信号桥",-16.6,-9.25,4.92],["检修道",-13.,3.93,2.43],["候船厅",-1.6,-19.6,4.22],
+		["船楼",17.56,5.65,8.13],["后甲板",16.,12.4,4.85],["船首",17.56,-13.23,4.85],
+		["东吊台",30.21,12.48,4.52],["转运台",30.21,-10.39,4.92],["装卸道",.23,13.1,0.],
+		["海堤",16.31,-28.52,0.],["中场",.76,-1.61,0.],["北货区",-24.98,-18.45,0.]]
 	const PASS_TIPS=[
 		"飞扑从西边来，瞄准檐口上方。",
 		"对手从低处扑上桥，顺桥侧移能避开。",
@@ -97,6 +114,7 @@ class Tactical extends Node2D:
 	var high=false
 	var desc=[]
 	var mine=false
+	var port=false
 	var defects=false
 	var areas=[]
 	var font:Font
@@ -104,6 +122,7 @@ class Tactical extends Node2D:
 		level=g.frontier
 		cam=g.cam
 		mine=level.ID=="quarry"
+		port=level.ID=="harbor"
 		font=Face
 		var finals=g.final_start
 		high=finals.from_above(g)
@@ -163,7 +182,7 @@ class Tactical extends Node2D:
 					push_error("Label obstructs flight path "+row[0])
 					defects=true
 		draw_rect(r,Color("081420e4"))
-		txt(at.x,at.y-2,row[0],26,Mint if row[0] in ["矮洞","水渠"] else White,.5)
+		txt(at.x,at.y-2,row[0],26,Mint if row[0] in ["矮洞","水渠","检修道"] else White,.5)
 	func arrow(origin:Vector2,target:Vector2):
 		var forward=origin.direction_to(target)
 		var side=forward.orthogonal()
@@ -187,7 +206,7 @@ class Tactical extends Node2D:
 				var r=39. if j==0 else 43.
 				region(Rect2(at-Vector2.ONE*r,Vector2.ONE*2.*r),"marker "+str(i))
 				marker(at,i,j==1,29.,33)
-		for item in (MINE_LABELS if mine else PASS_LABELS):
+		for item in (PORT_LABELS if port else MINE_LABELS if mine else PASS_LABELS):
 			if high and item[0] in ["木棚","石桥","矮洞","排水房","吊盘","断桥","输送线"]: continue
 			if high and item[0]=="检货廊":
 				plaque(["检货廊",-21.98,6.91,4.2])
@@ -199,7 +218,9 @@ class Tactical extends Node2D:
 				plaque(["破碎站",5.71,-1.18,4.72])
 			else:
 				plaque(item)
-		if high and mine:
+		if port:
+			plaque(["蓝箱",23.9,6.3,4.22])
+		elif high and mine:
 			plaque(["五号厂房",6.98,-21.7,4.72])
 			plaque(["排水房",-13.1,-21.49,3.56])
 			plaque(["吊盘",13.32,-10.84,4.29])
@@ -214,7 +235,7 @@ class Tactical extends Node2D:
 		for i in 3: slant(48+i*17,36,10,40,Accent)
 		txt(130,54,level.TITLE,51,White)
 		txt(413,57,"主菜单",26,Mist)
-		txt(535,55,"N  →  "+("2" if mine else "1"),30,White)
+		txt(535,55,"N  →  "+("6" if port else "2" if mine else "1"),30,White)
 		txt(1306,54,"北",25,White)
 		draw_colored_polygon(PackedVector2Array([Vector2(1369,31),Vector2(1388,79),Vector2(1369,66),Vector2(1350,79)]),White)
 		box(0,1319,1440,121,Dark)
@@ -226,7 +247,7 @@ class Tactical extends Node2D:
 		box(1440,0,720,1440,Ink)
 		box(1440,0,1,1440,Rule)
 		for j in 3: slant(1497+j*14,53,7,25,Accent)
-		txt(1560,63,"终极变异    /    4 名人类对 8 名变异体",26,Mist)
+		txt(1560,63,"终极变异    /    4 名人类对 8 或 12 名变异体",26,Mist)
 		txt(1495,154,"高台飞扑" if high else "地面进攻",63,White)
 		txt(2101,170,"最后 45 秒",30,Gold,1.)
 		txt(1498,231,"按 M 选点，V 切换来路，按 1 至 4 选位置。",25,Mist,0.,615.)
@@ -234,12 +255,12 @@ class Tactical extends Node2D:
 			var y=290+245*i
 			box(1498,y,606,2,Rule)
 			var pair=level.LANES[i]
-			var hints=IND[i] if mine else DEF[i]
+			var hints=PORT[i] if port else IND[i] if mine else DEF[i]
 			marker(Vector2(1529,y+59),i,false,24,26)
 			txt(1575,y+57,pair[0],38,White)
 			marker(Vector2(1848,y+59),i,true,24,26)
 			txt(1899,y+57,level.LEAPS[i].name if high else pair[1],38,White,0.,200.)
-			if high: hints=[MINE_TIPS[i] if mine else PASS_TIPS[i],desc[i]]
+			if high: hints=[PORT_TIPS[i] if port else MINE_TIPS[i] if mine else PASS_TIPS[i],desc[i]]
 			for j in 2:
 				var yy=y+132+j*52
 				txt(1514,yy,"攻" if j else "守",26,Attack if j else Gold)

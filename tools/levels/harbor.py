@@ -294,8 +294,7 @@ def keel(s):
     platform(s,30.21,16.,8.02,8.,4.52,OXIDE,'C2')
     s.rung(34.342,16.3,4.52,X,IRONBLUE)
     s.stair(30.49,24.118,3.32,8.236,4.52,Z,steel=True)
-    for color,mark in [(AZURE,'C3'),(RUSTIC,'C4')]:
-        base=0 if color==AZURE else 2.11
+    for base,color,mark in [(0,INDIGO,'C3'),(2.11,AZURE,'C4')]:
         container(s,30.21,6.,5.48,6.,2.11,color,mark,base)
     s.rung(33.082,6.26,4.22,X)
     platform(s,30.21,-2.72,6.147,5.86,4.92,AZURE,'C5')

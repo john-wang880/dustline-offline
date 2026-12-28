@@ -18,7 +18,8 @@ func run():
 		quit(2)
 		return
 	root.msaa_3d=Viewport.MSAA_4X
-	for k in ["pass","quarry"]:
+	for k in ["pass","quarry","harbor"]:
+		if args.size()>1 and not k in args: continue
 		g.select_arena(k)
 		for m in g.gallery: m.visible=false
 		g.arms.visible=false
@@ -34,6 +35,11 @@ func run():
 			var south=lane==0 or (lane==2 and not mine)
 			var span=(58.2 if mine else 53.8) if south else height
 			var mid=Vector3((960-636.)*span/1200.,2.,2.9 if mine else 2.45) if south else aim
+			if k=="harbor":
+				var area=RouteSheet.SECTORS[lane]
+				span=area.z
+				mid=Vector3(area.x+(960-636.)*span/1200.,2.,area.y)
+				south=lane in [0,2,5]
 			g.cam.set_orthogonal(span,.25,170.)
 			g.cam.position=mid+Vector3(0,52,7.32 if south else 29.)
 			g.cam.look_at(mid)
@@ -87,6 +93,15 @@ class RouteSheet extends Node2D:
 		["七号箱前","第一层七号箱","第二层七号箱","断桥西端","断桥东端"],
 		["东机房屋顶","吊盘","破碎站"],
 		["排水房屋顶","井架西侧","井架木箱","五号厂房"]]
+	const SECTORS=[Vector3(-15.,17.21,49.),Vector3(-21.,-2.,50.),Vector3(18.,16.7,50.),
+		Vector3(20.,8.36,50.),Vector3(-19.,-4.25,49.),Vector3(-22.,13.5,50.)]
+	const DOCK=[
+		["海关仓南侧","第一层木箱","第二层木箱","海关仓顶"],
+		["引航站南侧","第一层绿箱","第二层绿箱","引航站顶"],
+		["船尾货道","第一层高箱","第二层高箱","后甲板"],
+		["后甲板","东吊台","蓝箱","转运台","前甲板"],
+		["引航站","信号桥西端","桥上木箱","信号桥东端","栈桥"],
+		["海关仓顶","西货台","北侧木箱"]]
 	const FIRST=[
 		["对准中线，按 W 助跑后起跳","按住空格，落到箱上后连续起跳","上到屋顶后松开空格，停稳再看两侧"],
 		["贴着窄箱中线起跳","按住前进和空格，保持方向","落稳后再转身，别从侧面掉下"],
@@ -102,7 +117,7 @@ class RouteSheet extends Node2D:
 		cam=g.cam
 		mine=level.ID=="quarry"
 		lane=idx
-		names=MINE[lane] if mine else CITY[lane]
+		names=DOCK[lane] if level.ID=="harbor" else MINE[lane] if mine else CITY[lane]
 		course=level.COURSES[lane]
 
 	func box(x,y,w,h,color):
@@ -159,7 +174,7 @@ class RouteSheet extends Node2D:
 		var w=Face.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x+33
 		for shift in [Vector2.ZERO,Vector2(0,-69),Vector2(0,71),Vector2(-91,0),Vector2(107,0),Vector2(0,-116)]:
 			var at=Vector2(x,y)+shift
-			if lane==0 or (lane==2 and not mine):
+			if level.ID!="harbor" and (lane==0 or (lane==2 and not mine)):
 				var zoom=(54.6/58.2 if mine else 50.2/53.8)
 				at=Vector2(636+(x-636)*zoom,600+(y-600)*1.055-60.)+shift
 			var r=Rect2(at-Vector2(w*.5,21),Vector2(w,42))
@@ -191,7 +206,12 @@ class RouteSheet extends Node2D:
 					prev=corner
 			arrow(prev,p,rad)
 		for j in points.size(): puck(points[j],j,rad)
-		if mine:
+		if level.ID=="harbor":
+			for mark in level.LABELS:
+				var at=cam.unproject_position(Vector3(mark[1],3.4,mark[2]))
+				if at.x>39. and at.x<1233. and at.y>149. and at.y<1052.:
+					label(at.x,at.y,mark[0])
+		elif mine:
 			label(355,330,"排水房")
 			label(552,320,"井架")
 			label(968,515,"吊盘")
@@ -219,12 +239,12 @@ class RouteSheet extends Node2D:
 		box(0,0,1272,119,Dark)
 		for i in 3: slant(48+i*16,39,10,40,Accent)
 		txt(127,55,level.TITLE,48,White)
-		txt(366,61,"地图   /   "+("02" if mine else "01"),27,Mist)
+		txt(366,61,"地图   /   "+("06" if level.ID=="harbor" else "02" if mine else "01"),27,Mist)
 		txt(1155,56,"北",25,White)
 		draw_colored_polygon(PackedVector2Array([Vector2(1199,35),Vector2(1217,82),Vector2(1199,69),Vector2(1181,82)]),White)
 		box(0,1085,1272,115,Dark)
 		txt(53,1141,"选图",24,Mist)
-		txt(139,1141,"N  →  "+("2" if mine else "1"),28,White)
+		txt(139,1141,"N  →  "+("6" if level.ID=="harbor" else "2" if mine else "1"),28,White)
 		txt(365,1141,"跳箱练习",24,Mist)
 		txt(512,1141,"M  +  "+str(lane+1),28,White)
 		txt(780,1141,"看示范",24,Mist)
@@ -249,6 +269,7 @@ class RouteSheet extends Node2D:
 			txt(1407,y+55,names[j+1],31,White)
 			txt(1859,y+55,"%.2f m"%course.heights[j],26,Gold,1.)
 			var desc=course.directions[j] if "directions" in course else FIRST[lane][j]
+			if level.ID=="harbor" and lane==2: desc=desc.replace("屋顶","甲板")
 			var f=26
 			while Face.get_string_size(desc,HORIZONTAL_ALIGNMENT_LEFT,-1,f).x>525: f-=1
 			txt(1334,y+108,desc,f,Mist)

@@ -7,7 +7,8 @@ const RUN_UP=[[16,10,10],[18,10,10,10],[20,8,10],[24,88,26],[10,18,10],
 
 const TRANSFER={
 	"pass":[[35,45,26],[30,80,9,87],[33,15,5,10,10]],
-	"quarry":[[23,10,10,23],[13,24],[36,52,7]]}
+	"quarry":[[23,10,10,23],[13,24],[36,52,7]],
+	"harbor":[[37,48,42,24],[34,51,9,18],[37,42]]}
 
 func _stroke(frames:int,tuck:bool=false,fast:bool=false):
 	hold(KEY_W,true)
@@ -143,5 +144,6 @@ func run():
 	await _all_starts("depot")
 	await _all_starts("pass")
 	await _all_starts("quarry")
+	await _all_starts("harbor")
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

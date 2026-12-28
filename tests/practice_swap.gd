@@ -87,7 +87,7 @@ func other_route():
 func run():
 	g.set_process(false)
 	g.set_physics_process(false)
-	for key in ["pass","quarry","city","depot"]:
+	for key in ["pass","quarry","harbor","city","depot"]:
 		g.select_arena(key)
 		await _sync_navigation()
 		for i in g.courses().size():

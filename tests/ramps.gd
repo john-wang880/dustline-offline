@@ -75,8 +75,8 @@ func _bell(ramp):
 func run():
 	g.set_process(false)
 	g.set_physics_process(false)
-	for level in 5:
-		g.select_arena(["city","depot","fort","pass","quarry"][level])
+	for level in 6:
+		g.select_arena(["city","depot","fort","pass","quarry","harbor"][level])
 		await _sync_navigation()
 		g.initial_team=0
 		g.start()
@@ -93,7 +93,7 @@ func run():
 					_walk(ramp,spec,false,pace,side)
 					_walk(ramp,spec,true,pace,side)
 			if level==0 and absf(ramp.position.x-16.43)<.01: _bell(ramp)
-		check(count==[5,7,8,4,3][level],"tested every staircase in map %d"%level)
+		check(count==[5,7,8,4,3,8][level],"tested every staircase in map %d"%level)
 		g.fighters=all
 		g.go_menu()
 	print(checks," checks, ",failures," failures")
