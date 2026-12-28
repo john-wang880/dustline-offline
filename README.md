@@ -2,6 +2,15 @@
 
 本分支保存已构建的原生桌面游戏。[主分支](https://github.com/john-wang880/dustline-offline)包含 Godot 源码、截图和操作说明。
 
+## 2.6.1
+
+[跳箱示范与守点切换](https://github.com/john-wang880/dustline-offline/tree/8f37b9ac0706efb7c94acac2a18f3d542f135831) · [操作说明](https://github.com/john-wang880/dustline-offline/blob/8f37b9ac0706efb7c94acac2a18f3d542f135831/PLAY.txt)
+
+- [Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Windows-x64.zip) · [Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Linux-x64.zip) · [校验值](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/SHA256SUMS.txt)
+- [12 秒断桥连续实机](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Relay.mp4) · [18 秒飞扑实机](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Flights.mp4) · [四张终局战术图](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Tactics.zip) · [十二张跳箱图](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Routes.zip)
+- [完整源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Source.zip) · [两张地图的 Blender 工程](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Blender.zip)
+- 2.5 版录制的[跳箱与守点](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Crossings.mp4)和[近战演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Blades.mp4)
+
 ## 2.6.0
 
 [八组高台飞扑与重刀截击](https://github.com/john-wang880/dustline-offline/tree/2c8c3c6da0ddce7d9e9b816dd445f74adfa164d7) · [操作说明](https://github.com/john-wang880/dustline-offline/blob/2c8c3c6da0ddce7d9e9b816dd445f74adfa164d7/PLAY.txt)
