@@ -22,9 +22,10 @@ var last_tick=-1.
 var repeat_blade="claymore"
 var hints=true
 var meter=preload("res://cut_meter.gd").new()
+var coach=preload("res://air_timing.gd").new()
 
 func available(g):
-	return g.city and g.ultimate and g.final_start.selected and g.final_start.upcoming(g) in [1,5]
+	return g.ultimate and g.final_start.selected and (g.frontier!=null or (g.city and g.final_start.upcoming(g) in [1,5]))
 
 func open(g):
 	if not available(g): return
@@ -50,7 +51,7 @@ func action(g,key)->bool:
 			attacking=not attacking
 			restart(g,true)
 		KEY_Z:
-			station=1 if station==5 else 5
+			station=(station+1)%g.frontier.LEAPS.size() if g.frontier else (1 if station==5 else 5)
 			restart(g,true)
 		KEY_J: hints=not hints
 		KEY_Y:
@@ -65,7 +66,7 @@ var until=0.
 
 func begin(g):
 	perch=g.final_start.formations(g)[station][0]
-	entry=FLY.ARCADE if station==1 else g.Astral.Sundial.HALL
+	entry=g.frontier.LEAPS[station].start if g.frontier else (FLY.ARCADE if station==1 else g.Astral.Sundial.HALL)
 	direction=((perch-entry)*FLAT).normalized()
 	g.finale=true
 	g.remain=g.FINAL_WINDOW
@@ -83,6 +84,8 @@ func begin(g):
 	g.yaw=p.rotation.y
 	var delta=perch-entry if attacking else entry-perch
 	g.pitch=asin(delta.normalized().y)-.03
+	# Aim once at the incoming arc. From here the player's mouse is in control.
+	if g.frontier and not attacking: g.pitch=clampf(.282-(perch.y-entry.y)*.094,.024,.39)
 	if not attacking:
 		g.switch_hero_kit()
 		g.blade=repeat_blade
@@ -99,6 +102,7 @@ func begin(g):
 	peak=entry.y
 	waiting=attacking
 	meter.reset()
+	coach.reset()
 
 func hold(g,dt:float)->bool:
 	if reset_delay<=0.: return false
@@ -109,7 +113,7 @@ func hold(g,dt:float)->bool:
 func spawn(g,f):
 	var human=g.fighters[1] if attacking else g.player
 	if human.position.distance_squared_to(entry)<20.25:
-		return g.outbreak.spawn(g,f,g.Astral.RESERVES)
+		return g.outbreak.spawn(g,f,g.frontier.RESERVES if g.frontier else g.Astral.RESERVES)
 	first_jump=-1.
 	landing=0.
 	swing_at=-1.
@@ -122,8 +126,10 @@ func after(g):
 	var f=p if attacking else g.fighters[1]
 	if waiting and (p.position.distance_squared_to(entry)>.05 or p.run_time>0. or g.melee>0. or g.weapon!=3): waiting=false
 	if not attacking: meter.read(g,f)
-	if f.respawn>0.: return
-	if f.launched and f.position.y<4.12 and f.position.distance_squared_to(entry)<12.25:
+	if f.respawn>0.:
+		coach.reset()
+		return
+	if f.launched and f.position.y<entry.y+.47 and f.position.distance_squared_to(entry)<12.25:
 		first_jump=g.clock
 		landing=0.
 		peak=f.position.y
@@ -135,6 +141,8 @@ func after(g):
 				report(g,"登台成功    右键重爪",1.1)
 			elif attacking and f.position.y<perch.y-.2:
 				report(g,"落点偏低    T 重来",2.)
+
+	if g.frontier and attacking: coach.read(g,self)
 
 # Called when a new heavy swing actually starts. A held button, a swing
 # cancelled by switching blades, or an earlier miss must not set the result.
@@ -177,19 +185,22 @@ func hint(g):
 	var other=g.fighters[1]
 	if other.respawn>0.: return "复活    %.1f 秒"%other.respawn
 	if p.respawn>0.: return ""
+	if not attacking and hints and g.weapon==2 and meter.may_retry(g) and meter.relative>=meter.window.x-.0001:
+		return "右键重击"
 	if g.drill_until>g.clock: return g.drill_hint
 	if not hints: return ""
 	if attacking:
+		if g.frontier and coach.advice!="": return coach.advice
 		var progress=(p.position-entry).dot(direction)
 		if first_jump>0. and landing<=0.:
-			if g.clock-first_jump<.25: return "保持方向"
+			if g.clock-first_jump<(g.frontier.LEAPS[station].release/60.-.025 if g.frontier else .25): return "保持方向"
 			if p.velocity.y> -3.: return "松开前进和疾跑"
 			return "瞄准守卫    右键重爪"
 		if p.position.distance_to(perch)<3.72: return "瞄准守卫    右键重爪"
-		if first_jump>0. or p.position.y<3.35: return "沿梯子追击，或按 T 试跳"
-		if station==1 and progress>-.94 and p.run_time<=0.: return "先按 S 后退一步，再停稳"
+		if first_jump>0. or p.position.y<entry.y-.30: return "沿梯子追击，或按 T 试跳"
+		if g.city and station==1 and progress>-.94 and p.run_time<=0.: return "先按 S 后退一步，再停稳"
 		if p.run_time<=0.: return "按 F 疾袭，再按住 Shift + W"
-		if progress>(-.42 if station==1 else 1.05): return "空格起跳"
+		if progress>(-.42 if g.city and station==1 else 1.05): return "空格起跳"
 		return "按住 Shift + W 助跑"
 	if g.weapon!=2: return "按 3 切刀"
 	if g.melee>0.: return ""
@@ -208,13 +219,14 @@ func draw(h,g):
 	h.txt("阵亡  %02d"%turnovers if attacking else "失守  %02d"%g.defeats,cx+91,32,18,h.WHITE)
 	var prompt=hint(g)
 	if prompt!="":
-		var strong=prompt in ["右键重击","空格起跳","松开前进和疾跑"]
+		var strong=prompt in ["右键重击","空格起跳","松开前进和疾跑","右键重爪"]
 		h.cut(cx-193,68,386,40,h.GOLD if strong else h.PLATE,7)
 		h.txt(prompt,cx,87,18,h.INK if strong else h.WHITE,.5)
 	if hints and not attacking and g.weapon==2: meter.draw(h,g,120)
+	elif hints and attacking and g.frontier and g.player.respawn<=0.: coach.draw(h,cx)
 	var right=h.width-260
 	h.cut(right,20,236,154,h.PLATE,7)
-	h.txt("观星台" if station==1 else "日晷台",right+18,43,19,h.GOLD)
+	h.txt(g.final_start.lanes(g)[station][0],right+18,43,19,h.GOLD)
 	h.txt("Z    换点",right+217,44,16,h.WHITE,1.)
 	h.line(right+16,65,right+218,65,h.SOFT)
 	h.txt("C    换阵营",right+18,86,16,h.WHITE)

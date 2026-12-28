@@ -12,6 +12,8 @@ var rotation={}
 var station=0
 # Choices are per arena. A pinned opening never advances the rotation.
 var pinned={}
+# Independent of the practice shortcut, and remembered only for the session.
+var rooftop={}
 const LANES={
 	"city":[
 		["铜索吊台","南市集","留意两端的跳板，失守时沿桥撤回织坊。","从南侧货梯上织坊，沿东侧跳板逼近吊台。"],
@@ -36,6 +38,12 @@ func arena(g)->String:
 func lanes(g):
 	return g.frontier.LANES if g.frontier else LANES[arena(g)]
 
+func from_above(g)->bool:
+	return g.frontier!=null and rooftop.get(arena(g),false)
+
+func change_entry(g):
+	if g.frontier: rooftop[arena(g)]=not from_above(g)
+
 func choice(g)->int:
 	return pinned.get(arena(g),-1)
 
@@ -48,7 +56,15 @@ func upcoming(g)->int:
 
 
 func formations(g):
-	if g.frontier: return g.frontier.TEAMS
+	if g.frontier:
+		if not from_above(g): return g.frontier.TEAMS
+		var deployed=g.frontier.TEAMS.duplicate(true)
+		for i in deployed.size():
+			var leap=g.frontier.LEAPS[i]
+			if leap.has("relocate"):
+				var swap=leap.relocate
+				deployed[i][swap[0]]=g.frontier.POSTS[swap[1]]
+		return deployed
 	if g.city:
 		var c=g.Astral
 		return [
@@ -79,7 +95,7 @@ func entries(g,team:Array,at:int=-1)->Array:
 	# new scene's static bodies have synchronized with the physics server.
 	var first
 	if g.frontier:
-		first=g.frontier.FIRST[at]
+		first=g.frontier.LEAPS[at].start if from_above(g) else g.frontier.FIRST[at]
 	elif g.city:
 		var c=g.Astral
 		first=[c.START[0],preload("res://pounce.gd").ARCADE,c.RESERVES[6],c.START[3],c.RESERVES[7],c.Sundial.HALL][at]

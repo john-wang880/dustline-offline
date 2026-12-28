@@ -484,7 +484,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	bob=0.
 	cleanup()
 	duel=sparring
-	intercept.active=aerial and duel and city and ultimate
+	intercept.active=aerial and duel and high_routes and ultimate
 	outpost.begin(self,holding,retry)
 	circuit.begin(self)
 	for actor in gallery: actor.visible=false

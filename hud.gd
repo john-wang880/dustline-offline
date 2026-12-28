@@ -173,6 +173,7 @@ func activate(key):
 			g.sfx.personal.enabled=not g.sfx.personal.enabled
 			g.apply_options()
 		"play": g.start()
+		"entry": g.final_start.change_entry(g)
 		"intercept": g.intercept.open(g)
 		"again":
 			if g.intercept.active: g.intercept.restart(g,true)
@@ -658,7 +659,7 @@ func incoming(p,viewport:Vector2):
 		if stage<0.: continue
 		var blade=f.tactics.mode==f.tactics.SWORD
 		var seconds=f.tactics.CUT_HIT if blade else f.tactics.AIM_TIME
-		if not p.infected: seconds=f.pounce.PREP+f.pounce.RUN_TICKS/60.+f.pounce.duration
+		if not p.infected: seconds=f.pounce.windup+f.pounce.RUN_TICKS/60.+f.pounce.duration
 		var left=(1.-stage)*seconds
 		if left>=urgent: continue
 		var chest=f.position+Vector3.UP*1.2

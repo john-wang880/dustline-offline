@@ -2,7 +2,7 @@ extends "res://tests/outpost.gd"
 
 # Treat the coach as a player would. Read the displayed cue, tap and
 # release the right button between physics steps, then wait for impact.
-func _play(lane:int,blade:String,phase:int):
+func _play(lane:int,blade:String,phase:int,offset:int=-1)->int:
 	g.final_start.choose(g,lane)
 	g.intercept.open(g)
 	g.blade=blade
@@ -18,8 +18,9 @@ func _play(lane:int,blade:String,phase:int):
 		step()
 		if meter.cue()=="右键重击" and when<0:
 			if left<0: left=i
-			if (phase==0 or (phase==1 and meter.relative>=(meter.window.x+meter.window.y)*.5-.0001)
-					or meter.relative+DT>meter.window.y+.0001):
+			var due=(phase==0 or (phase==1 and meter.relative>=(meter.window.x+meter.window.y)*.5-.0001)
+					or meter.relative+DT>meter.window.y+.0001)
+			if (i-left==offset if offset>=0 else due):
 				when=i
 				stamp=g.clock
 				held=meter.relative
@@ -27,9 +28,11 @@ func _play(lane:int,blade:String,phase:int):
 		if f.respawn>0.: break
 	var timing=left>=0 and when>=left and absf(stamp-mode.first_jump-mode.last_tick)<.0001 and absf(held-meter.pressed)<.0001
 	if phase==2: timing=timing and when-left>=10
+	if offset>=0: timing=timing and when-left==offset
 	var kill=f.respawn==4. and g.knife_kills==1 and mode.counters==1 and not f.has_footing()
-	check(timing and kill,"%s %s phase %s (%s..%s)"%[lane,blade,phase,left,when])
+	check(timing and kill,"%s %s phase %s offset %s (%s..%s)"%[lane,blade,phase,offset,left,when])
 	g.go_menu()
+	return maxi(when-left+1,1)
 
 func _conditions(lane:int):
 	g.final_start.choose(g,lane)
@@ -67,7 +70,7 @@ func _conditions(lane:int):
 	var second=0.
 	for i in 130:
 		step()
-		if meter.cue()=="右键重击" and g.shoot_time<=0. and second==0.:
+		if mode.hint(g)=="右键重击" and g.shoot_time<=0. and second==0.:
 			second=g.clock-mode.first_jump
 			_right_click()
 		if mode.counters>0: break
@@ -81,12 +84,32 @@ func run():
 	g.initial_team=0
 	g.ultimate=true
 	g.final_start.selected=true
-	for lane in [1,5]:
-		_conditions(lane)
-		await physics_frame
-		for blade in g.Kit.OPTIONS[2]:
-			for phase in 3:
-				_play(lane,blade,phase)
-				await physics_frame
+	var args=OS.get_cmdline_user_args()
+	var full="grid" in args
+	var attempted=0
+	for key in ["city","pass","quarry"]:
+		if full and (key=="city" or (args.size()>1 and key not in args)): continue
+		g.select_arena(key)
+		if g.frontier: await _sync_navigation()
+		for lane in range(g.frontier.LEAPS.size()) if g.frontier else [1,5]:
+			print("Attack ",key," ",lane)
+			_conditions(lane)
+			await physics_frame
+			for blade in g.Kit.OPTIONS[2]:
+				if full:
+					# The last cue measures the width and tests that frame once.
+					var count=_play(lane,blade,2)
+					attempted+=count
+					await physics_frame
+					for offset in count-1:
+						_play(lane,blade,-1,offset)
+						await physics_frame
+				else:
+					for phase in 3:
+						_play(lane,blade,phase)
+						await physics_frame
+	if full:
+		check(attempted>0,"no matching frontier map")
+		print("CUE FRAMES ",attempted)
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

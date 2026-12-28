@@ -41,7 +41,7 @@ func _defend(at:int):
 			peak=maxf(peak,old.y)
 			if f.respawn>0.:break
 		check(f.respawn==4. and g.knife_kills==repetition and mode.counters==repetition,"right click slays in midair")
-		check(p.hp==260. and fastest<.35 and peak>6.57 and not f.has_footing(),"physical interception above target")
+		check(p.hp==260. and fastest<.35 and peak>mode.entry.y+2.92 and not f.has_footing(),"physical interception above target")
 		check(g.stamp_age()<0. and f.pounce.state==0 and f.guard_time<=0.,"parry before delayed emblem")
 		step(8)
 		check(g.stamp_age()>0. and f.respawn>3.84,"mark after contact")
@@ -178,5 +178,14 @@ func run():
 		await physics_frame
 		_counters(lane)
 		await physics_frame
+	for key in ["pass","quarry"]:
+		g.select_arena(key)
+		await _sync_navigation()
+		for lane in g.frontier.LEAPS.size():
+			print("Station ",key," ",lane)
+			_defend(lane)
+			await physics_frame
+			_counters(lane)
+			await physics_frame
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

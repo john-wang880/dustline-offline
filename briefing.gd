@@ -39,6 +39,9 @@ func shortcut(h,g,event)->bool:
 	if k==KEY_M:
 		h.activate("close")
 		return true
+	if k==KEY_V and g.frontier:
+		h.activate("entry")
+		return true
 	if k==KEY_J and g.intercept.available(g):
 		h.activate("intercept")
 		return true
@@ -138,12 +141,22 @@ func draw(h,g):
 		h.txt(("下一站  "+lane[0] if fixed<0 else "自动") if i==0 else ("%.2f m"%heights[i-1][0].y),r+311,line_y,15,h.GOLD if over or active else h.TEXT,1.)
 	var section=clampf(top+stride*(lanes.size()+1)+23.,y+320.,y+392.)
 	h.txt("守   "+lane[0],r,section,18,h.CYAN)
-	h.txt("攻   "+lane[1],r+334,section,18,TANGERINE,1.)
+	var high=sys.from_above(g)
+	var source=g.frontier.LEAPS[at].name if high else lane[1]
+	h.txt("攻   "+source,r+334,section,18,TANGERINE,1.)
 	var rise=group[0].y-group[1].y
 	var desc="守点高出" if rise>=0. else "守点低于攻方"
 	h.txt("相距 %.1f m     %s %.2f m"%[group[0].distance_to(group[1]),desc,absf(rise)],r,section+35,16,h.GOLD)
 	var hint=lane[2+g.initial_team] if g.initial_team!=2 else "开局随机分配阵营。金色箭头从母体指向人类守点。"
-	_lines(h,hint,r,section+74,334)
+	if g.frontier:
+		if high:
+			hint=["留意飞扑，瞄准母体，用右键重刀迎击。","按 E 狂化，按 F 疾袭。Shift + W 助跑后按空格。","金色箭头为飞扑方向。按 J 可先单独练习。"][g.initial_team]
+		var route=h.button("entry",r,y+474,334,44)
+		h.rect(r,y+474,334,44,HOVER if route else ROW)
+		h.txt("V   进攻路线",r+16,y+495,16,h.TEXT)
+		h.txt("高台飞扑" if high else "地面进攻",r+286,y+495,18,h.GOLD if route or high else h.WHITE,1.)
+		h.icon("next",r+312,y+496,h.TEXT,.58)
+	_lines(h,hint,r,section+71,334)
 	var swap=h.button("team",r,y+535,334,44)
 	h.rect(r,y+535,334,44,HOVER if swap else ROW)
 	h.txt("Tab   阵营",r+16,y+556,16,h.TEXT)

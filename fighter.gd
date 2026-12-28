@@ -3,6 +3,7 @@ const Model = preload("res://characters.gd")
 const UP = Vector3.UP
 const MASK_XZ = Vector3(1,0,1)
 const GRAVITY := 22.
+const AIR_BRAKE := 13.
 const RIFLE_PACE := 4.92
 const BODY_HEIGHT := 1.78
 const TUCK_HEIGHT := .34
@@ -373,7 +374,7 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 	if id==0 or aimed_jump:
 		# Accelerate the horizontal vector as a whole so diagonal strafes
 		# turn at the same rate as head-on jumps. Release brakes on landing.
-		var accel=(54. if steering else 89.) if grounded else (38. if steering else 13.)
+		var accel=(54. if steering else 89.) if grounded else (38. if steering else AIR_BRAKE)
 		var planar=(velocity*MASK_XZ).move_toward(walk,dt*accel)
 		velocity.x=planar.x
 		velocity.z=planar.z
@@ -564,7 +565,7 @@ func _resolve_claw():
 func _bot(dt:float):
 	if hero and not escape.state: tactics.tick(self,dt)
 	if not infected and game.high_routes and game.phased and not game.duel and escape.drive(self,dt): return
-	if alpha and game.city and game.finale and pounce.drive(self,dt): return
+	if alpha and game.high_routes and game.finale and pounce.drive(self,dt): return
 	var cresting=game.outpost.active and game.rush_drill and alpha
 	if game.duel and game.rush_drill and alpha and (time_alive<1.85 or cresting):
 		if protection>0.:
@@ -738,7 +739,7 @@ func draw_actor(t:float):
 				model.landing=smoothstep(.8,1.,model.vault)*clampf((descent-.7)/8.,0.,1.)*.82
 			if has_footing(): model.landing=landing_impact
 		if alpha and respawn<=0. and ascended:
-			if pounce.state==pounce.SET: model.gather=smoothstep(.035,.47,pounce.elapsed)
+			if pounce.state==pounce.SET: model.gather=smoothstep(.035,pounce.windup-.01,pounce.elapsed)
 			if pounce.state==pounce.RUN: model.gather=1.-smoothstep(0.,.16,pounce.elapsed)
 			if pounce.state==pounce.FLIGHT: model.vault=pounce.elapsed/pounce.duration
 			if has_footing() and attack<=0.: model.landing=landing_impact

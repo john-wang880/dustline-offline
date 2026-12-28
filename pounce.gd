@@ -1,13 +1,17 @@
 extends RefCounted
 
-# Two long run-ups available to either side in the observatory. The AI
+# Rooftop run-ups are available to either side in the final phase. The AI
 # commits to a fixed heading and stops steering when it releases forward.
 # No position changes, custom gravity, bonus damage or midair homing.
 const UP=Vector3.UP
 const FLAT=Vector3(1,0,1)
 const CLAW_PACE=6.4
 const ARCADE=Vector3(-.53,3.65,-9.8)
+# The new rooftop lines include a short rising hop to the stone bridge.
+# Telegraph a full stance so the defender can read the direction even there.
 const PREP=.48
+const ROOFTOP_PREP=.80
+var windup=PREP
 const RUN_TICKS=13
 const GATHER=1
 const SET=2
@@ -57,9 +61,21 @@ func _valid(f)->bool:
 		seen=true
 	return seen
 
-func _choose(f)->bool:
-	if not f.has_footing() or absf(f.position.y-3.65)>.12 or f.climbing or f.pursuit.timer>0.: return false
-	if f.attack>0. or f.special>0. or f in f.game.missiles.casting: return false
+func _line(f)->bool:
+	var field=f.game.frontier
+	windup=ROOFTOP_PREP if field else PREP
+	if field:
+		for i in field.LEAPS.size():
+			var approach=field.LEAPS[i]
+			if absf(f.position.y-approach.start.y)>.11 or f.position.distance_squared_to(approach.start)>2.64: continue
+			origin=approach.start
+			endpoint=field.TEAMS[i][0]
+			heading=((endpoint-origin)*FLAT).normalized()
+			lane=i
+			released=approach.release/60.
+			return true
+		return false
+	if absf(f.position.y-3.65)>.12: return false
 	var city=f.game.Astral
 	if f.position.distance_squared_to(ARCADE)<4.84:
 		lane=0
@@ -74,6 +90,12 @@ func _choose(f)->bool:
 		heading=((endpoint-origin)*FLAT).normalized()
 		released=18./60.
 	else: return false
+	return true
+
+func _choose(f)->bool:
+	if not f.has_footing() or f.climbing or f.pursuit.timer>0.: return false
+	if f.attack>0. or f.special>0. or f in f.game.missiles.casting: return false
+	if not _line(f): return false
 	if not _valid(f) or not f.game.clear(f.position+UP*.69,origin+UP*.69):
 		clear(.42)
 		return false
@@ -88,9 +110,9 @@ func _choose(f)->bool:
 func warning(f,viewer)->float:
 	if state<SET or f.respawn>0. or not f.ascended or not f.alpha: return -1.
 	if viewer.infected or viewer.position.distance_squared_to(endpoint)>19.36: return -1.
-	var wind=minf(elapsed,PREP) if state==SET else PREP+elapsed
+	var wind=minf(elapsed,windup) if state==SET else windup+elapsed
 	if state==FLIGHT: wind+=RUN_TICKS/60.
-	return clampf(wind/(PREP+RUN_TICKS/60.+duration),0.,1.)
+	return clampf(wind/(windup+RUN_TICKS/60.+duration),0.,1.)
 
 func _call(f,sound:String,volume:float):
 	var g=f.game
@@ -102,6 +124,13 @@ func drive(f,dt:float)->bool:
 	if cooldown>0.:
 		cooldown-=dt
 		return false
+	# A new body starts 4.5 cm above its support. Let it land before
+	# a route to another roof can reserve a conflicting gap jump.
+	if not state and f.game.frontier and f.time_alive<.19 and not f.has_footing() and f.velocity.y<=0.:
+		for launch in f.game.frontier.LEAPS:
+			if f.position.distance_squared_to(launch.start)<.01:
+				f.simulate(dt,Vector3.ZERO,0.,false,false,true)
+				return true
 	if not state and not _choose(f): return false
 	age+=dt
 	elapsed+=dt
@@ -133,7 +162,7 @@ func drive(f,dt:float)->bool:
 				f.rotation.y=lerp_angle(f.rotation.y,atan2(-heading.x,-heading.z),minf(1.,dt*16.))
 				f.simulate(dt,move.normalized(),minf(5.5,move.length()*12.),false,false,true)
 				return true
-		if not f.ascended or elapsed<PREP or f.protection>.64:
+		if not f.ascended or elapsed<windup-.000001 or f.protection>.64:
 			f.simulate(dt,Vector3.ZERO,0.,false,false,true)
 			return true
 		f.rush()

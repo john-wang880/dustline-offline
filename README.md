@@ -2,11 +2,11 @@
 
 踩着木箱跳上白砾关城的石桥，或者趁变异体飞越雾岭矿场的断桥时拔刀迎击。离线第一人称变异战，1 名玩家与 11 名电脑角色同场。支持完整回合、最后 45 秒、跳箱练习和一对一刀战。
 
-**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Windows-x64.zip)　·　[下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Linux-x64.zip)　·　[2.5.0 版本说明](https://github.com/john-wang880/dustline-offline/releases/tag/v2.5.0)**
+**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Windows-x64.zip)　·　[下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Linux-x64.zip)　·　[2.6.0 版本说明](https://github.com/john-wang880/dustline-offline/releases/tag/v2.6.0)**
 
 解压整个文件夹。Windows 双击 `Dustline.exe`，Linux 在解压目录运行 `./Dustline.x86_64`。若解压工具未保留执行权限，先运行 `chmod +x Dustline.x86_64`。游戏可离线运行。建议使用支持 OpenGL 3.3 的显卡。**F11** 切换全屏，画面卡顿时可在游戏设置中关闭动态阴影与抗锯齿。
 
-[看两张新图的实机演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Crossings.mp4)　·　[12 张路线图](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Routes.zip)　·　[完整源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Source.zip)　·　[两份 Blender 场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Blender.zip)　·　[文件校验值](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/SHA256SUMS.txt)
+[飞扑和右键斩杀实机 · 18 秒](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Flights.mp4)　·　[4 张战术图](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Tactics.zip)　·　[12 张跳箱图](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Routes.zip)　·　[完整源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Source.zip)　·　[两份 Blender 场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Blender.zip)　·　[校验值](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/SHA256SUMS.txt)
 
 ## 先选地图
 
@@ -16,6 +16,36 @@
 |---|---|
 | ![关城石桥、拱廊和中庭](arenas/pass.jpg) | ![矿场断桥、七号箱与井架](arenas/quarry.jpg) |
 | 从西哨跃上石桥，沿桥面跳上木箱，再跳到东哨。桥下遇袭可以蹲行穿过矮洞。 | 沿铁轨左侧的七号箱连跳，落在断桥西端后右转。踩着黄黑线起跳，落到桥东的木板上。 |
+
+## 守桥，或从对面扑上来
+
+先试**关城 2 号位**。点「终极变异」，把「时段」切到「最后 45 秒」，按 **M**，再按 **2** 选双拱石桥。**Tab** 选人类，**J** 直接练飞扑截击。等白线进入金色区，瞄准母体，点**鼠标右键**。命中时能看见斩印，4 秒后对方复活。想换一把刀就按 **Y** 或 **Shift + Y**。
+
+| 在选点图里选双拱石桥 | 母体还在空中，巨剑已经命中 |
+|---|---|
+| ![关城选点图，金箭头从矮洞顶指向石桥](docs/pass-briefing.jpg) | ![右键巨剑重击出现斩印](docs/pass-counter.jpg) |
+
+**换边试跳**　对练中按 **C** 换成母体。按 **F**，再按住 **Shift + W**。看到「空格起跳」时按空格。看到松键提示时松开前进和疾跑，准星跟住守卫，按右键出重爪。从矮洞顶扑上石桥要升高 2.49 米，从车库扑向断桥要下降 0.46 米，松键时机也不同。提示按当前速度和落脚面估算，转向、被击退或继续加速都会改变落点。**J** 隐藏或显示提示，**T** 重试，**Z** 换下一处高台。
+
+**进十二人对局**　回到选点图，按 **V** 把「地面进攻」切到「高台飞扑」，按 **Enter** 开战。人类按 **E** 变英雄、**V** 换英雄套装、**3** 持巨剑。母体按 **E** 狂化，再按 **F** 疾袭。烟雾能遮住母体的视线。对方腾空后，还可以横移躲开。对练里的瞄准和松键提示会关闭。
+
+| 雾岭矿场的母体跃过断桥 | 迎着下落的母体抬刀 |
+|---|---|
+| ![十二人终局中从车库飞来的母体](docs/quarry-pounce.jpg) | ![从桥头仰视，重刀命中](docs/quarry-strike.jpg) |
+
+| 选点 | 白砾关城 · 母体 → 守卫 | 雾岭矿场 · 母体 → 守卫 |
+|---|---|---|
+| 1 | 检货廊 → 关栈屋顶 | 车库 → 断桥西端 |
+| 2 | 矮洞顶 → 双拱石桥 | 排水房 → 井架 |
+| 3 | 木棚 → 盐仓 | 吊盘 → 东机房 |
+| 4 | 石桥 → 西哨 | 五号厂房 → 破碎站 |
+| 战术图 | [高台飞扑](docs/tactics/pass-flight.jpg) · [地面进攻](docs/tactics/pass-street.jpg) | [高台飞扑](docs/tactics/quarry-flight.jpg) · [地面进攻](docs/tactics/quarry-street.jpg) |
+
+解压后在 `Tactics` 文件夹也能找到这四张图。红色菱形与同号金圈对应一组选点。高台图标出两端的水平距离和高差。点位和来路按地图分别记住，退出程序后重置。**0** 恢复轮换。
+
+[18 秒实机](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Flights.mp4)用脚本操作桌面游戏，保留游戏音效。前半段在关城互换攻守，后半段切到矿场，分两局演示巨剑截击和母体扑上断桥。另有 2.5 版录制的[跳箱和撤退路线](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Crossings.mp4)与[两处近身交手](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Blades.mp4)。
+
+## 跳箱与守点
 
 **练一条跳箱路线**　点「跳箱练习」，按住 **M**，再按 **1 至 6** 选路线。松开 **M** 后按 **J** 看示范。按 **W** 助跑，按住空格连跳。上高箱时，离地后再按住 **Ctrl** 收腿。失误后看落点提示，按 **K** 重练这一跳，在两张新图上再按 **J** 可以只看这一跳。按 **T** 从头计时。示范和分段练习都不改写最佳纪录。
 
@@ -40,7 +70,7 @@
 |---|---|
 | ![母体离开西哨后，右键重击命中](docs/pass-defend.jpg) | ![第三跳落地后右转，对正断桥东端](docs/quarry-jump.jpg) |
 
-**打一局终极变异**　回主菜单选「终极变异」。选「完整回合」从准备阶段开始，或点「时段」切到「最后 45 秒」，按 **M** 选守点。关城和矿场各有四处，选 **1 至 4** 固定位置，**0** 恢复轮换，按 **Enter** 开始。终局按 **E** 变身，英雄按 **V** 切换榴弹炮和巨剑套装。
+回主菜单选「终极变异」和「完整回合」，就能从准备阶段打到终局。
 
 ![主菜单可预览五张地图](docs/atlas.jpg)
 
@@ -185,7 +215,7 @@ godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 
 ## 资源
 
-[关城与矿场的 Blender 场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Blender.zip)已打包贴图。工程包含[两张图的生成脚本和重建步骤](tools/levels/README.md)，也包含[潮锋短刀的 Blender 源文件](art/shore/README.md)。
+[关城与矿场的 Blender 场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Blender.zip)已打包贴图。工程包含[两张图的生成脚本和重建步骤](tools/levels/README.md)，也包含[潮锋短刀的 Blender 源文件](art/shore/README.md)。
 
 本项目使用原创布局、模型、视觉设计和程序音效。截图取自游戏，部分交战画面使用固定测试站位。演示视频由脚本控制角色在游戏中录制。引擎许可见 [Godot License](GODOT-LICENSE.txt) 和 [第三方声明](GODOT-COPYRIGHT.txt)。`display.ttf` 是 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 的 900 字重子集，字体许可见 [SIL OFL 1.1](OFL.txt)。
 

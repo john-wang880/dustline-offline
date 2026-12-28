@@ -41,7 +41,7 @@ func _project(g,f):
 		if age>=apex-.005: break
 		var run=i*DT<leap.released-.00001
 		var moving=leap.heading*f.stride(leap.CLAW_PACE,minf(1.,(leap.RUN_TICKS+i+1)*DT*5.),0.,true,true) if run else Vector3.ZERO
-		var pace=54. if i<=0 else (38. if run else 13.)
+		var pace=54. if i<=0 else (38. if run else f.AIR_BRAKE)
 		speed=speed.move_toward(moving,pace*DT)
 		spot+=speed*DT
 		if i<0: continue
@@ -68,9 +68,17 @@ func read(g,f):
 		facing=direction
 		_project(g,f)
 	if leap.state==leap.SET:
-		relative=-maxf(leap.PREP-leap.elapsed,f.protection-.64)-leap.RUN_TICKS*DT
+		relative=-maxf(leap.windup-leap.elapsed,f.protection-.64)-leap.RUN_TICKS*DT
 	elif leap.state==leap.RUN:relative=leap.elapsed-leap.RUN_TICKS*DT
 	else:relative=leap.elapsed
+
+func may_retry(g)->bool:
+	# A bad early swing need not hide a second valid opportunity.
+	if not available or g.shoot_time>g.Blade.BUFFER or g.windup>0.: return false
+	if relative+maxf(0.,g.shoot_time)>window.y+.0001: return false
+	# A swing before the opponent sets its feet has no recorded cursor yet.
+	var f=g.fighters[1]
+	return f.pounce.state>=f.pounce.SET and (held<g.clock or pressed<window.x-.0001)
 
 func click(g):
 	if not available: return
@@ -95,6 +103,9 @@ func draw(h,g,y):
 	h.rect(cx-178,y,356,10,h.SOFT)
 	h.rect(lo,y,maxf(2.,hi-lo),10,h.GOLD)
 	var shot=held>=g.clock
+	if shot and may_retry(g):
+		h.rect(_x(cx,pressed)-1.5,y-1,3.,12.,h.RED)
+		shot=false
 	var x=_x(cx,pressed if shot else relative)
 	var color=h.CYAN if shot and pressed>=window.x-.0001 and pressed<=window.y+.0001 else (h.RED if shot else h.WHITE)
 	h.rect(x-3.,y-4.,6.,18.,h.INK)

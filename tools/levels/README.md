@@ -1,6 +1,6 @@
 # 在 Blender 中编辑白砾关城和雾岭矿场
 
-[下载两份可编辑场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Blender.zip) 后解压。使用 Blender 4.3 打开 `Dustline-pass.blend` 或 `Dustline-quarry.blend`。工程已打包地图所需的 CC0 贴图。运行游戏只需要桌面版。
+[下载两份可编辑场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Blender.zip) 后解压。使用 Blender 4.3 打开 `Dustline-pass.blend` 或 `Dustline-quarry.blend`。工程已打包地图所需的 CC0 贴图。运行游戏只需要桌面版。
 
 每个场景有四台相机。在大纲视图展开 **Viewpoints and lighting**，选择一台相机，再在 3D 视图按 **Ctrl + 小键盘 0** 设为活动相机。按 **F12** 可渲染单帧。源文件使用 Cycles，游戏内的天空、雾、粒子和动态照明由 Godot 渲染。关城的日光和矿场的工作灯分别保存在场景中。可在 **Practical lights** 集合切换灯具。
 
@@ -56,5 +56,18 @@ godot --headless --path . --import
 mkdir -p ../routes
 godot --path . --audio-driver Dummy --resolution 1920x1200 --script res://tools/levels/routes.gd -- ../routes
 ```
+
+### 更新终局选点图
+
+在 `passage.gd` 和 `quarry.gd` 中，`TEAMS` 每一行的首项是守卫位置，`FIRST` 是地面进攻起点。`LEAPS` 的 `start` 指定高台起点，`relocate` 可指定一名守卫和替换站位的编号。更改建筑轮廓或高度后，用下列命令测试两边的出生空间、着地、视线和重刀时机。
+
+```sh
+godot --headless --path . --fixed-fps 60 --script res://tests/high_start.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/air_guide.gd -- grid
+godot --headless --path . --fixed-fps 60 --script res://tests/cut_meter.gd -- grid
+godot --path . --audio-driver Dummy --resolution 2160x1440 --script res://tools/levels/tactics.gd -- ../tactics
+```
+
+最后一条命令需要图形环境。脚本按游戏坐标投影起点，用箭头标出高台来路，并检查文字范围、标记重叠和被地名挡住的箭头。核实四张图后再复制到 `docs/tactics`。
 
 [玩法和测试说明](../../docs/field-notes.md) · [贴图来源](../../README.md#资源)

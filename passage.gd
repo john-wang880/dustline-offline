@@ -63,6 +63,14 @@ const TEAMS=[
 	[Vector3(.57,4.92,-8.65),POSTS[1],POSTS[5],POSTS[4]],
 	[Vector3(17.36,4.85,11.12),POSTS[2],POSTS[6],POSTS[4]],
 	[Vector3(-21.94,3.56,-7.72),POSTS[8],POSTS[10],POSTS[3]]]
+# One high approach per defender. The runner starts still, builds
+# speed for 13 ticks and releases forward this many ticks after jumping.
+# A replacement guard keeps the high spawn clear without moving the post.
+const LEAPS=[
+	{"name":"检货廊","start":Vector3(-23.352,4.2,10.13),"release":10,"relocate":[1,5]},
+	{"name":"矮洞顶","start":Vector3(-8.198,2.43,-.113),"release":19},
+	{"name":"木棚","start":Vector3(15.39,4.52,-1.49),"release":12,"relocate":[3,7]},
+	{"name":"石桥","start":Vector3(-8.54,4.92,-10.65),"release":11,"relocate":[2,4]}]
 const FIRST=[RESERVES[2],Vector3(.44,0,4.47),START[3],START[8]]
 # moves: heading, takeoff coordinate and optional turn-in point.
 # runways: standing restart for each intermediate landing, in metres.

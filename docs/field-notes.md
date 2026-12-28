@@ -12,6 +12,17 @@
 |[实战片段一](https://v.4399pk.com/ssjj/video_286173.htm)、[实战片段二](https://v.4399pk.com/ssjj/video_303192.htm)、[实战片段三](https://v.4399pk.com/ssjj/video_312533.htm)|早期电脑版中的浅色墙体、石铺面、木箱和军用箱的视觉区分|
 |[2015 年异变禁区介绍](https://news.4399.com/gonglue/ssjj/xinwen/499552.html)、[守点心得](https://news.4399.com/gonglue/ssjj/yxgl/wf/510275.html)、[2016 年地图解析](https://news.4399.com/gonglue/ssjj/yxgl/dt/671780.html)|山谷工厂环境、木板高台的视野和断桥两端进攻。这里依据图文与公开预览，未核实完整实况影片|
 
+### 两种终局来路
+
+两张地图各有四处守位。在「最后 45 秒」按 **M** 选点，再按 **V** 切换地面和高台。高台开局把第一名母体放在对面屋顶，有五处同时调整了另一名守卫的起点，给双方留出空间。生成战术图、显示选点预览和实际开局都读取 `final_start.gd` 中的同一组坐标。关城与矿场在本次启动中分别记住设置。
+
+| 来路 | 白砾关城 | 雾岭矿场 |
+|---|---|---|
+| 地面进攻 | [箱顶、石坡和侧梯](tactics/pass-street.jpg) | [木坡、排水房和北梯](tactics/quarry-street.jpg) |
+| 高台飞扑 | [矮洞顶到石桥等四组](tactics/pass-flight.jpg) | [车库到断桥等四组](tactics/quarry-flight.jpg) |
+
+按 **J** 进入双向练习。守方的金条根据当前朝向、挥击延迟和攻击范围计算。攻方的松键提示将当前速度代入每秒 60 步的空中减速和重力模型，再检查目标平台前后还剩多少落脚空间。提示不会代按键、转动视角或修正位置。**Enter** 开启十二人对局，母体有视线且能从台面起跳时才会准备飞扑，守卫可以打断或横移避开。
+
 ## 星井古城
 
 ![星井是区分东西方向的地标](fountain.jpg)
@@ -54,6 +65,8 @@ for file in tests/*.gd; do
   esac
   godot --headless --path . --fixed-fps 60 --script "res://$file"
 done
+godot --headless --path . --fixed-fps 60 --script res://tests/air_guide.gd -- grid
+godot --headless --path . --fixed-fps 60 --script res://tests/cut_meter.gd -- grid
 godot --headless --path . --fixed-fps 60 --script res://tests/coach.gd -- gear
 godot --headless --path . --fixed-fps 60 --script res://tests/pursuit_matrix.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/rehearsal.gd -- gear
@@ -87,5 +100,7 @@ done
 - `tests/skystrike.gd` 从星廊用母体冲跳到高出 1.85 米的观星台。移除其他角色的攻击和推力，分别改变起跳时机、方向和松开前进键的时刻，并检查过晚起跳、未狂化或未开疾袭时相同输入会落在街道。
 - `tests/hero_tactics.gd` 检查电脑英雄切刀、瞄准、预警、横移闪避、墙体与烟雾遮挡、弹道、命中归属和换阵营后的取消。 `tests/hero_rig.gd` 检查第三人称巨剑和榴弹炮的握点、挥击轨迹与换装。
 - `tests/sundial.gd` 在白昼和月夜用移动、跳跃和空中收腿输入跑完正反两条路线，检查落脚材质、街道净空、起跳高度和宫墙上的钟。
-- `tests/intercept.gd` 检查双方攻防、烟雾、减速、打断、死亡、换刀、暂停和复活。攻方用实际按键和鼠标右键完成两条飞扑。
-- `tests/cut_meter.gd` 组合两个守点和 38 把刀，每次重新开练，分别在预测区的第一帧、中间和最后一帧短按右键，共 228 次。固定站位和初始朝向，检查是否在对方落地前完成截击，并核对出手时刻。这个测试不能推算移动中的命中率。
+- `tests/intercept.gd` 检查双方攻防、烟雾、减速、打断、死亡、换刀、暂停和复活。攻方用模拟的移动和右键输入完成古城两条、关城和矿场各四条飞扑。
+- `tests/cut_meter.gd` 组合十个守点和 38 把刀，每次重新开练，分别在预测区的第一帧、中间和最后一帧短按右键，共 1,140 次。固定站位和初始朝向，检查是否在对方落地前完成截击，并核对出手时刻。加 `-- grid` 时只测关城和矿场，在每个提示帧分别开一局。可以加上 `pass` 或 `quarry` 单测一张图。这个测试不能推算移动中的命中率。
+- `tests/high_start.gd` 从两边进入八组十二人终局，检查所有角色的站位、间距、视线、起跳和落点，再切回地面核对初始配置。
+- `tests/air_guide.gd` 检查松键提示、瞄准偏移、暂停和重试。加 `-- grid` 时组合六种起跳时机、五种松键时机、三种出爪时机及一组不攻击的跳跃。720 次出爪使用脚本跟瞄，240 次纯跳跃用来比较预计和实际落点。

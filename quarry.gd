@@ -63,6 +63,12 @@ const TEAMS=[
 	[Vector3(-3.46,4.72,-15.451),POSTS[5],POSTS[9],POSTS[3]],
 	[Vector3(24.51,4.85,-3.45),POSTS[2],POSTS[7],POSTS[9]],
 	[Vector3(5.717,4.72,-4.859),POSTS[1],POSTS[6],POSTS[4]]]
+# Starts, release ticks and alternate guard posts for rooftop assaults.
+const LEAPS=[
+	{"name":"车库","start":Vector3(10.53,4.11,9.6),"release":10},
+	{"name":"排水房","start":Vector3(-15.126,3.56,-17.94),"release":9,"relocate":[1,8]},
+	{"name":"吊盘","start":Vector3(13.32,4.29,-6.83),"release":7,"relocate":[3,6]},
+	{"name":"五号厂房","start":Vector3(6.82,4.72,-17.58),"release":11}]
 const FIRST=[START[0],RESERVES[7],Vector3(21.589,0,6.742),Vector3(1.082,0,4.637)]
 # moves: heading, takeoff coordinate and optional turn-in point.
 # runways: standing restart for each intermediate landing, in metres.
