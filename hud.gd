@@ -3,6 +3,7 @@ const Slash=preload("res://slash.gd")
 const Locker=preload("res://locker.gd")
 const Kit=preload("res://loadouts.gd")
 var locker=Locker.new()
+var chart=preload("res://field_map.gd").new()
 var viewer=preload("res://showroom.gd").new()
 const WHITE=Color("fffaf1")
 const TEXT=Color("c9d5d8")
@@ -203,6 +204,7 @@ func _draw():
 		locker.index.field.visible=false
 	if g.state=="menu": _menu()
 	else: _game()
+	if g.state=="active" and g.map_open and not g.scores: chart.draw(self,g)
 	if g.state in ["paused","end"] or g.panel!="":
 		buttons.clear()
 		rect(0,0,width,height,Color("05101cbe"))
@@ -330,7 +332,7 @@ func _options():
 	var y=p.y
 	icon("close",x+692,y+52,RED if button("close",x+670,y+31,44,44) else WHITE)
 	if help:
-		var rows=[["W A S D","移动"],["鼠标左键","射击或近战"],["Shift","冲刺"],["鼠标右键","瞄准 / 特技 / 重击"],["空格 / Ctrl","连跳 / 蹲下、收腿"],["R","装填弹药"],["1 / 2 / 3","主武器 / 副武器 / 近战"],["Q / 滚轮","切回上把 / 轮换"],["F","强化或疾袭"],["E","血清 / 终局变身"],["Tab / Esc","战绩面板 / 暂停游戏"],["B","切换与配置背包"],["4 / 5 / G","投掷，左远投右近投"],["空格","爬梯时蹬离"]]
+		var rows=[["W A S D","移动"],["鼠标左键","射击或近战"],["Shift","冲刺"],["鼠标右键","瞄准 / 特技 / 重击"],["空格 / Ctrl","连跳 / 蹲下、收腿"],["R","装填弹药"],["1 / 2 / 3","主武器 / 副武器 / 近战"],["Q / 滚轮","切回上把 / 轮换"],["F","强化或疾袭"],["E","血清 / 终局变身"],["Tab / Esc","战绩面板 / 暂停游戏"],["B","切换与配置背包"],["4 / 5 / G","投掷，左远投右近投"],["M / 滚轮","战术地图 / 换层"]]
 		for i in rows.size():
 			var xx=x+41+(i%2)*352
 			var yy=y+120+(i/2)*41
@@ -409,8 +411,9 @@ func _radar():
 		var rel=view*Vector2(drop.pos.x,drop.pos.z)
 		if rel.length()<74: icon("cross",p.x+rel.x,p.y+rel.y,Color("abf69b"),.29)
 	for f in g.fighters:
-		if f.respawn>0 or f==g.player: continue
+		if not chart.known(g,f): continue
 		var q=p+(view*Vector2(f.position.x,f.position.z)).limit_length(74)
+		if f.alpha or f.hero: draw_circle(q,6.1,GOLD,false,1.45,true)
 		draw_circle(q,4.4,INK,true,-1,true)
 		draw_circle(q,3.4,RED if f.infected else CYAN,true,-1,true)
 		if f.position.y>pos.y+1.7: line(q.x-2,q.y-6,q.x+2,q.y-6,WHITE,1.35)
@@ -424,7 +427,7 @@ func _radar():
 		elif abs(pos.x)<8 and pos.z< -5: loc="北木桥"
 		elif pos.y>4.3 and abs(pos.x)<10: loc="拱门顶"
 	if g.depot or g.city: loc=g.map.location(pos)
-	txt(loc,p.x,197,15,WHITE,.5,true)
+	txt(loc+"   M",p.x,197,15,WHITE,.5,true)
 
 func _scoreboard():
 	var p=pane("战绩面板",814,649)

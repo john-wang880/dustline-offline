@@ -147,6 +147,8 @@ var fullscreen=false
 var quality=true
 var reticle=0
 var scores=false
+var map_open=false
+var map_upper=false
 var font=preload("res://display.ttf")
 var options=ConfigFile.new()
 var prefs_path="user://prefs.cfg"
@@ -216,6 +218,7 @@ func change_map(use_depot:bool,use_city:bool=false):
 	if city: map.daylight=daylight
 	add_child(map)
 	map.sun.shadow_enabled=quality
+	hud.chart.build(self)
 	if not gallery.is_empty(): go_menu()
 
 func apply_options():
@@ -492,6 +495,7 @@ func _input_mode(capture):
 	fire=false
 	zoom=false
 	scores=false
+	map_open=false
 	jumping=false
 	# Window systems can report the pointer warp to the centre as real motion.
 	# Filter the initial capture only. T / Y never recapture a locked cursor.
@@ -567,6 +571,14 @@ func _input(event):
 		if event.physical_keycode==KEY_B or event.keycode==KEY_B:
 			locker()
 			return
+	if event is InputEventKey and event.physical_keycode==KEY_M and state=="active":
+		if not event.echo:
+			map_open=event.pressed
+			if map_open: map_upper=player.position.y>=hud.chart.ABOVE
+		return
+	if map_open and event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if event.pressed: map_upper=event.button_index==MOUSE_BUTTON_WHEEL_UP
+		return
 	if event is InputEventKey and event.keycode==KEY_TAB:
 		scores=event.pressed
 		return

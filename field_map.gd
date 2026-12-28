@@ -1,0 +1,224 @@
+extends RefCounted
+
+# A north-up view of the same shapes as collision, including the actual rotated
+# stair runs. Each layer omits overhead geometry that would hide the road below.
+const STONE=Color("576b74")
+const LOFT=Color("427f8a")
+const ROOF=Color("54939a")
+const HIGH=Color("254652")
+const CRATE=Color("a17c54")
+const WALL=Color("11212b")
+const GROUND=Color("213742")
+const MINT=Color("91ec95")
+const LIGHT=Color("c7d8d9")
+const AMBER=Color("ffca65")
+const ABOVE=2.18
+const LABELS=[
+	[["天文院",.5,-20.3],["西风台",-21.4,-1.2],["铜匠铺",23.12,-3.05],["星井",5.9,-2.96],
+	["织坊",-6.62,10.31],["东钟楼",15.39,8.17],["南市集",1.6,17.9],["北吊台",21.37,-9.94],["星廊",.94,-7.51]],
+	[["北站台",.6,-20.12],["过街廊桥",3.8,-11.6],["一号仓库",-15.,-1.7],["转运广场",3.3,3.27],["卸货台",2.,10.19],["水泵房",19.95,5.02],["南货场",9.45,20.17]],
+	[["北集市",3.,-14.85],["西侧高台",-10.5,6.03],["拱门长街",1.52,-2.91],["东侧高台",13.55,.74],["南广场",.46,12.31]]]
+var layers=[[],[]]
+var slopes=[]
+var labels=[]
+var extents=Vector2.ZERO
+var origin=Vector2.ZERO
+var scale=1.
+
+static func flat(v):
+	return Vector2(v.x,v.z)
+
+static func known(g,actor):
+	var p=g.player
+	if actor==p or actor.respawn>0.: return false
+	if p.infected==actor.infected or actor.alpha or p.alpha: return true
+	if p.respawn>0. or p.position.distance_squared_to(actor.position)>18.*18.: return false
+	var target=actor.position+Vector3.UP*1.2
+	return g.clear(g._eye(),target) and not g.ordnance.obscured(g._eye(),target)
+
+func build(g):
+	layers=[[],[]]
+	slopes=[]
+	var id=0 if g.city else (1 if g.depot else 2)
+	labels=LABELS[id]
+	extents=[Vector2(26.9,24.38),Vector2(29.,26.),Vector2(23.,23.)][id]
+	for shape in g.map.body.get_children():
+		if not shape is CollisionShape3D: continue
+		var middle=flat(shape.position)
+		if absf(middle.x)>extents.x or absf(middle.y)>extents.y: continue
+		var points=PackedVector2Array()
+		var bottom=INF
+		var top=-INF
+		var ramp=false
+		var slice=false
+		if shape.shape is BoxShape3D:
+			var half=shape.shape.size*.5
+			slice=minf(half.x,half.z)<.292
+			for x in [-half.x,half.x]:
+				for z in [-half.z,half.z]:
+					for y in [-half.y,half.y]:
+						var v=shape.transform*Vector3(x,y,z)
+						top=maxf(top,v.y)
+						bottom=minf(bottom,v.y)
+						points.append(flat(v))
+			if absf(shape.basis.z.y)>.18 and half.z>1.4:
+				ramp=true
+				slopes.append([middle,flat(shape.basis.z)*half.z,flat(shape.basis.x)*half.x])
+		elif shape.shape is CylinderShape3D:
+			var h=shape.shape.height*.5
+			bottom=shape.position.y-h
+			top=shape.position.y+h
+			for j in 16: points.append(middle+Vector2.from_angle(TAU*j/16.)*shape.shape.radius)
+		else: continue
+		if top<.05 or bottom>7.15: continue
+		var poly=Geometry2D.convex_hull(points)
+		if poly.size()<4: continue
+		poly.resize(poly.size()-1)
+		for i in poly.size(): poly[i]=poly[i].clamp(-extents,extents)
+		var roof_slice=slice and bottom>1.78 and top>3.1
+		var small=top-bottom<=1.91 and not ramp
+		var elevated=bottom>1.78
+		for layer in 2:
+			if layer==0 and elevated: continue
+			var tint=STONE
+			if roof_slice: tint=ROOF if top>4.02 else LOFT
+			elif top>6.42 and not small: tint=WALL
+			elif ramp: tint=Color("6b8b90") if layer else Color("617a82")
+			elif small and (not elevated or top-bottom>1.0):
+				tint=CRATE if not layer or elevated else Color("5e574b")
+			elif layer: tint=ROOF if top>4.02 else (LOFT if top>ABOVE else HIGH)
+			layers[layer].append({"poly":poly,"shade":tint,"y":top,"thin":roof_slice or (small and top-bottom<.59)})
+	for section in layers: section.sort_custom(func(a,b):return a.y<b.y)
+
+func pos(v:Vector3):
+	return origin+flat(v)*scale
+
+func _ground(h,g,upper,visible):
+	var area=Rect2(origin-extents*scale,extents*(scale*2))
+	h.draw_rect(area,GROUND)
+	for j in range(-2,3):
+		var p=origin+Vector2.ONE*scale*(j*10)
+		h.line(p.x,area.position.y,p.x,area.end.y,h.SOFT,1.)
+		h.line(area.position.x,p.y,area.end.x,p.y,h.SOFT,1.)
+	for part in layers[1 if upper else 0]:
+		var polyline=Transform2D(0.,Vector2.ONE*scale,0.,origin)*part.poly
+		h.draw_colored_polygon(polyline,part.shade)
+		if part.thin: continue
+		polyline.append(polyline[0])
+		h.draw_polyline(polyline,Color("0d202995"),1.1,true)
+	h.draw_rect(area,Color("91adb8"),false,1.5)
+	for slope in slopes:
+		var mid=origin+slope[0]*scale
+		var dir=slope[1]*scale
+		var side=slope[2]*scale*.73
+		for k in 7:
+			var at=mid+dir*(k-3)*.23
+			h.draw_line(at-side,at+side,Color("d4e6ea85"),1.1,true)
+		var n=dir.normalized()
+		var a=side.normalized()
+		h.poly([mid-n*9,mid+n*5+a*6,mid+n*3,mid+n*5-a*6],h.WHITE)
+	for r in g.map.ladders: _rungs(h,pos(r.foot+r.normal*.52),flat(r.normal))
+	if g.city and upper:
+		for r in g.map.connections.values():
+			if r.kind=="gap": _leap(h,pos(r.a),pos(r.b))
+	var reserved=[Rect2(pos(g.player.position)-Vector2(12,12),Vector2(24,24))]
+	for f in visible:
+		reserved.append(Rect2(pos(f.position)-Vector2(9,9),Vector2(18,18)))
+	for drop in g.supply:
+		if drop.delay<=0. and (drop.pos.y>=ABOVE)==upper:
+			reserved.append(Rect2(pos(drop.pos)-Vector2(9,9),Vector2(18,18)))
+	for item in labels:
+		var label=item[0]
+		if not upper:
+			if label=="北吊台": continue
+			label={"星廊":"月门暗道","过街廊桥":"桥下通道","卸货台":"装卸通道","铜匠铺":"铜匠内廊"}.get(label,label)
+		var q=origin+Vector2(item[1],item[2])*scale
+		var half=Vector2(label.length()*8.2,10.)
+		var at=q
+		for offset in [Vector2.ZERO,Vector2(0,-18),Vector2(0,18),Vector2(-24,0),Vector2(24,0),Vector2(0,-31),Vector2(0,31)]:
+			at=(q+offset).clamp(area.position+half,area.end-half)
+			var hit=false
+			for other in reserved:
+				if Rect2(at-half,half*2.).intersects(other):
+					hit=true
+					break
+			if not hit: break
+		reserved.append(Rect2(at-half,half*2.))
+		h.txt(label,at.x,at.y,15,h.WHITE,.5,true)
+
+func _rungs(h,p,n):
+	var side=Vector2(n.y,-n.x)
+	for k in [-1.,1.]: h.draw_line(p+n*7+side*k*4.2,p-n*7+side*k*4.2,AMBER,1.7,true)
+	for k in 3: h.draw_line(p+n*(k-1)*4.-side*4.5,p+n*(k-1)*4.+side*4.5,AMBER,1.6,true)
+
+func _leap(h,a,b):
+	h.draw_dashed_line(a,b,AMBER,2.3,4.1)
+	for p in [a,b]: h.draw_circle(p,3.1,AMBER,true,-1,true)
+
+func _dot(h,p,color,ring=false,dim=false):
+	if ring: h.draw_circle(p,9,AMBER,false,2.,true)
+	h.draw_circle(p,6,h.INK,true,-1,true)
+	h.draw_circle(p,4.6,color,not dim,1.8 if dim else -1.,true)
+
+func _player(h,p,yaw):
+	var d=Vector2(0,-1).rotated(-yaw)
+	var side=d.orthogonal()
+	h.draw_circle(p,11,h.INK,true,-1,true)
+	h.poly([p+d*14,p-d*7+side*7,p-d*4,p-d*7-side*7],AMBER)
+
+func draw(h,g):
+	var upper=g.map_upper
+	var window=h.center-Vector2(466,355)
+	var left=window.x+30.
+	var x=window.x+692.
+	var y=window.y+105.
+	scale=minf(612./(extents.x*2.),551./(extents.y*2.))
+	origin=window+Vector2(339,372)
+	h.rect(0,0,h.width,h.height,Color("020a10ac"))
+	h.cut(window.x,window.y,932.,710.,Color("0b1925fa"),16.)
+	h.txt(g.map_title,left,window.y+46,27,h.WHITE)
+	h.line(left+127,window.y+34,left+127,window.y+60,h.SOFT)
+	h.txt("高台与屋顶" if upper else "街道与暗道",left+149,window.y+46,19,AMBER)
+	h.txt("北   ↑",left+596,window.y+46,17,LIGHT,1.)
+	h.line(left,window.y+78,window.x+901,window.y+78,h.SOFT)
+	h.line(x-26,y-4,x-26,y+538,h.SOFT)
+	var visible=[]
+	for f in g.fighters:
+		if known(g,f): visible.append(f)
+	_ground(h,g,upper,visible)
+	for drop in g.supply:
+		if drop.delay>0. or (drop.pos.y>=ABOVE)!=upper: continue
+		var q=pos(drop.pos)
+		h.draw_circle(q,8,h.INK,true,-1,true)
+		h.icon("cross",q.x,q.y,MINT,.46)
+	if g.practice and not g.trial.failed and g.progress<g.courses()[g.drill].heights.size():
+		var goal=pos(g.trial.target)
+		h.draw_circle(goal,13,h.INK,true,-1,true)
+		h.draw_circle(goal,13,AMBER,false,1.8,true)
+		h.txt(g.progress+1,goal.x,goal.y,15,AMBER,.5)
+	for f in visible:
+		_dot(h,pos(f.position),h.RED if f.infected else h.CYAN,f.alpha or f.hero,(f.position.y>=ABOVE)!=upper)
+	_player(h,pos(g.player.position),g.yaw)
+	h.txt("所在高度",x,window.y+47,19,LIGHT)
+	h.txt("%.1f m"%g.player.position.y,x+206,window.y+47,19,h.WHITE,1.)
+	var at=Vector2(x+13,y+15)
+	_player(h,at,0.)
+	_dot(h,at+Vector2.DOWN*39,h.CYAN)
+	_dot(h,at+Vector2.DOWN*78,h.RED)
+	_dot(h,at+Vector2.DOWN*117,h.RED,true)
+	h.icon("cross",at.x,at.y+156,MINT,.55)
+	_rungs(h,at+Vector2.DOWN*195,Vector2.UP)
+	if g.city: _leap(h,at+Vector2(-11,234),at+Vector2(11,234))
+	var list=["你的位置","人类","变异体","母体或英雄","补给箱","爬梯"]
+	if g.city: list.append("屋顶跳点")
+	for j in list.size(): h.txt(list[j],x+42,at.y+j*39,17,h.WHITE)
+	h.line(x,y+278,x+205,y+278,h.SOFT)
+	h.txt("空心标记在另一层",x,y+308,16,LIGHT)
+	h.txt("母体能定位所有人类" if g.player.alpha else ("同阵营位置共享" if g.player.infected else "人类能定位所有母体"),x,y+343,16,LIGHT)
+	h.txt("附近对手需在视线内",x,y+372,16,LIGHT)
+	h.txt("滚轮切换地图层",x,y+451,18,AMBER)
+	h.txt("松开 M 关闭",x,y+490,17,h.WHITE)
+	h.txt("对局继续进行",x,y+522,16,LIGHT)
+	h.line(left,window.y+663,window.x+901,window.y+663,h.SOFT)
+	h.txt("每格 10 m",left,window.y+683,14,LIGHT)
+	h.txt("跳箱练习" if g.practice else ("刀战特训" if g.duel else "剩余 %02d:%02d"%[int(g.remain)/60,int(g.remain)%60]),window.x+900,window.y+683,16,h.WHITE,1.)
