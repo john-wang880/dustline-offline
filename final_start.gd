@@ -31,10 +31,10 @@ const LANES={
 }
 
 func arena(g)->String:
-	return "city" if g.city else ("depot" if g.depot else "fort")
+	return g.arena
 
 func lanes(g):
-	return LANES[arena(g)]
+	return g.frontier.LANES if g.frontier else LANES[arena(g)]
 
 func choice(g)->int:
 	return pinned.get(arena(g),-1)
@@ -48,6 +48,7 @@ func upcoming(g)->int:
 
 
 func formations(g):
+	if g.frontier: return g.frontier.TEAMS
 	if g.city:
 		var c=g.Astral
 		return [
@@ -73,11 +74,13 @@ func _nearest(point:Vector3,others:Array)->float:
 
 func entries(g,team:Array,at:int=-1)->Array:
 	if at<0: at=station
-	var pool=(g.Astral.START+g.Astral.RESERVES) if g.city else (g.Depot.START+g.Depot.RESERVES) if g.depot else (g.START+g.RESERVES)
+	var pool=(g.frontier.START+g.frontier.RESERVES) if g.frontier else (g.Astral.START+g.Astral.RESERVES) if g.city else (g.Depot.START+g.Depot.RESERVES) if g.depot else (g.START+g.RESERVES)
 	# Fixed, validated sightlines must work even on a restart before the
 	# new scene's static bodies have synchronized with the physics server.
 	var first
-	if g.city:
+	if g.frontier:
+		first=g.frontier.FIRST[at]
+	elif g.city:
 		var c=g.Astral
 		first=[c.START[0],preload("res://pounce.gd").ARCADE,c.RESERVES[6],c.START[3],c.RESERVES[7],c.Sundial.HALL][at]
 	elif g.depot:

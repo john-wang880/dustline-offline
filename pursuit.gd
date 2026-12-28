@@ -23,11 +23,19 @@ func clear():
 
 func plan(f):
 	if timer>0.: return
+	var target=f.game.map.assault_goal(f.position,f.destination) if f.infected else f.destination
+	# On either side of a large obstacle two routes can have nearly the
+	# same cost. Preserve a valid approach instead of reversing at every
+	# replan. A shove, stalled progress or a new target invalidates it.
+	if f.infected and f.game.frontier and f.has_footing() and f.stuck<=0. and f.path_index>0 and f.path_index<f.path.size()-1:
+		if target.distance_squared_to(params.target_position)<.25 and target.distance_squared_to(f.position)>24.:
+			var near=Geometry3D.get_closest_point_to_segment(f.position,f.path[f.path_index-1],f.path[f.path_index])
+			if near.distance_squared_to(f.position)<.76: return
 	clear()
 	params.map=f.get_world_3d().navigation_map
 	params.navigation_layers=3 if f.infected else 5
 	params.start_position=f.position
-	params.target_position=f.game.map.assault_goal(f.position,f.destination) if f.infected else f.destination
+	params.target_position=target
 	NavigationServer3D.query_path(params,result)
 	f.path=result.path
 	# A jump, recoil or a fall can leave an attacker on an isolated crate.
@@ -67,7 +75,13 @@ func follow(f,dt:float,speed:float):
 		timer=2.9
 	timer-=dt
 	var remain=(exit-f.position)*FLOOR
-	if (underway and f.has_footing() and absf(f.position.y-exit.y)<.2 and remain.length()<1.44) or timer<=0. or (airborne and f.has_footing()):
+	# Sprinting down from a ladder can carry the body well past the
+	# bottom waypoint. Replan from the real landing, even on a crate.
+	var grounded=f.has_footing()
+	var dropped=kind=="drop" and underway and grounded and f.position.y<entry.y-.42
+	var arrived=underway and grounded and absf(f.position.y-exit.y)<.2 and remain.length()<1.44
+	if dropped: f.path_index=f.path.size()
+	if dropped or arrived or timer<=0. or (airborne and grounded):
 		clear()
 		f.think=0.
 		return false
@@ -75,11 +89,22 @@ func follow(f,dt:float,speed:float):
 	var jump=false
 	if kind=="ladder":
 		underway=true
-		# Keep correcting sideways drift until the feet are on the rungs.
-		step=forward if f.climbing else (off+forward*.99).normalized()
+		# Square up just outside the ladder before turning in. Steering
+		# diagonally at the rungs too soon catches the near support post.
+		var across=off-forward*off.dot(forward)
+		if f.climbing: step=forward
+		elif across.length()>.36: step=(off-forward*.18).normalized()
+		else: step=(off+forward*.99).normalized()
 	elif kind=="drop":
-		underway=true
-		step=forward
+		# Approach the middle of the ladder opening. Moving only along
+		# the normal can wedge a shoulder against neighbouring supports.
+		var across=off-forward*off.dot(forward)
+		if not underway and across.length()>.19 and f.has_footing():
+			step=across.normalized()
+			speed=minf(speed,across.length()*14.)
+		else:
+			underway=true
+			step=(forward+across*1.7).normalized()
 	else:
 		# Centre on the takeoff lane first. The launch point is a little
 		# farther ahead than the inset navigation edge.

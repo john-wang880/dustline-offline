@@ -41,7 +41,7 @@ func remove():
 	available=0.
 
 func points(g):
-	return SPAWNS[0 if g.city else (1 if g.depot else 2)]
+	return g.frontier.CACHE if g.frontier else SPAWNS[0 if g.city else (1 if g.depot else 2)]
 
 func tick(g,dt):
 	if not g.phased or g.practice or g.duel: return

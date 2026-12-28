@@ -2,6 +2,8 @@ extends "res://tests/astral.gd"
 # Stress replay. Measure single contact with a stationary, unarmed survivor
 # from each of the eight reserves and twelve starts. Set -- quick to use
 # one actor and only the reserves. Use -- filter name to isolate one post.
+var mixed=false
+var crouched=false
 var destinations={
 "dial":Map.Sundial.POST,"ledge":Map.Sundial.LEDGE,"shade":Map.Sundial.SHADE,
 "gate":Vector3(-.42,0,-20.3),"under_red":Vector3(5.167,0,-13.08),
@@ -26,14 +28,66 @@ var destinations={
 func run():
 	g.set_process(false)
 	g.set_physics_process(false)
+	var args=OS.get_cmdline_user_args()
+	for key in g.FIELDS:
+		if key in args: g.select_arena(key)
 	g.start()
 	await _sync_navigation()
 	var all=g.fighters
-	var args=OS.get_cmdline_user_args()
 	var test_ids=[2,3] if not "quick" in args else [2]
 	var count=0
 	var wins=0
 	var bases=Map.RESERVES+Map.START
+	if g.frontier:
+		mixed="mixed" in args
+		if mixed: test_ids=[2,3,4]
+		var level=g.frontier
+		bases=level.RESERVES+level.START
+		destinations.clear()
+		for i in level.POSTS.size(): destinations["guard%d"%i]=level.POSTS[i]
+		for i in level.TEAMS.size(): destinations["team%d"%i]=level.TEAMS[i][0]
+		for i in level.STATIONS.size(): destinations["roof%d"%i]=level.STATIONS[i][1]
+		for i in level.GAPS.size():
+			for side in 2: destinations["gap%d_%d"%[i,side]]=level.GAPS[i][side]
+		for i in level.DRILLS.size():
+			for j in 2:
+				destinations["box%d_%d"%[i,j]]=g.trial.checkpoint(level.DRILLS[i],j)
+		for i in level.COURSES.size():
+			var d=level.COURSES[i]
+			if not "moves" in d: continue
+			for j in d.heights.size():
+				destinations["transfer%d_%d"%[i,j]]=g.trial.checkpoint(d,j)
+		if "crawl" in args:
+			# The standing navmesh does not contain the low corridor.
+			# Test the approach as well as the decision to crouch.
+			destinations.clear()
+			crouched=true
+			var low=level.CRAWL
+			for lane in [-1,0,1]:
+				for across in [-1,0,1]:
+					var anchor=low[0]+UP*.026+low[1]*(low[2]-.69)*lane
+					destinations["crawl%d_%d"%[lane,across]]=anchor+low[1].cross(UP)*.71*across
+		elif "cargo" in args:
+			destinations.clear()
+			var count_crates=0
+			var shape=PhysicsShapeQueryParameters3D.new()
+			shape.shape=g.player._collider.shape
+			shape.collision_mask=1
+			var space=g.get_world_3d().direct_space_state
+			for b in level.Shape.SOLIDS:
+				var y=b[0].y+b[1].y*.5
+				if y<.84 or y>4.05 or minf(b[1].x,b[1].z)<1.12: continue
+				# A ray starting *inside* an overlying box misses it. Test a
+				# standing body and sample the exposed rim of a stack.
+				var center=Vector3(b[0].x,y,b[0].z)
+				for dir in [Vector3.ZERO,Vector3.RIGHT,Vector3.LEFT,Vector3.BACK,Vector3.FORWARD]:
+					var spot=center+dir*(b[1]*.5-Vector3.ONE*.52)
+					shape.transform=Transform3D(Basis.IDENTITY,spot+UP*(shape.shape.height*.5+.012))
+					if not space.intersect_shape(shape,1).is_empty(): continue
+					destinations["cargo%d"%count_crates]=spot
+					print("CARGO ",count_crates," ",spot)
+					break
+				count_crates+=1
 	for key in destinations:
 		if "filter" in args and key not in args:continue
 		var point=destinations[key]
@@ -65,9 +119,10 @@ func duration(a,start,point,k):
 	var p=g.player
 	p.change(false)
 	p.position=point
+	if crouched: p._set_tuck(1.,true,true)
 	p.protection=0.
 	p.hp=1.
-	a.change(true,true)
+	a.change(true,not mixed or a.id!=3,mixed and a.id==4)
 	a.position=start
 	a.velocity=Vector3.ZERO
 	a.stuck=0.

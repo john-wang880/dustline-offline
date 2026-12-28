@@ -3,6 +3,7 @@ const Slash=preload("res://slash.gd")
 const Locker=preload("res://locker.gd")
 const Kit=preload("res://loadouts.gd")
 var locker=Locker.new()
+var atlas=preload("res://atlas.gd").new()
 var briefing=preload("res://briefing.gd").new()
 var chart=preload("res://field_map.gd").new()
 var viewer=preload("res://showroom.gd").new()
@@ -156,6 +157,11 @@ func menu_input(event):
 
 func activate(key):
 	g.sfx.play("select",.6)
+	if g.panel=="atlas":
+		if key.begins_with("pick_"): atlas.choose(g,key.substr(5))
+		elif key=="select_map": atlas.choose(g,g.MAPS[atlas.current])
+		elif key in ["close","map"]: g.panel=""
+		return
 	if g.panel=="briefing" and key.begins_with("post_"):
 		g.final_start.choose(g,int(key.substr(5))-1)
 		return
@@ -174,9 +180,7 @@ func activate(key):
 		"train": g.start(true)
 		"duel": g.start(false,0,true)
 		"sky": g.cycle_light()
-		"map":
-			g.next_map()
-			g.apply_options()
+		"map": atlas.open(self,g)
 		"resume": g.resume()
 		"menu": g.go_menu()
 		"exit":
@@ -231,6 +235,7 @@ func _draw():
 		rect(0,0,width,height,Color("05101cbe"))
 		if g.panel=="locker": locker.draw(self,g)
 		elif g.panel=="briefing": briefing.draw(self,g)
+		elif g.panel=="atlas": atlas.draw(self,g)
 		elif g.panel!="": _options()
 		elif g.state=="paused": _paused()
 		else: _result()
@@ -319,11 +324,11 @@ func _menu():
 		txt("普通人类中爪即变异" if g.lethal_claws else "生命耗尽后变异",x+223,rule_y+19,15,TEXT)
 	txt(note,x,by+85,16,TEXT)
 	by+=50
-	var play_w=216 if (g.depot or g.city) else 278
+	var play_w=216 if g.has_drills else 278
 	action("play","开始战斗",x-5,by+173,play_w,70)
 	var left_play=x+play_w+3
-	var sub_w=103 if (g.depot or g.city) else 146
-	for id in (["train","duel"] if (g.depot or g.city) else ["duel"]):
+	var sub_w=103 if g.has_drills else 146
+	for id in (["train","duel"] if g.has_drills else ["duel"]):
 		var hot=button(id,left_play,by+173,sub_w,70)
 		cut(left_play,by+173,sub_w,70,Color("3e5363") if hot else Color("1c3143"),8)
 		txt("跳箱练习" if id=="train" else "刀战特训",left_play+sub_w*.5,by+195,20,WHITE,.5)
@@ -339,7 +344,7 @@ func _menu():
 		txt(op[2],xx+36,yy-1,17,color)
 	var px=width-306
 	if short_round: briefing.prompt(self,g,px-144,height-136)
-	if g.city:
+	if g.high_routes:
 		var hot=button("sky",px-144,height-79,138,43)
 		cut(px-144,height-79,138,43,Color("35475c") if hot else Color("091522df"),7)
 		var c=Vector2(px-116,height-58)
@@ -358,7 +363,7 @@ func _menu():
 	icon("pin",px+29,height-57,RED,.87)
 	txt(g.map_title,px+50,height-59,18,WHITE)
 	line(px+141,height-70,px+141,height-46,SOFT)
-	txt("切换地图",px+155,height-59,15,GOLD if over_map else TEXT)
+	txt("N  选地图",px+155,height-59,15,GOLD if over_map else TEXT)
 	icon("next",px+230,height-58,TEXT,.62)
 
 func pane(title,w,h):
@@ -488,7 +493,7 @@ func _radar():
 		if pos.z>16.: loc="南墙栈道"
 		elif abs(pos.x)<8 and pos.z< -5: loc="北木桥"
 		elif pos.y>4.3 and abs(pos.x)<10: loc="拱门顶"
-	if g.depot or g.city: loc=g.map.location(pos)
+	if g.has_drills: loc=g.map.location(pos)
 	txt(loc+("    M 选路线" if g.practice or g.circuit.active else ("    M 选守点" if g.outpost.active else "   M")),p.x,197,15,WHITE,.5,true)
 
 func _scoreboard():
@@ -520,12 +525,20 @@ func _drill_hud():
 		rect(cx-156+i*w,61,w-4,4,(GOLD if done else CYAN) if i<g.progress else SOFT)
 	cut(cx-226,end-52,452,64,PLATE,8)
 	var lap=g.trial
-	if g.city and lap.began<0. and not g.coach.running:
+	if lap.practice_from>=0:
+		cut(cx-112,77,224,31,PLATE,6)
+		txt("从第 %d 跳练习   不计纪录"%(lap.practice_from+1),cx,92,15,GOLD,.5)
+	elif g.city and lap.began<0. and not g.coach.running:
 		cut(19,218,166,32,PLATE,5)
 		txt("M + 8",35,233,15,GOLD)
 		txt("城顶环线",101,233,15,WHITE)
 	txt(lap.hint(g),cx,end-34,17,GOLD if done else (RED if lap.failed else WHITE),.5)
-	txt("J   退出示范       T   回到起点       Y   换路线" if g.coach.running else "J   看示范      T   重来      Y   换路线      C   守点对练",cx,end-8,15,TEXT,.5)
+	var keys="J   退出示范       T   回到起点       Y   换路线" if g.coach.running else "J   看示范      T   重来      Y   换路线      C   守点对练"
+	if lap.can_retry(g):
+		keys="K   重练第 %d 跳      T   从头跑      J   看示范      Y   换路线"%(lap.retry_index+1)
+		if g.frontier and lap.practice_from>=0: keys=keys.replace("看示范","单跳示范")
+	txt(keys,cx,end-8,15,CYAN if lap.can_retry(g) else TEXT,.5)
+	if lap.failed and not g.coach.running: lap.trace.draw(self,cx,end-223)
 	if g.coach.running: g.coach.overlay(self)
 	if not "xs" in data and lap.max_rise>.01:
 		cut(29,end-84,195,32,PLATE,6)
@@ -537,7 +550,7 @@ func _drill_hud():
 	txt("移动速度",49,end-8,15,TEXT)
 	txt("%.1f m/s"%Vector2(g.player.velocity.x,g.player.velocity.z).length(),199,end-9,17,WHITE,1)
 	cut(width-224,end-49,195,60,PLATE,8)
-	txt("用时",width-202,end-32,15,TEXT)
+	txt("分段" if lap.practice_from>=0 else "用时",width-202,end-32,15,TEXT)
 	txt("%.2f 秒"%lap.seconds,width-52,end-33,18,GOLD if done else WHITE,1)
 	txt("最佳",width-202,end-8,15,TEXT)
 	txt("%.2f 秒"%lap.record.back() if lap.record else "—",width-52,end-9,17,GOLD,1)
@@ -545,8 +558,9 @@ func _drill_hud():
 		var note=lap.message
 		if absf(lap.delta)>.005: note+="    %+.2f"%lap.delta
 		var half=154 if lap.advice else 126
-		cut(cx-half,78,half*2,33,PLATE,6)
-		txt(note,cx,94,16,GOLD if done or lap.advice else WHITE,.5)
+		var y=114 if lap.practice_from>=0 else 78
+		cut(cx-half,y,half*2,33,PLATE,6)
+		txt(note,cx,y+16,16,GOLD if done or lap.advice else WHITE,.5)
 	if not done and not lap.failed: _goal_pin(lap)
 
 func _goal_pin(lap):
@@ -608,6 +622,9 @@ func _lap_hud():
 		txt("完成 %d 圈    本圈 %d / %d    %.2f 秒"%[c.laps,g.progress,total,lap.seconds],cx,cy-13,19,WHITE,.5)
 		line(cx-182,cy+17,cx+182,cy+17,SOFT)
 		txt("T    再跑一次        M    查看路线",cx,cy+55,19,CYAN,.5)
+		if c.summary=="掉下屋顶" and not lap.trace.tip.is_empty():
+			cut(cx-226,cy+107,452,41,PLATE,6)
+			txt(lap.trace.tip,cx,cy+126,18,GOLD,.5)
 		return
 	if not practice and g.clock<g.drill_until:
 		txt(g.drill_hint,cx,93,17,GOLD,.5,true)

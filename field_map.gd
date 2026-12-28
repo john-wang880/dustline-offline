@@ -33,17 +33,17 @@ static func known(g,actor):
 	if actor==p or actor.respawn>0.: return false
 	if p.infected==actor.infected or actor.alpha or p.alpha: return true
 	if p.respawn>0. or p.position.distance_squared_to(actor.position)>18.*18.: return false
-	var target=actor.position+Vector3.UP*1.2
+	var target=actor.upper()
 	return g.sightline(g._eye(),target)
 
 func build(g):
 	layers=[[],[]]
 	slopes=[]
 	var id=0 if g.city else (1 if g.depot else 2)
-	labels=LABELS[id]
-	extents=[Vector2(26.9,24.38),Vector2(29.,26.),Vector2(23.,23.)][id]
+	labels=g.frontier.LABELS if g.frontier else LABELS[id]
+	extents=g.frontier.EXTENTS if g.frontier else [Vector2(26.9,24.38),Vector2(29.,26.),Vector2(23.,23.)][id]
 	for shape in g.map.body.get_children():
-		if not shape is CollisionShape3D: continue
+		if not shape is CollisionShape3D or shape.has_meta("tread"): continue
 		var middle=flat(shape.position)
 		if absf(middle.x)>extents.x or absf(middle.y)>extents.y: continue
 		var points=PackedVector2Array()
@@ -61,9 +61,14 @@ func build(g):
 						top=maxf(top,v.y)
 						bottom=minf(bottom,v.y)
 						points.append(flat(v))
-			if absf(shape.basis.z.y)>.18 and half.z>1.4:
-				ramp=true
-				slopes.append([middle,flat(shape.basis.z)*half.z,flat(shape.basis.x)*half.x])
+		elif shape.shape is ConvexPolygonShape3D and shape.has_meta("ramp"):
+			var size:Vector3=shape.get_meta("ramp")
+			ramp=true
+			top=shape.position.y+size.y
+			bottom=shape.position.y
+			slopes.append([middle,flat(shape.basis.z)*size.z*.5,flat(shape.basis.x)*size.x*.5])
+			for point in shape.shape.points:
+				points.append(flat(shape.transform*point))
 		elif shape.shape is CylinderShape3D:
 			var h=shape.shape.height*.5
 			bottom=shape.position.y-h
@@ -119,7 +124,7 @@ func _ground(h,g,upper,visible,preview:Array=[]):
 		var a=side.normalized()
 		h.poly([mid-n*9,mid+n*5+a*6,mid+n*3,mid+n*5-a*6],h.WHITE)
 	for r in g.map.ladders: _rungs(h,pos(r.foot+r.normal*.52),flat(r.normal))
-	if g.city and upper:
+	if g.high_routes and upper:
 		for r in g.map.connections.values():
 			if r.kind=="gap": _leap(h,pos(r.a),pos(r.b))
 	var reserved=[]
@@ -186,6 +191,15 @@ func _route_marks(g):
 
 func _track_leg(g,points,i):
 	var vertices=[points[i-1]]
+	if g.frontier:
+		# Trace the coach's turn-in point. A diagonal drawn straight from
+		# one centre to the next can lead off the corner of the roof.
+		var data=g.courses()[g.drill]
+		if i>=2 and "moves" in data and data.moves[i-1].size()>2:
+			var bend:Vector3=g.trial.checkpoint(data,i-2)
+			if absf(data.moves[i-2][0])<.1: bend.z=data.moves[i-1][2]
+			else: bend.x=data.moves[i-1][2]
+			vertices.append(pos(bend))
 	if g.circuit.active:
 		if i==3: vertices.append(pos(Vector3(18.86,4.85,7.414)))
 		if i==4: vertices.append(pos(Vector3(24.3,5.5,-4.85)))
@@ -284,13 +298,14 @@ func _training_key(h,g,x,y):
 		h.txt("高度",x+110,y+273,15,LIGHT,1.)
 		h.txt("用时",x+205,y+273,15,LIGHT,1.)
 		for i in routes[g.drill].heights.size():
-			var at=y+305+i*32
+			var at=y+305+i*(26 if routes[g.drill].heights.size()>4 else 32)
 			var elapsed=g.trial.splits
 			var active=i==g.progress and not g.trial.failed
 			var color=h.CYAN if i<g.progress else (AMBER if active else LIGHT)
 			_pin(h,Vector2(x+13,at),i+1,color,active)
 			h.txt("%.2f m"%routes[g.drill].heights[i],x+110,at,16,color,1.)
-			h.txt("%.2f 秒"%elapsed[i] if i<elapsed.size() else "—",x+205,at,16,color,1.)
+			var split=i-maxi(0,g.trial.practice_from)
+			h.txt("%.2f 秒"%elapsed[split] if split>=0 and split<elapsed.size() else "—",x+205,at,16,color,1.)
 		h.txt("C    转到"+post.at(g,g.drill)[0]+"守点" if not g.coach.running else "J    退出示范",x,y+453,17,h.CYAN)
 	else:
 		h.txt("变异体出发位置",x,y+274,16,LIGHT)
@@ -361,9 +376,9 @@ func _legend(h,g,x,y):
 	_dot(h,at+Vector2.DOWN*117,h.RED,true)
 	h.icon("cross",at.x,at.y+156,MINT,.55)
 	_rungs(h,at+Vector2.DOWN*195,Vector2.UP)
-	if g.city: _leap(h,at+Vector2(-11,234),at+Vector2(11,234))
+	if g.high_routes: _leap(h,at+Vector2(-11,234),at+Vector2(11,234))
 	var list=["你的位置","人类","变异体","母体或英雄","补给箱","爬梯"]
-	if g.city: list.append("屋顶跳点")
+	if g.high_routes: list.append("屋顶跳点")
 	for j in list.size(): h.txt(list[j],x+42,at.y+j*39,17,h.WHITE)
 	h.line(x,y+278,x+205,y+278,h.SOFT)
 	h.txt("空心标记在另一层",x,y+308,16,LIGHT)

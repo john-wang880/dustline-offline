@@ -74,6 +74,17 @@ var map
 var sky:=Sky.new()
 var depot=false
 var city=true
+const PassMap=preload("res://passage.gd")
+const QuarryMap=preload("res://quarry.gd")
+const Frontier=preload("res://frontier.gd")
+const MAPS=["pass","quarry","city","depot","fort"]
+const FIELDS={"pass":PassMap,"quarry":QuarryMap}
+var arena="city"
+var frontier
+var high_routes:bool:
+	get: return city or frontier!=null
+var has_drills:bool:
+	get: return high_routes or depot
 var daylight=true
 var practice=false
 var trial=preload("res://traversal.gd").new()
@@ -82,7 +93,7 @@ var drill=0
 var progress=0
 var landed=0.
 var map_title:String:
-	get: return "星井古城" if city else ("沙港货场" if depot else "日灼要塞")
+	get: return frontier.TITLE if frontier else "星井古城" if city else ("沙港货场" if depot else "日灼要塞")
 var cam=Camera3D.new()
 var arms=Equipment.new()
 var sfx=preload("res://sfx.gd").new()
@@ -178,7 +189,8 @@ func _ready():
 	add_child(layer)
 	layer.add_child(hud)
 	hud.init(self)
-	if options.load(prefs_path)==OK:
+	var loaded=options.load(prefs_path)==OK
+	if loaded:
 		sensitivity=options.get_value("aim","speed",1.)
 		volume=options.get_value("audio","effects",.72)
 		quality=options.get_value("display","shadows",true)
@@ -196,7 +208,11 @@ func _ready():
 		sfx.personal.enabled=options.get_value("game","personal",true)
 	if not prefs_path.is_empty(): sfx.personal.apply(sfx._bank,sfx.loose)
 	equip(bag)
-	change_map(depot,city)
+	# Retain v2.4 choices. A new installation opens on the customs yard.
+	var previous="city" if city else "depot" if depot else "fort"
+	if not loaded and not prefs_path.is_empty(): previous="pass"
+	var key=options.get_value("game","arena",previous)
+	select_arena(key if key is String and key in MAPS else previous)
 	apply_options()
 	for i in 3:
 		var actor=Character.new()
@@ -207,29 +223,34 @@ func _ready():
 	go_menu()
 
 func courses():
-	return Astral.COURSES if city else Depot.DRILLS
+	return frontier.COURSES if frontier else Astral.COURSES if city else Depot.DRILLS
 
 func cycle_light():
-	if not city or state!="menu": return
+	if not high_routes or state!="menu": return
 	daylight=not daylight
 	map.illuminate(daylight)
 	apply_options()
 
 func next_map():
-	if city: change_map(true)
-	elif depot: change_map(false)
-	else: change_map(false,true)
+	select_arena(MAPS[(MAPS.find(arena)+1)%MAPS.size()])
 
 func change_map(use_depot:bool,use_city:bool=false):
-	if map and city==use_city and depot==(use_depot and not use_city): return
+	select_arena("city" if use_city else "depot" if use_depot else "fort")
+
+func select_arena(key:String):
+	if not key in MAPS or (map and arena==key): return
 	if map:
 		remove_child(map)
 		map.queue_free()
-	city=use_city
-	depot=use_depot and not city
-	map=Astral.new() if city else (Depot.new() if depot else Fort.new())
+	arena=key
+	city=key=="city"
+	depot=key=="depot"
+	frontier=FIELDS.get(key)
+	map=Frontier.new(frontier) if frontier else Astral.new() if city else Depot.new() if depot else Fort.new()
 	map.sky=sky
-	if city: map.daylight=daylight
+	if high_routes:
+		daylight=options.get_value("light",arena,options.get_value("game","sun",true) if city else arena!="quarry")
+		map.daylight=daylight
 	add_child(map)
 	map.sun.shadow_enabled=quality
 	hud.chart.build(self)
@@ -255,7 +276,9 @@ func apply_options():
 	options.set_value("game","team",initial_team)
 	options.set_value("game","depot",depot)
 	options.set_value("game","city",city)
-	options.set_value("game","sun",daylight)
+	options.set_value("game","arena",arena)
+	if high_routes: options.set_value("light",arena,daylight)
+	if city: options.set_value("game","sun",daylight)
 	options.set_value("game","personal",sfx.personal.enabled)
 	if prefs_path!="": options.save(prefs_path)
 
@@ -406,9 +429,11 @@ func go_menu():
 	var poses=[Vector3(-.74,0,9.66),Vector3(5.68,0,-2.95),Vector3(7.14,1.75,5.10)]
 	if depot: poses=[Vector3(-2.39,0,17.5),Vector3(3.54,0,11.8),Vector3(.24,2.44,14.75)]
 	if city: poses=[Vector3(-.412,0,17.581),Vector3(7.848,0,14.1),Vector3(14.09,4.85,8.193)]
+	if frontier: poses=frontier.GALLERY
 	for i in gallery.size(): gallery[i].position=poses[i]
 	cam.position=Vector3(-2.3,1.15,21.24) if depot else Vector3(-.65,1.15,13.4)
 	if city: cam.position=Vector3(-.487,1.144,21.496)
+	if frontier: cam.position=frontier.CAMERA
 	cam.rotation=Vector3(.143,0,0)
 	cam.fov=61
 	arms.visible=true
@@ -424,7 +449,7 @@ func _trial_blade(step:int=1):
 	drill_until=clock+1.4
 
 func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,holding:bool=false,aerial:bool=false):
-	if (training or sparring) and not (city or depot): change_map(true)
+	if (training or sparring) and not has_drills: change_map(true)
 	# T replaces both actors without rebuilding the training map. Keep
 	# their scorecards and the trial weapon outside the persistent loadout.
 	var trial_blade=blade
@@ -482,9 +507,9 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	harm_time=0.
 	hit_time=0.
 	arms.visible=true
-	var starts=Astral.START if city else (Depot.START if depot else START)
-	var posts=Astral.POSTS if city else (Depot.POSTS if depot else POSTS)
-	if city and not practice and not sparring and not (ultimate and final_start.selected): posts=map.opening()
+	var starts=frontier.START if frontier else Astral.START if city else (Depot.START if depot else START)
+	var posts=frontier.POSTS if frontier else Astral.POSTS if city else (Depot.POSTS if depot else POSTS)
+	if high_routes and not practice and not sparring and not (ultimate and final_start.selected): posts=map.opening()
 	for i in range(1 if practice else (2 if duel else NAMES.size())):
 		var f=Fighter.new()
 		add_child(f)
@@ -494,7 +519,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 		if duel: spawn=DUEL_POS[i]
 		if outpost.active: spawn=outpost.perch() if i==0 else outpost.entry()
 		f.init(self,i,NAMES[i],spawn,posts[i])
-	var ammo=Astral.AMMO if city else Depot.AMMO if depot else [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]
+	var ammo=frontier.AMMO if frontier else Astral.AMMO if city else Depot.AMMO if depot else [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]
 	if not practice and not circuit.active:
 		for pos in ammo: spawn_ammo(pos)
 	else:
@@ -608,7 +633,12 @@ func _notification(what):
 
 func _input(event):
 	if state=="menu" and event is InputEventKey and event.pressed and not event.echo:
-		if panel=="briefing":
+		if panel=="atlas":
+			if hud.atlas.shortcut(hud,self,event): return
+		elif panel=="" and event.physical_keycode==KEY_N:
+			hud.activate("map")
+			return
+		elif panel=="briefing":
 			if hud.briefing.shortcut(hud,self,event): return
 		elif panel=="" and ultimate and final_start.selected and event.physical_keycode==KEY_M:
 			hud.activate("briefing")
@@ -686,8 +716,9 @@ func _input(event):
 	if practice:
 		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_J:
 			var watching=coach.running
-			start(true,drill)
-			if not watching: coach.begin(self)
+			var section=coach.section if watching else (trial.retry_index if frontier and trial.practice_from>=0 else -1)
+			trial.restart(self,section)
+			if not watching: coach.begin(self,section)
 			return
 		if coach.running and not (event is InputEventKey and event.physical_keycode in [KEY_T,KEY_Y]): return
 	if event is InputEventMouseMotion:
@@ -721,6 +752,8 @@ func _input(event):
 			KEY_C:
 				if practice: start(false,drill,true,false,true)
 				elif outpost.active: start(true,drill)
+			KEY_K:
+				if practice: trial.retry(self)
 			KEY_T:
 				if practice: start(true,drill)
 				elif duel: start(false,drill,true,true,outpost.active)
@@ -851,13 +884,15 @@ func _process(dt):
 		if city:
 			map.hand.indicate(self)
 			map.windwheel.rotation.z=clock*1.326+.18*sin(clock*1.947)
+		elif frontier:
+			map.animate(clock)
 		_camera(dt)
 	hud.queue_redraw()
 
 # Melee is resolved in a physics tick. Mouse input and movement can both
 # change between that tick and the last rendered camera transform.
 func _eye() -> Vector3:
-	return player.position+UP*((1.64 if player.infected else 1.59)-player.tuck_ratio*Fighter.TUCK_HEIGHT)
+	return player.upper(1.64 if player.infected else 1.59)
 
 # Read input and eye position when the shot leaves, even if the renderer
 # has not caught up. Recoil from this shot is applied after sampling.
@@ -945,7 +980,7 @@ func _physics_process(dt):
 		if coach.running:
 			coach.drive(self)
 			if coach.rest>=83:
-				start(true,drill)
+				trial.restart(self,coach.section)
 				return
 		player.tick(dt)
 		_local(dt)
@@ -1024,7 +1059,7 @@ func _local(dt):
 	var running=not coach.running and not low and Input.is_key_pressed(KEY_SHIFT) and dir.length_squared()>0 and not fire and not zoom and aux.stab<=0. and not aux.trigger
 	sprint=move_toward(sprint,1. if running else 0.,dt*5.)
 	ads=move_toward(ads,1. if zoom and weapon<2 and not ballistics.split(self) and reload_time<=0 else 0.,dt*6.)
-	var pace=[4.92,5.55,6.28,preload("res://pounce.gd").CLAW_PACE,5.86,5.75][weapon]*ballistics.speed(weapon_id())
+	var pace=[Fighter.RIFLE_PACE,5.55,6.28,preload("res://pounce.gd").CLAW_PACE,5.86,5.75][weapon]*ballistics.speed(weapon_id())
 	var speed=Fighter.stride(pace,sprint,ads,player.infected and player.ascended,player.run_time>0.)
 	if cure_time>0: speed*=.35
 	var grounded=player.has_footing()
@@ -1105,15 +1140,16 @@ func spawn_for(f):
 		if player.position.distance_to(DUEL_POS[1])>=5: return DUEL_POS[1]
 		if player.position.distance_to(DUEL_POS[0])>=5: return DUEL_POS[0]
 		return Vector3(1,.04,-7.6)
-	var points=Astral.RESERVES if city else (Depot.RESERVES if depot else RESERVES)
+	var points=frontier.RESERVES if frontier else Astral.RESERVES if city else (Depot.RESERVES if depot else RESERVES)
 	return outbreak.spawn(self,f,points)
 
-func torso_hit(from:Vector3,end:Vector3,feet:Vector3,size:float):
+func torso_hit(from:Vector3,end:Vector3,feet:Vector3,size:float,compression:float=0.):
 	# Geometry3D cylinders are Z-aligned. Swap Y and Z for upright actors.
-	var center=feet+UP*.77*size
+	var height=1.54*size-compression
+	var center=feet+UP*(height*.5)
 	var a=from-center
 	var b=end-center
-	var contact=Geometry3D.segment_intersects_cylinder(Vector3(a.x,a.z,a.y),Vector3(b.x,b.z,b.y),1.54*size,.425*size)
+	var contact=Geometry3D.segment_intersects_cylinder(Vector3(a.x,a.z,a.y),Vector3(b.x,b.z,b.y),height,.425*size)
 	if contact.size():
 		var p=contact[0]
 		contact[0]=Vector3(p.x,p.z,p.y)+center
@@ -1165,11 +1201,12 @@ func _contact():
 	if duel: drill_until=-1.
 	for f in fighters:
 		if f.infected==player.infected or f.respawn>0: continue
-		var delta=f.position+UP*1.2-eye
+		var target=f.upper()
+		var delta=target-eye
 		var gap=delta.length()-reach
 		var aligned=delta.normalized().dot(facing)>arc
 		if thrust and absf(delta.dot(side))>.60: aligned=false
-		if f.protection>0 or gap>=0 or not aligned or not clear(eye,f.position+UP*1.2):
+		if f.protection>0 or gap>=0 or not aligned or not clear(eye,target):
 			if duel:
 				drill_until=clock+1.08
 				if f.protection>0: drill_hint="对手仍在复活保护中"
@@ -1191,13 +1228,13 @@ func _contact():
 		var shielded=f.shield>0.
 		strike(player,f,damage,false,weapon_id())
 		if player.infected:
-			sparks(f.position+UP*1.22,Color("ff6138"))
+			sparks(f.upper(1.22),Color("ff6138"))
 		else:
 			var outcome=Blade.FINISH if f.hp<=0 else (Blade.GUARD if shielded else Blade.HIT)
 			if outcome>result or (outcome==result and last_damage>shown_damage):
 				shown_damage=last_damage
 				result=outcome
-			_edge_sparks(f.position+UP*1.29,outcome)
+			_edge_sparks(f.upper(1.29),outcome)
 	if not player.infected and heavy and profile.effect=="sun" and targets.size()>=2:
 		player.hp=minf(player.max_hp,player.hp+36.)
 		sfx.play("heal",.352)
@@ -1254,8 +1291,8 @@ func _edge_sparks(pos:Vector3,outcome:int):
 		FX.append({"node":spark,"vel":dir*(2.3+.66*(i%6)),"end":clock+.041+.011*(i%6)})
 
 func bot_shot(a,b,dist):
-	var startpos=a.position-a.basis.z*.69+UP*1.41
-	var target=b.position+UP*1.29
+	var startpos=a.upper(1.41)-a.basis.z*.69
+	var target=b.upper(1.29)
 	var success=randf()<clampf(.80-.023*dist,.23,.75)
 	if success:
 		strike(a,b,(53. if a.hero else 34.),false)

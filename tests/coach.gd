@@ -18,8 +18,8 @@ func run():
 	await physics_frame
 	g.set_process(false)
 	g.set_physics_process(false)
-	for city in [true,false]:
-		g.change_map(not city,city)
+	for name in ["city","depot","pass","quarry"]:
+		g.select_arena(name)
 		await physics_frame
 		for i in g.courses().size():
 			if "gear" in OS.get_cmdline_user_args():

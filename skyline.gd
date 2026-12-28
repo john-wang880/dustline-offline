@@ -62,6 +62,7 @@ func step(g):
 	if stopped: return
 	var t=g.trial
 	if g.player.position.y<3.24:
+		if g.progress<5 and t.trace.stage==g.progress: t.trace.diagnose()
 		lose(g,"掉下屋顶")
 		return
 	t.step(g)

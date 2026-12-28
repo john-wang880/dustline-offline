@@ -72,8 +72,8 @@ func run():
 	var chart=g.hud.chart
 	chart.origin=Vector2(370,325)
 	chart.scale=10.
-	for city in [true,false]:
-		g.change_map(not city,city)
+	for name in ["city","depot","pass","quarry"]:
+		g.select_arena(name)
 		await physics_frame
 		_switches(chart)
 		await physics_frame

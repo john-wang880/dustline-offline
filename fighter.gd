@@ -3,6 +3,7 @@ const Model = preload("res://characters.gd")
 const UP = Vector3.UP
 const MASK_XZ = Vector3(1,0,1)
 const GRAVITY := 22.
+const RIFLE_PACE := 4.92
 const BODY_HEIGHT := 1.78
 const TUCK_HEIGHT := .34
 const CLAW_LENGTH := .46
@@ -15,6 +16,7 @@ var takeoff_y := 0.
 var tuck_ratio := 0.
 var _can_tuck := false
 var _jump_down := false
+var _heading:=Vector3.ZERO
 var _ladder_lock := false
 var _ladder_delay := 0.
 var _lane_pace := 4.2
@@ -41,6 +43,7 @@ var jump_buffer := 0.0
 var grace := 0.0
 var climbing := false
 var approach := {}
+var escape=preload("res://escape.gd").new()
 var pounce=preload("res://pounce.gd").new()
 var pursuit=preload("res://pursuit.gd").new()
 var tactics=preload("res://hero_tactics.gd").new()
@@ -132,14 +135,15 @@ func role():
 func merit():
 	return stats[0]*10+stats[1]*15+floori(stats[2]/200.)+(game.knife_kills if id==0 else tactics.slays)*30
 
-func reset_motion():
+func reset_motion(keep_jump:bool=false):
 	landing_impact=0.
 	launched=false
 	takeoff_y=0.
 	last_landing=0.
 	step_time=0.
-	_can_tuck=false
+	if not keep_jump: _can_tuck=false
 	_jump_down=false
+	_heading=Vector3.ZERO
 	_ladder_lock=false
 	_ladder_delay=0.
 	_lane_pace=4.2
@@ -147,14 +151,18 @@ func reset_motion():
 	grace=0.
 	climbing=false
 	push=Vector3.ZERO
-	if tuck_ratio>0.: _set_tuck(1.,false,has_footing())
+	if not keep_jump and tuck_ratio>0.: _set_tuck(1.,false,has_footing())
 
 func change(mut:bool,leader:bool=false,final_form:bool=false):
 	_form+=1
 	_claw_target=null
 	tactics.reset()
+	# Evolving in midair preserves the jump the guard already committed to.
+	# Infection, respawn and other changes cancel every pending manoeuvre.
+	var keep_jump=not mut and not infected and leader and final_form and escape.state==escape.AIRBORNE
+	if not keep_jump: escape.reset()
 	pounce.clear()
-	reset_motion()
+	reset_motion(keep_jump)
 	ranged_delay=0.
 	ascended=final_form
 	shield=0.
@@ -215,6 +223,7 @@ func interrupt(seconds:float):
 	stunned=maxf(stunned,seconds)
 	_claw_target=null
 	tactics.interrupt()
+	if escape.state: escape.close(self)
 	pounce.clear(1.2)
 	attack=0.
 	cooldown=maxf(cooldown,seconds+.15)
@@ -288,6 +297,11 @@ func has_footing() -> bool:
 	# player's flat sole is still rising past the lip of a crate.
 	return is_on_floor() and velocity.y<=.05
 
+# Raising the soles during a jump must not raise the head and chest
+# a second time. Ground crouching lowers the same landmarks behind cover.
+func upper(height:float=1.2)->Vector3:
+	return position+UP*(height-tuck_ratio*TUCK_HEIGHT)
+
 func jump_speed() -> float:
 	var rise=(11.59 if ascended else 10.45) if infected else 8.26
 	return rise+(.36 if alpha else 0.)
@@ -298,6 +312,23 @@ static func stride(pace:float,sprint:float,ads:float,mutated:bool,surge:bool) ->
 	if mutated: speed*=1.115
 	if surge: speed*=1.55
 	return speed
+
+# Two pursuers heading for opposite ladders can meet exactly head-on.
+# Split before their separation forces cancel their forward movement.
+# Keep the current side if already offset. Brake against a wall or ledge
+# and let the opposite lane pass. Never redirect a jump or a claw.
+func _yield_side(other,offset:Vector3)->Vector3:
+	if not other.infected or other.id==0 or _heading.dot(other._heading)>-.35: return Vector3.ZERO
+	var ahead=-offset.dot(_heading)
+	if ahead<=.024 or ahead>1.57: return Vector3.ZERO
+	var side=_heading.cross(UP)
+	var lateral=offset.dot(side)
+	if absf(lateral)>.788: return Vector3.ZERO
+	if lateral<-.09: side=-side
+	var probe=position+side*.884+_heading*.38
+	if not game.clear(position+UP*.87,probe+UP*.87): return Vector3.ZERO
+	if game.clear(probe+UP*.26,probe-UP*.516): return Vector3.ZERO
+	return side
 
 func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,aimed_jump:bool=false):
 	launched=false
@@ -312,6 +343,7 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 	jump_buffer=.12 if jump_pressed and not _ladder_lock else maxf(0.,jump_buffer-dt)
 	if grounded: grace=.085
 	if _climb(direction,jump_pressed):
+		_heading=Vector3.ZERO
 		# A held auto-jump must not eject us during a climb or on the top rung.
 		_ladder_lock=jump
 		jump_buffer=0.
@@ -322,15 +354,21 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 	var launch=grace>0. and (jump_buffer>0. or (jump and not _ladder_lock))
 	# A crouch on the ground plants the feet. Tucking in the air retracts
 	# them instead. The movement penalty must never slow a box-jump chain.
-	if id==0 and grounded:
+	if grounded and (id==0 or tuck or tuck_ratio>0.):
 		_set_tuck(1. if launch else dt,tuck and not launch,true)
 		if not launch: speed*=1.-tuck_ratio*.54
 	var walk=direction*speed
+	_heading=direction.normalized() if id and infected and speed>1. and grounded and not aimed_jump and not launch and _claw_target==null and pursuit.timer<=0. else Vector3.ZERO
+	var pass_by=Vector3.ZERO
 	for other in game.fighters:
 		if other==self or other.respawn>0 or absf(other.position.y-position.y)>1.35: continue
 		var offset:Vector3=(position-other.position)*MASK_XZ
 		if offset.length_squared()<.81:
 			walk+=offset.normalized()*(.9-offset.length())*(12. if id>0 else 3.)
+		if pass_by.is_zero_approx() and not _heading.is_zero_approx() and offset.length_squared()<3.16:
+			pass_by=_yield_side(other,offset)
+	if not pass_by.is_zero_approx():
+		walk+=(pass_by*.67-_heading*.26)*speed
 	var steering=direction.length_squared()>.1
 	if id==0 or aimed_jump:
 		# Accelerate the horizontal vector as a whole so diagonal strafes
@@ -348,7 +386,7 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 		takeoff_y=position.y
 		grace=0.
 		jump_buffer=0.
-		_can_tuck=id==0 and not infected
+		_can_tuck=(id==0 or aimed_jump) and not infected
 		# Integrate the first step at mid-tick velocity for a consistent apex.
 		velocity.y=jump_speed()-.5*GRAVITY*dt
 		if id==0: game.sfx.play("jump",.35)
@@ -357,7 +395,7 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 		velocity.y-=dt*GRAVITY
 	else:
 		velocity.y=-.5
-	if id==0 and (not grounded or launch):
+	if (id==0 or _can_tuck or tuck_ratio>0.) and (not grounded or launch):
 		_set_tuck(dt,tuck and _can_tuck,false)
 	# The impact is separate from movement, so holding forward cannot cancel it.
 	velocity+=push
@@ -417,14 +455,15 @@ func _plan():
 	var best=INF
 	var screen_dist=INF
 	var search=guard
+	var following=foe if infected else null
 	foe=null
 	aim=false
 	for other in game.fighters:
 		if other.infected==infected or other.respawn>0: continue
 		var dist=position.distance_to(other.position)
 		if not infected and dist>23: continue
-		var eyes=position+UP*1.42
-		var chest=other.position+UP*1.2
+		var eyes=upper(1.42)
+		var chest=other.upper()
 		var screen=game.ordnance.screen_between(eyes,chest)
 		if screen and not alpha:
 			# A regular mutant can search a recent contact or push into the
@@ -441,6 +480,11 @@ func _plan():
 		if not clear and not infected: continue
 		var rank=dist+(0. if clear else 9.)
 		if other==game.player and infected: rank*=.88
+		# At a fork two visible guards can keep trading places in the
+		# nearest-target ranking. Prefer the current chase unless a target
+		# is clearly closer. Smoke and a new victim in reach take priority.
+		if other==following and rank>3.8:
+			rank-=minf(4.7,(rank-3.8)*.42)
 		if rank<best:
 			best=rank
 			foe=other
@@ -456,7 +500,7 @@ func _plan():
 	# Some attackers take a direct ladder shortcut while the rest flank via ramps.
 	if not climbing:
 		approach={}
-		if infected and not game.city and id%3!=0 and position.y<.65 and destination.y>2.85:
+		if infected and not game.high_routes and id%3!=0 and position.y<.65 and destination.y>2.85:
 			var best_cost=27.
 			for ladder in game.map.ladders:
 				var goal=ladder.foot+ladder.normal*.76
@@ -469,7 +513,7 @@ func _plan():
 					approach=ladder
 	if not approach.is_empty():
 		destination=approach.foot+approach.normal*.76
-	if game.city:
+	if game.high_routes:
 		pursuit.plan(self)
 	else:
 		path=NavigationServer3D.map_get_path(get_world_3d().navigation_map,position,destination,true)
@@ -485,7 +529,7 @@ func _safe_rush(face:Vector3,delta:Vector3) -> bool:
 	if delta.y>1.: return false
 	# Seeing the target past a pillar does not mean the shoulders fit.
 	# Keep following the bend until the full body can leave the route.
-	if game.city and delta.length_squared()>1.1:
+	if game.high_routes and delta.length_squared()>1.1:
 		var shoulder=face.cross(UP)*.352
 		var left=position+UP*.93+shoulder
 		var right=position+UP*.93-shoulder
@@ -504,11 +548,12 @@ func _resolve_claw():
 	var delta:Vector3=target.position-position
 	if delta.length_squared()>=CLAW_RANGE*CLAW_RANGE or delta.dot(_claw_face)<0.: return
 	if absf(delta.cross(_claw_face).y)>CLAW_HALF_WIDTH: return
-	if not game.clear(position+UP*1.25,target.position+UP*1.04): return
+	if not game.clear(position+UP*1.25,target.upper(1.04)): return
 	game.strike(self,target,(65 if ascended else 53) if alpha else (57 if ascended else 43),false,"claws")
 
 func _bot(dt:float):
-	if hero: tactics.tick(self,dt)
+	if hero and not escape.state: tactics.tick(self,dt)
+	if not infected and game.high_routes and game.phased and not game.duel and escape.drive(self,dt): return
 	if alpha and game.city and game.finale and pounce.drive(self,dt): return
 	var cresting=game.outpost.active and game.rush_drill and alpha
 	if game.duel and game.rush_drill and alpha and (time_alive<1.85 or cresting):
@@ -541,7 +586,7 @@ func _bot(dt:float):
 	think-=dt
 	# A grenade may burst between the previous decision and this trigger
 	# pull. Reacquire immediately. Claws already in motion stay physical.
-	if aim and foe!=null and game.ordnance.obscured(position+UP*1.42,foe.position+UP*1.2):
+	if aim and foe!=null and game.ordnance.obscured(upper(1.42),foe.upper()):
 		think=0.
 	if think<=0 or (foe!=null and (foe.infected==infected or foe.respawn>0)): _plan()
 	var dir=Vector3.ZERO
@@ -551,7 +596,7 @@ func _bot(dt:float):
 		if r2>=.26: break
 		# Close on a corner before steering into the next street. Mid-edge
 		# navmesh vertices on a straight run still use the wider tolerance.
-		if game.city and r2>.054 and path_index+1<path.size():
+		if game.high_routes and r2>.054 and path_index+1<path.size():
 			var next=(path[path_index+1]-path[path_index])*MASK_XZ
 			if offset.normalized().dot(next.normalized())<.86: break
 		path_index+=1
@@ -572,7 +617,7 @@ func _bot(dt:float):
 				jump=true
 			if not cresting and dist>5.0 and dist<11.0 and special<=0 and time_alive>1.5:
 				rush()
-			if cooldown<=0 and dist<CLAW_RANGE and game.clear(position+UP*1.25,foe.position+UP*1.04):
+			if cooldown<=0 and dist<CLAW_RANGE and game.clear(position+UP*1.25,foe.upper(1.04)):
 				attack=CLAW_LENGTH
 				cooldown=.94
 				_claw_target=foe
@@ -596,7 +641,7 @@ func _bot(dt:float):
 				if dist>3.2 and dist<4.7 and _safe_rush(face,delta):
 					dir=face*.59
 				elif dist>=1.55: dir=Vector3.ZERO
-			if rifle and cooldown<=0 and game.sightline(position+UP*1.44,foe.position+UP*1.31):
+			if rifle and cooldown<=0 and game.sightline(upper(1.44),foe.upper(1.31)):
 				attack=.17
 				ammo-=1
 				cooldown=randf_range(.15,.235)
@@ -616,7 +661,7 @@ func _bot(dt:float):
 		elif off.length()<2.6:
 			dir=(off+approach.normal*.48).normalized()
 	var bounding=false
-	if infected and foe!=null and (game.depot or game.city) and not climbing:
+	if infected and foe!=null and game.has_drills and not climbing:
 		var lane=game.map.jump_lane(position,foe.position)
 		if not lane.is_zero_approx():
 			dir=lane
@@ -634,15 +679,16 @@ func _bot(dt:float):
 	if face.length_squared()>.01:
 		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),minf(1.,dt*14))
 	var speed=(4.55 if not alpha else 4.95) if infected else 3.96
-	if game.city and not infected and not game.phased: speed=4.52
+	if game.high_routes and not infected and not game.phased: speed=4.52
 	if game.finale and infected: speed+=.42
 	if run_time>0: speed*=1.35
 	if bounding:
-		if jump and game.depot: _lane_pace=game.map.landing_pace(position,jump_speed(),GRAVITY)
+		if jump and (game.depot or game.frontier): _lane_pace=game.map.landing_pace(position,jump_speed(),GRAVITY)
 		speed=minf(speed,_lane_pace)
 	if chill>0: speed*=.65
 	if hurt>.35: speed*=.7
-	if game.city and pursuit.follow(self,dt,speed): return
+	if infected and game.frontier and game.map.crawl_step(self,dt,speed): return
+	if game.high_routes and pursuit.follow(self,dt,speed): return
 	simulate(dt,dir,speed,jump)
 
 func react_to_blade(heavy:bool) -> void:
@@ -669,6 +715,18 @@ func draw_actor(t:float):
 		model.gather=0.
 		model.vault=-1.
 		model.landing=0.
+		model.tucked=tuck_ratio*TUCK_HEIGHT
+		model.ground_speed=(velocity*MASK_XZ).length() if has_footing() else 0.
+		if not infected:
+			if escape.state==escape.SPRINT: model.gather=smoothstep(.41,.92,escape.sprint)
+			if escape.state==escape.AIRBORNE and not has_footing():
+				model.vault=clampf(escape.age/escape.duration,0.,1.)
+				# Finish pushing off during the first few airborne frames.
+				# Bend the knees just before impact, not one frame after it.
+				model.gather=1.-smoothstep(0.,.19,model.vault)
+				var descent=GRAVITY*escape.duration-jump_speed()
+				model.landing=smoothstep(.8,1.,model.vault)*clampf((descent-.7)/8.,0.,1.)*.82
+			if has_footing(): model.landing=landing_impact
 		if alpha and respawn<=0. and ascended:
 			if pounce.state==pounce.SET: model.gather=smoothstep(.035,.47,pounce.elapsed)
 			if pounce.state==pounce.RUN: model.gather=1.-smoothstep(0.,.16,pounce.elapsed)

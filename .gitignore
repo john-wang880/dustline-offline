@@ -9,3 +9,7 @@
 
 docs/*.png.import
 [Cc]ustom/
+
+__pycache__/
+*.pyc
+*.blend[0-9]*

@@ -15,7 +15,7 @@ func _opening(m:int,station:int,team:int):
 	var p=g.player
 	var prefix="%s / %d / %d "%[g.map_title,station,team]
 	check(g.ultimate and g.finale and g.phased and g.countdown==0. and system.active and system.station==station and g.remain==45.,prefix+"immediate final phase")
-	check(g.fighters.size()==12 and g.humans==4 and g.mutants==8 and g.supply.size()==(g.Astral.AMMO.size() if g.city else g.Depot.AMMO.size() if g.depot else 6),prefix+"all players and items")
+	check(g.fighters.size()==12 and g.humans==4 and g.mutants==8 and g.supply.size()==(g.frontier.AMMO.size() if g.frontier else g.Astral.AMMO.size() if g.city else g.Depot.AMMO.size() if g.depot else 6),prefix+"all players and items")
 	var valid=true
 	var nearest=INF
 	var smallest=INF
@@ -113,9 +113,9 @@ func run():
 	check(g.ultimate and not system.selected and not system.active,"full round by default")
 	g.hud.activate("period")
 	check(system.selected and not system.active,"explicit shortcut selected")
-	for m in 4:
-		g.change_map(m==1,m==0 or m==3)
-		if m==3: g.cycle_light()
+	for m in 6:
+		g.select_arena(["city","depot","fort","pass","quarry","city"][m])
+		if m==5: g.cycle_light()
 		await _sync_navigation()
 		var count=system.formations(g).size()
 		for team in 2:

@@ -1,16 +1,54 @@
 # 赤砂防线 · Dustline
 
-在沙漠古城的屋顶追击，从星廊一跃扑上高台，或在对面用巨剑截住飞来的母体。赤砂防线是一款离线第一人称变异生存游戏。完整对局有 1 名玩家和 11 名电脑角色，另有跳箱、追逐和一对一练习。
+踩着木箱跳上白砾关城的石桥，或者趁变异体飞越雾岭矿场的断桥时拔刀迎击。离线第一人称变异战，1 名玩家与 11 名电脑角色同场。支持完整回合、最后 45 秒、跳箱练习和一对一刀战。
 
-**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Windows-x64.zip)　·　[下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Linux-x64.zip)　·　[2.4.0 版本说明](https://github.com/john-wang880/dustline-offline/releases/tag/v2.4.0)**
+**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Windows-x64.zip)　·　[下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Linux-x64.zip)　·　[2.5.0 版本说明](https://github.com/john-wang880/dustline-offline/releases/tag/v2.5.0)**
 
-[日晷回廊与飞扑截击实机](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Intercept.mp4)　·　[完整工程](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Source.zip)　·　[下载校验值](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/SHA256SUMS.txt)
+解压整个文件夹。Windows 双击 `Dustline.exe`，Linux 在解压目录运行 `./Dustline.x86_64`。若解压工具未保留执行权限，先运行 `chmod +x Dustline.x86_64`。游戏可离线运行。建议使用支持 OpenGL 3.3 的显卡。**F11** 切换全屏，画面卡顿时可在游戏设置中关闭动态阴影与抗锯齿。
+
+[看两张新图的实机演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Crossings.mp4)　·　[12 张路线图](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Routes.zip)　·　[完整源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Source.zip)　·　[两份 Blender 场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Blender.zip)　·　[文件校验值](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/SHA256SUMS.txt)
+
+## 先选地图
+
+主菜单按 **N**，再按 **1** 进入白砾关城，按 **2** 进入雾岭矿场。按 **3、4、5** 分别进入星井古城、沙港货场、日灼要塞。也可以点右下角的地图名。新存档默认进入关城，已有存档会保留之前的选择。开战后想换图，按 **Esc** 返回主菜单。
+
+| 1　白砾关城 | 2　雾岭矿场 |
+|---|---|
+| ![关城石桥、拱廊和中庭](arenas/pass.jpg) | ![矿场断桥、七号箱与井架](arenas/quarry.jpg) |
+| 从西哨跃上石桥，沿桥面跳上木箱，再跳到东哨。桥下遇袭可以蹲行穿过矮洞。 | 沿铁轨左侧的七号箱连跳，落在断桥西端后右转。踩着黄黑线起跳，落到桥东的木板上。 |
+
+**练一条跳箱路线**　点「跳箱练习」，按住 **M**，再按 **1 至 6** 选路线。松开 **M** 后按 **J** 看示范。按 **W** 助跑，按住空格连跳。上高箱时，离地后再按住 **Ctrl** 收腿。失误后看落点提示，按 **K** 重练这一跳，在两张新图上再按 **J** 可以只看这一跳。按 **T** 从头计时。示范和分段练习都不改写最佳纪录。
+
+点下表中的路线名可看俯视图。桌面版的 `Routes` 目录也有同样的 12 张图。数字按落地顺序排列，右侧的高度从街道地面算起。
+
+| 按键 | 白砾关城 | 雾岭矿场 |
+|---|---|---|
+| M + 1 | [关栈木箱](docs/routes/pass-01.jpg)，三级连跳登屋顶 | [锯木厂箱阵](docs/routes/quarry-01.jpg)，登上锯木厂屋顶 |
+| M + 2 | [西哨窄箱](docs/routes/pass-02.jpg)，贴中线走 | [排水房窄箱](docs/routes/quarry-02.jpg)，留意脚下余量 |
+| M + 3 | [盐仓高箱](docs/routes/pass-03.jpg)，跳起后收腿 | [起重机高箱](docs/routes/quarry-03.jpg)，收腿登上东机房 |
+| M + 4 | [盐仓折桥](docs/routes/pass-04.jpg)，从木棚转上东哨 | [断桥飞渡](docs/routes/quarry-04.jpg)，前进三跳再右转 |
+| M + 5 | [西哨穿桥](docs/routes/pass-05.jpg)，借桥上木箱越过矮墙 | [吊盘接力](docs/routes/quarry-05.jpg)，从机房向西连跳 |
+| M + 6 | [检货廊落跳](docs/routes/pass-06.jpg)，从高处落到窄箱上 | [井架高跳](docs/routes/quarry-06.jpg)，借箱顶登上厂房 |
+
+| 西哨穿桥 · M + 5 | 断桥飞渡 · M + 4 |
+|---|---|
+| ![从西哨出发到东哨的四跳路线](docs/routes/pass-05.jpg) | ![七号箱和断桥的四次落点](docs/routes/quarry-04.jpg) |
+
+**把跳箱变成守点对练**　选好路线后直接按 **C**，按 **V** 让敌人换一条路，按 **Z** 切到疾袭母体。用背包 01 的赤霆，按 **3** 持刀，准星跟住胸口。直线冲来的母体距你约 3.4 米时可以开始按右键重击。斩杀后对方仍会在 4 秒后复活。
+
+| 在石桥西端用重刀截击 | 从七号箱转向断桥 |
+|---|---|
+| ![母体离开西哨后，右键重击命中](docs/pass-defend.jpg) | ![第三跳落地后右转，对正断桥东端](docs/quarry-jump.jpg) |
+
+**打一局终极变异**　回主菜单选「终极变异」。选「完整回合」从准备阶段开始，或点「时段」切到「最后 45 秒」，按 **M** 选守点。关城和矿场各有四处，选 **1 至 4** 固定位置，**0** 恢复轮换，按 **Enter** 开始。终局按 **E** 变身，英雄按 **V** 切换榴弹炮和巨剑套装。
+
+![主菜单可预览五张地图](docs/atlas.jpg)
+
+[操作说明](PLAY.txt)　·　[武器伤害和重击前摇](docs/equipment.md)　·　[自定义图案和音效](docs/Custom.txt)　·　[在 Blender 中修改场景](tools/levels/README.md)
+
+## 星井古城的飞扑截击
 
 ![在观星台瞄准飞扑的母体，准备右键截击](docs/intercept.jpg)
-
-解压整个压缩包。Windows 双击 `Dustline.exe`，Linux 在解压目录运行 `./Dustline.x86_64`。若解压工具未保留执行权限，先运行 `chmod +x Dustline.x86_64`。建议使用支持 OpenGL 3.3 的显卡。**F11** 切换全屏。画面卡顿时可在游戏设置里关闭动态阴影与抗锯齿。
-
-## 先练一刀截住母体
 
 选「星井古城」和「终极变异」，点「时段」切到「最后 45 秒」。按 **M** 打开选点图，按 **2** 选观星台或 **6** 选日晷台。**J** 进入一对一练习，**Enter** 进入十二人对局。
 
@@ -25,7 +63,7 @@
 
 ## 四跳走完日晷回廊
 
-进「跳箱练习」，按住 **M** 再按 **9**，松开 **M** 后按 **J** 看示范。沿星廊北沿起跳，离地后按住 **Ctrl** 收腿，上红棚再直跳日晷台。见到圆盘左转，跳到月台，沿铜边起跳到观星台。被围时也能沿原路撤回，或从日晷台东面的梯子下到街上。
+选「星井古城」，进「跳箱练习」，按住 **M** 再按 **9**，松开 **M** 后按 **J** 看示范。沿星廊北沿起跳，离地后按住 **Ctrl** 收腿，上红棚再直跳日晷台。见到圆盘左转，跳到月台，沿铜边起跳到观星台。被围时也能沿原路撤回，或从日晷台东面的梯子下到街上。
 
 ![从日晷台向左转，前方是月台和观星台](docs/sundial.jpg)
 
@@ -44,7 +82,7 @@
 
 [2.3 版长桥和观星台实机](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/Dustline-2.3-Finale.mp4)用脚本操作两局，保留游戏原声。前一局在月夜长桥，约 8.5 秒巨剑扫中三只变异体，约 13.8 秒再斩一只。后一局在白昼观星台，母体冲跳上台，挨过横扫后用重爪反击。
 
-每张地图可以单独固定站位。切换古城的白昼和月夜会保留选择。选「完整回合」可以从准备阶段开始。每次重新启动游戏都从完整回合和轮换站位开始。
+每张地图可以单独固定站位。切换白昼和月夜会保留选择。选「完整回合」可以从准备阶段开始。每次重新启动游戏都从完整回合和轮换站位开始。
 
 ## 从屋顶跑一圈
 
@@ -88,7 +126,7 @@
 
 ### 在同一张图练守点
 
-**按住 M，再按数字键。** 古城按 1 至 7 或 9 选固定守点，按 8 进环线。沙港可选 1 至 3。练习时打开地图会暂停，滚轮切换地面和高台。左边是路线和落点，右边是每个落点的高度和累计用时。按 **C** 在练跳和守点间切换，无需先跑完路线。
+**按住 M，再按数字键。** 关城和矿场按 1 至 6 选守点。古城按 1 至 7 或 9 选固定守点，按 8 进环线。沙港可选 1 至 3。练习时打开地图会暂停，滚轮切换地面和高台。左边是路线和落点，右边是每个落点的高度和累计用时。按 **C** 在练跳和守点间切换，无需先跑完路线。
 
 |练跳 · 风楼挑梁|守点 · 钟楼|
 |---|---|
@@ -104,7 +142,7 @@
 
 ### 看懂地图
 
-两张图都朝北。黄三角标出自己，空心符号代表另一层。地面有铜匠铺的低卷帘门和侧门，蹲行可以穿过卷帘。高处有梯子、跨巷木桥和屋顶跳点。人类可以追踪母体，母体可以追踪人类。其余敌人要在 18 米内且视线无遮挡才能看见。
+战术地图上方为北。黄三角标出自己，空心符号代表另一层。地面有铜匠铺的低卷帘门和侧门，蹲行可以穿过卷帘。高处有梯子、跨巷木桥和屋顶跳点。人类可以追踪母体，母体可以追踪人类。其余敌人要在 18 米内且视线无遮挡才能看见。
 
 |地面与内廊|高台与屋顶|
 |---|---|
@@ -112,7 +150,7 @@
 
 ## 变异战
 
-星井古城有六套开局站位。准备阶段的队友会爬梯、上屋顶，连续两次开局会更换站位。7 秒准备结束，场上出现 2 名母体。经典变异持续 75 秒，终极变异持续 90 秒。人类撑到计时结束就赢，全员感染则变异体获胜。
+白砾关城和雾岭矿场各有四套开局站位，星井古城有六套。准备阶段的队友会爬梯、上屋顶，连续两次开局会更换站位。7 秒准备结束，场上出现 2 名母体。经典变异持续 75 秒，终极变异持续 90 秒。人类撑到计时结束就赢，全员感染则变异体获胜。
 
 - **感染前**　按 **B** 换背包，**1 / 2 / 3** 选主武器、副武器和刀，**4 / 5** 取两种投掷物。**F** 治疗并短暂提升射速。击杀增加 10 个攻击力百分点，刀杀增加 20 个，最高 250%。刀杀额外得 30 分。
 - **烟雾掩护**　电脑守卫会停止向烟后开枪。普通变异体会先搜寻上次看到你的位置。烟不能挡爪子，也不能躲开母体的追踪。高台之间的视线如果越过烟顶，仍能互相看见。
@@ -141,13 +179,13 @@ godot --headless --path . --export-release "Windows Desktop" ../build/Windows/Du
 godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 ```
 
-地图在 `astral.gd`、`depot.gd` 和 `fort.gd`。铜索吊台、环线和日晷回廊分别在 `sky_ferry.gd`、`skyline.gd` 和 `sundial.gd`。母体飞扑、攻防练习和重击时机分别在 `pounce.gd`、`intercept.gd` 和 `cut_meter.gd`。分层地图与守点练习见 `field_map.gd` 和 `outpost.gd`，跳箱计时及示范见 `traversal.gd` 和 `coach.gd`，电脑追击见 `pursuit.gd` 与 `fighter.gd`。回合逻辑在 `main.gd`，终局选点和攻防在 `briefing.gd`、`final_start.gd` 和 `hero_tactics.gd`，刀击反馈在 `blade_feedback.gd`、`melee_audio.gd` 和 `slash.gd`。
+关城和矿场的点位分别在 `passage.gd` 和 `quarry.gd`，`frontier.gd` 将 Blender 场景与碰撞数据组合起来。[地图制作说明](tools/levels/README.md)包含重建步骤。另三张地图在 `astral.gd`、`depot.gd` 和 `fort.gd`。铜索吊台、环线和日晷回廊分别在 `sky_ferry.gd`、`skyline.gd` 和 `sundial.gd`。母体飞扑、攻防练习和重击时机分别在 `pounce.gd`、`intercept.gd` 和 `cut_meter.gd`。分层地图与守点练习见 `field_map.gd` 和 `outpost.gd`，跳箱计时及示范见 `traversal.gd` 和 `coach.gd`，电脑追击见 `pursuit.gd` 与 `fighter.gd`。回合逻辑在 `main.gd`，终局选点和攻防在 `briefing.gd`、`final_start.gd` 和 `hero_tactics.gd`，刀击反馈在 `blade_feedback.gd`、`melee_audio.gd` 和 `slash.gd`。
 
 [玩法参考和测试范围](docs/field-notes.md)包含移动、追击、变异和整局测试的复现方式。已在 Linux 及 Wine 10 环境验证。Windows 程序未签名，尚未在原生 Windows 设备上测试。
 
 ## 资源
 
-[潮锋短刀的 Blender 源文件和重建步骤](art/shore/README.md) 随工程发布。
+[关城与矿场的 Blender 场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.5.0/Dustline-2.5-Blender.zip)已打包贴图。工程包含[两张图的生成脚本和重建步骤](tools/levels/README.md)，也包含[潮锋短刀的 Blender 源文件](art/shore/README.md)。
 
 本项目使用原创布局、模型、视觉设计和程序音效。截图取自游戏，部分交战画面使用固定测试站位。演示视频由脚本控制角色在游戏中录制。引擎许可见 [Godot License](GODOT-LICENSE.txt) 和 [第三方声明](GODOT-COPYRIGHT.txt)。`display.ttf` 是 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 的 900 字重子集，字体许可见 [SIL OFL 1.1](OFL.txt)。
 

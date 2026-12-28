@@ -136,7 +136,7 @@ func draw(h,g):
 		h.txt(str(i),r+23,line_y,16,h.GOLD if active or over else h.TEXT,.5)
 		h.txt("轮换站位" if i==0 else lanes[i-1][0],r+52,line_y,17,h.WHITE)
 		h.txt(("下一站  "+lane[0] if fixed<0 else "自动") if i==0 else ("%.2f m"%heights[i-1][0].y),r+311,line_y,15,h.GOLD if over or active else h.TEXT,1.)
-	var section=y+392 if lanes.size()>=5 else y+320
+	var section=clampf(top+stride*(lanes.size()+1)+23.,y+320.,y+392.)
 	h.txt("守   "+lane[0],r,section,18,h.CYAN)
 	h.txt("攻   "+lane[1],r+334,section,18,TANGERINE,1.)
 	var rise=group[0].y-group[1].y

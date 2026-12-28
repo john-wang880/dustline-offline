@@ -50,7 +50,7 @@ func run():
 	check(g.initial_team==0,"switch back to defender")
 	tap(KEY_ESCAPE)
 	check(g.panel=="","escape without joining")
-	for arena in 3:
+	for arena in g.MAPS.size():
 		await _sync_navigation()
 		var count=sys.formations(g).size()
 		check(count==sys.lanes(g).size() and sys.choice(g)==-1,"fresh list matches positions")
@@ -88,7 +88,7 @@ func run():
 		step()
 		check(g.clock==DT and g.remain<45. and sys.waiting==0.,"exact first tick after map sync")
 		g.go_menu()
-		if arena<2: sys.choose(g,-1)
+		if arena<g.MAPS.size()-1: sys.choose(g,-1)
 	check(sys.choice(g)==1 and sys.upcoming(g)==1,"pinned choice restored per arena")
 	g.cycle_light()
 	check(sys.choice(g)==1,"night keeps city choice")

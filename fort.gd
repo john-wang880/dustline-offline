@@ -145,6 +145,20 @@ func _nav():
 	nav.border_size = 0.0
 	var data := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(nav,data,region)
+	# Recast sees a hollow shell. Mark only the space under the high
+	# part of the steps, leaving both the approach and the walking
+	# plane navigable. Otherwise a second path can form inside the hull.
+	for part in body.get_children():
+		if not part.has_meta("ramp"): continue
+		var size:Vector3=part.get_meta("ramp")
+		if size.y<nav.agent_height: continue
+		var near=size.z*(.5-1.12/size.y)
+		var far=-size.z*.5
+		var x=size.x*.5
+		var footprint=PackedVector3Array()
+		for pt in [Vector3(-x,0.,near),Vector3(-x,0.,far),Vector3(x,0.,far),Vector3(x,0.,near)]:
+			footprint.append(part.transform*pt)
+		data.add_projected_obstruction(footprint,part.position.y-.08,.84,false)
 	NavigationServer3D.bake_from_source_geometry_data(nav,data)
 	region.navigation_mesh = nav
 
@@ -313,11 +327,44 @@ func ramp(x:float,z:float,w:float,length:float,h:float,dir:float,base:float=0):
 		var q=p+b.z*length*(.5-(i+.5)/n)
 		box(q+Y*(r-.08)*.5,Vector3(w,r+.08,length/n+.008),WALL,b)
 		box(q+Y*(r-.045),Vector3(w+.02,.09,length/n+.045),TRIM,b)
-	var slope=b*Basis(X,atan(h/length))
-	collider(p+Y*h*.5-slope.y*.17,Vector3(w,.34,sqrt(length*length+h*h)),slope)
-	collider(p-b.z*length*.26+Y*h*.22,Vector3(w,.44*h,length*.48),b)
+	_ramp_body(x,z,w,length,h,dir,base)
 	for side in [-1,1]:
 		bar(p+b.x*side*w*.5+b.z*length*.5+Y*.08,p+b.x*side*w*.5-b.z*length*.5+Y*(h+.08),.19,CLAY)
+
+func _ramp_body(x:float,z:float,w:float,length:float,h:float,dir:float,base:float=0,footfall:String="step"):
+	# z is the middle of a ramp. The climb direction is along local -Z.
+	var b=Basis(Y,dir)
+	var p=Vector3(x,base,z)
+	# A flat-bottomed character can briefly lose floor contact on a
+	# convex hull going downhill. A thin oriented box provides a smooth
+	# walking surface. The overlapping wedge seals both sides.
+	var slope=b*Basis(X,atan(h/length))
+	var tread=CollisionShape3D.new()
+	tread.shape=BoxShape3D.new()
+	tread.shape.size=Vector3(w,.16,sqrt(length*length+h*h))
+	tread.transform=Transform3D(slope,p+Y*h*.5-slope.y*.08)
+	tread.set_meta("tread",true)
+	if footfall!="step": tread.set_meta("footfall",footfall)
+	body.add_child(tread)
+	var hull=ConvexPolygonShape3D.new()
+	var corners=PackedVector3Array()
+	for side in [-1.,1.]:
+		var edge=X*w*.5*side
+		corners.append(edge-Z*length*.5+Y*(h-.104))
+		corners.append(edge+Z*length*.5-Y*.104)
+		corners.append(edge-Z*length*.5-Y*.16)
+		corners.append(edge+Z*length*.5-Y*.16)
+	hull.points=corners
+	var shape=CollisionShape3D.new()
+	shape.shape=hull
+	shape.transform=Transform3D(b,p)
+	shape.set_meta("ramp",Vector3(w,h,length))
+	body.add_child(shape)
+	if base<.5 and base+h>.5:
+		# All stairs are axis-aligned. Width and length exchange places
+		# on the stairs that run east-west.
+		var span=b.x.abs()*w+b.z.abs()*length
+		footprints.append(Rect2(x-span.x*.5,z-span.z*.5,span.x,span.z))
 
 func crate(x:float,z:float,s:float=1.6,y:float=0,blue:bool=false):
 	Cargo.build(self,x,z,s,s,s,y,1 if blue else 0)

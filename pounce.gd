@@ -52,7 +52,7 @@ func _valid(f)->bool:
 		if other.infected or other.respawn>0.: continue
 		var near=other.position.distance_squared_to(f.position)<12.25
 		if not near and other.position.distance_squared_to(endpoint)>6.35: continue
-		if not game.sightline(eyes,other.position+UP*1.19): continue
+		if not game.sightline(eyes,other.upper(1.19)): continue
 		if near: return false
 		seen=true
 	return seen

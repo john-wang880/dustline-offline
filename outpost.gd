@@ -21,7 +21,7 @@ var alternate=false
 var station=[]
 
 func at(g,index:int):
-	return (CITY if g.city else DEPOT)[index]
+	return g.frontier.STATIONS[index] if g.frontier else (CITY if g.city else DEPOT)[index]
 
 func begin(g,enabled:bool,retry:bool):
 	active=enabled and g.duel

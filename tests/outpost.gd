@@ -98,8 +98,8 @@ func run():
 	g.ultimate=true
 	g.bags=g.Kit.BASES.duplicate(true)
 	g.equip(0)
-	for city in [true,false]:
-		g.change_map(not city,city)
+	for name in ["city","depot","pass","quarry"]:
+		g.select_arena(name)
 		await _sync_navigation()
 		for n in g.courses().size():
 			if "loop" in g.courses()[n]: continue # Covered in skyline.gd

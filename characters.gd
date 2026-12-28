@@ -142,6 +142,12 @@ func setup(type: String, variant: int = 0) -> void:
 	_phase = variant * 2.41
 	_air = 0.0
 	_last_time = 0.0
+	gather=0.
+	vault=-1.
+	landing=0.
+	tucked=0.
+	ground_speed=0.
+	_extra_cycle=0.
 	_side = 1 if variant % 2 == 0 else -1
 	_skeleton = Skeleton3D.new()
 	add_child(_skeleton)
@@ -912,16 +918,32 @@ func _step(s: int, cycle: float, speed: float, hip: float, fall: float) -> void:
 		run_z = .355*cos(PI*swing) + .111*sin(TAU*swing)
 	var lift := .37*pow(maxf(0,sin(PI*swing)),1.44)*(1+.38*cos(PI*swing))
 	var z := lerpf(.131*s*_side,run_z,speed)
-	var y := hip-.097-lift*speed
-	var flex := acos(clampf(Vector2(y,z).length()/(2*KNEE_LENGTH),0,1))
-	var angle := atan2(-z,y)
+	var up := lift*speed
 	var ankle := speed*(.114*cos(t*TAU)-.95*sin(swing*PI))
 	var lead := s == _side
-	var thigh := lerpf(angle+flex,1.46 if lead else .28,_air)
-	var shin := lerpf(-2*flex,-1.53 if lead else -1.08,_air)
+	var airborne := _air
+	if not _infected and vault>=0.:
+		# Blend the ankle targets before solving the knee. Blending joint
+		# rotations instead would drop the sole through a box on descent.
+		airborne=0.
+		var phase=clampf(vault,0.,1.)
+		var flight=smoothstep(0.,.19,phase)*(1.-smoothstep(.817,1.,phase))
+		var extend=smoothstep(.43,1.,phase)
+		var tuck=clampf(tucked/.34,0.,1.)
+		var forward=lerpf(-.38,-.277,extend) if lead else lerpf(.455,.134,extend)
+		var raise=lerpf(.39,.046,extend) if lead else lerpf(.304,.155,extend)
+		var pitch=lerpf(.052,.133,extend) if lead else lerpf(-.702,-.19,extend)
+		z=lerpf(z,forward*(1.-tuck*.26),flight)
+		up=lerpf(up,raise*(1.-tuck*.709)+.028*tuck,flight)
+		ankle=lerpf(ankle,pitch,flight)
+	var y := hip-.097-up
+	var flex := acos(clampf(Vector2(y,z).length()/(2*KNEE_LENGTH),0,1))
+	var angle := atan2(-z,y)
+	var thigh := lerpf(angle+flex,1.46 if lead else .28,airborne)
+	var shin := lerpf(-2*flex,-1.53 if lead else -1.08,airborne)
 	_pose(leg,lerpf(thigh,.095 if lead else .23,fall),0,s*(.117-.063*speed+.115*fall+.128*_air))
 	_pose(leg+1,lerpf(shin,-.27,fall))
-	_pose(leg+2,lerpf(ankle+flex-angle,-.21 if lead else .02,_air),-s*.164)
+	_pose(leg+2,lerpf(ankle+flex-angle,-.21 if lead else .02,airborne),-s*.164)
 
 
 # The arms wind back as the feet load. The leading hand and opposite knee
@@ -929,6 +951,9 @@ func _step(s: int, cycle: float, speed: float, hip: float, fall: float) -> void:
 var gather:=0.
 var vault:=-1.
 var landing:=0.
+var tucked:=0.
+var ground_speed:=0.
+var _extra_cycle:=0.
 
 func _blend_pose(joint:int,angles:Vector3,blend:float):
 	var from=_skeleton.get_bone_pose_rotation(joint)
@@ -1037,7 +1062,13 @@ func animate(time: float, move: float, attack: float, hit: float, dead: float, i
 	_air = move_toward(_air,1.0 if is_airborne and dead<=0 else 0.0,dt*8.7)
 	_last_time = time
 	var speed := clampf(move,0,1)*(1-fall)*(1-.64*_air)
-	var cycle := time*(2.17 if _infected else 1.88)+_phase
+	# Lengthen the gait by distance travelled. A sprint must not slide at
+	# the jogging cadence. Preserve phase continuity when leaving the ground.
+	if not _infected:
+		_extra_cycle=fposmod(_extra_cycle+dt*maxf(0.,ground_speed-4.)*.444,1.)
+		if vault>=0.: _air=smoothstep(0.,.181,vault)*(1.-smoothstep(.747,1.,vault))
+		elif landing>0.: _air=0.
+	var cycle := time*(2.17 if _infected else 1.88)+_phase+_extra_cycle
 	var stride := -cos((cycle+.05)*TAU)
 	var breath := sin(time*3.2+_phase)
 	var aim := 1.0-fall
@@ -1046,14 +1077,18 @@ func animate(time: float, move: float, attack: float, hit: float, dead: float, i
 	var slash := smoothstep(.204,.418,attack)*(1-smoothstep(.51,1,attack))*aim
 	var hip := lerpf(.917+.007*breath,.893-.047*cos((cycle-.144)*TAU*2),speed)
 	if _infected:
-		hip -= .038+.055*slash+.216*gather+.166*landing
+		hip -= .038+.055*slash+.216*gather+.166*landing+tucked/_skeleton.scale.y
+	else:
+		# Retraction raises the capsule's soles, not the whole torso.
+		# Compress the stance again as the leading heel takes the weight.
+		hip-=tucked/_skeleton.scale.y+.078*gather+.173*landing*(1.-minf(1.,tucked*2.9))
 	var sway := sin(cycle*TAU)*speed*.023
 	_skeleton.position = Vector3(sway,lerpf(hip,.212,fall)*_skeleton.scale.y,lerpf(.047 if _infected else 0.0,.22,fall))
 	_skeleton.rotation = Vector3(1.527*fall,.22*_side*fall,-.14*_side*fall)
 	for s in SIDES:
 		_step(s,cycle,speed,hip,fall)
 	if _infected:
-		var pitch := -.221-.145*speed+.034*breath-.198*slash+.174*rise+.13*hit+.28*fall-.14*_air
+		var pitch := -.221-.145*speed+.034*breath-.198*slash+.174*rise+.13*hit+.28*fall-.14*_air-.67*tucked
 		_pose(Joint.CHEST,pitch,.219*stride*speed+_side*(.61*rise-.62*slash),.058*stride*speed-.072*slash*_side)
 		_pose(Joint.HEAD,-pitch-.094+.046*hit,-.167*stride*speed + _side*(.38*slash-.38*rise),.04*breath-.132*hit*_side)
 		_pose(Joint.JAW,-.042-.036*breath-.13*speed-.253*kick-.052*_air)
@@ -1084,3 +1119,15 @@ func animate(time: float, move: float, attack: float, hit: float, dead: float, i
 		_skeleton.set_bone_pose_position(Joint.RIG,shoulder-rig_angle*shoulder+Vector3(0,-.011*speed,.026*recoil))
 		var flash := 1.0 if attack > 0 and attack < .32 and dead == 0 else .0001
 		_skeleton.set_bone_pose_scale(Joint.FLASH,Vector3.ONE*flash)
+
+	if not _infected and (vault>=0. or gather>0. or landing>0. or tucked>0.):
+		_crossing_pose()
+
+func _crossing_pose():
+	var phase=clampf(vault,0.,1.)
+	var tuck=clampf(tucked/.34,0.,1.)
+	var flight=smoothstep(0.,.15,phase)*(1.-smoothstep(.78,1.,phase))
+	var weight=maxf(flight,maxf(gather,maxf(tuck*.77,landing)))
+	var lean=-.248-.169*gather-.182*landing+.114*smoothstep(.35,.966,phase)
+	_blend_pose(Joint.CHEST,Vector3(lean,.137*_side*flight,-.105*_side*flight),weight)
+	_blend_pose(Joint.HEAD,Vector3(-lean*.87,-.168*_side*flight,.024*_side),weight)

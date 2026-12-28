@@ -25,9 +25,9 @@ func _sync_navigation():
 	# Physics and navigation run asynchronously even with --fixed-fps.
 	# Wait for this region to own a point, including after a map rotation.
 	var nav=g.get_world_3d().navigation_map
-	var deadline=Time.get_ticks_msec()+4500
 	var anchor=g.courses()[0].start
 	for i in 5: await physics_frame
+	var deadline=Time.get_ticks_msec()+4500
 	while Time.get_ticks_msec()<deadline:
 		if NavigationServer3D.map_get_iteration_id(nav)>0 and NavigationServer3D.map_get_closest_point_owner(nav,anchor)==g.map.region.get_rid():
 			check(true,"navigation map synchronized")
@@ -46,10 +46,10 @@ func run():
 	g.hud.activate("sky")
 	check(g.daylight and g.map==courtyard and g.map.daylight,"daylight restored")
 	var titles=[g.map_title]
-	for i in 3:
+	for i in g.MAPS.size():
 		g.next_map()
 		if not g.map_title in titles: titles.append(g.map_title)
-	check(titles.size()==3 and g.city,"map rotation")
+	check(titles.size()==5 and g.city,"map rotation")
 	g.ultimate=true
 	g.initial_team=0
 	g.start()

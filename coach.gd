@@ -14,8 +14,9 @@ var crouch=false
 var turn=0
 var tap=0
 var leg=0
+var section=-1
 
-func begin(g):
+func begin(g,rehearsal:int=-1):
 	running=true
 	prior_weapon=g.weapon
 	g.select_weapon(2)
@@ -29,7 +30,8 @@ func begin(g):
 	crouch=false
 	turn=0
 	tap=0
-	leg=0
+	section=rehearsal
+	leg=maxi(0,section)
 
 func _advance():
 	stage+=1
@@ -52,22 +54,59 @@ func drive(g):
 	jump=false
 	crouch=false
 	forward=0.
-	if g.progress==g.courses()[g.drill].heights.size() or g.trial.failed or elapsed>(1530 if g.circuit.active else 720):
+	if (section>=0 and g.progress>section) or g.progress==g.courses()[g.drill].heights.size() or g.trial.failed or elapsed>(1530 if g.circuit.active else 720):
 		rest+=1
 		return
 	# Give the player a moment to read the takeoff lane before moving.
 	if elapsed<43: return
 	var n=elapsed-43
 	if g.circuit.active: _circuit(g)
+	elif g.frontier and g.drill>=3: _transfer(g,g.courses()[g.drill].moves)
 	elif g.drill<3:
 		forward=-1.
-		jump=n>=27
-		crouch=g.drill==2 and n>=33
+		# The standing restart on a crate has less runway than the street.
+		var onset=10 if section>0 else 27
+		jump=n>=onset
+		crouch=g.drill==2 and n>=onset+6
 	elif g.drill==3: _rooftops(g)
 	elif g.drill==4: _diagonal(g,n)
 	elif g.drill==5: _windcourt(g,n)
 	elif g.drill==8: _sundial(g)
 	else: _sky_ferry(g)
+
+# The transfer courses use world coordinates for their takeoff cues.
+# A change of heading has a separate run-in, stop and mouse turn. We
+# supply only the keys and yaw. The same controller handles all momentum.
+func _passed(pos:Vector3,angle:float,mark:float)->bool:
+	if absf(angle)<.1: return pos.z<=mark
+	return pos.x<=mark if angle>0 else pos.x>=mark
+
+func _transfer(g,moves):
+	if leg>=moves.size(): return
+	var p=g.player
+	var record=moves[leg]
+	if stage==1:
+		forward=-1.
+		if age<=11 or not p.has_footing(): return
+		if g.progress!=leg+1: return
+		leg+=1
+		if leg==moves.size(): return
+		record=moves[leg]
+		stage=2 if record.size()>2 else 0
+		age=0
+	if stage==2:
+		if not _passed(p.position,moves[leg-1][0],record[2]):
+			forward=-1.
+			return
+		_advance()
+	if stage==3:
+		forward=0.
+		_turn(g,moves[leg-1][0],record[0],28)
+		if age<32: return
+		stage=0
+		age=0
+	forward=-1.
+	if _passed(p.position,record[0],record[1]): _takeoff()
 
 func _circuit(g):
 	if leg==0:
@@ -220,7 +259,7 @@ func overlay(h):
 	var x=h.center.x
 	var y=h.height-125
 	h.cut(x-226,y-23,452,46,h.PLATE,7)
-	h.txt("路线示范",x-206,y,17,h.GOLD)
+	h.txt("单跳示范" if section>=0 else "路线示范",x-206,y,17,h.GOLD)
 	var active=[forward<0.,forward>0.,jump or tap>0,crouch]
 	for i in 4:
 		var left=x-106+i*56

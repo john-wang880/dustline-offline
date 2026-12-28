@@ -71,7 +71,7 @@ func prepare(g,f):
 	if not f.alpha or not f.ascended or f.respawn>0 or f.protection>0: return
 	if f in casting or casting.size()>=2 or f.time_alive<2.+f.id*.16: return
 	if f.ranged_delay>0. or f.foe==null or not f.aim or f.attack>0.: return
-	var aim=f.foe.position+UP*1.17
+	var aim=f.foe.upper(1.17)
 	var from=f.position+UP*1.45
 	var d=from.distance_to(aim)
 	if d<6. or d>18. or not g.sightline(from,aim): return
@@ -157,10 +157,10 @@ func tick(g,dt:float):
 		for actor in g.fighters:
 			if actor.infected==spore or actor.respawn>0 or actor==shot.source: continue
 			var scale=1.13 if actor.alpha else 1.
-			var p=actor.position+UP*1.65*scale-actor.basis.z*.19
+			var p=actor.upper(1.65*scale)-actor.basis.z*.19
 			var contact=Geometry3D.segment_intersects_sphere(pos,next,p,.321*scale)
 			var head=not contact.is_empty()
-			if not head: contact=g.torso_hit(pos,next,actor.position,scale)
+			if not head: contact=g.torso_hit(pos,next,actor.position,scale,actor.tuck_ratio*actor.TUCK_HEIGHT)
 			if contact.is_empty(): continue
 			var d=pos.distance_squared_to(contact[0])
 			if d>=best: continue
