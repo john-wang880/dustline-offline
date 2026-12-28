@@ -1,0 +1,249 @@
+﻿道具编号,名称,类别,角色编号,本版代号,角色资料词,动作顺序,总帧数,预览秒,片段数,Blender工程,动画GLB
+A001,95式,步枪,P005,岬角,劳伦,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A001.blend,playback/A001.glb
+A002,AK47,步枪,P001,砾岩,比伯,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A002.blend,playback/A002.glb
+A003,AK47-A,步枪,P015,渡鸦,杰森,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,159,6.625,6,equipped/A003.blend,playback/A003.glb
+A004,AK47-战魂,步枪,P028,燕尾,珍妮,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,159,6.625,6,equipped/A004.blend,playback/A004.glb
+A005,AN94,步枪,P008,弧光,安琪儿,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A005.blend,playback/A005.glb
+A006,AR15,步枪,P021,寒汀,艾莎,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A006.blend,playback/A006.glb
+A007,AR15-S,步枪,P001,砾岩,比伯,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A007.blend,playback/A007.glb
+A008,AUG,步枪,P009,南十字,西娅,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,149,6.208,6,equipped/A008.blend,playback/A008.glb
+A009,AWM,狙击枪,P006,高隼,泰勒,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A009.blend,playback/A009.glb
+A010,AWM-S,狙击枪,P007,潮汐,爱丽丝,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A010.blend,playback/A010.glb
+A011,FAMAS,步枪,P020,弦音,尤娜,切出 / 持握 / 射击 / 三连发切换 / 整匣换弹 / 复位,159,6.625,6,equipped/A011.blend,playback/A011.glb
+A012,M4A1,步枪,P002,沉潮,盖兹,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A012.blend,playback/A012.glb
+A013,M4A1-A,步枪,P013,铜羽,贝拉,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A013.blend,playback/A013.glb
+A014,M4A1-S,步枪,P026,斑鬣,毒眼,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A014.blend,playback/A014.glb
+A015,M249,机枪,P006,高隼,泰勒,切出 / 持握 / 射击 / 整匣换弹 / 复位,184,7.667,5,equipped/A015.blend,playback/A015.glb
+A016,MP5,冲锋枪,P014,北港,唐娜,切出 / 持握 / 射击 / 整匣换弹 / 复位,125,5.208,5,equipped/A016.blend,playback/A016.glb
+A017,SCAR,步枪,P032,北纬,晓明,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A017.blend,playback/A017.glb
+A018,特种95式,步枪,P012,弥雾,鬼雾,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A018.blend,playback/A018.glb
+A019,FAMAS-R,步枪,P025,静音,恶灵,切出 / 持握 / 射击 / 三连发切换 / 整匣换弹 / 复位,159,6.625,6,equipped/A019.blend,playback/A019.glb
+A020,RPK,机枪,P005,岬角,劳伦,切出 / 持握 / 射击 / 整匣换弹 / 复位,151,6.292,5,equipped/A020.blend,playback/A020.glb
+A021,SCAR-S,步枪,P018,藤花,秦月,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A021.blend,playback/A021.glb
+A022,巴雷特M107,狙击枪,P031,长夏,云力,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A022.blend,playback/A022.glb
+A023,加特林,机枪,P002,沉潮,盖兹,切出 / 持握 / 按住预热 / 射击 / 整匣换弹 / 复位,271,11.292,6,equipped/A023.blend,playback/A023.glb
+A024,AK12,步枪,P024,青藤,紫萱,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A024.blend,playback/A024.glb
+A025,RPK-S,机枪,P004,砂轮,莱利,切出 / 持握 / 射击 / 整匣换弹 / 复位,184,7.667,5,equipped/A025.blend,playback/A025.glb
+A026,雷明顿MSR,狙击枪,P017,拂晓,洛瑛,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A026.blend,playback/A026.glb
+A027,SVD,狙击枪,P030,漫游,月永,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,181,7.542,6,equipped/A027.blend,playback/A027.glb
+A028,黄金AWM,狙击枪,P010,枫影,辛蒂,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A028.blend,playback/A028.glb
+A029,黄金RPK,机枪,P023,云帆,朱丽叶,切出 / 持握 / 射击 / 整匣换弹 / 复位,184,7.667,5,equipped/A029.blend,playback/A029.glb
+A030,黄金巴雷特,狙击枪,P003,银杉,哈珀,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A030.blend,playback/A030.glb
+A031,黄金加特林,机枪,P016,震山,飞虎,切出 / 持握 / 按住预热 / 射击 / 整匣换弹 / 复位,271,11.292,6,equipped/A031.blend,playback/A031.glb
+A032,白银M249,机枪,P029,鹫爪,龙隼,切出 / 持握 / 射击 / 整匣换弹 / 复位,184,7.667,5,equipped/A032.blend,playback/A032.glb
+A033,AK47炎煌,步枪,P009,南十字,西娅,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,152,6.333,6,equipped/A033.blend,playback/A033.glb
+A034,M4A1冰锋,步枪,P021,寒汀,艾莎,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A034.blend,playback/A034.glb
+A035,白银AK47,步枪,P002,沉潮,盖兹,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,159,6.625,6,equipped/A035.blend,playback/A035.glb
+A036,10式狙击,狙击枪,P015,渡鸦,杰森,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A036.blend,playback/A036.glb
+A037,白银M4A1,步枪,P028,燕尾,珍妮,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A037.blend,playback/A037.glb
+A038,纪念版AK47,步枪,P008,弧光,安琪儿,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,159,6.625,6,equipped/A038.blend,playback/A038.glb
+A039,白银RPK,机枪,P021,寒汀,艾莎,切出 / 持握 / 射击 / 整匣换弹 / 复位,184,7.667,5,equipped/A039.blend,playback/A039.glb
+A040,双持蓝魔,冲锋枪,P001,砾岩,比伯,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,125,5.208,5,equipped/A040.blend,playback/A040.glb
+A041,M3,霰弹枪,P003,银杉,哈珀,切出 / 持握 / 射击 / 逐发补入 / 复位,177,7.375,5,equipped/A041.blend,playback/A041.glb
+A042,白银巴雷特,狙击枪,P027,照夜,弥赛娅,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,200,8.333,6,equipped/A042.blend,playback/A042.glb
+A043,气锤,霰弹枪,P003,银杉,哈珀,切出 / 持握 / 射击 / 整匣换弹 / 复位,153,6.375,5,equipped/A043.blend,playback/A043.glb
+A044,SCAR星痕,步枪,P020,弦音,尤娜,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A044.blend,playback/A044.glb
+A045,95式烈焰,步枪,P033,风切,白狼,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A045.blend,playback/A045.glb
+A046,MG3炼狱,机枪,P013,铜羽,贝拉,切出 / 持握 / 射击 / 整匣换弹 / 复位,184,7.667,5,equipped/A046.blend,playback/A046.glb
+A047,Galil,步枪,P026,斑鬣,毒眼,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A047.blend,playback/A047.glb
+A048,幻影弩箭,弓弩,P006,高隼,泰勒,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,150,6.25,6,equipped/A048.blend,playback/A048.glb
+A049,白银加特林,机枪,P019,泊湾,瑞秋,切出 / 持握 / 按住预热 / 射击 / 整匣换弹 / 复位,271,11.292,6,equipped/A049.blend,playback/A049.glb
+A050,AK47玫瑰,步枪,P032,北纬,晓明,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,159,6.625,6,equipped/A050.blend,playback/A050.glb
+A051,AUGA3,步枪,P012,弥雾,鬼雾,切出 / 持握 / 射击 / 下挂榴弹 / 整匣换弹 / 复位,159,6.625,6,equipped/A051.blend,playback/A051.glb
+A052,特种LR4,狙击枪,P025,静音,恶灵,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A052.blend,playback/A052.glb
+A053,M4A4镭射,步枪,P005,岬角,劳伦,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A053.blend,playback/A053.glb
+A054,XM1014,霰弹枪,P018,藤花,秦月,切出 / 持握 / 射击 / 逐发补入 / 复位,155,6.458,5,equipped/A054.blend,playback/A054.glb
+A055,黄金SCAR,步枪,P031,长夏,云力,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A055.blend,playback/A055.glb
+A056,黄金弩箭,弓弩,P011,赤原,赤魔,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,144,6.0,6,equipped/A056.blend,playback/A056.glb
+A057,黄金气锤,霰弹枪,P024,青藤,紫萱,切出 / 持握 / 射击 / 整匣换弹 / 复位,153,6.375,5,equipped/A057.blend,playback/A057.glb
+A058,黄金双持UZI,冲锋枪,P004,砂轮,莱利,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,125,5.208,5,equipped/A058.blend,playback/A058.glb
+A059,10式红星,狙击枪,P017,拂晓,洛瑛,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A059.blend,playback/A059.glb
+A060,56式步枪,步枪,P015,渡鸦,杰森,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,159,6.625,6,equipped/A060.blend,playback/A060.glb
+A061,双持MAUL,霰弹枪,P010,枫影,辛蒂,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,147,6.125,5,equipped/A061.blend,playback/A061.glb
+A062,P90,冲锋枪,P023,云帆,朱丽叶,切出 / 持握 / 射击 / 整匣换弹 / 复位,125,5.208,5,equipped/A062.blend,playback/A062.glb
+A063,AN94鹰眼,步枪,P003,银杉,哈珀,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,149,6.208,6,equipped/A063.blend,playback/A063.glb
+A064,AK47荣耀,步枪,P016,震山,飞虎,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,137,5.708,6,equipped/A064.blend,playback/A064.glb
+A065,M4A1荣耀,步枪,P029,鹫爪,龙隼,切出 / 持握 / 射击 / 整匣换弹 / 复位,111,4.625,5,equipped/A065.blend,playback/A065.glb
+A066,M14EBR,步枪,P010,枫影,辛蒂,切出 / 持握 / 射击 / 整匣换弹 / 复位,139,5.792,5,equipped/A066.blend,playback/A066.glb
+A067,汤姆逊冲锋,冲锋枪,P022,火绒,彤云,切出 / 持握 / 射击 / 整匣换弹 / 复位,118,4.917,5,equipped/A067.blend,playback/A067.glb
+A068,圣诞加特林,机枪,P002,沉潮,盖兹,切出 / 持握 / 按住预热 / 射击 / 整匣换弹 / 复位,271,11.292,6,equipped/A068.blend,playback/A068.glb
+A069,雷霆之怒,机枪,P004,砂轮,莱利,切出 / 持握 / 射击 / 整匣换弹 / 复位,117,4.875,5,equipped/A069.blend,playback/A069.glb
+A070,SG551,步枪,P028,燕尾,珍妮,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,149,6.208,6,equipped/A070.blend,playback/A070.glb
+A071,PP19地狱犬,冲锋枪,P008,弧光,安琪儿,切出 / 持握 / 射击 / 整匣换弹 / 复位,125,5.208,5,equipped/A071.blend,playback/A071.glb
+A072,DSR-1,狙击枪,P021,寒汀,艾莎,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,178,7.417,6,equipped/A072.blend,playback/A072.glb
+A073,Scout,狙击枪,P001,砾岩,比伯,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,169,7.042,6,equipped/A073.blend,playback/A073.glb
+A074,KAC收割者,机枪,P014,北港,唐娜,切出 / 持握 / 射击 / 整匣换弹 / 复位,184,7.667,5,equipped/A074.blend,playback/A074.glb
+A075,HK416爱丽丝,步枪,P007,潮汐,爱丽丝,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A075.blend,playback/A075.glb
+A076,FAL,步枪,P007,潮汐,爱丽丝,切出 / 持握 / 射击 / 三连发切换 / 整匣换弹 / 复位,159,6.625,6,equipped/A076.blend,playback/A076.glb
+A077,毁灭者,霰弹枪,P020,弦音,尤娜,切出 / 持握 / 射击 / 逐发补入 / 复位,155,6.458,5,equipped/A077.blend,playback/A077.glb
+A078,炎魔咆哮,狙击枪,P033,风切,白狼,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,198,8.25,6,equipped/A078.blend,playback/A078.glb
+A079,XM8,步枪,P013,铜羽,贝拉,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A079.blend,playback/A079.glb
+A080,M4A4军魂,步枪,P026,斑鬣,毒眼,切出 / 持握 / 射击 / 枪托 / 整匣换弹 / 复位,138,5.75,6,equipped/A080.blend,playback/A080.glb
+A081,SCAR七夕,步枪,P006,高隼,泰勒,切出 / 持握 / 射击 / 整匣换弹 / 复位,118,4.917,5,equipped/A081.blend,playback/A081.glb
+A082,黄金M14EBR,步枪,P019,泊湾,瑞秋,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A082.blend,playback/A082.glb
+A083,M249狂蟒,机枪,P032,北纬,晓明,切出 / 持握 / 射击 / 下挂榴弹 / 整匣换弹 / 复位,211,8.792,6,equipped/A083.blend,playback/A083.glb
+A084,终结者,步枪,P012,弥雾,鬼雾,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,149,6.208,6,equipped/A084.blend,playback/A084.glb
+A085,88式狙击,狙击枪,P025,静音,恶灵,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,181,7.542,6,equipped/A085.blend,playback/A085.glb
+A086,猎魔双鱼,冲锋枪,P010,枫影,辛蒂,切出 / 持握 / 交替射击 / 右手开火 / 整匣换弹 / 复位,154,6.417,6,equipped/A086.blend,playback/A086.glb
+A087,黄金地狱犬,冲锋枪,P018,藤花,秦月,切出 / 持握 / 射击 / 整匣换弹 / 复位,125,5.208,5,equipped/A087.blend,playback/A087.glb
+A088,OTS糖果,步枪,P031,长夏,云力,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A088.blend,playback/A088.glb
+A089,M1887,霰弹枪,P011,赤原,赤魔,切出 / 持握 / 射击 / 逐发补入 / 复位,164,6.833,5,equipped/A089.blend,playback/A089.glb
+A090,UMP45,冲锋枪,P024,青藤,紫萱,切出 / 持握 / 射击 / 整匣换弹 / 复位,125,5.208,5,equipped/A090.blend,playback/A090.glb
+A091,M200影袭,狙击枪,P004,砂轮,莱利,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,188,7.833,6,equipped/A091.blend,playback/A091.glb
+A092,M4A1冥王星,步枪,P017,拂晓,洛瑛,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A092.blend,playback/A092.glb
+A093,FN2K暴君,步枪,P031,长夏,云力,切出 / 持握 / 射击 / 下挂榴弹 / 整匣换弹 / 复位,159,6.625,6,equipped/A093.blend,playback/A093.glb
+A094,黄金95式,步枪,P010,枫影,辛蒂,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A094.blend,playback/A094.glb
+A095,G11门神,机枪,P034,准星,矩阵,切出 / 持握 / 射击 / 复位,81,3.375,4,equipped/A095.blend,playback/A095.glb
+A096,AK47战损,步枪,P003,银杉,哈珀,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,159,6.625,6,equipped/A096.blend,playback/A096.glb
+A097,末日审判,霰弹枪,P011,赤原,赤魔,切出 / 持握 / 射击 / 刺刀 / 觉醒 / 整匣换弹 / 复位,221,9.208,7,equipped/A097.blend,playback/A097.glb
+A098,白银SCAR,步枪,P029,鹫爪,龙隼,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A098.blend,playback/A098.glb
+A099,白银95式,步枪,P016,震山,飞虎,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A099.blend,playback/A099.glb
+A100,斯特林火焰,冲锋枪,P022,火绒,彤云,切出 / 持握 / 射击 / 枪托 / 整匣换弹 / 复位,152,6.333,6,equipped/A100.blend,playback/A100.glb
+A101,黄金双鱼,冲锋枪,P002,沉潮,盖兹,切出 / 持握 / 交替射击 / 右手开火 / 整匣换弹 / 复位,152,6.333,6,equipped/A101.blend,playback/A101.glb
+A102,AK47战意,步枪,P015,渡鸦,杰森,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,152,6.333,6,equipped/A102.blend,playback/A102.glb
+A103,黄金收割者,机枪,P028,燕尾,珍妮,切出 / 持握 / 射击 / 整匣换弹 / 复位,184,7.667,5,equipped/A103.blend,playback/A103.glb
+A104,黄金鹰眼,步枪,P008,弧光,安琪儿,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,149,6.208,6,equipped/A104.blend,playback/A104.glb
+A105,TAR21,步枪,P021,寒汀,艾莎,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,163,6.792,6,equipped/A105.blend,playback/A105.glb
+A106,LR4魔瞳,狙击枪,P001,砾岩,比伯,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,195,8.125,6,equipped/A106.blend,playback/A106.glb
+A107,AWM天狼星,狙击枪,P014,北港,唐娜,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A107.blend,playback/A107.glb
+A108,AD16狂鲨,步枪,P030,漫游,月永,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,140,5.833,6,equipped/A108.blend,playback/A108.glb
+A109,MP40,冲锋枪,P007,潮汐,爱丽丝,切出 / 持握 / 射击 / 整匣换弹 / 复位,125,5.208,5,equipped/A109.blend,playback/A109.glb
+A110,寒霜,弓弩,P027,照夜,弥赛娅,切出 / 持握 / 拉满与释放 / 搭箭 / 切换箭头 / 复位,159,6.625,6,equipped/A110.blend,playback/A110.glb
+A111,绿魂,步枪,P026,斑鬣,毒眼,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A111.blend,playback/A111.glb
+A112,脉动SCAR,步枪,P013,铜羽,贝拉,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A112.blend,playback/A112.glb
+A113,魔龙骑士,步枪,P026,斑鬣,毒眼,切出 / 持握 / 射击 / 刺刀 / 龙威 / 整匣换弹 / 复位,175,7.292,7,equipped/A113.blend,playback/A113.glb
+A114,M4A1战意,步枪,P023,云帆,朱丽叶,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A114.blend,playback/A114.glb
+A115,MK路霸,机枪,P019,泊湾,瑞秋,切出 / 持握 / 射击 / 整匣换弹 / 复位,119,4.958,5,equipped/A115.blend,playback/A115.glb
+A116,03式,步枪,P032,北纬,晓明,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,159,6.625,6,equipped/A116.blend,playback/A116.glb
+A117,M96影刺,狙击枪,P019,泊湾,瑞秋,切出 / 持握 / 开镜蓄力 / 射击 / 整匣换弹 / 复位,204,8.5,6,equipped/A117.blend,playback/A117.glb
+A118,MP5风行者,冲锋枪,P025,静音,恶灵,切出 / 持握 / 射击 / 狂热 / 整匣换弹 / 复位,136,5.667,6,equipped/A118.blend,playback/A118.glb
+A119,M1887秘银,霰弹枪,P005,岬角,劳伦,切出 / 持握 / 射击 / 逐发补入 / 复位,174,7.25,5,equipped/A119.blend,playback/A119.glb
+A120,圣光骑士,步枪,P018,藤花,秦月,切出 / 持握 / 射击 / 能量刃 / 能量风暴 / 整匣换弹 / 复位,178,7.417,7,equipped/A120.blend,playback/A120.glb
+A121,暴怒者,霰弹枪,P034,准星,矩阵,切出 / 持握 / 射击 / 暴怒模式 / 整匣换弹 / 复位,139,5.792,6,equipped/A121.blend,playback/A121.glb
+A122,SSG08,狙击枪,P011,赤原,赤魔,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A122.blend,playback/A122.glb
+A123,巴雷特荣耀,狙击枪,P024,青藤,紫萱,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,182,7.583,6,equipped/A123.blend,playback/A123.glb
+A124,暗月双鱼,冲锋枪,P024,青藤,紫萱,切出 / 持握 / 交替射击 / 右手开火 / 整匣换弹 / 复位,152,6.333,6,equipped/A124.blend,playback/A124.glb
+A125,皓月神弓,弓弩,P013,铜羽,贝拉,切出 / 持握 / 拉满与释放 / 搭箭 / 切换箭头 / 复位,160,6.667,6,equipped/A125.blend,playback/A125.glb
+A126,RPK暗星,机枪,P030,漫游,月永,切出 / 持握 / 射击 / 整匣换弹 / 复位,184,7.667,5,equipped/A126.blend,playback/A126.glb
+A127,黄金AK47,步枪,P010,枫影,辛蒂,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,140,5.833,6,equipped/A127.blend,playback/A127.glb
+A128,黄金M4A1,步枪,P023,云帆,朱丽叶,切出 / 持握 / 射击 / 枪托 / 整匣换弹 / 复位,140,5.833,6,equipped/A128.blend,playback/A128.glb
+A129,AK12悟空,步枪,P003,银杉,哈珀,切出 / 持握 / 射击 / 整匣换弹 / 复位,125,5.208,5,equipped/A129.blend,playback/A129.glb
+A130,M14EBR悟空,步枪,P016,震山,飞虎,切出 / 持握 / 射击 / 整匣换弹 / 复位,139,5.792,5,equipped/A130.blend,playback/A130.glb
+A131,AR15炫彩,步枪,P029,鹫爪,龙隼,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A131.blend,playback/A131.glb
+A132,97式铁血,步枪,P009,南十字,西娅,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A132.blend,playback/A132.glb
+A133,纪念版M4A1,步枪,P022,火绒,彤云,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A133.blend,playback/A133.glb
+A134,黄金双持MAUL,霰弹枪,P002,沉潮,盖兹,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,147,6.125,5,equipped/A134.blend,playback/A134.glb
+A135,黄金终结者,步枪,P015,渡鸦,杰森,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,149,6.208,6,equipped/A135.blend,playback/A135.glb
+A136,白银AWM,狙击枪,P028,燕尾,珍妮,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A136.blend,playback/A136.glb
+A137,黄金MG3,机枪,P008,弧光,安琪儿,切出 / 持握 / 射击 / 整匣换弹 / 复位,184,7.667,5,equipped/A137.blend,playback/A137.glb
+A138,黄金汤姆逊,冲锋枪,P021,寒汀,艾莎,切出 / 持握 / 射击 / 整匣换弹 / 复位,125,5.208,5,equipped/A138.blend,playback/A138.glb
+A139,纪念版AWM,狙击枪,P001,砾岩,比伯,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A139.blend,playback/A139.glb
+A140,纪念版95式,步枪,P014,北港,唐娜,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A140.blend,playback/A140.glb
+A141,纪念版SCAR,步枪,P027,照夜,弥赛娅,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,equipped/A141.blend,playback/A141.glb
+A142,纪念版巴雷特,狙击枪,P033,风切,白狼,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,equipped/A142.blend,playback/A142.glb
+B001,GLOCK,副武器,P014,北港,唐娜,切出 / 持握 / 射击 / 三连发切换 / 整匣换弹 / 复位,149,6.208,6,equipped/B001.blend,playback/B001.glb
+B002,USP,副武器,P008,弧光,安琪儿,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B002.blend,playback/B002.glb
+B003,沙漠之鹰,副武器,P007,潮汐,爱丽丝,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B003.blend,playback/B003.glb
+B004,DEAGLE-A,副武器,P020,弦音,尤娜,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B004.blend,playback/B004.glb
+B005,M500,副武器,P033,风切,白狼,切出 / 持握 / 射击 / 整组补弹 / 复位,133,5.542,5,equipped/B005.blend,playback/B005.glb
+B006,黄金沙漠之鹰,副武器,P013,铜羽,贝拉,切出 / 持握 / 射击 / 刺刀 / 整匣换弹 / 复位,133,5.542,6,equipped/B006.blend,playback/B006.glb
+B007,白银沙漠之鹰,副武器,P026,斑鬣,毒眼,切出 / 持握 / 射击 / 整匣换弹 / 复位,129,5.375,5,equipped/B007.blend,playback/B007.glb
+B008,幻彩沙漠之鹰,副武器,P006,高隼,泰勒,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B008.blend,playback/B008.glb
+B009,双持黄金沙鹰,副武器,P019,泊湾,瑞秋,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B009.blend,playback/B009.glb
+B010,双持沙鹰,副武器,P032,北纬,晓明,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B010.blend,playback/B010.glb
+B011,纪念版沙鹰,副武器,P012,弥雾,鬼雾,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B011.blend,playback/B011.glb
+B012,柯尔特巨蟒,副武器,P025,静音,恶灵,切出 / 持握 / 射击 / 整组补弹 / 复位,133,5.542,5,equipped/B012.blend,playback/B012.glb
+B013,黑白双煞,副武器,P025,静音,恶灵,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B013.blend,playback/B013.glb
+B014,炎爆弹弓,副武器,P018,藤花,秦月,切出 / 持握 / 拉满与释放 / 补弹 / 复位,119,4.958,5,equipped/B014.blend,playback/B014.glb
+B015,黄金巨蟒,副武器,P031,长夏,云力,切出 / 持握 / 射击 / 整组补弹 / 复位,133,5.542,5,equipped/B015.blend,playback/B015.glb
+B016,镭射沙鹰,副武器,P011,赤原,赤魔,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B016.blend,playback/B016.glb
+B017,Beretta92,副武器,P024,青藤,紫萱,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B017.blend,playback/B017.glb
+B018,92式,副武器,P004,砂轮,莱利,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B018.blend,playback/B018.glb
+B019,如意火铳,副武器,P022,火绒,彤云,切出 / 持握 / 射击 / 逐次复位 / 复位,147,6.125,5,equipped/B019.blend,playback/B019.glb
+B020,黄金弹弓,副武器,P030,漫游,月永,切出 / 持握 / 拉满与释放 / 补弹 / 复位,119,4.958,5,equipped/B020.blend,playback/B020.glb
+B021,撕裂者,副武器,P010,枫影,辛蒂,切出 / 持握 / 射击 / 整匣换弹 / 复位,127,5.292,5,equipped/B021.blend,playback/B021.glb
+B022,CZ75迅猛龙,副武器,P023,云帆,朱丽叶,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B022.blend,playback/B022.glb
+B023,M1911,副武器,P003,银杉,哈珀,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B023.blend,playback/B023.glb
+B024,PX4风暴,副武器,P016,震山,飞虎,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B024.blend,playback/B024.glb
+B025,黄金双煞,副武器,P029,鹫爪,龙隼,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B025.blend,playback/B025.glb
+B026,荣耀沙鹰,副武器,P009,南十字,西娅,切出 / 持握 / 射击 / 整匣换弹 / 复位,110,4.583,5,equipped/B026.blend,playback/B026.glb
+B027,M500野火,副武器,P022,火绒,彤云,切出 / 持握 / 射击 / 整组补弹 / 复位,133,5.542,5,equipped/B027.blend,playback/B027.glb
+B028,雪球炮,副武器,P002,沉潮,盖兹,切出 / 持握 / 射击 / 补充弹药 / 复位,127,5.292,5,equipped/B028.blend,playback/B028.glb
+B029,USP海王星,副武器,P015,渡鸦,杰森,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B029.blend,playback/B029.glb
+B030,SVI1911,副武器,P028,燕尾,珍妮,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,144,6.0,6,equipped/B030.blend,playback/B030.glb
+B031,毛瑟铁魂,副武器,P008,弧光,安琪儿,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B031.blend,playback/B031.glb
+B032,脉动93R,副武器,P021,寒汀,艾莎,切出 / 持握 / 射击 / 三连发切换 / 整匣换弹 / 复位,154,6.417,6,equipped/B032.blend,playback/B032.glb
+B033,猎魔沙鹰,副武器,P001,砾岩,比伯,切出 / 持握 / 开关瞄具 / 射击 / 整匣换弹 / 复位,138,5.75,6,equipped/B033.blend,playback/B033.glb
+B034,柯尔特1873,副武器,P014,北港,唐娜,切出 / 持握 / 按住待击 / 射击 / 整组补弹 / 复位,150,6.25,6,equipped/B034.blend,playback/B034.glb
+B035,M1911木星,副武器,P027,照夜,弥赛娅,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B035.blend,playback/B035.glb
+B036,蝰蛇,副武器,P020,弦音,尤娜,切出 / 持握 / 射击 / 近战刀 / 整匣换弹 / 复位,133,5.542,6,equipped/B036.blend,playback/B036.glb
+B037,暗月双鹰,副武器,P020,弦音,尤娜,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B037.blend,playback/B037.glb
+B038,铁管左轮,副武器,P032,北纬,晓明,切出 / 持握 / 射击 / 整组补弹 / 复位,133,5.542,5,equipped/B038.blend,playback/B038.glb
+B039,毛瑟M1932,副武器,P013,铜羽,贝拉,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,equipped/B039.blend,playback/B039.glb
+C001,军用手斧,近战武器,P006,高隼,泰勒,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C001.blend,playback/C001.glb
+C002,尼泊尔军刀,近战武器,P017,拂晓,洛瑛,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C002.blend,playback/C002.glb
+C003,黄金尼泊尔军刀,近战武器,P032,北纬,晓明,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C003.blend,playback/C003.glb
+C004,丛林砍刀,近战武器,P012,弥雾,鬼雾,切出 / 持握 / 轻击 / 重击 / 复位,90,3.75,5,equipped/C004.blend,playback/C004.glb
+C005,双持警棍,近战武器,P025,静音,恶灵,切出 / 持握 / 连击 / 重击 / 复位,98,4.083,5,equipped/C005.blend,playback/C005.glb
+C006,白银尼泊尔军刀,近战武器,P005,岬角,劳伦,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C006.blend,playback/C006.glb
+C007,拳套,近战武器,P018,藤花,秦月,切出 / 持握 / 连击 / 重击 / 复位,99,4.125,5,equipped/C007.blend,playback/C007.glb
+C008,马来剑,近战武器,P031,长夏,云力,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C008.blend,playback/C008.glb
+C009,黄金军铲,近战武器,P011,赤原,赤魔,切出 / 持握 / 轻击 / 重击 / 复位,90,3.75,5,equipped/C009.blend,playback/C009.glb
+C010,特种军铲,近战武器,P024,青藤,紫萱,切出 / 持握 / 轻击 / 重击 / 复位,90,3.75,5,equipped/C010.blend,playback/C010.glb
+C011,黄金手斧,近战武器,P004,砂轮,莱利,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C011.blend,playback/C011.glb
+C012,双持毒牙,近战武器,P012,弥雾,鬼雾,切出 / 持握 / 连击 / 重击 / 复位,96,4.0,5,equipped/C012.blend,playback/C012.glb
+C013,新年球棒,近战武器,P030,漫游,月永,切出 / 持握 / 轻击 / 重击 / 复位,90,3.75,5,equipped/C013.blend,playback/C013.glb
+C014,激光剑,近战武器,P010,枫影,辛蒂,切出 / 持握 / 轻击 / 重击 / 复位,90,3.75,5,equipped/C014.blend,playback/C014.glb
+C015,死神镰刀,近战武器,P023,云帆,朱丽叶,切出 / 持握 / 轻击 / 重击 / 复位,93,3.875,5,equipped/C015.blend,playback/C015.glb
+C016,波斯弯刀,近战武器,P003,银杉,哈珀,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C016.blend,playback/C016.glb
+C017,登山镐,近战武器,P016,震山,飞虎,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C017.blend,playback/C017.glb
+C018,黄金毒牙,近战武器,P029,鹫爪,龙隼,切出 / 持握 / 连击 / 重击 / 复位,96,4.0,5,equipped/C018.blend,playback/C018.glb
+C019,撬棍,近战武器,P009,南十字,西娅,切出 / 持握 / 轻击 / 重击 / 复位,90,3.75,5,equipped/C019.blend,playback/C019.glb
+C020,指虎,近战武器,P022,火绒,彤云,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C020.blend,playback/C020.glb
+C021,流星锤,近战武器,P002,沉潮,盖兹,切出 / 持握 / 轻击 / 重击 / 复位,92,3.833,5,equipped/C021.blend,playback/C021.glb
+C022,三棱军刺,近战武器,P015,渡鸦,杰森,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C022.blend,playback/C022.glb
+C023,荣耀尼泊尔,近战武器,P028,燕尾,珍妮,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C023.blend,playback/C023.glb
+C024,战损砍刀,近战武器,P008,弧光,安琪儿,切出 / 持握 / 轻击 / 重击 / 复位,90,3.75,5,equipped/C024.blend,playback/C024.glb
+C025,彩虹激光剑,近战武器,P017,拂晓,洛瑛,切出 / 持握 / 轻击 / 重击／一闪 / 复位,90,3.75,5,equipped/C025.blend,playback/C025.glb
+C026,圣诞鹿角,近战武器,P001,砾岩,比伯,切出 / 持握 / 连击 / 重击／一闪 / 复位,100,4.167,5,equipped/C026.blend,playback/C026.glb
+C027,狼牙棒,近战武器,P014,北港,唐娜,切出 / 持握 / 轻击 / 重击 / 复位,90,3.75,5,equipped/C027.blend,playback/C027.glb
+C028,木剑,近战武器,P027,照夜,弥赛娅,切出 / 持握 / 轻击 / 重击／一闪 / 复位,90,3.75,5,equipped/C028.blend,playback/C028.glb
+C029,钻石剑,近战武器,P007,潮汐,爱丽丝,切出 / 持握 / 轻击 / 重击／一闪 / 复位,89,3.708,5,equipped/C029.blend,playback/C029.glb
+C030,脉动球棒,近战武器,P020,弦音,尤娜,切出 / 持握 / 轻击 / 重击 / 复位,90,3.75,5,equipped/C030.blend,playback/C030.glb
+C031,铁甲钢拳,近战武器,P029,鹫爪,龙隼,切出 / 持握 / 连击 / 重击 / 复位,99,4.125,5,equipped/C031.blend,playback/C031.glb
+C032,鬼绞,近战武器,P026,斑鬣,毒眼,切出 / 持握 / 轻击 / 重击击飞 / 复位,94,3.917,5,equipped/C032.blend,playback/C032.glb
+C033,喵刃,近战武器,P026,斑鬣,毒眼,切出 / 持握 / 连击 / 重击 / 复位,96,4.0,5,equipped/C033.blend,playback/C033.glb
+C034,板砖,近战武器,P006,高隼,泰勒,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C034.blend,playback/C034.glb
+C035,夺命双镰,近战武器,P018,藤花,秦月,切出 / 持握 / 连击 / 组合与拆分 / 重击／烈风 / 复位,159,6.625,6,equipped/C035.blend,playback/C035.glb
+C036,暗月双刺,近战武器,P025,静音,恶灵,切出 / 持握 / 连击 / 重击 / 复位,96,4.0,5,equipped/C036.blend,playback/C036.glb
+C037,酒吧凶器,近战武器,P012,弥雾,鬼雾,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C037.blend,playback/C037.glb
+C038,双截龙,近战武器,P025,静音,恶灵,切出 / 持握 / 轻击 / 重击／龙卷风 / 复位,89,3.708,5,equipped/C038.blend,playback/C038.glb
+C039,小刀,近战武器,P005,岬角,劳伦,切出 / 持握 / 轻击 / 重击 / 复位,90,3.75,5,equipped/C039.blend,playback/C039.glb
+C040,纪念版尼泊尔,近战武器,P018,藤花,秦月,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,equipped/C040.blend,playback/C040.glb
+D001,高爆手雷,投掷武器,P031,长夏,云力,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D001.blend,playback/D001.glb
+D002,闪光弹,投掷武器,P011,赤原,赤魔,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D002.blend,playback/D002.glb
+D003,手雷,投掷武器,P024,青藤,紫萱,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D003.blend,playback/D003.glb
+D004,变异手雷,投掷武器,P004,砂轮,莱利,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D004.blend,playback/D004.glb
+D005,幻彩高爆手雷,投掷武器,P017,拂晓,洛瑛,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D005.blend,playback/D005.glb
+D006,糖果高爆,投掷武器,P030,漫游,月永,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D006.blend,playback/D006.glb
+D007,白银高爆手雷,投掷武器,P010,枫影,辛蒂,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D007.blend,playback/D007.glb
+D008,甜心高爆,投掷武器,P023,云帆,朱丽叶,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D008.blend,playback/D008.glb
+D009,黄金高爆,投掷武器,P003,银杉,哈珀,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D009.blend,playback/D009.glb
+D010,南瓜高爆,投掷武器,P028,燕尾,珍妮,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D010.blend,playback/D010.glb
+D011,双响炮,投掷武器,P029,鹫爪,龙隼,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D011.blend,playback/D011.glb
+D012,愚人高爆,投掷武器,P009,南十字,西娅,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D012.blend,playback/D012.glb
+D013,月饼高爆,投掷武器,P022,火绒,彤云,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D013.blend,playback/D013.glb
+D014,脉动高爆,投掷武器,P030,漫游,月永,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D014.blend,playback/D014.glb
+D015,巴西足球高爆,投掷武器,P015,渡鸦,杰森,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D015.blend,playback/D015.glb
+D016,冰霜手雷,投掷武器,P021,寒汀,艾莎,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D016.blend,playback/D016.glb
+D017,荣耀高爆,投掷武器,P008,弧光,安琪儿,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D017.blend,playback/D017.glb
+D018,暗月流星,投掷武器,P021,寒汀,艾莎,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D018.blend,playback/D018.glb
+D019,悟空高爆,投掷武器,P001,砾岩,比伯,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,equipped/D019.blend,playback/D019.glb
+E002,人类英雄拳刃,模式装备,P035,折光,人类英雄,切出 / 持握 / 连击 / 重击 / 复位,99,4.125,5,equipped/E002.blend,playback/E002.glb
+E003,人类英雄榴弹枪,模式装备,P035,折光,人类英雄,切出 / 持握 / 射击 / 整匣换弹 / 复位,127,5.292,5,equipped/E003.blend,playback/E003.glb
+E004,人类英雄吸血利刃,模式装备,P036,凤羽,人类英雄,切出 / 持握 / 连击 / 重击 / 复位,99,4.125,5,equipped/E004.blend,playback/E004.glb
+E005,人类英雄弩箭,模式装备,P036,凤羽,人类英雄,切出 / 持握 / 射击 / 整匣换弹 / 复位,127,5.292,5,equipped/E005.blend,playback/E005.glb
+E007,英雄剑,模式装备,P039,陨星,团队英雄,切出 / 持握 / 轻击 / 重击 / 复位,92,3.833,5,equipped/E007.blend,playback/E007.glb
+E008,AQM战术光束剑,模式装备,P037,崎岖,机甲,切出 / 持握 / 轻击 / 重击 / 复位,92,3.833,5,equipped/E008.blend,playback/E008.glb
+E009,机甲火箭炮,模式装备,P037,崎岖,机甲,切出 / 持握 / 射击 / 复位,74,3.083,4,equipped/E009.blend,playback/E009.glb
+E010,机甲激光炮,模式装备,P038,熔炉,烈焰,切出 / 持握 / 射击 / 复位,74,3.083,4,equipped/E010.blend,playback/E010.glb

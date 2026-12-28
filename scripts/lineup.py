@@ -15,9 +15,9 @@ POSES={
  'V007':('guard',.39,.47), 'V008':('guard',.36,-.43)}
 ACTS={
  'V001':('whirl',.499,-.87), 'V002':('howl',.612,.938),
- 'V003':('snare',.728,.96), 'V004':('fade',.382,.37),
- 'V005':('block',.537,-.775), 'V006':('gate',.572,-.485),
- 'V007':('ward',.57,.61), 'V008':('beam',.538,-1.3)}
+ 'V003':('snare',.728,.96), 'V004':('fade',.373,.616),
+ 'V005':('block',.537,-.775), 'V006':('gate',.511,.21),
+ 'V007':('ward',.41,.064), 'V008':('beam',.538,-1.3)}
 EXTRAS={
  'S001':('V001','serum',.523,-.511),'S002':('V005','shell',.557,.44),
  'S003':('V008','evolve',.54,-.73),'S004':('V008','switch',.54,-.815),
@@ -70,7 +70,7 @@ def make(code,phase,args,job):
         if group.name[:2] in ('01','02') or (group.name[:2]=='03' and src=='equipped'):
             meshes+=[ob for ob in group.all_objects if ob.type=='MESH' and not ob.hide_render
                      and min(ob.matrix_world.to_scale())>.000015]
-    eye=(x,-1,.135 if portrait else .218)
+    eye=(x,-1,.135 if portrait else .515 if key=='ward' else .218)
     cam=sc.camera
     center=focus(sc,meshes,cam,eye,pad=1.14 if portrait else 1.137)
     print('LINEUP',code,job,uid,key,f,len(meshes),round(cam.data.ortho_scale,4),flush=True)
