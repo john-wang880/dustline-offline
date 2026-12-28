@@ -38,6 +38,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D grime : repeat_enable, filter_linear_mipmap;
 uniform float hit = 0.0;
+uniform float protection = 0.0;
 uniform float tint = 1.0;
 uniform float variation = 0.0;
 
@@ -74,15 +75,25 @@ void fragment() {
 	}
 	ALBEDO = base * tint;
 	EMISSION = base*COLOR.a*1.8 + vec3(.97,.58,.37)*hit*hit;
+	if (protection > 0.) {
+		// A cool rim follows the silhouette. The physics countdown keeps
+		// the pulse and the immunity window in step across pauses.
+		float rim = pow(1. - clamp(dot(normalize(NORMAL), VIEW),0.,1.), 2.0);
+		float pulse = .84 + .16*cos(protection * 14.);
+		EMISSION += vec3(.11,.56,1.) * pulse * (.09+rim*1.22) * smoothstep(0.,.12,protection);
+	}
 	ROUGHNESS = rough;
 	SPECULAR = .27;
 }
 """
 
 static var _grime: ImageTexture
+static var _sole := {}
 var _uv := PackedVector2Array()
 var _uv2 := PackedVector2Array()
 var _indices := PackedInt32Array()
+var _strike_pose: Array[Quaternion] = []
+var _strike_origin := Vector3.ZERO
 var _air := 0.0
 var _last_time := 0.0
 static var _surfaces := {}
@@ -106,6 +117,7 @@ func setup(type: String, variant: int = 0) -> void:
 		_skeleton.queue_free()
 	_infected = type == "mutant" or type == "alpha"
 	_leader = type == "alpha" or type == "hero"
+	_strike_pose.clear()
 	_phase = variant * 2.41
 	_air = 0.0
 	_last_time = 0.0
@@ -368,6 +380,7 @@ func _leg(s: int) -> void:
 		for i in 4:
 			_box(Vector3(0,-.306-i*.027,-.071),Vector3(.084,.008,.014),RIG,Vector3(0,0,.149*(-1 if i%2 else 1)))
 	_joint = thigh+2
+	var foot_start := _vertices.size()
 	if exposed:
 		_mass(Vector3(0,-.024,-.038),Vector3(.067,.082,.132),HIDE,Vector3(-.27,0,0))
 		for f in 4:
@@ -380,6 +393,8 @@ func _leg(s: int) -> void:
 		_tube(Vector3(0,-.09,-.059),Vector3(0,-.061,-.065),.078,.076,INK,2.055,12)
 		for i in 7:
 			_box(Vector3(0,-.089,-.176+.039*i),Vector3(.133-.006*absf(i-3),.016,.021),DARK)
+	if _infected and not _sole.has(_joint):
+		_sole[_joint] = _vertices.slice(foot_start)
 
 
 func _mutant() -> void:
@@ -711,23 +726,70 @@ func _step(s: int, cycle: float, speed: float, hip: float, fall: float) -> void:
 	_pose(leg+2,lerpf(ankle+flex-angle,-.21 if lead else .02,_air),-s*.164)
 
 
-# Layer the hit onto this frame's animated joints. The stance and the
-# existing fall still drive the pelvis, feet and final resting position.
-func _blade_reaction(dead: float, force: float) -> void:
-	var impact := force * smoothstep(-.045,.11,dead) * (1.-smoothstep(.16,.63,dead))
-	var follow := force * smoothstep(.018,.186,dead) * (1.-smoothstep(.24,.69,dead))
-	var chest := Quaternion(Vector3.BACK,-.10*impact-.23*follow) * Quaternion(Vector3.RIGHT,.46*impact) * Quaternion(Vector3.UP,-.53*impact)
-	_skeleton.set_bone_pose_rotation(Joint.CHEST,chest*_skeleton.get_bone_pose_rotation(Joint.CHEST))
-	# The head lags the leading shoulder, then snaps back as the arms open.
-	var head := Quaternion.from_euler(Vector3(.31*follow-.14*impact,.16*impact-.27*follow,-.16*follow))
-	_skeleton.set_bone_pose_rotation(Joint.HEAD,head*_skeleton.get_bone_pose_rotation(Joint.HEAD))
+func set_protection(value:float) -> void:
+	_material.set_shader_parameter("protection",value)
+
+
+# Capture the last visible pose. Continuing the walk or an interrupted claw
+# attack during the fall would make the knees and shoulders reverse direction.
+func begin_blade_fall() -> void:
+	_strike_pose.clear()
+	for i in _skeleton.get_bone_count():
+		_strike_pose.append(_skeleton.get_bone_pose_rotation(i))
+	_strike_origin = _skeleton.position
+
+
+func _fall_joint(i: int, recoil: Vector3, rest: Vector3, load: float, relax: float) -> void:
+	var pose := _strike_pose[i].slerp(Quaternion.from_euler(recoil),load)
+	_skeleton.set_bone_pose_rotation(i,pose.slerp(Quaternion.from_euler(rest),relax))
+
+
+func _blade_fall(dead: float, force: float) -> void:
+	if _strike_pose.is_empty(): begin_blade_fall()
+	var twist := _side * force
+	var drive := smoothstep(.0,.14,dead)
+	var drop := smoothstep(.13,.92,dead)
+	var settle := smoothstep(.25,.92,dead)
+	# Pitch the chest first. Let the chin and then the arms trail it.
+	_fall_joint(Joint.CHEST,Vector3(.46*force,-.47*twist,-.25*twist),Vector3(.01,-.042*_side,0),drive,settle)
+	_fall_joint(Joint.HEAD,Vector3(.23*force,.16*twist,-.23*twist),Vector3(.22,.56*_side,-.08*_side),smoothstep(.07,.245,dead),smoothstep(.38,.99,dead))
+	_fall_joint(Joint.JAW,Vector3(-.35,0,0),Vector3(-.09,0,0),drive,settle)
 	for s in SIDES:
 		var arm := Joint.L_ARM if s<0 else Joint.R_ARM
-		var swing := Quaternion.from_euler(Vector3(.20*impact-.39*follow,0,s*.40*follow-.12*impact))
-		_skeleton.set_bone_pose_rotation(arm,swing*_skeleton.get_bone_pose_rotation(arm))
+		var lead: bool = s==_side
+		var reach := smoothstep(.045,.25 if lead else .29,dead)
+		var relax := smoothstep(.315 if lead else .24,.98 if lead else .88,dead)
+		_fall_joint(arm,Vector3((.38 if lead else .19)*force,.14*s,s*(.31+(.64 if lead else .31)*force)),
+			Vector3(.063,0,s*(.87 if lead else .48)),reach,relax)
+		_fall_joint(arm+1,Vector3(.94 if lead else .62,.18*s,.09*s),Vector3(.21,.05*s,.12*s),smoothstep(.12,.36,dead),relax)
+		_fall_joint(arm+2,Vector3(-.34,0,.1*s),Vector3(.17,0,.23*s),smoothstep(.17,.4,dead),relax)
+		var leg := Joint.L_THIGH if s<0 else Joint.R_THIGH
+		var buckle := smoothstep(.1,.62,dead)
+		var stretch := smoothstep(.46,.96 if lead else .86,dead)
+		_fall_joint(leg,Vector3(.64 if lead else .13,.0,s*.24),Vector3(.31 if lead else .16,.05*s,s*.21),buckle,stretch)
+		_fall_joint(leg+1,Vector3(-.88 if lead else -.29,0,0),
+			Vector3((-.85 if lead else -.515)-(.103 if _leader else .0),0,0),buckle,stretch)
+		_fall_joint(leg+2,Vector3(.05,-.17*s,0),Vector3(.40,-.31*s,0),buckle,stretch)
+
+	_skeleton.rotation = Vector3(1.57*drop,.21*_side*drop,-.10*twist*drive*(1.-drop))
+	# Shoulder harness and spine depth differ on the larger rig.
+	var rest_height := (.247 if _leader else .208)*_skeleton.scale.y
+	var hip := lerpf(_strike_origin.y,rest_height,smoothstep(.13,.85,dead))
+	# Mid-stride, either heel can take the weight. Keep the sole supported
+	# while the hip turns, without applying impulses to the collision body.
+	for foot in [Joint.L_FOOT, Joint.R_FOOT]:
+		var ankle := Transform3D(_skeleton.basis,Vector3.ZERO)*_skeleton.get_bone_global_pose(foot)
+		var sole: PackedVector3Array = _sole[foot]
+		for p in ankle*sole:
+			hip = maxf(hip,-p.y)
+	_skeleton.position = Vector3(_strike_origin.x,hip,_strike_origin.z+force*(.22*drive+.19*drop))
 
 
 func animate(time: float, move: float, attack: float, hit: float, dead: float, is_airborne: bool = false, blade_impact: float = 0.) -> void:
+	_material.set_shader_parameter("hit", clampf(hit,0,1))
+	if _infected and blade_impact>0.:
+		_blade_fall(dead,blade_impact)
+		return
 	var fall := smoothstep(.0,.93,dead)
 	var dt := minf(.2,absf(time-_last_time))
 	_air = move_toward(_air,1.0 if is_airborne and dead<=0 else 0.0,dt*8.7)
@@ -746,7 +808,6 @@ func animate(time: float, move: float, attack: float, hit: float, dead: float, i
 	var sway := sin(cycle*TAU)*speed*.023
 	_skeleton.position = Vector3(sway,lerpf(hip,.212,fall)*_skeleton.scale.y,lerpf(.047 if _infected else 0.0,.22,fall))
 	_skeleton.rotation = Vector3(1.527*fall,.22*_side*fall,-.14*_side*fall)
-	_material.set_shader_parameter("hit", clampf(hit,0,1))
 	for s in SIDES:
 		_step(s,cycle,speed,hip,fall)
 	if _infected:
@@ -765,8 +826,6 @@ func animate(time: float, move: float, attack: float, hit: float, dead: float, i
 				_pose(arm,-.106+wind-.59*slash+.05*breath+.569*_air,0,s*(.412+.417*kick+.351*_air))
 				_pose(arm+1,.653-.226*wind+.346*speed,.38*s,-.06*s)
 				_pose(arm+2,.053+.149*breath)
-		if blade_impact>0. and dead<.69:
-			_blade_reaction(dead,blade_impact)
 	else:
 		# The braced rifle stays attached to both hands through recoil and jumps.
 		var recoil := smoothstep(0,.164,attack)*(1-smoothstep(.164,.865,attack))*aim

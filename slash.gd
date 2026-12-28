@@ -194,4 +194,13 @@ static func draw(hud,center:Vector2,elapsed:float,combo:int) -> void:
 	hud.draw_set_transform(p,-.096*wind,Vector2.ONE*unit)
 	_sprite(hud,_glyph,Vector2.ZERO,Vector2.ONE*92.*scale,fade)
 	_glint(hud,Vector2(23.,-29.)*scale,17.,heat)
+	if combo>=2:
+		# The count belongs only to blade finishes. Leave the upper sight
+		# and the lower ability strip clear at every supported resolution.
+		var origin:=p+Vector2(74.-13.*press,23.)*unit
+		hud.draw_set_transform(origin,-.11,Vector2.ONE*unit*(1.+.16*stamp))
+		var w:=61. if combo<10 else 76.
+		hud.cut(-14,-14,w,30,Color(.09,.025,.019,.93*fade),9)
+		hud.cut(-15,13,w-2,3,Color(1.,.235,.04,fade),3)
+		hud.txt("×%d"%combo,-3,0,23,Color(1.,.86,.42,fade))
 	hud.draw_set_transform(Vector2.ZERO)

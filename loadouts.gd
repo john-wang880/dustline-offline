@@ -11,12 +11,12 @@ const BASES=[
 const PAINT={
 	"jade":0x52efad,"axe":0x94d3ff,
 	"ember":0xff7547,"frost":0x47e6ee,"thunder":0xff5240,"comet":0xffce65,
-	"knife":0xc0d1d7,"carbine":0xcaa179,"rifle":0x96bdcb,"pistol":0xafb9bd,
+	"knife":0x57e4d2,"carbine":0xcaa179,"rifle":0x96bdcb,"pistol":0xafb9bd,
 	"grenade":0xb7c98b,"claws":0xf34d2e}
 const LABELS={
 	"jade":"青隼","axe":"裂冬",
 	"ember":"烬翼","frost":"霜脊","comet":"星陨","thunder":"赤霆",
-	"carbine":"M36","rifle":"K-07","pistol":"P-14","knife":"战术短刀",
+	"carbine":"M36","rifle":"K-07","pistol":"P-14","knife":"潮锋短刀",
 	"grenade":"破片手雷","claws":"变异利爪"}
 const TYPES={
 	"jade":"连射手枪","axe":"破冰斧",
@@ -33,7 +33,7 @@ const PERKS={
 	"carbine":"单发威力大，击退强",
 	"rifle":"后坐力小，射速快",
 	"pistol":"轻便可靠，弹匣容量大",
-	"knife":"轻击快，重击有短暂前摇",
+	"knife":"右键向前突刺，重击距离 2.78 米",
 	"grenade":"左键远投，右键近投。每局一枚，补给箱可补充"}
 const HERO=["ember","frost","comet","thunder","jade","axe"]
 const GUNS={

@@ -52,6 +52,12 @@ func camera(now: float, phase: float, strong: bool, blade: String) -> Vector2:
 	var mark := ARMS.HEAVY_HIT if strong else ARMS.LIGHT_HIT
 	var back := smoothstep(0.,mark*.51,phase)-smoothstep(mark*.66,mark,phase)
 	var drive := smoothstep(mark*.71,mark+.017,phase)-smoothstep(mark+.042,mark+.171,phase)
+	if strong and blade=="knife":
+		# Push along the point with less lateral roll than an overhand cut.
+		var pressure := 0.
+		if result != MISS:
+			pressure = (1.-smoothstep(.010,.082,now-contact))*(1. if result==FINISH else .70)
+		return movement+Vector2(.0007*back-.0008*drive,.022*drive-.008*back+.014*pressure)
 	var tilt := 1. if strong else -.5
 	movement += Vector2(tilt*(.0014*back-.0019*drive),(.017*drive-.009*back)*(1. if strong else .48))*heft
 	if result == MISS: return movement

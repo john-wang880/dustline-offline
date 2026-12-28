@@ -798,26 +798,12 @@ func _pistol(rig: Node3D) -> void:
 	_flash("pistol",rig,Vector3(0,0.263,-3.364))
 
 func _knife(rig: Node3D) -> void:
-	# Angled tanto blade with a bright edge and skeletonized spine.
-	_panel(BLADE,0.158,[-0.353,0.026,-0.43,1.983,0.111,3.628,0.353,2.531,0.353,0.026],0.029)
-	_panel(POLISH,0.168,[-0.412,0.313,-0.557,1.864,-0.412,2.235,0.111,3.628,-0.189,2.161,-0.346,1.916,-0.231,0.309],0.011)
-	_panel(BONE,0.184,[-0.407,0.375,-0.596,1.846,-0.44,2.235,0.111,3.628,-0.387,2.202,-0.526,1.863,-0.365,0.375],0.001)
-	_panel(BLACK,0.012,[-0.146,0.367,-0.237,1.801,0.077,2.691,0.123,2.458,0.124,0.483],0,-0.081)
-	_panel(IRON,0.012,[-0.073,0.524,-0.138,1.817,0.052,2.421,0.021,1.891,0.058,0.584],0,-0.092)
-	for i in 5:
-		_panel(BLUED,0.201,[0.183,0.473+i*0.234,0.188,0.645+i*0.234,0.415,0.802+i*0.234,0.401,0.615+i*0.234],0.024)
-	_box(CARBON,0,0.046,0,0.472,0.178,1.379,0.052)
-	_box(FERRULE,0,-0.069,0,0.467,0.096,0.998,0.038)
-	_bolt(-0.241,0.033,-0.485,0.074)
-	_tube(BLACK,Vector3(0,-0.082,0),Vector3(0,-1.878,0),0.287,0.319,12)
-	_tube(ROSEWOOD,Vector3(0,-1.533,0),Vector3(0,-1.659,0),0.337,-1,12)
-	_tube(GUN,Vector3(0,-1.659,0),Vector3(0,-1.962,0),0.367,0.285,12)
-	for i in 7:
-		_tube(STRAP,Vector3(0,-.17-i*.206,0),Vector3(0,-.29-i*.206,0),.321,.307,14)
-	_bolt(-.225,.041,.496,.073)
-	_panel(0x343739,.009,[-.282,.386,-.219,.418,-.311,1.761,-.362,1.8],0,-.095)
-	for i in 4:
-		_slash(INK,-.102,.48+i*.051,-.201,.029,.078,-.017)
+	# Offline-baked Blender geometry, combined with the rigged fist
+	# into one surface so the glint and lighting use the same shader.
+	var geo = preload("res://shore.res").surface_get_arrays(0)
+	_vertices = geo[Mesh.ARRAY_VERTEX]
+	_normals = geo[Mesh.ARRAY_NORMAL]
+	_colors = geo[Mesh.ARRAY_COLOR]
 	_fist(-0.903,0)
 	_knife_hand = _commit(rig)
 	_sleeve(O,Y*3.6)
@@ -1038,7 +1024,7 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 	if knife:
 		bevel = Vector3(0,3.423,.029)
 		idle = Vector3(2.826*wide,-1.594,-.161)
-		tilt = Vector3(-1.087,.166*wide,.234)
+		tilt = Vector3(-.867,.083*wide,.283)
 	elif axe:
 		bevel = Vector3(0,5.487,1.709)
 		idle = Vector3(3.152*wide,-1.843,-.314)
@@ -1050,7 +1036,30 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 	var elbow := Vector3(4.241*wide,-4.593,1.42)
 	var glint := Vector2.ZERO
 	var age := (1.0-_draw)/DRAW_RATE
-	if t > 0.:
+	if t > 0. and knife and heavy:
+		# The short blade is driven straight out from the shoulder. Turn
+		# the palm out on extraction so the point never crosses twice.
+		var pull := smoothstep(0.,HEAVY_HIT*.61,t)
+		var drive := smoothstep(HEAVY_HIT*.59,HEAVY_HIT,t)
+		var roll := smoothstep(HEAVY_HIT,HEAVY_HIT+.195,t)
+		var reset := smoothstep(HEAVY_HIT+.175,.89,t)
+		var axis := Vector3(-.44,.48,-.782).normalized()
+		var normal := axis.cross(Z).normalized()
+		var edge := Basis(normal,axis,normal.cross(axis))*Basis(Y,.55)
+		var contact := Vector3(.012,-.016,0)-edge*bevel
+		contact.z = -4.0
+		var ready := Transform3D(Basis.from_euler(Vector3(-1.27,-.52,.20)),Vector3(6.37*wide,-1.83,.38))
+		var wrist := pose.interpolate_with(ready,pull).interpolate_with(Transform3D(edge,contact),drive)
+		wrist.origin.y -= .37*sin(PI*drive)
+		var follow := Transform3D(Basis.from_euler(Vector3(-.53,.35,-.56)),Vector3(3.6*wide,-1.43,-1.7))
+		wrist = wrist.interpolate_with(follow,roll)
+		wrist.origin.z -= .55*sin(roll*PI)
+		pose = wrist.interpolate_with(pose,reset)
+		pose.origin.y -= .60*sin(reset*PI)
+		offhand += Vector3(.54,.55,-.75)*pull*(1.-drive)+Vector3(-1.15,-1.98,.25)*drive*(1.-reset)
+		elbow += Vector3(.55,.35,.28)*pull*(1.-drive)+Vector3(-.98,-.16,-.66)*drive*(1.-reset)
+		glint = Vector2(bevel.y-.42*bevel.z+clampf((t-HEAVY_HIT)*24.,-3.,.48),.89*drive*(1.-smoothstep(0.,.65,roll)))
+	elif t > 0.:
 		# Pull up and back for an overhand chop, or dip right for a rising
 		# snap cut. The axe has a wider swing and a slower change of direction.
 		var hit := HEAVY_HIT if heavy else LIGHT_HIT
@@ -1076,18 +1085,18 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		# Draw the hand out to the right, then roll the edge in. This
 		# leaves an open sightline until the last part of the stroke.
 		if chop:
-			wind=Vector3((4.94 if knife else 5.47)*wide,-.76,.12)
+			wind=Vector3(5.47*wide,-.76,.12)
 			cock=Vector3(-1.26,-.23,-.53)
 		var ready := Transform3D(Basis.from_euler(cock),wind)
 		# Rotate the cutting plane nearly edge-on and extend the wrist into
 		# depth. Only the point crosses the reticle, well ahead of the hilt.
 		var axis := Vector3(-.507,.403,-.763) if heavy else Vector3(-.64,.289,-.716)
 		if knife:
-			axis = Vector3(-.581,.471,-.666) if heavy else Vector3(-.69,.371,-.621)
+			axis = Vector3(-.69,.371,-.621)
 		elif axe:
 			axis = Vector3(-.473,.327,-.824) if heavy else Vector3(-.514,.261,-.819)
 		if chop:
-			axis=Vector3(-.744,.287,-.603) if knife else Vector3(-.615,.258,-.746)
+			axis=Vector3(-.615,.258,-.746)
 		axis = axis.normalized()
 		var normal := axis.cross(Z).normalized()
 		var edge := Basis(normal,axis,normal.cross(axis))*Basis(Y,.333 if not axe else .127)
@@ -1104,7 +1113,7 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		if chop:
 			# Carry the wrist over to the left before dropping it clear.
 			# A blade comes back below the target, never through its face.
-			across=Vector3(-2.89 if knife else -2.36,-2.33,-3.45)
+			across=Vector3(-2.36,-2.33,-3.45)
 			finish=Vector3(-1.956,.68,1.02)
 		var end := Transform3D(Basis.from_euler(finish),across)
 		var cut := pose.interpolate_with(ready,pull).interpolate_with(impact,drive)
@@ -1138,14 +1147,19 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		var start := Vector3(4.566*wide,-3.369 if axe else -4.144,-.311)
 		var cock := Vector3(-.658,.08,-.463)
 		if knife:
-			start += Vector3(-.518,.271,.521)
-			cock.x += .251
+			start += Vector3(-.933,.571,.521)
+			cock = Vector3(-.28,-.44,-.97)
 		elif axe:
 			cock.z += .161
 			start.y -= .429
 		pose.origin = start.lerp(idle,raise)+Vector3(-.115,.27,-.377)*settle
 		pose.basis = Basis.from_euler(cock.lerp(tilt,flip))
 		pose.basis *= Basis(Y,1.459*(1.-flip)-.306*settle)
+		if knife:
+			# The tip describes a small arc before the guard seats in the palm.
+			var arc := sin(PI*smoothstep(.004,.095,age))
+			pose.origin += Vector3(-.30,.44,.50)*arc
+			pose.basis *= Basis(Z,.53*arc)*Basis(X,.31*arc)
 		offhand += Vector3(-.559,-2.512,.285)*(1.-smoothstep(.011,.095,age))
 		glint.x = (2.34 if knife else 3.77)*lerpf(.04,1.77,smoothstep(.028,.099,age))
 		glint.y = smoothstep(.029,.049,age)-smoothstep(.075,.104,age)

@@ -440,7 +440,7 @@ func _game():
 	var low=p.hp<=p.max_hp*.33
 	draw_texture_rect(shade,Rect2(Vector2.ZERO,size),false,Color(1.,.06,.01,.78*g.harm_time+(.32 if low else 0.)))
 	var stamp_age=g.stamp_age()
-	Slash.draw(self,center,stamp_age,g.combo)
+	Slash.draw(self,center,stamp_age,g.blade_streak)
 	if g.harm_time>0 and p.respawn<=0:
 		var a=g.harm_angle-PI*.5
 		draw_arc(center,111,a-.42,a+.42,24,Color(1.,.16,.05,g.harm_time*1.65),7,true)
@@ -464,7 +464,10 @@ func _game():
 			elif f.hurt>0. or f.chill>0. or f.position.distance_to(p.position)<13.:
 				rect(x-28,y,56,6,INK)
 				rect(x-27,y+1,54*f.hp/f.max_hp,4,c)
-				if f.chill>0: txt("减速",x,y-16,14,CYAN,.5,true)
+				if f.protection>0. and f.infected:
+					rect(x-27,y+1,54*clampf(f.protection/1.2,0.,1.),4,Color("9ce7ff"))
+					txt("保护",x,y-16,14,Color("b0ecff"),.5,true)
+				elif f.chill>0: txt("减速",x,y-16,14,CYAN,.5,true)
 				if f.shield>0: rect(x-27,y-4,54*f.shield/180.,3,Color("83bbff"))
 	_radar()
 	if g.practice:
@@ -476,8 +479,9 @@ func _game():
 		txt("斩杀  %02d"%g.knife_kills,cx-37,31,18,CYAN)
 		txt("失守  %02d"%g.defeats,cx+80,31,18,WHITE)
 		var wait=g.fighters[1].respawn
-		if wait>0: txt("变异体复活    %.1f 秒"%wait,cx,78,17,WHITE,.5,true)
-		else: txt("左键轻击    右键重击    B 换背包",cx,78,16,WHITE,.5,true)
+		if g.clock<g.drill_until: txt(g.drill_hint,cx,78,17,GOLD,.5,true)
+		elif wait>0: txt("复活    %.1f 秒       T 重来    Y 换刀"%wait,cx,78,17,WHITE,.5,true)
+		else: txt("左键轻击    右键重击    Y 换刀    T 重来    B 背包",cx,78,16,WHITE,.5,true)
 	else:
 		cut(cx-149,9,93,39,Color("0c3145d1"),8)
 		cut(cx+56,9,93,39,Color("621c18c9"),8)
@@ -579,7 +583,7 @@ func _game():
 		elif current<8:
 			txt("[ R ]  换弹" if g.reserve[g.weapon]>0 else "寻找绿色补给箱",cx,cy+71,16,GOLD,.5,true)
 	elif g.weapon==4: txt("左远投   右近投",width-55,h-23,15,GOLD,1.)
-	else: txt("右键重击",width-55,h-23,16,col,1.)
+	else: txt("右键突刺" if id=="knife" else "右键重击",width-55,h-23,16,col,1.)
 	if g.scores and g.state=="active": _scoreboard()
 
 func _crosshair():
@@ -597,4 +601,13 @@ func _crosshair():
 		for n in 4:
 			var d=Vector2.from_angle(n*PI*.5+PI*.25)
 			draw_line(center+d*10,center+d*21,c,3,true)
-		txt("%d"%g.last_damage,center.x+27,center.y-49+g.hit_time*70,20,c,0,true)
+		if g.hit_fatal and g.clock-g.slash_time<.25:
+			# Slide clear of the head and the green contact flash, without
+			# moving the crosshair. Draw just one number for an axe sweep.
+			var rise=smoothstep(0.,.25,.25-g.hit_time)
+			var x=center.x+56+21*rise
+			var y=center.y-28-38*rise
+			var size_px=24+roundi(4.*sin(PI*rise))
+			txt("%d"%g.last_damage,x,y,size_px,Color("ffdf83"),0,true)
+		else:
+			txt("%d"%g.last_damage,center.x+27,center.y-49+g.hit_time*70,20,c,0,true)

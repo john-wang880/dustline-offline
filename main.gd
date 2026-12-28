@@ -40,8 +40,11 @@ var ember_shots=0
 var attack_percent=100
 var knife_kills=0
 var slash_time=-10.
+var blade_streak=0
 var edge=Blade.new()
 var duel=false
+var drill_hint=""
+var drill_until=-1.
 var defeats=0
 var blade="thunder"
 var sidearm="comet"
@@ -249,6 +252,7 @@ func locker():
 
 func close_locker(accept:bool):
 	if accept:
+		drill_until=-1.
 		bags=draft.duplicate(true)
 		equip(pending_bag)
 		apply_options()
@@ -256,7 +260,10 @@ func close_locker(accept:bool):
 	if state=="paused": resume()
 
 func cleanup():
-	sfx.cancel_blade()
+	if duel: blade=bags[bag][2]
+	drill_hint=""
+	drill_until=-1.
+	sfx.clear_match()
 	ordnance.clear()
 	for f in fighters: f.queue_free()
 	fighters.clear()
@@ -286,12 +293,27 @@ func go_menu():
 	arms.visible=true
 	for actor in gallery: actor.visible=true
 
-func start(training:bool=false,route:int=0,sparring:bool=false):
+func _trial_blade():
+	if weapon==4 and melee>0.: return
+	var order=["thunder","knife","axe"]
+	blade=order[(order.find(blade)+1)%order.size()]
+	fire=false
+	select_weapon(2,true)
+	drill_hint=Kit.LABELS[blade]+"    "+Kit.PERKS[blade]
+	drill_until=clock+1.4
+
+func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false):
 	if (training or sparring) and not depot: change_map(true)
-	duel=sparring
-	defeats=0
-	attack_percent=100
-	knife_kills=0
+	# T replaces both actors without rebuilding the training map. Keep
+	# their scorecards and the trial weapon outside the persistent loadout.
+	var trial=blade
+	var tally=[]
+	if retry and sparring and duel:
+		for f in fighters: tally.append(f.stats.duplicate())
+	else:
+		defeats=0
+		attack_percent=100
+		knife_kills=0
 	slash_time=-10.
 	edge.reset()
 	grenades=1
@@ -308,6 +330,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false):
 	landed=0.
 	bob=0.
 	cleanup()
+	duel=sparring
 	for actor in gallery: actor.visible=false
 	clock=0.
 	remain=DURATION
@@ -348,14 +371,19 @@ func start(training:bool=false,route:int=0,sparring:bool=false):
 	mutants=0
 	if duel:
 		fighters[1].change(true)
+		if not tally.is_empty():
+			blade=trial
+			for i in tally.size(): fighters[i].stats=tally[i]
 		weapon=2
+		shoot_time=Blade.READY
+		edge.drawn=clock
 		previous=0
 		humans=1
 		mutants=1
 		phased=true
 		pitch=-.07
 	_input_mode(true)
-	if not practice: sfx.play("start")
+	if not practice and not retry: sfx.play("start")
 	_camera(0.)
 
 func _input_mode(capture):
@@ -371,11 +399,13 @@ func _input_mode(capture):
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
 
 func pause():
+	sfx.pause_match(true)
 	state="paused"
 	panel=""
 	_input_mode(false)
 
 func resume():
+	sfx.pause_match(false)
 	state="active"
 	panel=""
 	_input_mode(true)
@@ -389,6 +419,7 @@ func on_change():
 	cure_time=0.
 	heavy=false
 	combo=0
+	blade_streak=0
 	zoom=false
 	spin=0.
 	_load_ammo()
@@ -467,8 +498,10 @@ func _input(event):
 		match event.physical_keycode:
 			KEY_T:
 				if practice: start(true,drill)
+				elif duel: start(false,0,true,true)
 			KEY_Y:
 				if practice: start(true,(drill+1)%Depot.DRILLS.size())
+				elif duel: _trial_blade()
 			KEY_R: reload_gun()
 			KEY_1: select_weapon(0)
 			KEY_2: select_weapon(1)
@@ -479,8 +512,8 @@ func _input(event):
 			KEY_F: power()
 			KEY_E: use_action()
 
-func select_weapon(slot:int):
-	if player.infected or slot==weapon or not slot in [0,1,2,4]: return
+func select_weapon(slot:int,redraw:bool=false):
+	if player.infected or (slot==weapon and not redraw) or not slot in [0,1,2,4]: return
 	if weapon==4 and melee>0: return
 	if slot==4:
 		if grenades<=0:
@@ -489,7 +522,9 @@ func select_weapon(slot:int):
 		grenade_back=weapon
 	spin=0.
 	if weapon==2: sfx.cancel_blade()
-	previous=weapon if weapon!=4 or grenades>0 else (0 if slot==2 else 2)
+	if slot!=weapon:
+		previous=weapon if weapon!=4 or grenades>0 else (0 if slot==2 else 2)
+	if slot!=2: drill_until=-1.
 	weapon=slot
 	heavy=false
 	zoom=false
@@ -841,21 +876,47 @@ func _contact():
 	var facing=Vector3.FORWARD.rotated(Vector3.RIGHT,pitch).rotated(UP,yaw)
 	var result=Blade.MISS
 	var shown_damage=0
+	var arc=.41 if sweep else (.72 if heavy else .47)
+	# A thrust can graze a shoulder but cannot cut a second body far
+	# to the side. Measure lateral offset in metres, independent of pitch.
+	var thrust=heavy and not player.infected and blade=="knife"
+	var side=Vector3.RIGHT.rotated(UP,yaw)
+	var targets=[]
+	var first=INF
+	if duel: drill_until=-1.
 	for f in fighters:
-		if f.infected==player.infected or f.respawn>0 or f.protection>0: continue
+		if f.infected==player.infected or f.respawn>0: continue
 		var delta=f.position+UP*1.2-eye
-		if delta.length()<reach and delta.normalized().dot(facing)>(.41 if sweep else (.72 if heavy else .47)) and clear(eye,f.position+UP*1.2):
-			if sweep: f.chill=1.2
-			var shielded=f.shield>0.
-			strike(player,f,damage,false,weapon_id())
-			if player.infected:
-				sparks(f.position+UP*1.22,Color("ff6138"))
-			else:
-				var outcome=Blade.FINISH if f.hp<=0 else (Blade.GUARD if shielded else Blade.HIT)
-				if outcome>result or (outcome==result and last_damage>shown_damage):
-					shown_damage=last_damage
-					result=outcome
-				_edge_sparks(f.position+UP*1.29,outcome)
+		var gap=delta.length()-reach
+		var aligned=delta.normalized().dot(facing)>arc
+		if thrust and absf(delta.dot(side))>.60: aligned=false
+		if f.protection>0 or gap>=0 or not aligned or not clear(eye,f.position+UP*1.2):
+			if duel:
+				drill_until=clock+1.08
+				if f.protection>0: drill_hint="对手仍在复活保护中"
+				elif gap>=0: drill_hint="挥空    距离还差 %.2f 米"%maxf(.01,gap)
+				elif not aligned: drill_hint="挥空    准星偏离对手"
+				else: drill_hint="挥空    前方有掩体"
+			continue
+		if thrust:
+			# A thrust stops on the first body. Never pierce an entire
+			# column just because the farthest opponent spawned first.
+			if gap>=first: continue
+			first=gap
+			targets.clear()
+		targets.append(f)
+	for f in targets:
+		if sweep: f.chill=1.2
+		var shielded=f.shield>0.
+		strike(player,f,damage,false,weapon_id())
+		if player.infected:
+			sparks(f.position+UP*1.22,Color("ff6138"))
+		else:
+			var outcome=Blade.FINISH if f.hp<=0 else (Blade.GUARD if shielded else Blade.HIT)
+			if outcome>result or (outcome==result and last_damage>shown_damage):
+				shown_damage=last_damage
+				result=outcome
+			_edge_sparks(f.position+UP*1.29,outcome)
 	# A sweep may hit several targets. Give it one accent, not stacked audio.
 	if result!=Blade.MISS:
 		edge.land(clock,result)
@@ -888,6 +949,8 @@ func _edge_burst(pos:Vector3):
 
 func _edge_sparks(pos:Vector3,outcome:int):
 	var side=Vector3.RIGHT.rotated(UP,yaw)
+	var targets=[]
+	var first=INF
 	var forward=Vector3.BACK.rotated(UP,yaw)
 	var tangent=(side+UP*(.39 if heavy else -.31)).normalized()
 	var along=tangent.cross(forward)
@@ -935,7 +998,11 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	b.hp=maxf(0.,b.hp-amount)
 	b.hurt=1.
 	if b.infected and b.shield<=0:
+		# Nearby AI defenders buy room to retreat. Player aim and received
+		# knockback stay independent of this crowd-balancing rule.
 		var impulse=1.05
+		if a!=player and b!=player and b.position.distance_squared_to(a.position)<25.:
+			impulse=2.8
 		if a==player:
 			if source=="grenade": impulse=9.8
 			elif source in Kit.GUNS: impulse=Kit.GUNS[source].push
@@ -968,12 +1035,14 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			attack_percent=mini(250,attack_percent+(20 if is_blade else 10))
 			if is_blade:
 				knife_kills+=1
+				blade_streak=blade_streak+1 if clock-slash_time<4.2 else 1
 				slash_time=clock
 				b.react_to_blade(heavy)
 				if source=="thunder": player.hp=minf(player.hp+25.,player.max_hp)
 			reward("斩杀" if is_blade else ("爆头击杀" if crit else ("手雷击杀" if source=="grenade" else "击杀")),b.title)
 	else:
 		if duel and b==player:
+			drill_until=-1.
 			defeats+=1
 			player.hp=player.max_hp
 			player.protection=1.25

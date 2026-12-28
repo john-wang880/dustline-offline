@@ -2,11 +2,11 @@
 
 一款使用 Godot 4 开发的单机第一人称变异生存游戏。你与 11 名电脑角色在「沙港货场」或「日灼要塞」作战，可以在人类和变异体两个阵营间转换。无需网络或账号。
 
-**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.7.0/Dustline-1.7-Windows-x64.zip) · [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.7.0/Dustline-1.7-Linux-x64.zip) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.7.0)**
+**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Windows-x64.zip) · [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Linux-x64.zip) · [版本说明与校验文件](https://github.com/john-wang880/dustline-offline/releases/tag/v1.8.0)**
 
-[观看 1.6 与 1.7 有声对比](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.7.0/Dustline-1.7-Impact.mp4) · [三条跳箱路线演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/95c0012c63478fa634b016619788ad6fcd2af296/v1.2.0/Dustline-1.2-Jumps.mp4) · [下载工程源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.7.0/Dustline-1.7-Source.zip)
+[12 人终极变异实机片段](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Outbreak.mp4) · [观看 1.7 与 1.8 短刀对比](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Impact.mp4) · [三条跳箱路线演示](https://raw.githubusercontent.com/john-wang880/dustline-offline/95c0012c63478fa634b016619788ad6fcd2af296/v1.2.0/Dustline-1.2-Jumps.mp4) · [下载工程源码](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Source.zip)
 
-![赤霆近战击杀](docs/finish.png)
+![潮锋短刀迎击变异体](docs/shortblade.png)
 
 ## 开始游戏
 
@@ -16,15 +16,19 @@
 
 ![游戏主菜单](docs/title.png)
 
-## 1.7 右键重刀与斩杀反馈
+## 1.8 变异战
 
-在「刀战特训」里先按 **1** 拿枪，等变异体靠近时按 **3**，紧接着点**右键**。想听清差别，可以先对空地挥一刀，再对准胸口。对比视频前 3.35 秒为 1.6 版，随后是同一场景的 1.7 版。6.70 秒起是新版半速回放，11.10 秒起可以[单独听四种近战音效](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.7.0/Dustline-1.7-Blades.wav)。
+在「终极变异」选择人类，按 **B → 3 → 回车** 装备默认第三套背包。进入战斗，等变异体追近时按 **3** 切到潮锋短刀，瞄准胸口，点**右键**向前突刺。背包配置保存在本机，改过第三套背包时，可以在近战栏里选回潮锋。
 
-- **切刀**　手腕从画面右下翻起，刀刃的摩擦声逐渐升高，握稳时有一声卡扣响。切刀约 110 毫秒后就能攻击，切刀时或上一次攻击冷却的最后 120 毫秒内点按会保留一次输入。
-- **右键重刀**　赤霆和普通刀先向右收腕，左手让开视线，刀尖再向前穿过准星，横扫到左下方。按下右键即可起手，无需按住蓄力。两把刀都在起手 300 毫秒后判定伤害。裂冬斧重击仍为 200 毫秒，左键轻击仍为 75 毫秒。
-- **命中**　按判伤当刻的位置、朝向和遮挡计算。刀锋掠过准星后短暂停顿，挥空时只有风声。打中目标会听到短促的砍击声，护盾会发出硬碰声。挥刀途中切枪会取消尚未命中的一刀，同时停止破风声。
-- **斩杀**　触点闪出青绿光，约 100 毫秒后准星下方亮出红金「斩」印，伴随一声短促的金属响和逐渐减弱的余音。斧头一次扫中多个目标时，只播放一次最强的命中声。
-- **镜头**　切刀和命中都保持视野角度。出刀时沿视线轻推，命中后快速回稳。镜头动效不改变准星方向和攻击距离，可在「游戏设置」中关闭。
+- **直刺和横扫**　潮锋的刀尖向前送出，优先刺中距离最近且对准的目标，不能穿过前排。它的重击距离为 2.78 米，左右各有 0.6 米容差。赤霆从右侧斜砍，射程更长。身前聚集多名变异体时，可以用裂冬斧大范围横扫。
+- **出刀时机**　切刀需 110 毫秒。提前点右键可以在握稳时立刻起手。潮锋和赤霆重击在起手 300 毫秒后判伤，裂冬斧为 200 毫秒，轻击为 75 毫秒。命中前切枪能取消这次攻击。
+- **反击和躲避**　电脑变异体抬爪后约 167 毫秒才判伤。侧移、后退、绕到背后或躲进掩体都有机会避开。高台队友会检查脚下再后撤，5 米内对电脑变异体的射击有更强的击退效果。
+- **斩杀和复活**　刀尖触及时先有短响和一团绿光，约 100 毫秒后出现红金「斩」印。相隔不足 4.2 秒的刀杀会累计连斩，横扫多个目标只响一次。倒下的变异体 4 秒后复活，短暂保护期间有蓝色轮廓和「保护」提示。
+- **声音与镜头**　潮锋有独立的出鞘、破风、命中和斩杀音效。重刺时视角沿准星方向轻推，瞄准方向和视野角度保持不变。可以在设置里关闭镜头动效。暂停也会冻结正在播放的攻击音效。
+
+[短刀有声对比](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Impact.mp4) 的两次演示使用相同站位和按键时刻。先看 1.7，再看 1.8。约 5.83 秒起是同步慢放，10.33 秒起可[单独听切刀、挥空、命中和斩杀](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Blades.wav)。[查看 Blender 模型展示](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Shore.mp4) 或[下载可编辑模型和导出脚本](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Shore-Blender.zip)。
+
+![裂冬斧连续横扫](docs/cleave.png)
 
 ## 刀战特训与英雄武器
 
@@ -32,7 +36,9 @@
 
 正式对战的两种模式也采用相同的复活规则。人类攻击力每局从 **100%** 起步，枪械或手雷击杀加 10 个百分点，近战击杀加 20 个百分点，上限 **250%**。
 
-按 **B** 打开背包，用 **1 / 2 / 3** 选一套，点左边的武器栏，再点模型下方的武器名。按 B 或回车保存并装备，按 Esc 放弃更改。人类作战时打开背包会暂停对局，各把枪保留自己的剩余弹药。第三套默认是 M36、P-14 和战术短刀。
+特训时按 **Y** 临时轮换赤霆、潮锋、裂冬，离开特训恢复背包配置。按 **T** 让双方回到起点，保留所用刀、斩杀、失守、攻击力和战绩。挥空时会提示距离不足、角度偏差、掩体或保护状态。暂停菜单的「重新开始」会重置整局。
+
+按 **B** 打开背包，用 **1 / 2 / 3** 选一套，点左边的武器栏，再点模型下方的武器名。按 B 或回车保存并装备，按 Esc 放弃更改。人类作战时打开背包会暂停对局，各把枪保留自己的剩余弹药。第三套默认是 M36、P-14 和潮锋短刀。
 
 |装备|背包 01 默认武器|背包 02 默认武器|
 |---|---|---|
@@ -84,7 +90,7 @@
 |---|---|---|---|
 |W A S D|移动，面向梯子按 W 攀爬|鼠标|转动视角|
 |Shift|冲刺|空格|跳跃，按住连跳|
-|Ctrl|人类跳起后收腿|T / Y|练习中重置 / 换路线|
+|Ctrl|人类跳起后收腿|T / Y|特训重来 / 换刀，跳箱重置 / 换路线|
 |左键|开火或轻击|右键|瞄准或近战重击|
 |1 / 2 / 3|主武器、副武器、近战|R|换弹|
 |4 / G|取出手雷，左键远投，右键近投|B|打开背包或确认装备|
@@ -107,6 +113,8 @@
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script res://tests/aim.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/impact.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/group.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/rounds.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/combat.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/smoke.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/depot.gd
@@ -129,8 +137,9 @@ godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 - `characters.gd` 与 `arsenal.gd` 生成角色骨骼和第一人称武器。
 - `loadouts.gd` 定义作战背包与武器参数，`locker.gd`、`showroom.gd` 和 `relics.gd` 提供装备选择和模型预览。
 - `ordnance.gd` 模拟手雷投掷、反弹和爆炸，`slash.gd` 绘制斩杀动画。
-- `blade_feedback.gd` 处理近战输入、命中停顿和镜头。`tests/impact.gd` 包含 60 项检查，覆盖时机、方向、护盾、复活保护、取消攻击、多目标横扫及生成音效的峰值时间。
+- `blade_feedback.gd` 处理近战输入、命中停顿和镜头。`tests/impact.gd` 包含 101 项检查，覆盖时机、方向、护盾、复活保护、取消攻击、多目标横扫及生成音效的峰值时间。
 - `tests/aim.gd` 包含 17 项检查，覆盖转身、前冲、退回掩体、收腿、落地和变异体近战视高。
+- `tests/group.gd` 包含 70 项检查，覆盖挥爪、侧移、换目标、遮挡、近战群攻、保护与复活。`tests/rounds.gd` 在沙港货场用固定种子跑完 10 场 12 人对局，检查越界、复活和胜负结算。
 - `tests/combat.gd` 包含 48 项检查，覆盖武器特性、近战、复活、攻击力、切包、镜头与手雷。
 - `hud.gd` 与 `sfx.gd` 负责中文菜单、战斗信息和程序化音效。
 - `tests/smoke.gd` 包含 59 项自动检查，涵盖两种模式、原地图路线、武器、技能和结算。
@@ -139,6 +148,8 @@ godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 在 Linux 上验证场景渲染和逻辑，在 Wine 10 中验证 Windows 版启动和基本操作。Windows 版未签名，尚未在原生 Windows 电脑上测试。项目当前仅支持一名本地玩家与电脑角色对战。
 
 ## 资源
+
+[潮锋短刀的 Blender 源文件和重建步骤](art/shore/README.md) 随工程发布。
 
 本项目使用原创布局、模型、视觉设计和程序音效。截图取自游戏，部分交战画面使用固定测试站位。演示视频由脚本控制角色在游戏中录制。引擎许可见 [Godot License](GODOT-LICENSE.txt) 和 [第三方声明](GODOT-COPYRIGHT.txt)。`display.ttf` 是 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 的 900 字重子集，字体许可见 [SIL OFL 1.1](OFL.txt)。
 

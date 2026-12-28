@@ -24,6 +24,7 @@ func _ready() -> void:
 	_interface()
 	_hero_effects()
 	_blades()
+	_short_blade()
 	_rng.randomize()
 
 	# Only the effects from this instance go through this limiter. All buses
@@ -68,6 +69,21 @@ func _exit_tree() -> void:
 		AudioServer.remove_bus(AudioServer.get_bus_index(_main_bus))
 
 
+# Freeze in-flight samples on the simulation clock. Menu sounds started
+# after the pause can still play, including the resume button click.
+func pause_match(paused:bool) -> void:
+	for voice in _voices:
+		if voice.playing or voice.stream_paused:
+			voice.stream_paused = paused
+
+
+func clear_match() -> void:
+	for voice in _voices:
+		if voice.stream_paused or voice.playing:
+			voice.stop()
+			voice.stream_paused = false
+
+
 func play(id: String, loudness: float = 1.0, pan: float = 0.0, pitch: float = 1.0) -> void:
 	if DisplayServer.get_name() == "headless": return
 	if loudness <= 0.0 or not _bank.has(id) or _voices.is_empty():
@@ -84,6 +100,7 @@ func play(id: String, loudness: float = 1.0, pan: float = 0.0, pitch: float = 1.
 	_cursor = (slot + 1) % VOICE_COUNT
 	var voice := _voices[slot]
 	voice.stop()
+	voice.stream_paused = false
 	voice.bus = _pan_buses[PAN_STEPS + roundi(clampf(pan, -1.0, 1.0) * PAN_STEPS)]
 	voice.stream = _bank[id]
 	voice.volume_db = linear_to_db(minf(loudness, 1.0))
@@ -244,11 +261,23 @@ func _weapons() -> void:
 # resulting ring belong to the hit and can finish over the next weapon.
 func cancel_blade() -> void:
 	for voice in _voices:
-		if voice.playing and voice.stream in [_bank.draw,_bank.swing,_bank.axewind,_bank.flick]:
+		if voice.playing and voice.stream in [_bank.draw,_bank.swing,_bank.axewind,_bank.flick,_bank.unsheathe,_bank.lunge]:
 			voice.stop()
 
 
 func blade(cue: String, weapon: String, strong: bool = true) -> void:
+	if weapon=="knife":
+		match cue:
+			"draw":
+				play("unsheathe",.86,.22)
+				return
+			"swing":
+				play("lunge",.95,.15)
+				return
+			"bite","finish":
+				if strong:
+					play("pierce" if cue=="bite" else "pierce_finish",.98)
+					return
 	var tone := .87 if weapon=="axe" else (1.13 if weapon=="knife" else 1.)
 	match cue:
 		"draw": play(cue,.82,.22,lerpf(1.,tone,.53))
@@ -348,6 +377,51 @@ func _blades() -> void:
 		_save("finish" if lethal else "bite",.74 if lethal else .70)
 
 
+func _short_blade() -> void:
+	# Two small clicks separated by the glide over the lip of the sheath.
+	_clack(.0,.39,873)
+	_noise(.006,.070,.97,548,3750,.024,.41)
+	_noise(.016,.068,1.27,1082,7515,.036,1.24)
+	_ring(.013,.070,.37,1287,2630,.020)
+	_ring(.023,.053,.20,2865,5003,.016)
+	_air(.009,.077,.57,514.,151.,1.82)
+	_clack(.073,.85,904)
+	_ring(.074,.078,.63,336,139)
+	_ring(.075,.166,.32,3194,3113)
+	_ring(.073,.148,.17,1640,1631)
+	_ring(.074,.134,.11,2233,2200)
+	_ring(.076,.116,.13,5120,4994)
+	_save("unsheathe",.62)
+
+	# The brief cuff sound recedes before a narrow inwards rush.
+	_noise(0.,.118,.38,172,1722,.046,.27)
+	_air(.018,.091,.49,402.,126.,.57)
+	_noise(.054,.047,.36,1015,4668,.01,.34)
+	_air(.157,.138,.78,717.,128.,2.64)
+	_air(.192,.102,.69,488.,83.,3.85)
+	_air(.224,.067,.59,276.,84.,3.27)
+	_noise(.182,.106,1.21,441,4884,.072,.25)
+	_noise(.235,.050,.68,1066,8250,.023,.19)
+	_save("lunge",.68)
+
+	# A dry snap, a low thump and a short scrape on withdrawal. Keep
+	# a silent gap in front of the common, sample-locked kill accent.
+	for lethal in [false,true]:
+		_noise(.0,.017,3.15,1283,8812,.0,.42)
+		_noise(.001,.037,3.06,288,3321,.001,.25)
+		_ring(.0,.041,1.34,682,213)
+		_ring(.002,.071,1.53,275,87,.001)
+		_ring(.003,.083,1.68,173,67,.003)
+		_noise(.002,.068,2.86,86,974,.006,.46)
+		_noise(.013,.056,1.61,566,5280,.009,.18)
+		_noise(.024,.046,1.06,680,3143,.007,.31)
+		_clack(.026,.45,492)
+		_ring(.021,.069,.82,105,46,.008)
+		_ring(.026,.045,.17,1139,883)
+		if lethal: _stamp()
+		_save("pierce_finish" if lethal else "pierce",.78)
+
+
 func _stamp() -> void:
 	# A short scrape opens into a steel impact with a deeper aftershock.
 	# The tonal partials decay at different rates. The top dies first.
@@ -367,6 +441,10 @@ func _stamp() -> void:
 	_ring(at+.057,.198,.16,3721,3621,.003)
 	_ring(at+.061,.101,.082,5500,5277,.002)
 	_ring(at+.065,.381,.19,1511,1480,.005)
+	# Inharmonic tail from two edges of the same steel plate.
+	_ring(at+.073,.405,.098,1707,1681,.009)
+	_ring(at+.081,.351,.09,2775,2766,.004)
+	_ring(at+.058,.235,.49,301,113,.004)
 	_ring(at+.063,.377,.105,1056,1033,.008)
 	_noise(at+.057,.31,1.25,76,1320,.027,.13)
 	_ring(at+.062,.256,.72,187,68,.016)

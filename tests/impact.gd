@@ -42,6 +42,110 @@ func tap(button:int):
 	event.pressed=false
 	g._input(event)
 
+func key(code:int):
+	var event=InputEventKey.new()
+	event.physical_keycode=code
+	event.keycode=code
+	event.pressed=true
+	g._input(event)
+
+func trial():
+	g.equip(0)
+	g.start(false,0,true)
+	var bags=g.bags.duplicate(true)
+	key(KEY_Y)
+	expect(g.weapon_id()=="knife" and g.bags==bags,"Y draws a trial short blade without changing the loadout")
+	expect(g.previous==0 and g.edge.drawn==g.clock,"switching blades preserves quick swap")
+	key(KEY_Q)
+	expect(g.weapon==0,"Q still goes back to the rifle")
+	expect(g.drill_until<g.clock,"switch to gun dismisses the trial hint")
+	key(KEY_Y)
+	expect(g.weapon_id()=="axe" and g.previous==0,"Y from rifle goes directly to the next blade")
+	key(KEY_Y)
+	expect(g.weapon_id()=="thunder","trial cycles back to the first blade")
+	key(KEY_Y)
+	tap(MOUSE_BUTTON_RIGHT)
+	tick(.12)
+	expect(g.windup>0. and g.heavy,"tap during trial draw starts a thrust")
+	key(KEY_Y)
+	expect(g.melee==0 and g.windup==0 and g.edge.pending==0,"trial cancels a pending attack")
+	key(KEY_Y)
+	key(KEY_Y)
+	target=g.fighters[1]
+	reset_target(3.8)
+	g.swipe(true)
+	tick(.30)
+	expect(g.drill_until>g.clock and g.drill_hint.contains("米") and g.edge.result==Edge.MISS,"miss shows the shortfall in metres")
+	reset_target(1.7)
+	g.yaw=PI
+	g.swipe(true)
+	tick(.30)
+	expect(g.drill_hint.contains("偏离") and target.hp==690.,"misalignment explains a miss without damage")
+	reset_target(1.7)
+	target.protection=1.1
+	g.swipe(true)
+	tick(.30)
+	expect(g.drill_hint.contains("保护") and target.hp==690.,"protected opponent explains an ignored strike")
+	reset_target(1.96)
+	target.position.x+=1.72
+	g.swipe(true)
+	tick(.30)
+	expect(g.drill_hint.contains("偏离") and target.hp==690.,"a distant lateral target is outside a straight thrust")
+	g.yaw=-atan2(1.72,1.96)
+	g.swipe(true)
+	tick(.30)
+	expect(g.edge.result==Edge.FINISH,"a turn onto the same target brings the stab into line")
+	key(KEY_T)
+	target=g.fighters[1]
+	reset_target(1.75)
+	target.position.y+=1.43
+	target.draw_actor(g.clock)
+	g.swipe(true)
+	tick(.30)
+	expect(g.drill_until<g.clock and g.knife_kills==2,"successful stab clears a previous miss")
+	expect(target._fall_height>1. and target.respawn==4.,"mid-air blade kill records distance to ground")
+	var origin=target.position
+	var last_y=0.
+	var smooth=true
+	for n in 57:
+		target.tick(1./60.)
+		target.draw_actor(g.clock+n/60.)
+		if target.position!=origin or target.model.position.y>last_y or not target.visible:
+			smooth=false
+		last_y=target.model.position.y
+	expect(smooth and is_zero_approx(last_y+target._fall_height),"mesh falls to ground without moving the collider")
+	target.tick(.10)
+	target.draw_actor(g.clock+1.05)
+	expect(not target.visible,"fallen target fades from play before respawn")
+	target.tick(2.96)
+	target.draw_actor(g.clock+4.01)
+	expect(target.visible and target.model.position.is_zero_approx() and target._fall_height==0.,"respawn clears all fall offsets")
+	g.defeats=2
+	var arena=g.map
+	var card=g.player.stats.duplicate()
+	g.swipe(true)
+	key(KEY_T)
+	expect(g.duel and g.map==arena and g.weapon_id()=="knife" and g.fighters.size()==2,"retry retains trial blade and arena")
+	expect(g.defeats==2 and g.knife_kills==2 and g.attack_percent==140,"retry retains score and attack increase")
+	expect(g.windup==0. and g.melee==0. and g.slash_time<0. and g.edge.pending==0,"retry cancels the previous strike and seal")
+	expect(g.player.position==g.DUEL_POS[0] and g.fighters[1].position==g.DUEL_POS[1],"retry restores distance")
+	expect(g.player.stats==card and card[0]==2,"retry retains the Tab scoreboard")
+	tap(MOUSE_BUTTON_RIGHT)
+	tick(.12)
+	expect(g.heavy and g.windup>0.,"tap immediately after retry is buffered")
+	key(KEY_4)
+	tap(MOUSE_BUTTON_RIGHT)
+	g.melee=.33
+	key(KEY_Y)
+	expect(g.weapon==4 and g.blade=="knife","trial cannot interrupt a grenade throw")
+	key(KEY_T)
+	g.start()
+	expect(g.blade=="thunder" and g.bags==bags,"direct transition to a match restores the saved blade")
+	g.start(false,0,true)
+	key(KEY_Y)
+	g.go_menu()
+	expect(g.blade=="thunder" and g.bags==bags,"leaving through menu restores the saved blade")
+
 func sample_peak(id:String) -> float:
 	# Locate the loudest 5 ms window in the actual generated PCM.
 	var wav:AudioStreamWAV=g.sfx._bank[id]
@@ -258,6 +362,23 @@ func run():
 			previous_phase=phase
 		expect(settled,"camera settles at %d fps"%fps)
 		expect(ok,"monotone swing and bounded camera at %d fps"%fps)
-	g.go_menu()
+		var thrust=Edge.new()
+		thrust.land(0.,Edge.FINISH)
+		var contact=thrust.camera(0.,Arms.HEAVY_HIT,true,"knife")
+		expect(absf(contact.x)<.001 and contact.y>.03 and contact.y<.04,"short thrust pushes on the sightline at %d fps"%fps)
+		var frame_time=ceilf(.16*fps)/fps
+		var recovery=thrust.pose(Arms.HEAVY_HIT+frame_time/Arms.HEAVY_LENGTH,frame_time,true)
+		expect(thrust.camera(frame_time,recovery,true,"knife").length()<.0001,"thrust settles at %d fps"%fps)
+	var unsheathe=sample_peak("unsheathe")
+	var lunge=sample_peak("lunge")
+	expect(unsheathe>.05 and unsheathe<Edge.READY,"short blade catch before input opens")
+	expect(lunge>.22 and lunge<.285,"driving air peaks in the last part of the thrust")
+	expect(rms("lunge",.295,.318)<.001,"short blade wind ends before contact")
+	for cue in ["pierce","pierce_finish"]:
+		var peak=sample_peak(cue)
+		expect(peak>=0 and peak<.02,cue+" has an immediate dry accent")
+		expect(rms(cue,.094,Edge.STAMP_DELAY)<.005,cue+" leaves space before the seal")
+	expect(rms("pierce_finish",Edge.STAMP_DELAY,.115)>.05 and rms("pierce",Edge.STAMP_DELAY,.3)==0.,"only lethal stabs play the seal")
+	trial()
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

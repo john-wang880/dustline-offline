@@ -5,6 +5,10 @@ const MASK_XZ = Vector3(1,0,1)
 const GRAVITY := 22.
 const BODY_HEIGHT := 1.78
 const TUCK_HEIGHT := .34
+const CLAW_LENGTH := .46
+const CLAW_HIT := 1./6. # Chest-height downswing, frame 10 at 60 Hz.
+const CLAW_RANGE := 1.83
+const CLAW_HALF_WIDTH := .72
 var landing_impact := 0.
 var tuck_ratio := 0.
 var _can_tuck := false
@@ -28,12 +32,20 @@ var jump_buffer := 0.0
 var grace := 0.0
 var climbing := false
 var approach := {}
-var respawn := 0.0
+var respawn := 0.0:
+	set(value):
+		respawn=value
+		if value>0.: _claw_target=null
 var _blade_impact := 0.0
+var _fall_height := 0.0
 var protection := 0.0
 var hurt := 0.0
 var chill := 0.0
 var attack := 0.0
+var _form := 0
+var _claw_target
+var _claw_form := 0
+var _claw_face := Vector3.ZERO
 var push := Vector3.ZERO
 var guard := Vector3.ZERO
 var destination := Vector3.ZERO
@@ -81,6 +93,8 @@ func evolve():
 	change(infected,true,true)
 
 func change(mut:bool,leader:bool=false,final_form:bool=false):
+	_form+=1
+	_claw_target=null
 	landing_impact=0.
 	_can_tuck=false
 	_jump_down=false
@@ -104,6 +118,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	hp=max_hp
 	respawn=0
 	_blade_impact=0.
+	_fall_height=0.
 	cooldown=0.48
 	protection=1.2
 	hurt=0
@@ -119,6 +134,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	path.clear()
 	visible=true
 	if model:
+		model.position=Vector3.ZERO
 		model.setup(("alpha" if alpha else "mutant") if mut else ("hero" if hero else "soldier"),id)
 	else:
 		game.on_change()
@@ -315,7 +331,22 @@ func _safe_rush(face:Vector3,delta:Vector3) -> bool:
 	var probe=position+face*.87
 	return not game.clear(probe+UP*.52,probe-UP*1.08)
 
+func _resolve_claw():
+	# Consume even a miss. Replanning must never transfer a committed swipe
+	# to a new victim, or to a new life on the same character node.
+	var target=_claw_target
+	_claw_target=null
+	if not infected or respawn>0 or hp<=0 or not is_instance_valid(target): return
+	if target._form!=_claw_form or target.infected or target.respawn>0 or target.hp<=0: return
+	var delta:Vector3=target.position-position
+	if delta.length_squared()>=CLAW_RANGE*CLAW_RANGE or delta.dot(_claw_face)<0.: return
+	if absf(delta.cross(_claw_face).y)>CLAW_HALF_WIDTH: return
+	if not game.clear(position+UP*1.25,target.position+UP*1.04): return
+	game.strike(self,target,(65 if ascended else 53) if alpha else 43,false)
+
 func _bot(dt:float):
+	if _claw_target!=null and attack<=CLAW_LENGTH-CLAW_HIT+.000001:
+		_resolve_claw()
 	think-=dt
 	if think<=0 or (foe!=null and (foe.infected==infected or foe.respawn>0)): _plan()
 	var dir=Vector3.ZERO
@@ -339,13 +370,19 @@ func _bot(dt:float):
 			if dist>5.0 and dist<11.0 and special<=0 and time_alive>1.5:
 				run_time=1.4
 				special=11.
-			if cooldown<=0 and dist<1.83 and game.clear(position+UP*1.25,foe.position+UP*1.04):
-				attack=.46
+			if cooldown<=0 and dist<CLAW_RANGE and game.clear(position+UP*1.25,foe.position+UP*1.04):
+				attack=CLAW_LENGTH
 				cooldown=.94
-				game.strike(self,foe,(65 if ascended else 53) if alpha else 43,false)
+				_claw_target=foe
+				_claw_form=foe._form
+				_claw_face=face if not face.is_zero_approx() else -basis.z
+				if foe==game.player: game.sfx.play("claw",.38)
 		else:
-			if dist<6.6 and (position.y-foe.position.y)<1.25 and position.y<1.2:
-				dir=(-face+face.cross(UP)*sin(game.clock*1.35+id)*.72).normalized()
+			if dist<6.6 and (position.y-foe.position.y)<1.25:
+				# Kiting on a loading platform is safe only while there is
+				# footing behind the defender. Never back off an open ledge.
+				var evade=(-face+face.cross(UP)*sin(game.clock*1.35+id)*.72).normalized()
+				dir=evade if position.y<1.2 or _safe_rush(evade,Vector3.ZERO) else Vector3.ZERO
 			elif position.distance_to(guard)<2.1: dir=Vector3.ZERO
 			if cooldown<=0 and game.clear(position+UP*1.44,foe.position+UP*1.31):
 				attack=.17
@@ -374,6 +411,10 @@ func _bot(dt:float):
 			face=lane
 			jump=has_footing() and foe.position.y>position.y+.35
 			bounding=true
+	if _claw_target!=null:
+		# Keep closing the gap but don't steer the swipe after a sidestep.
+		face=_claw_face
+		dir=face*maxf(0.,dir.dot(face))
 	if face.length_squared()>.01:
 		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),minf(1.,dt*14))
 	var speed=(4.55 if not alpha else 4.95) if infected else 3.96
@@ -387,11 +428,20 @@ func _bot(dt:float):
 func react_to_blade(heavy:bool) -> void:
 	if infected and model:
 		_blade_impact=1. if heavy else .64
+		model.begin_blade_fall()
+		# Simulation stops on defeat. Only the mesh continues down to the
+		# floor when a jumping mutant is felled in mid-air.
+		var ground=game.ray(position+UP*.1,position-UP*20.)
+		if ground: _fall_height=maxf(0.,position.y-ground.position.y)
 
 func draw_actor(t:float):
 	if model:
-		visible=respawn<.01 or respawn>game.respawn_delay-1.
+		visible=respawn<=0. or respawn>game.respawn_delay-1.
 		if not visible: return
-		var death=minf(1.,(game.respawn_delay-respawn)*1.65) if respawn>0 else 0.
-		var swing=1.-attack/(.46 if infected else .17) if attack>0 else 0.
+		model.set_protection(protection if infected else 0.)
+		var age:float=game.respawn_delay-respawn if respawn>0 else 0.
+		var death=minf(1.,age*1.65)
+		if _fall_height>0.:
+			model.position.y=-minf(_fall_height,.5*GRAVITY*age*age)
+		var swing=1.-attack/(CLAW_LENGTH if infected else .17) if attack>0 else 0.
 		model.animate(t,clampf((velocity*MASK_XZ).length()/4.,0,1),swing,hurt,death,not is_on_floor(),_blade_impact if respawn>0. else 0.)
