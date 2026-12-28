@@ -1,0 +1,300 @@
+{
+  "scope": "终极变异",
+  "cutoff": "2016-12-31",
+  "strains": {
+    "V001": {
+      "id": "V001",
+      "term": "疾风体",
+      "alias": "脱缚",
+      "group": "常规",
+      "design": "细瘦前倾，长爪、破损工装裤与松脱的约束带",
+      "health": 4000,
+      "light": 1000,
+      "heavy": 1500,
+      "ability": "whirl",
+      "caption": "暴走",
+      "input": "F",
+      "seconds": 6,
+      "cooldown": 12,
+      "summary": "爆发加速，生命越低跑得越快。",
+      "hpNote": "12 月资料列出 3000，另有满血 4000 的跑速实测。采用较高样本，模式与初始条件可能不同。",
+      "estimate": "满血加速及濒危速度按同路线计时折算，冷却为估值。",
+      "refs": [
+        "650682",
+        "707222",
+        "625203"
+      ]
+    },
+    "V002": {
+      "id": "V002",
+      "term": "咆哮体",
+      "alias": "沉喉",
+      "group": "常规",
+      "design": "厚颈重肩，张开的下颌、颈圈和两侧垂链",
+      "health": 4000,
+      "light": 1000,
+      "heavy": 1500,
+      "ability": "howl",
+      "caption": "范围咆哮",
+      "input": "F",
+      "seconds": 6,
+      "cooldown": 12,
+      "summary": "以自身为中心，半径 8 米内的目标减速。命中记 2 分。",
+      "hpNote": "采用 12 月普通体记录。",
+      "estimate": "减速比例和冷却为估值。",
+      "refs": [
+        "650682",
+        "707222"
+      ]
+    },
+    "V003": {
+      "id": "V003",
+      "term": "缠绕体",
+      "alias": "洇毒",
+      "group": "常规",
+      "design": "宽大头部，防护衣破口延伸出触手，单独的口部抛射动作",
+      "health": 3000,
+      "light": 1000,
+      "heavy": 1500,
+      "ability": "snare",
+      "caption": "缠绕弹",
+      "input": "F",
+      "seconds": 6,
+      "cooldown": 12,
+      "summary": "向前发射缠绕弹。命中普通目标时封锁主副武器并记 3 分，对英雄扣 1000。",
+      "hpNote": "采用 12 月普通体记录。",
+      "estimate": "弹速、遮挡处理与冷却为估值。",
+      "refs": [
+        "650682",
+        "707222"
+      ]
+    },
+    "V004": {
+      "id": "V004",
+      "term": "魅影",
+      "alias": "失踪者",
+      "group": "常规",
+      "design": "小体型，暗红眼睛、侧分短发和旧式束带短褂",
+      "health": 3500,
+      "light": 1000,
+      "heavy": 1500,
+      "ability": "fade",
+      "caption": "隐身",
+      "input": "F",
+      "seconds": 6,
+      "cooldown": 16,
+      "summary": "短暂隐身，材质不透明度降到 5%。",
+      "hpNote": "采用 12 月普通体记录。",
+      "estimate": "透明度对应历史描述。冷却为估值。",
+      "refs": [
+        "650682",
+        "707222",
+        "381569"
+      ]
+    },
+    "V005": {
+      "id": "V005",
+      "term": "铁甲体",
+      "alias": "重载",
+      "group": "常规",
+      "design": "焊接钢板、厚重工靴与腕部可展开的正面屏障",
+      "health": 4500,
+      "light": 1000,
+      "heavy": 1500,
+      "ability": "block",
+      "caption": "铁甲盾",
+      "input": "F 开合",
+      "seconds": null,
+      "cooldown": 0,
+      "summary": "按能量开启正面盾。开盾时减速，侧面、背面及上下方仍会受击。",
+      "hpNote": "采用 12 月普通体记录。1500 加成已经包含在总值中。",
+      "estimate": "实测样例给出 1652 降至 287 及英雄榴弹减半。开盾能耗、恢复速度及近战倍率为估值。",
+      "refs": [
+        "650682",
+        "707222",
+        "625203",
+        "619179"
+      ]
+    },
+    "V006": {
+      "id": "V006",
+      "term": "妖姬",
+      "alias": "倒影",
+      "group": "常规",
+      "design": "长发、立领长衣与不对称袖口，传送前出现相位环",
+      "health": 3500,
+      "light": 1000,
+      "heavy": 1500,
+      "ability": "gate",
+      "caption": "相位传送",
+      "input": "F 选队友",
+      "seconds": null,
+      "cooldown": 12,
+      "summary": "锁定存活队友，传送到身旁。短时间加速并取消人物碰撞，两人各恢复至多 300。",
+      "hpNote": "12 月作者在 3000 与 3500 之间存疑，试算取高值。",
+      "estimate": "治疗量取当年攻略。准备时间、相位时间、移速和冷却为估值。",
+      "refs": [
+        "685764",
+        "687271",
+        "707222"
+      ]
+    },
+    "V007": {
+      "id": "V007",
+      "term": "母体",
+      "alias": "收割者",
+      "group": "母体",
+      "design": "宽肩弓背，一对弧形镰刃，锁扣、垂布及旧皮肩带",
+      "health": 11000,
+      "light": 1500,
+      "heavy": 3000,
+      "ability": "ward",
+      "caption": "母体护盾",
+      "input": "F 护盾 · E 进化",
+      "seconds": null,
+      "cooldown": 16,
+      "summary": "吸收伤害并加速。最后 45 秒可以进化成终极母体。",
+      "hpNote": "8 月资料明确区分普通模式的 7000 与终极变异的 11000，选用后者。",
+      "estimate": "护盾减伤按对比测试折算。持续时间、移速和冷却为估值。",
+      "refs": [
+        "827425",
+        "707222",
+        "625203",
+        "492350"
+      ]
+    },
+    "V008": {
+      "id": "V008",
+      "term": "终极母体",
+      "alias": "断层",
+      "group": "母体",
+      "design": "高大重型轮廓，突变巨爪与收拢式射线发射器共用前臂",
+      "health": 40000,
+      "light": 3000,
+      "heavy": 4500,
+      "ability": "beam",
+      "caption": "死亡射线",
+      "input": "2 射线 · 3 近战",
+      "seconds": null,
+      "cooldown": null,
+      "summary": "双束死亡射线受墙体阻挡。命中普通人可感染，对英雄造成伤害。",
+      "hpNote": "采用 2 月终极母体实战记录。",
+      "estimate": "射线命中英雄的伤害与攻击间隔为估值。",
+      "refs": [
+        "492350",
+        "599505",
+        "650682"
+      ]
+    }
+  },
+  "refs": {
+    "381569": {
+      "title": "生死狙击角色—魅影",
+      "date": "2014-04-29",
+      "url": "https://news.4399.com/gonglue/ssjj/wuqi/js/381569.html"
+    },
+    "492350": {
+      "title": "Duang!《4399生死狙击》终极变异全面升级了!",
+      "date": "2015-03-12",
+      "url": "https://news.4399.com/gonglue/ssjj/xinwen/492350.html"
+    },
+    "599505": {
+      "title": "生死狙击终极变异末日篇",
+      "date": "2016-02-02",
+      "url": "https://news.4399.com/gonglue/ssjj/yxgl/wf/599505.html"
+    },
+    "617009": {
+      "title": "4399生死狙击变异模式2.0全新版本登场 变异狂潮再度来袭",
+      "date": "2016-03-30",
+      "url": "https://news.4399.com/gonglue/ssjj/bbzq/617009.html"
+    },
+    "619179": {
+      "title": "铁甲体狂暴登场 4399生死狙击变异战2.0革新来袭",
+      "date": "2016-04-07",
+      "url": "https://news.4399.com/gonglue/ssjj/xinwen/619179.html"
+    },
+    "625203": {
+      "title": "生死狙击变异体最新测评",
+      "date": "2016-04-25",
+      "url": "https://news.4399.com/gonglue/ssjj/yxgl/wf/625203.html"
+    },
+    "646731": {
+      "title": "4399生死狙击变异狂潮新玩法介绍",
+      "date": "2016-06-29",
+      "url": "https://news.4399.com/gonglue/ssjj/bbzq/646731.html"
+    },
+    "650682": {
+      "title": "生死狙击终极变异 教你当好变异体",
+      "date": "2016-07-11",
+      "url": "https://news.4399.com/gonglue/ssjj/yxgl/wf/650682.html"
+    },
+    "685764": {
+      "title": "生死狙击新副武器蝰蛇登场 每日在线领神器",
+      "date": "2016-10-17",
+      "url": "https://news.4399.com/gonglue/ssjj/gonggao/685764.html"
+    },
+    "687271": {
+      "title": "生死狙击妖姬技能是什么？",
+      "date": "2016-10-20",
+      "url": "https://news.4399.com/gonglue/ssjj/wenda/687271.html"
+    },
+    "707222": {
+      "title": "生死狙击变异体解析 变异体大全介绍",
+      "date": "2016-12-09",
+      "url": "https://news.4399.com/gonglue/ssjj/yxgl/wf/707222.html"
+    },
+    "827425": {
+      "title": "生死狙击僵尸母体解析",
+      "date": "2016-08-24",
+      "url": "https://news.7k7k.com/content/20160824/827425.html"
+    }
+  },
+  "rules": {
+    "ultimateAt": 45,
+    "shellWait": 12,
+    "shellLinger": 2.5,
+    "serum": 15,
+    "respawnHidden": 5,
+    "howlRadius": 8,
+    "howlScore": 2,
+    "snareScore": 3,
+    "snareHero": 1000,
+    "ghostOpacity": 0.05,
+    "heal": 300,
+    "windFull": 1.8626,
+    "windLow": 1.2079,
+    "windLowActive": 2.3327,
+    "shieldRatio": 0.173729,
+    "shieldHeroBomb": 0.5,
+    "wardRatio": 0.1
+  },
+  "estimates": {
+    "windLowFraction": 0.05,
+    "shieldDrain": 17.5,
+    "shieldRefill": 10,
+    "shieldSpeed": 0.61,
+    "shieldKnife": 0.2,
+    "howlSpeed": 0.53,
+    "gateWindup": 0.41,
+    "gateDuration": 3,
+    "gateSpeed": 1.35,
+    "wardSeconds": 6,
+    "wardSpeed": 1.36,
+    "beamHero": 1500,
+    "beamWait": 1.2,
+    "lightWait": 0.52,
+    "heavyWait": 1.06,
+    "lateWalk": 1.15,
+    "lateJump": 1.16,
+    "lateAttack": 1.18,
+    "lateHealth": 1.22,
+    "clawReach": 2.4
+  },
+  "notes": [
+    "只列 2016 年终极变异六种常规体和两种母体状态。游戏名称用于查表，造型和光效独立设计。",
+    "轻重击为对英雄的伤害试算。普通人类通过感染判定。录像与动作的长度不代表状态持续时间。",
+    "末段 45 秒、血清 15 秒及外壳 12 秒与 2.5 秒见 492350。重生 5 秒隐身见 646731 关于终极变异的旁注。",
+    "617009 与 619179 的冷却改动明确限于普通变异战。本表的 12 秒与 16 秒仅作演示假设，未当成终极变异实测。",
+    "除标出的测量值外，盾的适用弹种、技能触发手感、攻击范围及末段强化倍率均为演示选择。"
+  ]
+}
