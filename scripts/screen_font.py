@@ -4,10 +4,17 @@ from fontTools.ttLib import TTFont
 from pathlib import Path
 from ledger import ROOT
 import sys,shutil,unicodedata
-src=Path(sys.argv[1] if len(sys.argv)>1 else '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc')
+trial='--trial' in sys.argv
+args=[s for s in sys.argv[1:] if s!='--trial']
+src=Path(args[0] if args else '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc')
 folder=ROOT/'integration/godot'
 font=TTFont(src,fontNumber=2)
 sample='\n'.join((folder/file).read_text() for file in ('studio.gd','archive_actor.gd','armory.json','project.godot'))
+if trial:
+    for section in ['trial','logic']:
+        for source in sorted((folder/section).glob('*.gd')):
+            sample+='\n'+source.read_text()
+    sample+='\n'+(folder/'logic/parameters.json').read_text()
 chars=set(''.join(chr(n) for n in range(32,127))+'…—–°×·。、，。％　｜'+sample)
 chars.discard('\ufeff')
 chars={ch for ch in chars if unicodedata.category(ch)[0]!='C'}
@@ -26,7 +33,8 @@ cff=font['CFF '].cff
 cff.fontNames[0]='ArchiveStudio-Regular'
 cff.topDictIndex[0].FamilyName='Archive Studio'
 cff.topDictIndex[0].FullName='Archive Studio Regular'
-font.save(folder/'Studio.otf')
+target=folder/('trial/Trial.otf' if trial else 'Studio.otf')
+font.save(target)
 license=(ROOT/'resources/OFL.txt').read_text().split('\n',1)[1]
-(folder/'OFL.txt').write_text('Archive Studio is a renamed display subset of Noto Sans CJK SC Regular.\n'+license)
-print('SCREEN_FONT',len(chars),(folder/'Studio.otf').stat().st_size)
+(target.parent/'OFL.txt').write_text('Archive Studio is a renamed display subset of Noto Sans CJK SC Regular.\n'+license)
+print('SCREEN_FONT',len(chars),target.stat().st_size)

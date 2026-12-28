@@ -76,6 +76,12 @@
 
 ## 在 Godot 中使用
 
+**[带联动试用的入门包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Live-Starter.zip)** 完整解压后，在 Godot 4.7.2 导入 `Archive16/integration/godot/project.godot` 并按 F5。按 G 让铁甲体开盾，在左侧画面内开火，切换来向看不同减伤。按 R 换弹，按 C 切到第一人称。这个包可试 12 款武器，分支里的完整工程可试全部 240 款。
+
+已有普通 Godot 完整包或试用包可只下 **[联动增量包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Bridge.zip)**。将 `logic` 和 `trial` 放到 `studio.gd` 同级后，选中 `trial/trial.tscn` 按 F6。参见[操作与接入](integration/godot/trial/README.md)、[动作联动核验](catalog/godot_motion.csv)和[母体射线画面](docs/Trial-Beam.png)。
+
+![正面盾、枪口光与弹匣联动](docs/Trial-Shield.png)
+
 需要数值和技能逻辑时，下载 **[Godot 规则脚本与参数表](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Logic.zip)**，把 `logic` 复制到 Godot 项目中即可使用。支持弹药转移、蓄力、开镜、变换形态、爆头补弹、方向减伤、缠绕禁用、母体进化和射线判定。见[代码示例](integration/godot/logic/README.md)和[网页与 Godot 的 3,446 组输入对照](catalog/godot_logic.csv)。这份小包使用本项目的试算规则，实际命中检测需接入自己的场景。
 
 用本分支的 [Godot 示例](integration/godot) 可直接检索模型、逐帧查看动作、切换镜头。示例每次只加载一个模型，能按参数表调整换弹动画时长。单独在编辑器中导入带动作 GLB 时，请关闭动画导入选项 Remove Immutable Tracks，避免片段切换后出现残留特效。

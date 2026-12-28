@@ -60,10 +60,33 @@ def ledger(doc,scope):
     for field in ['items','weapons']:sub[field]={k:v for k,v in sub[field].items() if k in keys}
     return sub
 
-def package(doc,scope,target):
+LIVE=['logic/'+s for s in ['archive_rules.gd','mutation_state.gd','weapon_state.gd','parameters.json','example.gd','README.md']]
+LIVE+=['trial/'+s for s in ['trial.gd','trial.tscn','motion_driver.gd','plot.gd','presentation.gd','Trial.otf','OFL.txt','README.md']]
+def add_trial(z,base):
+    from logicpack import parameters
+    assert parameters()==(DEST/'logic/parameters.json').read_text()
+    for name in LIVE:z.write(DEST/name,base+name)
+def patch(target):
+    """Drop-in for users with the first standalone Godot kit. No overwritten files."""
+    target.parent.mkdir(exist_ok=True,parents=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        out=Path(tmp)/target.name
+        with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+            add_trial(z,'Archive16/integration/godot/')
+            z.writestr('Archive16/联动试用.txt',(
+                '请与含持械模型的 Godot 包配套。将本压缩包解压到原包同级目录。\n'
+                '也可将 logic 和 trial 两个文件夹复制到原包 integration/godot 目录下。\n'
+                '打开 Godot 编辑器，在项目中选择 trial/trial.tscn，然后按 F6。\n'
+                '若已单独使用并修改 logic 文件夹，请先保留修改副本。详细说明见 trial/README.md。\n').encode('utf-8-sig'))
+        check_zip(out)
+        os.replace(out,target)
+    print('GODOT_PATCH_OK',len(LIVE),target.stat().st_size,digest(target))
+
+def package(doc,scope,target,live=False):
     base='Archive16/'
     folder='integration/godot/'
     sub=ledger(doc,scope)
+    if live:assert sub["weapons"],"The live scene needs at least one weapon"
     runtime={}
     for k,r in sub['items'].items():
         for field in ('animation','still'):
@@ -74,7 +97,17 @@ def package(doc,scope,target):
         with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=3) as z:
             z.writestr(base+folder+MANIFEST.name,text(sub))
             for name in ('project.godot','README.md','archive_actor.gd','studio.gd','studio.tscn','Studio.otf','OFL.txt'):
-                z.write(DEST/name,base+folder+name)
+                if live and name=='project.godot':
+                    source=(DEST/name).read_text()
+                    assert source.count('res://studio.tscn')==1
+                    source=source.replace('res://studio.tscn','res://trial/trial.tscn')
+                    z.writestr(base+folder+name,source)
+                else:z.write(DEST/name,base+folder+name)
+            if live:
+                add_trial(z,base+folder)
+                z.writestr(base+'联动试用.txt',(
+                    '按 F5 打开武器联动试用。先按 G 开盾，左键射击。改为背面后再射击，按 R 换弹。\n'
+                    '在右上角打开模型库，可查看完整动作。用法详见 integration/godot/trial/README.md。\n').encode('utf-8-sig'))
             z.writestr(base+'打开方法.txt',('完整解压后用 Godot 4.7.2 导入 integration/godot/project.godot，按 F5。\n'
                 '示例从上两层的 glb、playback、repertory 逐个读取文件。用法及接入示例见 integration/godot/README.md。\n'
                 '生成素材为独立设计。历史名称只用于索引。样例中的缩放、状态和武器参数仅供对照。\n').encode('utf-8-sig'))
@@ -94,9 +127,12 @@ if __name__=='__main__':
     a.add_argument('--check',action='store_true')
     a.add_argument('--scope',default='starter')
     a.add_argument('--zip',type=Path)
+    a.add_argument('--live',action='store_true')
+    a.add_argument('--patch',type=Path)
     opt=a.parse_args()
     data=build();raw=text(data)
-    if opt.check or opt.zip:assert raw==MANIFEST.read_text()
+    if opt.check or opt.zip or opt.patch:assert raw==MANIFEST.read_text()
     else:MANIFEST.write_text(raw)
     print('ADAPTOR_OK',len(data['items']),'ids',sum(len(c.get('clips',[])) for c in data['items'].values()),'takes',digest(MANIFEST),flush=True)
-    if opt.zip:package(data,opt.scope,opt.zip)
+    if opt.patch:patch(opt.patch)
+    if opt.zip:package(data,opt.scope,opt.zip,opt.live)

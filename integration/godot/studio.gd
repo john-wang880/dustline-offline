@@ -94,11 +94,16 @@ func _ready() -> void:
         tabs[i].text = LABELS[i] + "   " + str(codes.size())
         tabs[i].disabled = codes.is_empty()
     count_label.text = "%d 件道具    /    %d 套动作" % [groups.prop.size(), groups.equipped.size()+groups.operator.size()+groups.mutant.size()]
+    if not groups.equipped.is_empty() and ResourceLoader.exists("res://trial/trial.tscn"):
+        _button("联动试用",863,16,119,38,_open_trial)
     actor.finished.connect(_end_take)
     for n in GROUPS.size():
         if not tabs[n].disabled:
             activate(n, "V008" if n==0 else "")
             return
+
+func _open_trial() -> void:
+    get_tree().change_scene_to_file("res://trial/trial.tscn")
 
 func _build_theme() -> void:
     var font_path := ProjectSettings.globalize_path("res://Studio.otf")
