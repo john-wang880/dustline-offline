@@ -98,7 +98,11 @@ def page(rows, mode, source,partial=False):
                 raise ValueError(str(path))
         if mode!='project':
             pics[key]='data:image/webp;base64,'+enc(path.read_bytes())
-    data=dict(mode=mode, rows=rows, groups=CHAPTERS, pics=pics, effects=fxpics, effectNames=fxnames, movies=motion, game=game)
+    tracks=[r['道具编号'] for r in table('equipped.csv')] if mode=='project' else []
+    if mode=='project':
+        assert len(set(tracks))==248 and set(tracks)<={item['id'] for item in rows}
+        if not partial:assert (ROOT/'stage.html').is_file()
+    data=dict(mode=mode, tracks=tracks, rows=rows, groups=CHAPTERS, pics=pics, effects=fxpics, effectNames=fxnames, movies=motion, game=game)
     base=ROOT/'web'
     html=(base/'catalog.html').read_text('utf-8')
     html=html.replace('<!--LAB_UI-->',(base/'lab.html').read_text('utf-8'))

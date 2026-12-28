@@ -1,7 +1,7 @@
 /* Local sandbox for the balance sheet, hotkeys and event ledger. */
 (() => {
  'use strict';
- function install({$,data,picture,effect,lookup,element}){
+ function install({$,data,picture,effect,lookup,element,desktop}){
    const modal=$('lab'),select=$('labWeapon'),mode=$('labMode');
    const {weapons,modes}=data;
    const canvas=$('labCanvas'),ctx=canvas.getContext('2d');
@@ -39,6 +39,10 @@
      const r=e.actor,values=e.numeric;
      const picture=$('labEnemyImage');
      if(picture.dataset.code!==e.id){
+       if(desktop){
+         $('toCreature').href='stage.html#'+e.id;
+         $('toCreature').hidden=false;
+       }
        picture.dataset.code=e.id;picture.src=data.opponents[e.id];picture.alt=r.alias+' · '+r.term;
      }
      picture.style.opacity=String(values.vision);

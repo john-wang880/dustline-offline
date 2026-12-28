@@ -2,11 +2,16 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const {mode,rows,groups,pics,effects,effectNames,movies,game} = JSON.parse($('data').textContent);
+  const {mode,tracks,rows,groups,pics,effects,effectNames,movies,game} = JSON.parse($('data').textContent);
   $('data').remove();
   const lookup = new Map(rows.map(item => [item.id,item]));
   const desktop = mode==='project';
   const packed = mode==='packed';
+  const moves=new Set(tracks);
+  if(desktop){
+    $('toStage').href='stage.html';
+    $('toStage').hidden=false;
+  }
   const local = !['https:','http:'].includes(location.protocol);
   const folder = !packed && (local || !desktop);
   const hasModel = key => packed || (desktop && !local) || files.has(key);
@@ -32,7 +37,7 @@
     if (text) obj.textContent=text;
     return obj;
   };
-  const lab=ArchiveLab.install({$,data:game,picture,effect,lookup,element});
+  const lab=ArchiveLab.install({$,data:game,picture,effect,lookup,element,desktop});
   $('labOpen').onclick=()=>lab.open('A120');
   $('labDetail').onclick=()=>lab.open(root(selected),selected.id);
   const info = $('info');
@@ -410,7 +415,14 @@
     $('product').alt=item.name+' · Blender 渲染图';
     $('facts').replaceChildren();
     const w=game.weapons[root(item)];
-    $('labSummary').hidden=!w;
+    const match=moves.has(item.id)?item.id:moves.has(root(item))?root(item):null;
+    $('labSummary').hidden=!w&&!match;
+    $('labDetail').hidden=!w;
+    $('toEquip').hidden=!match;
+    if(match){
+      $('toEquip').href='stage.html#'+match;
+      $('toEquip').textContent=(match===item.id?'持械动作':'原款 '+match+' 动作')+' ↗';
+    }else $('toEquip').removeAttribute('href');
     $('fxStill').hidden=!effect(item.id);$('motionStart').hidden=!movies[item.id];
     if(w?.mag)fact('弹量',w.mag+(w.reserve?' / '+w.reserve:'')+' · '+w.ammoSource);
     if(w?.score.accuracy)fact('精准 / 稳定',w.score.accuracy+' / '+w.score.stability+(w.scoreId===w.id?'':' · 估值'));

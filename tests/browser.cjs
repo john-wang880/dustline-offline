@@ -211,12 +211,16 @@ async function run() {
     await open('A120');
     assert.equal(await page.locator('#studioFile').isVisible(),mode==='project');
     assert.equal(await page.locator('#book').isVisible(),mode==='project');
+    assert.equal(await page.locator('#toEquip').isVisible(),mode==='project');
+    assert.equal(await page.getAttribute('#toStage','href'),mode==='project'?'stage.html':null);
+    assert.equal(await page.getAttribute('#toEquip','href'),mode==='project'?'stage.html#A120':null);
     if (mode==='project') {
       assert.equal(await page.getAttribute('#studioFile','download'),'A120 圣光骑士.blend');
       assert.equal(decodeURIComponent(await page.getAttribute('#studioFile','href')),'studio/01_Rifles/A120 圣光骑士.blend');
       assert.equal(await page.getAttribute('#book','href'),'library/01_Rifles.blend');
       assert.equal(await page.getAttribute('#masterLink a','href'),'complete/Archive16.blend');
-      await mustFit('.spread article .actions');
+      await mustFit('#labSummary');
+      await mustFit('.spread article .actions:not(#labSummary)');
     }
     await shot('item');
     if (mode==='packed') {

@@ -92,6 +92,7 @@ async function test(){
   await sel('labStrain','V003');await click('labAbility');await click('labLeft');
   assert.equal(await txt('labAmmo'),'30');assert.match(await txt('labEnemyState'),/武器封锁/);
   await sel('labStrain','V007');await page.check('#labLate');await click('labEvolve');
+  assert.equal(await page.getAttribute('#toCreature','href'),mode==='project'?'stage.html#V008':null);
   assert.match(await txt('labEnemyName'),/终极母体/);assert.match(await txt('labHealth'),/40000/);
   await page.uncheck('#labLate');await sel('labStrain','V006');await click('labAbility');await click('labFast');
   assert.match(await txt('labEnemyState'),/2660/);ok();

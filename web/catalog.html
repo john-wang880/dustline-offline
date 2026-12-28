@@ -37,7 +37,10 @@
      <div class="kicker">生死狙击 1 &nbsp; / &nbsp; 初代页游资料</div>
      <h1>武器图鉴</h1>
      <p id="summary"></p><p class="quiet">按历史名称整理，外观与演示特效独立设计。</p>
-     <button id="labOpen" class="primary">武器试用 <svg><use href="#i-arrow"/></svg></button>
+     <div class="introActions">
+       <button id="labOpen" class="primary">武器试用 <svg><use href="#i-arrow"/></svg></button>
+       <a hidden id="toStage" target="_blank" rel="noopener" class="motionLink">人物与动作 <svg><use href="#i-link"/></svg></a>
+     </div>
    </div>
    <button class="feature" id="featured"><img id="hero" alt=""><span id="featureTitle"></span></button>
  </section>
@@ -91,7 +94,8 @@
      <div id="tags"></div><h2 id="name"></h2>
      <div id="aliases"></div>
      <p id="notes"></p>
-     <div id="labSummary" class="actions"><button id="labDetail">试用这件武器 ↗</button></div>
+     <div id="labSummary" class="actions"><button id="labDetail">试用这件武器 ↗</button>
+      <a id="toEquip" hidden class="motionLink" target="_blank" rel="noopener">持械动作 ↗</a></div>
      <dl id="facts"></dl>
      <div id="family" hidden></div>
      <div id="sources"></div>
