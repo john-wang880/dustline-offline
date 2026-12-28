@@ -772,7 +772,13 @@ func _local(dt):
 		if cure_time<=0:
 			cured=true
 			player.change(false)
-			tell("血清已生效   回归人类")
+			# Only the carried guns are topped up. Stored bags and spent
+			# consumables keep their own state through faction changes.
+			for slot in 2:
+				mag[slot]=stock[slot]
+				reserve[slot]=stock[slot]*7
+			_remember_ammo()
+			tell("血清已生效   回归人类，枪械弹药补满")
 			sfx.play("heal")
 	var sideways=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 	var forward=float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
@@ -782,6 +788,7 @@ func _local(dt):
 	ads=move_toward(ads,1. if zoom and weapon<2 and not ballistics.split(self) and reload_time<=0 else 0.,dt*6.)
 	var speed=[4.92,5.55,6.28,6.4,5.86,5.75][weapon]*(1.+sprint*.38)*(1.-ads*.4)
 	speed*=ballistics.speed(weapon_id())
+	if player.infected and player.ascended: speed*=1.115
 	if player.run_time>0: speed*=1.55
 	if cure_time>0: speed*=.35
 	var grounded=player.has_footing()
@@ -1020,7 +1027,7 @@ func bot_shot(a,b,dist):
 func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.ZERO):
 	if b.protection>0 or b.respawn>0 or b.infected==a.infected: return
 	var is_blade=a==player and source in Kit.EDGES
-	b.safe_time=0.
+	b.struck()
 	var technique=Kit.EDGES[source].effect if is_blade and heavy else ""
 	var absorbed=minf(b.shield,amount*(.12 if technique=="bypass" else 1.))
 	if absorbed>0:
@@ -1033,7 +1040,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	a.stats[2]+=dealt
 	b.hp=maxf(0.,b.hp-amount)
 	b.hurt=1.
-	if b.infected and b.shield<=0:
+	if b.infected and b.shield<=0. and not b.anchored:
 		# Nearby AI defenders buy room to retreat. Player aim and received
 		# knockback stay independent of this crowd-balancing rule.
 		var impulse=1.05

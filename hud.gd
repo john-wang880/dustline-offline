@@ -469,6 +469,7 @@ func _game():
 					rect(x-27,y+1,54*clampf(f.protection/1.2,0.,1.),4,Color("9ce7ff"))
 					txt("保护",x,y-16,14,Color("b0ecff"),.5,true)
 				elif f.stunned>0: txt("眩晕",x,y-16,14,GOLD,.5,true)
+				elif f.anchored: txt("金甲" if f.fracture<=0. else "碎甲 %.1f"%f.fracture,x,y-16,14,GOLD,.5,true)
 				elif f.chill>0: txt("减速",x,y-16,14,CYAN,.5,true)
 				if f.shield>0: rect(x-27,y-4,54*f.shield/180.,3,Color("83bbff"))
 	_radar()
@@ -530,6 +531,11 @@ func _game():
 	txt(role,251,h-23,16,col,1)
 	rect(40,h+1,211,6,SOFT)
 	rect(40,h+1,211*p.hp/p.max_hp,6,RED if low else col)
+	if p.anchored and p.respawn<=0.:
+		var armor="金甲 · 免疫击退" if p.fracture<=0. else "金甲   %.1f s"%p.fracture
+		cut(25,h-115,201,28,PLATE,6)
+		icon("shield",48,h-100,GOLD,.69)
+		txt(armor,68,h-100,16,GOLD)
 	if p.shield>0:
 		var blue=Color("90caff")
 		icon("shield",48,h-68,blue,.69)

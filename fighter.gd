@@ -28,6 +28,10 @@ var max_hp := 100.0
 var ascended := false
 var shield := 0.0
 var safe_time := 0.0
+const SHELL_DELAY := 12.
+const SHELL_BREAK := 2.5
+var anchored := false
+var fracture := 0.
 var jump_buffer := 0.0
 var grace := 0.0
 var climbing := false
@@ -107,6 +111,8 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	ascended=final_form
 	shield=0.
 	safe_time=0.
+	anchored=false
+	fracture=0.
 	if mut and ascended: shield=180.
 	jump_buffer=0.
 	grace=0.
@@ -155,6 +161,29 @@ func interrupt(seconds:float):
 		game.missiles.casting[self].node.queue_free()
 		game.missiles.casting.erase(self)
 
+func struck():
+	safe_time=0.
+	# Absorption (blue shield) and resistance to knockback (amber shell)
+	# are separate. More damage cannot extend the fracture window.
+	if anchored and fracture<=0.: fracture=SHELL_BREAK
+
+func _recover(dt:float):
+	safe_time+=dt
+	if safe_time>3.: hp=minf(hp+dt*10,max_hp)
+	if not game.ultimate: return
+	if safe_time>=9.: shield=minf(180.,shield+dt*100.)
+	if not game.finale: return
+	if fracture>0.:
+		fracture=maxf(0.,fracture-dt)
+		if fracture<.00001:
+			anchored=false
+			fracture=0.
+			game.sparks(position+UP*1.26,Color("ffb651"))
+			if id==0: game.sfx.play("shield",.52)
+	elif not anchored and safe_time>=SHELL_DELAY-.00001:
+		anchored=true
+		if id==0: game.tell("金甲护身   暂时免疫击退",1.38)
+
 func tick(dt:float):
 	cooldown=maxf(cooldown-dt,0)
 	protection=maxf(protection-dt,0)
@@ -175,11 +204,7 @@ func tick(dt:float):
 	if not infected and id==0: game.survival+=dt
 	if game.finale and id!=0 and not ascended and game.remain<game.FINAL_WINDOW-float(id%5)*.62:
 		evolve()
-	if infected:
-		safe_time+=dt
-		if safe_time>3.: hp=minf(hp+dt*10,max_hp)
-		if game.ultimate and safe_time>=9.:
-			shield=minf(180.,shield+dt*100.)
+	if infected: _recover(dt)
 	if id!=0:
 		if stunned>0.:
 			stunned=maxf(0.,stunned-dt)
@@ -238,7 +263,7 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
 		jump_buffer=0.
 		_can_tuck=id==0 and not infected
 		# Integrate the first step at mid-tick velocity for a consistent apex.
-		velocity.y=(10.45 if infected else 8.26)-.5*GRAVITY*dt
+		velocity.y=(11.59 if infected and ascended else (10.45 if infected else 8.26))-.5*GRAVITY*dt
 		if id==0: game.sfx.play("jump",.35)
 	elif not grounded:
 		grace=maxf(0.,grace-dt)
@@ -462,7 +487,9 @@ func draw_actor(t:float):
 	if model:
 		visible=respawn<=0. or respawn>game.respawn_delay-1.
 		if not visible: return
-		model.set_protection(protection if infected else 0.)
+		var armor=0.
+		if anchored and respawn<=0.: armor=.85 if fracture<=0. else .62+.35*cos(fracture*17.)
+		model.set_protection(protection if infected else 0.,armor)
 		var age:float=game.respawn_delay-respawn if respawn>0 else 0.
 		var death=minf(1.,age*1.65)
 		if _fall_height>0.:
