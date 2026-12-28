@@ -74,6 +74,9 @@ def export(path,groups,segments):
         # Bake the wear multiplier into COLOR_0. Procedural relief stays in Blender.
         for mat in {m for ob in obs if ob.type=='MESH' for m in ob.data.materials}:
             node=mat.node_tree.nodes.get('Principled BSDF')
+            if mat.get('blink'):
+                mat.node_tree.animation_data_clear()
+                node.inputs['Alpha'].default_value=1.
             for link in list(node.inputs['Roughness'].links):mat.node_tree.links.remove(link)
             node.inputs['Roughness'].default_value=mat.roughness
     portable_materials([('',o) for o in obs if o.type=='MESH'])
@@ -107,6 +110,9 @@ def export(path,groups,segments):
         if not parent['children']:parent.pop('children')
     slices(doc,data,segments)
     doc['asset']['extras']={'series':'Archive16','id':path.stem,'fps':24,'takes':segments}
+    if path.stem=='V004':
+        doc['asset']['extras']['opacity']={'clip':'fade','normalizedTime':[0,.27,.397,.729,.927,1],
+               'alpha':[1,1,.05,.05,1,1],'preserve':['glow','heart','light','FX']}
     n_nodes=len(doc['nodes'])
     write(out,doc,data)
     os.replace(out,path)
