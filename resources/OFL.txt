@@ -1,4 +1,4 @@
-Armory Labels is a renamed display subset of Noto Sans CJK SC Bold.
+Armory Labels and Armory Performers are renamed display subsets of Noto Sans CJK SC Bold.
 © 2014-2021 Adobe (http://www.adobe.com/).
 
 -----------------------------------------------------------

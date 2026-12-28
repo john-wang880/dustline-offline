@@ -1,6 +1,6 @@
 # 素材取用说明
 
-想要装备一把 AK47，可先在[对照表](../catalog/mapping.csv)查到 A002。打开对应的人物持械场景，就能看到人物、枪、枪口和弹匣的各段动作。要给自己的角色装配同一款道具，取静态 GLB，在自己的角色骨架手部挂点对齐。
+想要装备一把 AK47，可先在[对照表](../catalog/mapping.csv)查到 A002。打开对应的人物持械场景，就能看到持枪、开火、拆下弹匣和重新装填的动作。要给自己的角色装配同一款道具，取静态 GLB，在自己的角色骨架手部挂点对齐。
 
 ## 选择文件
 
@@ -11,6 +11,7 @@
 |武器光效|[action](../action)|按编号找场景，检查第 17 帧。与静态模型独立|
 |人拿着武器|[equipped/A002.blend](../equipped/A002.blend) 或 [playback/A002.glb](../playback/A002.glb)|带人物、道具与动作。体型和握持点已经配对|
 |独立人物|[cast/P001.blend](../cast/P001.blend) 或 [repertory/P001.glb](../repertory/P001.glb)|含常规行走、低姿、跳跃和受击等片段|
+|八体同屏|[complete/Archive16-Ultimate.blend](../complete/Archive16-Ultimate.blend)|顶部选择 00，第 110 帧看戒备，第 461 帧看技能。单体的原始帧号保留在各自场景|
 |终极变异|[cast/V007.blend](../cast/V007.blend) 或 [repertory/V007.glb](../repertory/V007.glb)|母体护盾在第 507 帧。终极母体为 V008，射线参考帧为 596|
 |枪械数值|[simulation.json](../catalog/simulation.json) 和 [gameplay.csv](../catalog/gameplay.csv)|弹量、换弹、射击频率、护甲、部位伤害与技能条件|
 |变异技能数值|[mutation.json](../catalog/mutation.json) 和 [mutants.csv](../catalog/mutants.csv)|普通体与两种母体的公开记录与试算估值|
