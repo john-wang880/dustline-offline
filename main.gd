@@ -53,6 +53,7 @@ var blade_streak=0
 var edge=Blade.new()
 var duel=false
 var outpost=preload("res://outpost.gd").new()
+var circuit=preload("res://skyline.gd").new()
 var rush_drill=false
 var lethal_claws=false
 var cuts_stopped=0
@@ -395,6 +396,7 @@ func go_menu():
 	practice=false
 	duel=false
 	outpost.active=false
+	circuit.begin(self)
 	arms.position=Vector3.ZERO
 	arms.rotation=Vector3.ZERO
 	var poses=[Vector3(-.74,0,9.66),Vector3(5.68,0,-2.95),Vector3(7.14,1.75,5.10)]
@@ -454,6 +456,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	cleanup()
 	duel=sparring
 	outpost.begin(self,holding,retry)
+	circuit.begin(self)
 	for actor in gallery: actor.visible=false
 	clock=0.
 	remain=ULTIMATE_TIME if ultimate else DURATION
@@ -487,7 +490,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 		if outpost.active: spawn=outpost.perch() if i==0 else outpost.entry()
 		f.init(self,i,NAMES[i],spawn,posts[i])
 	var ammo=Astral.AMMO if city else Depot.AMMO if depot else [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]
-	if not practice:
+	if not practice and not circuit.active:
 		for pos in ammo: spawn_ammo(pos)
 	else:
 		weapon=training_weapon
@@ -510,7 +513,10 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 		mutants=1
 		phased=true
 		pitch=-.07
-		if outpost.active: outpost.restore_view(self)
+		if circuit.active:
+			yaw=circuit.COURSE.yaw
+			pitch=-.14
+		elif outpost.active: outpost.restore_view(self)
 	_input_mode(true)
 	if not practice and not retry: sfx.play("start")
 	_camera(0.)
@@ -658,6 +664,8 @@ func _input(event):
 	if state!="active":
 		hud.menu_input(event)
 		return
+	if circuit.stopped:
+		if not (event is InputEventKey and event.physical_keycode in [KEY_T,KEY_Y,KEY_J,KEY_V,KEY_C,KEY_Z]): return
 	if practice:
 		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_J:
 			var watching=coach.running
@@ -820,7 +828,7 @@ func _process(dt):
 		for i in gallery.size():
 			gallery[i].animate(i*.8+.38+.021*sin(t*1.65+i),.98,.27 if i==0 else .0,0,0)
 		arms.update_view(t,dt,primary,0,0,0,0,0,0)
-	elif state=="active" and not _viewing_route():
+	elif state=="active" and not _viewing_route() and not circuit.stopped:
 		for f in fighters: f.draw_actor(clock)
 		if city: map.windwheel.rotation.z=clock*1.326+.18*sin(clock*1.947)
 		_camera(dt)
@@ -881,13 +889,19 @@ func _camera(dt:float):
 	arms.update_view(clock,dt,weapon_id(),movement,ads,1.-reload_time/reload_max if reload_time>0 else 0.,recoil,phase,sprint,heavy)
 
 func _physics_process(dt):
-	if state!="active" or _viewing_route(): return
+	if state!="active" or _viewing_route() or circuit.stopped: return
 	clock+=dt
 	blast_kick=maxf(0.,blast_kick-dt*3.7)
 	if duel:
-		for f in fighters: f.tick(dt)
+		# Start the chase with the first movement. Holding the map or
+		# looking around at the start cannot cost a player the attempt.
+		for f in fighters:
+			if circuit.active and trial.began<0. and f!=player: continue
+			f.tick(dt)
+			if circuit.stopped: return
 		_local(dt)
 		_update_items(dt)
+		if circuit.active: circuit.step(self)
 		return
 	if practice:
 		if coach.running:
@@ -898,7 +912,8 @@ func _physics_process(dt):
 		player.tick(dt)
 		_local(dt)
 		_update_items(dt)
-		trial.step(self)
+		if circuit.active: circuit.step(self)
+		else: trial.step(self)
 		return
 	if not phased:
 		var before=ceili(countdown)
@@ -1047,6 +1062,7 @@ func sightline(a:Vector3,b:Vector3) -> bool:
 	return clear(a,b) and not ordnance.obscured(a,b)
 
 func spawn_for(f):
+	if circuit.active and f!=player: return circuit.revive_at(self)
 	if outpost.active: return outpost.respawn(self,f)
 	if duel:
 		if player.position.distance_to(DUEL_POS[1])>=5: return DUEL_POS[1]
@@ -1246,7 +1262,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	if b.protection>0 or b.respawn>0 or b.infected==a.infected: return
 	# Use the source of a confirmed hit. An airborne projectile can outlive
 	# its shooter changing sides, and must never inherit a claw's infection.
-	if lethal_claws and not duel and not practice and a.infected and source=="claws" and not b.hero:
+	if lethal_claws and (not duel or circuit.active) and not practice and a.infected and source=="claws" and not b.hero:
 		amount=maxf(amount,b.hp)
 	var is_blade=a==player and source in Kit.EDGES
 	# A drawn weapon's heavy cut can stop the mother's rush. Bayonets,
@@ -1326,6 +1342,10 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			reward("斩杀" if is_blade else ("爆头击杀" if crit else ("手雷击杀" if source=="grenade" else "击杀")),b.title)
 	else:
 		if duel and b==player:
+			if circuit.active:
+				defeats+=1
+				circuit.lose(self,"被变异体追上")
+				return
 			_lost_post(a)
 			return
 		b.change(true)

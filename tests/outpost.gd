@@ -102,6 +102,7 @@ func run():
 		g.change_map(not city,city)
 		await _sync_navigation()
 		for n in g.courses().size():
+			if "loop" in g.courses()[n]: continue # Covered in skyline.gd
 			for alternate in [false,true]:
 				for rush in [false,true]:
 					_assault(n,alternate,rush)

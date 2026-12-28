@@ -52,7 +52,8 @@ const COURSES=DRILLS+[
 	{"title":"吊台飞渡","start":Vector3(-5.23,3.69,7.414),"yaw":-PI*.5,"heights":[4.24,4.85,6.171],
 	 "xs":[2.8,9.64,12.852],"centers":[7.414,7.414,5.951],
 	 "bounds":[Vector2(2.61,1.56),Vector2(1.94,1.26),Vector2(1.24,1.24)],
-	 "directions":["从织坊靠近边沿起跳，落在铜索吊台","向前跑到金色压条前，跳上钟楼挑板","落地稍向左转，斜跳到钟楼北箱"]}]
+	 "directions":["从织坊靠近边沿起跳，落在铜索吊台","向前跑到金色压条前，跳上钟楼挑板","落地稍向左转，斜跳到钟楼北箱"]},
+	preload("res://skyline.gd").COURSE]
 const INDIGO=0x283e63
 const TEAL=0x19747c
 const TURQUOISE=0x2b9597

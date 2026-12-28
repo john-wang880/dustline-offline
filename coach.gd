@@ -13,6 +13,7 @@ var jump=false
 var crouch=false
 var turn=0
 var tap=0
+var leg=0
 
 func begin(g):
 	running=true
@@ -28,6 +29,7 @@ func begin(g):
 	crouch=false
 	turn=0
 	tap=0
+	leg=0
 
 func _advance():
 	stage+=1
@@ -50,13 +52,14 @@ func drive(g):
 	jump=false
 	crouch=false
 	forward=0.
-	if g.progress==g.courses()[g.drill].heights.size() or g.trial.failed or elapsed>720:
+	if g.progress==g.courses()[g.drill].heights.size() or g.trial.failed or elapsed>(1530 if g.circuit.active else 720):
 		rest+=1
 		return
 	# Give the player a moment to read the takeoff lane before moving.
 	if elapsed<43: return
 	var n=elapsed-43
-	if g.drill<3:
+	if g.circuit.active: _circuit(g)
+	elif g.drill<3:
 		forward=-1.
 		jump=n>=27
 		crouch=g.drill==2 and n>=33
@@ -64,6 +67,33 @@ func drive(g):
 	elif g.drill==4: _diagonal(g,n)
 	elif g.drill==5: _windcourt(g,n)
 	else: _sky_ferry(g)
+
+func _circuit(g):
+	if leg==0:
+		if stage<4:
+			_sky_ferry(g)
+			return
+		leg=1
+		stage=0
+		age=1
+	if leg==1:
+		if stage<10:
+			_rooftops(g)
+			return
+		leg=2
+		stage=0
+		age=1
+	if stage>=g.circuit.BENDS.size(): return
+	var p=g.player.position
+	var dir=g.circuit.BENDS[stage]-Vector2(p.x,p.z)
+	if dir.length()<=.273:
+		_advance()
+		return
+	var angle=atan2(-dir.x,-dir.y)
+	var difference=angle_difference(g.yaw,angle)
+	g.yaw=rotate_toward(g.yaw,angle,.064)
+	if absf(difference)>.085: turn=signf(difference)
+	if absf(difference)<.16: forward=-1.
 
 func _sky_ferry(g):
 	var p=g.player

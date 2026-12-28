@@ -8,7 +8,7 @@ func _all_blades(i):
 		g.start(true,i)
 		tap(KEY_J)
 		await physics_frame
-		for j in 730:
+		for j in (1560 if g.circuit.active else 730):
 			if g.coach.rest>0: break
 			step()
 		check(g.blade==knife and g.progress==course.heights.size() and not g.trial.failed and not g.trial.faster,course.title+" with "+knife+" at "+str(g.player.position))
@@ -40,7 +40,7 @@ func run():
 			hold(KEY_SHIFT,true)
 			tap(KEY_B)
 			tap(KEY_1)
-			for j in 700:
+			for j in (1560 if g.circuit.active else 700):
 				if g.coach.rest>0: break
 				step()
 			hold(KEY_D,false)

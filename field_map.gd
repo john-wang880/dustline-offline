@@ -178,16 +178,28 @@ func _route_marks(g):
 		points.append(pos(g.trial.checkpoint(data,i)))
 	return points
 
+func _track_leg(g,points,i):
+	var vertices=[points[i-1]]
+	if g.circuit.active:
+		if i==3: vertices.append(pos(Vector3(18.86,4.85,7.414)))
+		if i==4: vertices.append(pos(Vector3(24.3,5.5,-4.85)))
+		if i==6:
+			for j in 5: vertices.append(origin+g.circuit.BENDS[j]*scale)
+	vertices.append(points[i])
+	return vertices
+
 func _training_reservations(g,reserved):
 	var marks=[]
-	if g.practice:
+	if g.practice or g.circuit.active:
 		marks=_route_marks(g)
 		for i in range(1,marks.size()):
-			var a=marks[i-1]
-			var b=marks[i]
-			var steps=ceili(a.distance_to(b)/14.)
-			for j in range(1,steps):
-				reserved.append(Rect2(a.lerp(b,float(j)/steps)-Vector2(5,5),Vector2(10,10)))
+			var path=_track_leg(g,marks,i)
+			for k in range(1,path.size()):
+				var a=path[k-1]
+				var b=path[k]
+				var steps=ceili(a.distance_to(b)/14.)
+				for j in range(1,steps):
+					reserved.append(Rect2(a.lerp(b,float(j)/steps)-Vector2(5,5),Vector2(10,10)))
 	elif g.outpost.active:
 		for i in [1,3,5]: marks.append(pos(g.outpost.station[i]))
 		for j in [1,2]: marks.append(_flag_position(marks[j]))
@@ -203,10 +215,14 @@ func _track(h,g):
 	var points=_route_marks(g)
 	for i in range(1,points.size()):
 		var color=h.CYAN if i<=g.progress else (AMBER if i==g.progress+1 else LIGHT)
-		h.draw_line(points[i-1],points[i],h.INK,5.,true)
-		if i<=g.progress+1: h.draw_line(points[i-1],points[i],color,2.6,true)
-		else: h.draw_dashed_line(points[i-1],points[i],color,2.,5.)
+		var path=_track_leg(g,points,i)
+		for k in range(1,path.size()):
+			h.draw_line(path[k-1],path[k],h.INK,5.,true)
+			if i<=g.progress+1: h.draw_line(path[k-1],path[k],color,2.6,true)
+			else: h.draw_dashed_line(path[k-1],path[k],color,2.,5.)
 	for i in points.size():
+		if i==0 and g.circuit.active: continue
+		if g.circuit.active and points[i].distance_to(pos(g.player.position))<19.: continue
 		var active=i==g.progress+1 and not g.trial.failed
 		var color=h.CYAN if i<=g.progress else (AMBER if active else LIGHT)
 		if i<=g.progress and points[i].distance_to(pos(g.player.position))<19.: continue
@@ -236,14 +252,27 @@ func _training_key(h,g,x,y):
 	h.txt("按数字键换路线" if g.practice else "按数字键换守点",x,y+12,18,h.WHITE)
 	for i in routes.size():
 		var selected=i==g.drill
-		var at=y+46+i*(30 if routes.size()>6 else 34)
+		var at=y+46+i*(26 if routes.size()>7 else 30)
 		var color=AMBER if selected else LIGHT
-		if selected: h.rect(x-4,at-15,216,30,Color("ffcc601e"))
+		if selected: h.rect(x-4,at-13,216,26,Color("ffcc601e"))
 		h.rect(x,at-11,23,22,AMBER if selected else HIGH)
 		h.txt(i+1,x+11.5,at,15,h.INK if selected else h.WHITE,.5)
 		h.txt(routes[i].title if g.practice else post.at(g,i)[0],x+35,at,16,color)
-		h.txt("%.2f m"%routes[i].heights[-1],x+205,at,15,color,1.)
+		h.txt(("追逐" if g.duel else "计圈") if "loop" in routes[i] else "%.2f m"%routes[i].heights[-1],x+205,at,15,color,1.)
 	h.line(x,y+247,x+205,y+247,h.SOFT)
+	if g.circuit.active:
+		for i in g.circuit.NAMES.size():
+			var at=y+269+i*26
+			var active=i==g.progress and not g.trial.failed
+			var color=h.CYAN if i<g.progress else (AMBER if active else LIGHT)
+			_pin(h,Vector2(x+12,at),i+1,color,active)
+			h.txt(g.circuit.NAMES[i],x+34,at,15,color)
+			h.txt("%.2f 秒"%g.trial.splits[i] if i<g.trial.splits.size() else "%.2f m"%g.circuit.COURSE.heights[i],x+205,at,15,color,1.)
+		h.line(x,y+446,x+205,y+446,h.SOFT)
+		var mode="C    返回单人计圈" if g.duel else "C    加入变异体追逐"
+		h.txt("J    退出示范" if g.coach.running else mode,x,y+471,16,h.CYAN)
+		h.txt("滚轮换层    松开 M 继续",x,y+516,15,h.WHITE)
+		return
 	if g.practice:
 		h.txt("落点",x,y+273,15,LIGHT)
 		h.txt("高度",x+110,y+273,15,LIGHT,1.)
@@ -300,7 +329,7 @@ func draw(h,g):
 		g.cache.marker(h,pos(g.cache.pos),11.)
 		g.cache.marker(h,Vector2(x+13,y+409),10.)
 		h.txt(g.Kit.LABELS[g.cache.gear]+"   %d 秒"%ceili(g.cache.available),x+42,y+409,15,AMBER)
-	if g.practice: _track(h,g)
+	if g.practice or g.circuit.active: _track(h,g)
 	elif g.outpost.active: _station(h,g)
 	for f in visible:
 		_dot(h,pos(f.position),h.RED if f.infected else h.CYAN,f.alpha or f.hero,(f.position.y>=ABOVE)!=upper)
@@ -312,7 +341,8 @@ func draw(h,g):
 	h.line(left,window.y+663,window.x+901,window.y+663,h.SOFT)
 	h.txt("每格 10 m",left,window.y+683,14,LIGHT)
 	var status="刀战特训" if g.duel else "剩余 %02d:%02d"%[int(g.remain)/60,int(g.remain)%60]
-	if g.practice: status="跳箱练习    "+g.courses()[g.drill].title
+	if g.circuit.active: status="环线追逐" if g.duel else "城顶环线"
+	elif g.practice: status="跳箱练习    "+g.courses()[g.drill].title
 	elif g.outpost.active: status="守点对练    "+g.outpost.station[0]
 	h.txt(status,window.x+900,window.y+683,16,h.WHITE,1.)
 

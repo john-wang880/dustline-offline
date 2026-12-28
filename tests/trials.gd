@@ -132,6 +132,8 @@ func run():
 	land(3)
 	check(g.trial.faster and g.trial.splits.size()==3 and g.map.location(g.player.position)=="钟楼北箱","third jump to the high crate")
 	tap(KEY_Y)
+	check(g.circuit.active and g.drill==7 and g.trial.record.is_empty(),"eighth route is continuous")
+	tap(KEY_Y)
 	check(g.drill==0 and g.trial.record.is_empty() and g.trial.splits.is_empty(),"next wraps with own times")
 	g.go_menu()
 	print(checks," checks, ",failures," failures")

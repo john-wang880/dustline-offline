@@ -22,7 +22,7 @@ var target=Vector3.ZERO
 
 func begin(g):
 	var course=g.courses()[g.drill]
-	key=("city_" if g.city else "depot_")+str(g.drill+1)
+	key=("city_" if g.city else "depot_")+str(g.drill+1)+g.circuit.save_suffix(g)
 	seconds=0.
 	began=-1.
 	splits=[]
@@ -97,7 +97,7 @@ func step(g):
 		if g.progress>0 or (touched and jumped) or route.start.y>.12: _miss(g,route)
 		return
 	if absf(foot.y-target.y)>.06 or absf(foot.x-target.x)>zone.x or absf(foot.z-target.z)>zone.y: return
-	if "xs" in route and (not touched or not jumped or p.climbing): return
+	if "xs" in route and (not g.circuit.active or g.progress<5) and (not touched or not jumped or p.climbing): return
 	delta=seconds-record[g.progress] if record else 0.
 	splits.append(seconds)
 	g.progress+=1

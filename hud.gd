@@ -15,6 +15,9 @@ const PLATE=Color("0a1724d8")
 const SOFT=Color("eefaff40")
 const FONT=preload("res://display.ttf")
 var g
+const RADAR_RADIUS=78.
+const RADAR_SCALE=3.74
+const RADAR_RANGE=RADAR_RADIUS/RADAR_SCALE
 var rim:=PackedVector2Array()
 var buttons={}
 var width=1440.
@@ -29,7 +32,7 @@ func init(match_game):
 	g=match_game
 	add_child(viewer)
 	locker.setup(self,g)
-	for i in 48: rim.append(Vector2.from_angle(i*TAU/48.)*78.)
+	for i in 48: rim.append(Vector2.from_angle(i*TAU/48.)*RADAR_RADIUS)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	grad.width=512
@@ -396,9 +399,24 @@ func _result():
 	action("menu","返回主菜单",x+44,y+385,245,62,false)
 	action("again","再来一局",x+307,y+385,323,62)
 
+func _radar_footprint(r:Rect2,view:Transform2D,offset:Vector2):
+	# The 78 px dial has 48 sides. Inside the inscribed circle there is
+	# no need to run polygon clipping. Discard subpixel tangencies on
+	# the rim that would otherwise produce degenerate, undrawable slivers.
+	var point=offset.clamp(r.position,r.end)
+	if point.distance_squared_to(offset)>RADAR_RANGE*RADAR_RANGE: return PackedVector2Array()
+	var quad=view*PackedVector2Array([r.position,Vector2(r.end.x,r.position.y),r.end,Vector2(r.position.x,r.end.y)])
+	for corner_point in quad:
+		if corner_point.length_squared()<=(RADAR_RADIUS-.2)*(RADAR_RADIUS-.2): continue
+		for part in Geometry2D.intersect_polygons(quad,rim):
+			if part.size()>=3 and not Geometry2D.triangulate_polygon(part).is_empty():
+				return part
+		return PackedVector2Array()
+	return quad
+
 func _radar():
 	var p=Vector2(101,100)
-	var k=3.74
+	var k=RADAR_SCALE
 	var pos=g.player.position
 	var offset=Vector2(pos.x,pos.z)
 	draw_circle(p,81,Color("081319bd"),true,-1,true)
@@ -412,10 +430,8 @@ func _radar():
 	view.origin=-(view*offset)
 	draw_set_transform(p)
 	for r in g.map.footprints:
-		if r.grow(21).has_point(offset):
-			var polyline=view*PackedVector2Array([r.position,Vector2(r.end.x,r.position.y),r.end,Vector2(r.position.x,r.end.y)])
-			for clipped in Geometry2D.intersect_polygons(polyline,rim):
-				if clipped.size()>=3: draw_colored_polygon(clipped,Color("d2cfbf61"))
+		var footprint=_radar_footprint(r,view,offset)
+		if not footprint.is_empty(): draw_colored_polygon(footprint,Color("d2cfbf61"))
 	draw_set_transform(Vector2.ZERO)
 	for drop in g.supply:
 		if drop.delay>0: continue
@@ -490,21 +506,85 @@ func _drill_hud():
 		if absf(lap.delta)>.005: note+="    %+.2f"%lap.delta
 		cut(cx-126,78,252,33,PLATE,6)
 		txt(note,cx,94,16,GOLD if done else WHITE,.5)
-	if not done and not lap.failed:
-		var target=lap.target+Vector3.UP*.26
-		var rel=g.cam.to_local(target)
-		var pin=g.cam.unproject_position(target) if rel.z<-.04 else Vector2(0 if rel.x<0. else width,center.y)
-		var bottom=height-(184 if g.coach.running else 148)
-		pin=pin.clamp(Vector2(53,152),Vector2(width-53,bottom))
-		if pin.distance_to(center)<66: pin.y=center.y-75
-		draw_circle(pin,15,Color("0a1c29ca"),true,-1,true)
-		draw_arc(pin,15,0,TAU,24,GOLD,1.7,true)
-		txt(g.progress+1,pin.x,pin.y,16,WHITE,.5)
-		if pin.x==53. or pin.x==width-53.:
-			var d=Vector2.RIGHT*(-1 if pin.x==53. else 1)
-			poly([pin+d*19-Vector2.UP*6,pin+d*26,pin+d*19+Vector2.UP*6],GOLD)
-		else:
-			poly([pin+Vector2(-6,18),pin+Vector2(6,18),pin+Vector2(0,25)],GOLD)
+	if not done and not lap.failed: _goal_pin(lap)
+
+func _goal_pin(lap):
+	var target=lap.target+Vector3.UP*.26
+	var rel=g.cam.to_local(target)
+	var pin=g.cam.unproject_position(target) if rel.z<-.04 else Vector2(0 if rel.x<0. else width,center.y)
+	var bottom=height-(184 if g.coach.running or (g.circuit.active and g.duel) else 148)
+	pin=pin.clamp(Vector2(53,152),Vector2(width-53,bottom))
+	if pin.distance_to(center)<66: pin.y=center.y-75
+	draw_circle(pin,15,Color("0a1c29ca"),true,-1,true)
+	draw_arc(pin,15,0,TAU,24,GOLD,1.7,true)
+	txt(g.progress+1,pin.x,pin.y,16,WHITE,.5)
+	if pin.x==53. or pin.x==width-53.:
+		var d=Vector2.RIGHT*(-1 if pin.x==53. else 1)
+		poly([pin+d*19-Vector2.UP*6,pin+d*26,pin+d*19+Vector2.UP*6],GOLD)
+	else:
+		poly([pin+Vector2(-6,18),pin+Vector2(6,18),pin+Vector2(0,25)],GOLD)
+
+func _lap_hud():
+	var c=g.circuit
+	var lap=g.trial
+	var total=c.NAMES.size()
+	var done=g.progress==total
+	var cx=center.x
+	var cy=center.y
+	var practice=g.practice
+	var end=height-30 if practice else height-86
+	var title="城顶环线" if practice else "环线追逐"
+	var name="完成" if done else c.NAMES[g.progress]
+	cut(cx-214,13,428,50,PLATE,8)
+	txt(title,cx-194,36,20,GOLD)
+	line(cx-95,26,cx-95,49,SOFT)
+	txt("%d / %d   %s"%[mini(total,g.progress+1),total,name],cx-76,37,17,WHITE)
+	txt("%.2f 秒"%lap.seconds,cx+196,36,20,CYAN,1.)
+	for i in total: rect(cx-208+i*60,62,56,4,CYAN if i<g.progress else (GOLD if g.progress==i else SOFT))
+	var best="%.2f 秒"%lap.record[-1] if lap.record else "—"
+	cut(width-250,18,228,77,PLATE,6)
+	txt("完成圈数",width-231,40,16,TEXT)
+	txt("%02d"%c.laps,width-44,39,19,WHITE,1.)
+	txt("最快单圈",width-231,71,16,TEXT)
+	txt(best,width-44,71,18,GOLD,1.)
+	if not practice:
+		var f=g.fighters[1]
+		var dist=f.position.distance_to(g.player.position)
+		var cue=("母体" if f.alpha else "变异体")+"    %.1f 米"%dist
+		if f.respawn>0.: cue="复活    %.1f 秒"%f.respawn
+		elif lap.began<0.: cue=g.outpost.lane()+("截路" if g.outpost.alternate else "追击")
+		cut(width-250,103,228,119,PLATE,6)
+		txt(cue,width-138,124,17,RED if dist<5. and f.respawn<=0. else CYAN,.5)
+		txt("V   换来路    Z   换对手",width-138,151,15,TEXT,.5)
+		txt("一爪感染" if g.lethal_claws else "常规感染",width-138,176,15,GOLD,.5)
+		txt("斩杀 %02d    无伤破防 %02d"%[g.knife_kills,g.cuts_stopped],width-138,203,15,CYAN,.5)
+	if c.stopped:
+		rect(0,0,width,height,Color("06131f6c"))
+		cut(cx-226,cy-98,452,196,Color("091924f1"),12.)
+		txt(c.summary,cx,cy-62,26,RED,.5)
+		txt("完成 %d 圈    本圈 %d / %d    %.2f 秒"%[c.laps,g.progress,total,lap.seconds],cx,cy-13,19,WHITE,.5)
+		line(cx-182,cy+17,cx+182,cy+17,SOFT)
+		txt("T    再跑一次        M    查看路线",cx,cy+55,19,CYAN,.5)
+		return
+	if not practice and g.clock<g.drill_until:
+		txt(g.drill_hint,cx,93,17,GOLD,.5,true)
+	elif g.clock<c.until or g.clock<lap.message_end:
+		var note=c.summary if g.clock<c.until else lap.message
+		if g.clock>=c.until and absf(lap.delta)>.005: note+="    %+.2f"%lap.delta
+		cut(cx-139,81,278,34,PLATE,6)
+		txt(note,cx,98,17,GOLD if g.clock<c.until else WHITE,.5)
+	if not done: _goal_pin(lap)
+	var hint=lap.hint(g)
+	if not practice and lap.began<0.: hint="开始移动后追逐开始    3 持刀    右键重击"
+	cut(cx-212,end-46,424,58,PLATE,8)
+	txt(hint,cx,end-30,16,WHITE,.5)
+	var controls="J   看示范     C   开启追逐     T   重来"
+	if g.coach.running: controls="J   退出示范     T   重来"
+	elif not practice: controls="C   单人练习     Y   换刀     T   重来"
+	txt(controls,cx,end-7,15,CYAN,.5)
+	if practice:
+		_crosshair()
+		if g.coach.running: g.coach.overlay(self)
 
 func _game():
 	var p=g.player
@@ -552,10 +632,13 @@ func _game():
 				if f.shield>0: rect(x-27,y-4,54*f.shield/180.,3,Color("83bbff"))
 	_radar()
 	if not scoped: g.cache.status(self,g)
-	if g.practice:
+	if g.circuit.active:
+		_lap_hud()
+		if g.practice or g.circuit.stopped: return
+	elif g.practice:
 		_drill_hud()
 		return
-	if g.duel:
+	elif g.duel:
 		cut(cx-194,10,388,44,PLATE,7)
 		txt("守点对练" if g.outpost.active else ("疾袭反制" if g.rush_drill else "刀战特训"),cx-166,31,19,GOLD)
 		txt("斩杀  %02d"%g.knife_kills,cx-37,31,18,CYAN)
