@@ -34,12 +34,17 @@ for file in tests/*.gd; do
   esac
   godot --headless --path . --fixed-fps 60 --script "res://$file"
 done
+godot --headless --path . --fixed-fps 60 --script res://tests/coach.gd -- gear
 godot --headless --path . --fixed-fps 60 --script res://tests/pursuit_matrix.gd
 for scene in city night depot fort; do
   godot --headless --path . --fixed-fps 60 --script res://tests/rounds.gd -- "$scene"
 done
 ```
 
-- `tests/coach.gd` 运行八条路线，检查落点、暂停、取消、返回起点和个人纪录隔离。跳箱测试还涵盖收腿、提前起跳和边缘补跳。
-- `tests/pursuit_matrix.gd` 在古城选择 24 个防守位置。两个电脑角色各自从 20 处出发，逐一追击一名不还手、只有一点生命的静止人类，限定 18 秒首次命中。这 960 次检查衡量通路是否可达。
+- `tests/coach.gd` 运行九条路线，检查落点、暂停、取消、返回起点和个人纪录隔离。跳箱测试还涵盖收腿、提前起跳和边缘补跳。
+- 给 `tests/coach.gd` 传入 `-- gear`，让 38 件近战装备依次走完九条路线，复核不同持械速度下的起跳。
+- `tests/route_map.gd` 核对跳点坐标、按键、计时和对练成绩。看图只暂停练习，正式对局继续计时。
+- `tests/outpost.gd` 在九个终点逐一测试两条来路。普通变异体和疾袭母体要靠移动、跳跃或爬梯接近守方。另有 18 组赤霆右键迎击，检查破防、斩印、暂停和四秒复活。
+- `tests/formation.gd` 测试古城的五组队友开局分配和七秒内登台。`tests/veil.gd` 检查烟雾内外的视线、射击、追踪和近身判定。
+- `tests/pursuit_matrix.gd` 在古城选择 30 个防守位置。两个电脑角色各自从 20 处出发，逐一追击一名不还手、只有一点生命的静止人类，限定 18 秒首次命中。这 1,200 次检查衡量通路是否可达。
 - `tests/rounds.gd` 在四种场景各模拟十场 12 人对局，检查角色数量、越界、复活、终局与胜负。玩家原地不动，进入终局时触发变身。统计结果不能预测真人对战的胜率。
