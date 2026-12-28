@@ -252,7 +252,16 @@
       this.zoom=1;
       this.draw();
     }
-    draw() {
+    // A peer can follow pointer, keyboard and preset changes without reloading GLBs.
+    follow(other) {
+      this.yaw=other.yaw;
+      this.pitch=other.pitch;
+      this.basis=other.basis.slice();
+      this.pan=other.pan.slice();
+      this.zoom=other.zoom;
+      this.draw(false);
+    }
+    draw(broadcast=true) {
       if (!this.mesh || !this.canvas.clientWidth || !this.canvas.clientHeight || this.gl.isContextLost()) return;
       const gl=this.gl, mesh=this.mesh, c=this.canvas;
       const w=c.clientWidth, h=c.clientHeight, ratio=Math.min(root.devicePixelRatio || 1,2);
@@ -261,7 +270,7 @@
       }
       gl.viewport(0,0,c.width,c.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const f=frame(mesh.span,this.basis,w,h);
+      const f=frame(this.sharedSpan || mesh.span,this.basis,w,h);
       gl.uniformMatrix3fv(this.u.view,false,rotation(this.yaw,this.pitch));
       gl.uniform3fv(this.u.center,mesh.center);
       gl.uniform3f(this.u.scale,f[0]*this.zoom,f[1]*this.zoom,f[2]);
@@ -273,6 +282,7 @@
       for (const part of mesh.parts) {
         if (part.enabled) gl.drawElements(this.wire?gl.LINES:gl.TRIANGLES,part.count*k,gl.UNSIGNED_INT,part.start*4*k);
       }
+      if (broadcast && this.peer?.mesh) this.peer.follow(this);
     }
     magnify(amount,x=0,y=0) {
       const zoom=clamp(this.zoom*amount,.34,7);

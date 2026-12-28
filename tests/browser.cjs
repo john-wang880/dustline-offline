@@ -81,7 +81,7 @@ async function run() {
     await page.click('#help');await waitFor('#info');await close();
     await page.keyboard.press('/');
     assert(await page.evaluate(()=>document.activeElement.id==='query'));
-    for(const [key,match] of [['ＡＫ－４７','A002'],['AWP','A009'],['QbZ 95 式','A001'],['沙鹰','B006'],['蝰蛇','B036']]) {
+    for(const [key,match] of [['ＡＫ－４７','A002'],['AWP','A009'],['QbZ 95 式','A001'],['沙鹰','B006'],['蝰蛇','B036'],['AK12大圣','A129'],['SCAR甜蜜版','A081'],['死亡射线','E026']]) {
       await page.fill('#query',key);
       assert.equal(await page.locator('.tile[data-id="'+match+'"]').count(),1,key);
     }
@@ -110,6 +110,20 @@ async function run() {
     await page.keyboard.press('ArrowLeft');
     assert.equal(await page.textContent('#code'),'H009');
     await close();await reset();
+    await open('A002');
+    await page.click('#compare');
+    await waitFor('#duo');
+    assert.equal(await page.inputValue('#pick1'),'A002');
+    assert.equal(await page.inputValue('#pick2'),'A003');
+    assert.equal(await page.locator('#pick2 option').count(),rows.length-1);
+    await page.selectOption('#pick2','A127');
+    await page.selectOption('#pick1','A003');
+    await page.click('#twoSun');
+    await shot('compare');
+    await page.click('#twoSun');
+    await page.locator('.duoDetail').last().click();
+    assert.equal(await page.textContent('#code'),'A127');
+    await close();await reset();
     console.log('FILTERS_OK');
     for(const width of [320,390,620,668,830,861,1060,1450,1680]) {
       await page.setViewportSize({width,height:833});
@@ -118,6 +132,15 @@ async function run() {
       if(width<=1000) {
         const w=await page.locator('#group').evaluate(e=>e.clientWidth);
         assert(w>=80,'group too narrow, '+w+' for '+width);
+      }
+      if(width===320 || width===668 || width===830) {
+        await open('C035');
+        await mustFit('#reader');
+        await page.click('#compare');
+        await mustFit('#duo');
+        assert.equal(await page.inputValue('#pick2'),'H001');
+        if(width===320)await shot('compare-mobile');
+        await close();await close();await reset();
       }
       if(width===390) {
         await shot('phone');
@@ -175,6 +198,41 @@ async function run() {
     assert(await page.locator('#product').isVisible());
     await close();
     if(mode==='packed') {
+      await open('A002');
+      await page.click('#three');
+      await checkMesh('A002');
+      await page.click('#compare');
+      await waitFor('#twoTools');
+      await page.selectOption('#pick2','A127');
+      await waitFor('#twoTools');
+      await page.click('[data-both="front"]');
+      const paired=async()=>page.evaluate(()=>['view1','view2'].map(id=>{
+        const canvas=document.getElementById(id);
+        const gl=canvas.getContext('webgl2'),program=gl.getParameter(gl.CURRENT_PROGRAM);
+        if (gl.getError()!==0 || canvas.clientWidth<=0) throw Error('Comparison failed');
+        return [...gl.getUniform(program,gl.getUniformLocation(program,'view'))];
+      }));
+      const front=await paired();
+      assert.deepEqual(front[0],front[1]);
+      await page.focus('#view1');
+      await page.keyboard.press('a');
+      const moved=await paired();
+      assert.deepEqual(moved[0],moved[1]);
+      assert.notDeepEqual(front[0],moved[0]);
+      await page.click('#twoScale');await page.click('#twoWire');
+      await page.click('[data-both="top"]');
+      await page.click('#twoWire');
+      await page.click('[data-both="reset"]');
+      assert.equal(await page.locator('#twoScale').getAttribute('aria-pressed'),'true');
+      await shot('compare3d');
+      await page.setViewportSize({width:375,height:812});
+      await mustFit('#duo');await shot('compare3d-phone');
+      await page.click('#twoPhoto');await page.click('#twoThree');
+      await waitFor('#twoTools');
+      await page.click('#twoClose');
+      await checkMesh('A002');await close();
+      await page.setViewportSize({width:1400,height:920});
+      console.log('LINKED_3D_OK');
       await open('B036');
       await page.click('#three'); await checkMesh('B036'); await shot('pair');
       await page.locator('#family button[title^="H021"]').click();

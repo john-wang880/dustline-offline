@@ -32,3 +32,79 @@ dl{margin:22px 0 10px;display:grid;grid-template-columns:auto minmax(0,1fr);colu
 
 @media(max-width:365px){.finder select{font-size:12px;padding:0 3px}#clear{padding:0 2px}.search svg{display:none}.finder .seg button{min-width:26px;padding:0 3px}.search input::placeholder{font-size:12px}.search{padding:0 6px}.viewbottom button{padding-inline:6px}.brand{font-size:14px}.meta time{margin-left:4px;padding-left:4px}}
 @media(max-width:319px){.finder .seg{display:none}.finder{grid-template-columns:minmax(0,1fr) auto}.filters{gap:3px}.finder select{font-size:11px}#results{grid-template-columns:1fr}}
+
+/* Pair comparison */
+#compare,.pairTools>button {
+  border:1px solid #465d70; background:#223243; color:var(--ink);
+  border-radius:7px; font-size:14px; min-height:36px; padding:0 13px;
+  display:flex; gap:7px; align-items:center; justify-content:center;
+}
+#compare svg {width:16px;height:16px;color:var(--accent)}
+#compare:hover,.pairTools>button:hover { color:var(--accent);border-color:var(--accent) }
+#duo {width:min(1350px,96vw)}
+#duo::backdrop {background:#07101ceb}
+#duoTitle {margin-right:auto; font-size:18px}
+#duoItems {display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:1px; background:#435364}
+.duoSide {background:var(--surface);min-width:0}
+.duoHead,.duoStats,.pairTools,.duoBottom {display:flex;align-items:center}
+.duoHead {gap:13px; padding:17px 21px}
+.duoLabel {font:700 20px var(--mono);color:var(--accent)}
+.duoSide:nth-child(2) .duoLabel {color:var(--gold)}
+.duoHead select {flex:1;min-width:0;border-radius:7px;background:#101b27;color:var(--ink);padding:7px 10px;border:1px solid #42576c;font-weight:550}
+.duoHead optgroup,.duoHead option {color:var(--ink);background:var(--surface)}
+.duoDetail {padding:3px;font-size:14px;white-space:nowrap;color:var(--accent)}
+.duoMedia {position:relative;height:clamp(260px,43vh,533px);background:radial-gradient(ellipse,#405668,#1e3244 75%,#172735);overflow:hidden}
+.duoMedia.bright {background:radial-gradient(ellipse,#eff2ee,#b2c2cc)}
+.duoMedia img,.duoMedia canvas {position:absolute;inset:0;width:100%;height:100%}
+.duoMedia img {object-fit:contain;padding:10px;filter:drop-shadow(0 14px 11px #15233255)}
+.duoMedia canvas {touch-action:none;cursor:grab}
+.duoMedia canvas:active {cursor:grabbing}
+.duoStats {gap:8px 17px;padding:14px 21px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+.duoStats>* {white-space:nowrap}
+.duoStats b {color:var(--ink);font-weight:560}
+.duoStats a {margin-left:auto;color:var(--accent);font:13.5px var(--mono)}
+.duoBottom {flex-direction:column;padding:15px;gap:9px;border-top:1px solid var(--rule);background:#101b27}
+.pairTools {gap:9px;justify-content:center}
+.pairTools .icon {width:32px;min-width:0;padding:4px}
+.pairTools>button[aria-pressed=true] {background:var(--accent);color:var(--bg);border-color:var(--accent)}
+#duoMessage {text-align:center;font-size:13px;color:#c0cfda}
+@media(max-width:900px) {
+  .duoHead,.duoStats {padding:10px 12px;gap:7px 10px}
+  .duoStats {font-size:12px}
+  .duoStats a {font-size:12px}
+}
+@media(max-width:720px) {
+  #duoItems {grid-template-columns:minmax(0,1fr)}
+  .duoMedia {height:clamp(120px,26dvh,278px)}
+  .duoHead {padding:8px 13px}
+  .duoHead select {font-size:14px;padding:5px}
+  .duoStats {padding:7px 12px}
+  .duoStats span:nth-child(3) {display:none}
+  #duo .modalbar {padding:8px;gap:6px}
+  #duoTitle {font-size:15px}
+  .duoBottom {padding:10px}
+  #duoMessage {font-size:12px}
+  #compare {padding:0 10px}
+  #compare svg {display:none}
+  #duo .seg button,.pairTools>button {font-size:13px;padding:0 9px;min-width:0}
+}
+@media(max-width:460px) {
+  #position {font-size:12px}
+  #reader .modalbar {padding:9px 11px;gap:6px}
+  #reader .counter {gap:9px}
+  #close {margin-left:0}
+  #reader .icon {width:33px;height:33px}
+  #compare {min-height:33px;font-size:13px}
+  #duo .icon {width:30px;height:32px}
+  #duo .seg svg {width:15px}
+  .pairTools {gap:6px}
+  #duo .seg button,.pairTools>button {padding:0 7px;font-size:12px}
+  .duoStats {font-size:11px}
+  .duoStats a {font-size:11px}
+}
+@media(max-width:355px) {
+  #position,.duoStats span {display:none}
+  #duoTitle {font-size:13px}
+  #twoThree svg {display:none!important}
+  #duo .seg button,.pairTools>button {padding:0 5px}
+}

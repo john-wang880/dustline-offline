@@ -39,7 +39,7 @@ def catalog():
         c,b = counts[key], checks[key]
         if r['name'] != b['name'] or any(c[k] != b[k] for k in ['parts','name','triangles','materials']):
             raise ValueError('Stale audit '+key)
-        item={k:r[k] for k in ('id','name','group','slot','period','note','evidence','finish')}
+        item={k:r[k] for k in ('id','name','group','slot','period','note','evidence','finish','shape')}
         item['source']=url(r['source'])
         item['aliases']=synonyms(r)
         item['parents']=parents(r)
@@ -74,7 +74,7 @@ def page(rows, mode, source):
     data=dict(mode=mode, rows=rows, groups=CHAPTERS, pics=pics)
     base=ROOT/'web'
     html=(base/'catalog.html').read_text('utf-8')
-    for token,file in [('CSS','catalog.css'),('VIEWER','viewer.js'),('APP','catalog.js')]:
+    for token,file in [('CSS','catalog.css'),('VIEWER','viewer.js'),('DUO','compare.js'),('APP','catalog.js')]:
         marker='/*#'+token+'#*/'
         body=(base/file).read_text('utf-8')
         if html.count(marker)!=1 or '</script' in body.lower() or '</style' in body.lower():
@@ -92,7 +92,7 @@ def pack(target,html,items):
         put('index.html',html)
         put('打开方法.txt',
             '先解压整个文件夹，再用较新的 Chrome、Edge、Firefox 或 Safari 打开 index.html。\n'
-            '可离线查看 3D 或下载单件 GLB。models 文件夹中是压缩过的原始 GLB 数据。\n'
+            '点击详情中的「对照」可同步查看两件道具。可离线查看 3D 或下载单件 GLB。models 文件夹中是压缩过的原始 GLB 数据。\n'
             '页面不会自动访问外部网络。历史资料链接需联网查看。\n')
         for item in items:
             key=item['id']

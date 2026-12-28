@@ -136,7 +136,7 @@
   $('help').onclick=() => info.showModal();
   $('done').onclick=() => info.close();
   $('close').onclick=() => reader.close();
-  for (const dialog of [reader,info]) {
+  for (const dialog of [reader,info,$('duo')]) {
     dialog.addEventListener('click',e => {
       if (e.target!==dialog) return;
       const {top,left,right,bottom}=dialog.getBoundingClientRect();
@@ -344,6 +344,8 @@
     }
   };
 
+  const duo=ArchiveCompare({$,rows,groups,element,press,picture,hasModel,root,binary,openItem});
+  $('compare').onclick=() => duo.start(selected,preferThree);
   function openItem(item,items) {
     release();
     selected=item;
@@ -427,7 +429,7 @@
     showModel();
   };
   document.addEventListener('keydown',e => {
-    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || info.open) return;
+    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || info.open || $('duo').open) return;
     if (reader.open && (e.key==='ArrowLeft' || e.key==='ArrowRight')) {
       e.preventDefault();
       step(e.key==='ArrowLeft'?-1:1);
