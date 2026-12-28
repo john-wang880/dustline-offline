@@ -18,8 +18,8 @@
   const count = fn => rows.filter(fn).length;
   const pad = n => String(n).padStart(2,'0');
   const number = n => n.toLocaleString('zh-CN');
-  const norm = str => str.normalize('NFKC').toLowerCase().replace(/[\s·•\-_—‐–.・/|()【】]+/gu,'');
-  const index = new Map(rows.map(r => [r.id,[r.name,r.id,r.slot,r.group,r.period,r.note,r.evidence,...r.aliases,...r.parents].map(norm)]));
+  const norm = ArchiveLedger.normalize;
+  const index = new Map(rows.map(r => [r.id,[r.name,r.id,r.slot,r.group,r.period,r.note,r.evidence,r.design,r.gameName,...r.aliases,...r.parents].map(norm)]));
   const query = $('query'), reader = $('reader'), results = $('results');
   const nav = new Map(), tiles = new Map(), files = new Map();
   const pale = new Set('graphite carbon iron charcoal olive walnut forest wood dark'.split(' '));
@@ -141,7 +141,7 @@
   $('help').onclick=() => info.showModal();
   $('done').onclick=() => info.close();
   $('close').onclick=() => reader.close();
-  for (const dialog of [reader,info,$('duo')]) {
+  for (const dialog of [reader,info,$('duo'),$('audit')]) {
     dialog.addEventListener('click',e => {
       if (e.target!==dialog) return;
       const {top,left,right,bottom}=dialog.getBoundingClientRect();
@@ -365,12 +365,13 @@
     $('code').textContent=item.id;
     $('name').textContent=item.name;
     $('aliases').textContent=item.aliases.length ? '别名  '+item.aliases.join('  /  ') : '';
-    $('notes').textContent=item.note;
+    $('notes').textContent=item.design+(item.note?'  '+item.note:'');
     const tags=[item.group, item.period==='待核' ? '' : item.period, names[item.evidence]];
     $('tags').replaceChildren(...tags.filter(Boolean).map(x => element('span',x==='年份待核'?'chip pending':'chip',x)));
     $('product').src=picture(item.id);
     $('product').alt=item.name+' · Blender 渲染图';
     $('facts').replaceChildren();
+    fact('大图位置',item.plate);
     fact('场景',item.chapter.slice(0,2)+'  '+item.group+' / '+pad(item.page));
     fact('网格',item.parts+' 个部件 · '+item.materials+' 种材质');
     fact('顶点 / 三角面',number(item.vertices)+' / '+number(item.triangles));
@@ -438,7 +439,7 @@
     showModel();
   };
   document.addEventListener('keydown',e => {
-    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || info.open || $('duo').open) return;
+    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || info.open || $('duo').open || ($('audit').open && !reader.open)) return;
     if (reader.open && (e.key==='ArrowLeft' || e.key==='ArrowRight')) {
       e.preventDefault();
       step(e.key==='ArrowLeft'?-1:1);
@@ -448,6 +449,7 @@
       query.select();
     }
   });
+  ArchiveLedger.install({$,rows,openItem,element});
   filter(false);
   const initial=location.hash.slice(1).toUpperCase();
   if (lookup.has(initial)) openItem(lookup.get(initial),rows);

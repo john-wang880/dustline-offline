@@ -35,12 +35,12 @@ B='Title'
 R='Text'
 HEX=HexColor
 
-def fonts(folder,noto,mono):
+def fonts(folder,noto,mono,additional_text=''):
     from fontTools.ttLib import TTFont as Face
     from fontTools.fontBuilder import FontBuilder
     from fontTools.pens.cu2quPen import Cu2QuPen
     from fontTools.pens.ttGlyphPen import TTGlyphPen
-    text=Path(__file__).read_text('utf-8')+(ROOT/'catalog/armory.csv').read_text('utf-8-sig')
+    text=additional_text+Path(__file__).read_text('utf-8')+(ROOT/'catalog/armory.csv').read_text('utf-8-sig')
     chars=set(ord(c) for c in text if ord(c)>126)|set(range(32,127))
     # Convert the small set of used CFF outlines to TrueType quadratics. Give
     # the derivative a new family name and retain the OFL metadata.

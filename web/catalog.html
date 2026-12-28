@@ -26,7 +26,8 @@
  <div class="brandbar wrap">
    <div class="brand"><svg width="38" height="32" viewBox="0 0 38 32" aria-hidden="true"><path d="M0 27 13 5h7L7 27zm11 0L24 5h7L18 27z" fill="currentColor"/><path d="m23 27 7-12 7 12z" fill="var(--ink)"/></svg>ARCHIVE <b>16</b></div>
    <div class="topnote">2013&nbsp;&nbsp;—&nbsp;&nbsp;2016 <i></i> BLENDER</div>
-   <button class="flat" id="help"><svg><use href="#i-info"/></svg>使用说明</button>
+   <button class="flat" id="auditOpen"><svg><use href="#i-list"/></svg>清单核对</button>
+   <button class="flat" id="help" aria-label="使用说明"><svg><use href="#i-info"/></svg><span>使用说明</span></button>
  </div>
 </header>
 <main class="wrap">
@@ -120,6 +121,23 @@
    <p id="duoMessage" role="status"></p>
  </div>
 </dialog>
+<dialog id="audit" aria-labelledby="auditTitle">
+ <section class="auditBody">
+   <div class="titleline"><h2 id="auditTitle">清单核对</h2><button class="icon" id="auditClose" aria-label="关闭核对"><svg><use href="#i-close"/></svg></button></div>
+   <p class="auditIntro">粘贴名称或编号，每行一件。也可用逗号、顿号或制表符分隔。仅在本机匹配，刷新页面即清空。</p>
+   <textarea id="pasteList" autocomplete="off" rows="5" maxlength="65536" placeholder="AK47&#10;95式&#10;高爆手雷" aria-label="要核对的清单" spellcheck="false"></textarea>
+   <div class="actions auditButtons"><button class="primary" id="runList" disabled>开始核对</button><button id="exampleList">试用示例</button><button id="clearList">清空</button></div>
+   <p class="auditNote">按完整词匹配，忽略全半角、大小写、空格和部分标点。别名和关卡关键词列作候选。结果只适用于这份目录，不能判定发行年份或外观一致性。</p>
+   <div id="reportList" hidden>
+     <p id="lookupSummary" role="status"></p>
+     <div class="auditBar">
+       <select id="lookupScope" aria-label="筛选核对结果"><option value="all">全部结果</option><option value="review">需要确认</option><option value="none">未匹配</option><option value="alias">仅检索词</option><option value="multiple">多个候选</option><option value="repeat">重复输入</option><option value="exact">编号或名称</option></select>
+       <button id="saveList" class="flat"><svg><use href="#i-down"/></svg>导出全部 CSV</button>
+     </div>
+     <div id="lookupRows" tabindex="0" aria-label="核对结果"></div>
+   </div>
+ </section>
+</dialog>
 <dialog id="info" aria-labelledby="infoTitle">
  <section class="info">
    <div class="titleline"><h2 id="infoTitle">浏览与取用</h2><button id="done" class="icon" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
@@ -141,6 +159,7 @@
 <script type="application/json" id="data">/*#DATA#*/</script>
 <script>/*#VIEWER#*/</script>
 <script>/*#DUO#*/</script>
+<script>/*#LEDGER#*/</script>
 <script>/*#APP#*/</script>
 </body>
 </html>

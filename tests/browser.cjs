@@ -79,6 +79,44 @@ async function run() {
     await shot('browse');
     console.log('RENDERED',mode,rows.length);
     await page.click('#help');await waitFor('#info');await close();
+    await page.click('#auditOpen');
+    await waitFor('#audit');
+    assert(await page.isDisabled('#runList'));
+    await page.click('#exampleList');
+    assert.equal(await page.locator('.lookupLine').count(),7);
+    assert.equal(await page.locator('.lkKind.none').count(),1);
+    assert.equal(await page.locator('.lkKind.multiple').count(),1);
+    assert.equal(await page.locator('.lkKind.alias').count(),1);
+    assert(await page.isDisabled('#exampleList'));
+    assert((await page.textContent('#lookupSummary')).includes('名称或编号 4 行（4 件）'));
+    await mustFit('#lookupRows');
+    await shot('list-check');
+    await page.selectOption('#lookupScope','none');
+    assert.equal(await page.locator('.lookupLine').count(),1);
+    assert.equal(await page.textContent('.rawTerm'),'幽灵双子');
+    const [report]=await Promise.all([page.waitForEvent('download'),page.click('#saveList')]);
+    assert.equal(report.suggestedFilename(),'Archive16-name-check.csv');
+    const result=fs.readFileSync(await report.path(),'utf8');
+    assert.equal(result.trim().split('\r\n').length,8);
+    assert(result.includes('A002') && result.includes('E008 / E024'));
+    await report.delete();
+    await page.selectOption('#lookupScope','review');
+    assert.equal(await page.locator('.lookupLine').count(),3);
+    await page.selectOption('#lookupScope','all');
+    await page.locator('.lkChoice').filter({hasText:'A002'}).click();
+    assert.equal(await page.textContent('#code'),'A002');
+    await close();
+    assert(await page.isVisible('#audit'));
+    await page.fill('#pasteList','A001, A001\n<img src="missing">');
+    assert(await page.isHidden('#reportList'));
+    await page.click('#runList');
+    assert.equal(await page.locator('.rawTerm img').count(),0);
+    await page.selectOption('#lookupScope','repeat');
+    assert.equal(await page.locator('.lookupLine').count(),1);
+    await page.click('#clearList');
+    assert(await page.isEnabled('#exampleList'));
+    await page.click('#auditClose');
+    console.log('RECONCILE_OK');
     await page.keyboard.press('/');
     assert(await page.evaluate(()=>document.activeElement.id==='query'));
     for(const [key,match] of [['ＡＫ－４７','A002'],['AWP','A009'],['QbZ 95 式','A001'],['沙鹰','B006'],['蝰蛇','B036'],['AK12大圣','A129'],['SCAR甜蜜版','A081'],['死亡射线','E026']]) {
@@ -129,6 +167,19 @@ async function run() {
       await page.setViewportSize({width,height:833});
       await mustFit('body');
       await mustFit('.finder');
+      await mustFit('.brandbar');
+      if(width===320 || width===620) {
+        await page.click('#auditOpen');
+        await page.click('#exampleList');
+        await mustFit('#audit');
+        await mustFit('#lookupRows');
+        if(width===320)await shot('list-check-phone');
+        await page.fill('#pasteList','m'.repeat(120));
+        await page.click('#runList');
+        await mustFit('#lookupRows');
+        await page.click('#clearList');
+        await close();
+      }
       if(width<=1000) {
         const w=await page.locator('#group').evaluate(e=>e.clientWidth);
         assert(w>=80,'group too narrow, '+w+' for '+width);

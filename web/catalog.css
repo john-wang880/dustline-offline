@@ -3,7 +3,7 @@
 [hidden]{display:none!important}a,button,input,select{font:inherit;color:inherit}a,button,select{cursor:pointer;text-decoration:none}button,input,select{border:0;padding:0;background:none}button{text-align:inherit}button,a,select,input{outline-offset:3px}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent)}button:disabled{opacity:.35;cursor:default}
 button:hover:not(:disabled),a:hover{color:var(--accent)}svg:not(.defs,.brand svg){height:19px;width:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none;vertical-align:middle}.defs{position:absolute;overflow:hidden}.wrap{width:min(1520px,94vw);margin-inline:auto}
 .mast{border-bottom:1px solid var(--rule)}.brandbar,.brand,.titleline,.modalbar,.flat,.icon,.topnote,.finder,.seg,.search,.seg button,.actions,.actions a,.counter,.viewtop,.viewbottom,.partstitle{display:flex;align-items:center}
-.brandbar{height:69px;gap:28px}.brand{font:800 18px/1 var(--mono);letter-spacing:.08em;gap:7px}.brand svg{color:var(--accent);margin-right:3px}.brand b{color:var(--accent)}.topnote{font:12px var(--mono);letter-spacing:.13em;color:var(--dim);gap:19px;border-left:1px solid var(--rule);padding-left:29px}.topnote i{width:4px;height:4px;transform:rotate(45deg);background:var(--accent)}.flat{gap:7px;color:var(--dim);font-size:14px;justify-content:center}#help{margin-left:auto}
+.brandbar{height:69px;gap:28px}.brand{font:800 18px/1 var(--mono);letter-spacing:.08em;gap:7px}.brand svg{color:var(--accent);margin-right:3px}.brand b{color:var(--accent)}.topnote{font:12px var(--mono);letter-spacing:.13em;color:var(--dim);gap:19px;border-left:1px solid var(--rule);padding-left:29px}.topnote i{width:4px;height:4px;transform:rotate(45deg);background:var(--accent)}.flat{gap:7px;color:var(--dim);font-size:14px;justify-content:center}#auditOpen{margin-left:auto}
 .banner{display:grid;grid-template-columns:4fr 5fr;align-items:center;min-height:250px;padding:33px 2px 28px;gap:16px}.intro{position:relative}.kicker,.over,.chip,#code{letter-spacing:.075em;font-weight:600;font-size:12.5px}.kicker,.chip,#code{color:var(--accent)}h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,3.2vw,53px);line-height:1.26;margin:8px 0 12px;letter-spacing:.025em}h2{font-size:21px;line-height:1.35}h3{font-size:16px}.intro p{margin-top:6px;color:#cad8df}.intro .quiet,.quiet,#aliases{font-size:13px;color:var(--dim)}
 .feature{min-height:187px;width:100%;position:relative;background:radial-gradient(closest-side at 50% 55%,#293b49,transparent);isolation:isolate}.feature:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#59718432 1px,transparent 1px),linear-gradient(90deg,#59718432 1px,transparent 1px);background-size:27px 27px;mask-image:radial-gradient(ellipse,#000,transparent 75%);z-index:-1}
 .feature img{position:absolute;left:2%;top:-10%;width:96%;height:111%;object-fit:contain;filter:drop-shadow(0 14px 10px #050a1266)}.feature span{position:absolute;right:8px;bottom:0;color:var(--dim);font:12px var(--mono);letter-spacing:.04em;border-left:2px solid var(--accent);padding-left:9px;background:#101720d0}.feature:hover span{color:var(--accent)}
@@ -108,3 +108,54 @@ dl{margin:22px 0 10px;display:grid;grid-template-columns:auto minmax(0,1fr);colu
   #twoThree svg {display:none!important}
   #duo .seg button,.pairTools>button {padding:0 5px}
 }
+/* Compare a pasted inventory with the local catalog. */
+#audit{width:min(900px,96vw)}
+.auditBody{padding:23px 28px}
+.auditBody .titleline{margin:0}
+.auditBody .icon{margin-left:auto}
+.auditBody h2{font-size:21px;line-height:1.3;margin:0}
+.auditIntro,.auditNote{font-size:14px;color:var(--dim);margin:12px 0}
+.auditNote{font-size:13px;margin-bottom:3px}
+#pasteList{display:block;width:100%;min-height:64px;max-height:35dvh;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid #405568;padding:10px 13px;font:14px/1.5 var(--mono);border-radius:8px}
+#pasteList:focus-visible,#lookupRows:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#pasteList::placeholder{color:#8092a1}
+.auditButtons{margin-top:10px}
+.auditButtons button{padding:8px 14px}
+#clearList{margin-left:auto}
+#reportList{border-top:1px solid var(--rule);margin-top:16px}
+#lookupSummary{font-size:14px;line-height:1.7;margin:12px 0;letter-spacing:.01em}
+.auditBar{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#lookupScope{background:var(--bg);color:var(--ink);font-size:14px;padding:6px 10px;border-radius:6px;border:1px solid var(--rule)}
+#saveList{color:var(--accent)}
+#lookupRows{max-height:34dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#50697a var(--bg);margin-top:10px}
+.lookupLine{display:grid;grid-template-columns:32px minmax(0,1fr) 104px minmax(0,1.6fr);align-items:center;gap:5px 12px;padding:8px 6px 8px 2px;font-size:14px;border-top:1px solid var(--rule)}
+.lkN{font:13px var(--mono);color:var(--dim)}
+.rawTerm,.lkChoice{overflow-wrap:anywhere}
+.rawTerm small,.lkKind{font-size:12px;color:var(--dim)}
+.rawTerm small{margin-left:7px;color:var(--gold)}
+.lkKind.exact{color:var(--accent)}
+.lkKind.multiple,.lkKind.alias{color:var(--gold)}
+.lkKind.none{color:#ffaba3}
+.decisions{display:flex;flex-wrap:wrap;gap:5px 7px}
+.lkChoice{white-space:pre-wrap;font-size:13px;border-radius:5px;border:1px solid #364856;padding:4px 8px;background:var(--soft)}
+.lkChoice:hover{background:#253a44}
+#lookupRows .quiet{font-size:13px;color:var(--dim)}
+@media(max-width:740px){
+ .topnote{display:none}
+ .auditBody{padding:18px}
+ .lookupLine{grid-template-columns:25px minmax(0,1fr) 89px minmax(0,1.5fr);gap:4px 8px}
+}
+@media(max-width:540px){
+ .brandbar{gap:14px}
+ #help span{display:none}
+ #audit{width:100vw}
+ .auditBody{padding:14px}
+ .auditIntro,#lookupSummary,#lookupScope,#saveList{font-size:13px}
+ .auditNote{font-size:12px}
+ #pasteList{max-height:19dvh;font-size:16px}
+ .auditButtons button{padding:8px 12px}
+ .lookupLine{grid-template-columns:25px minmax(0,1fr) auto;gap:6px 7px}
+ .decisions{grid-column:2/-1}
+ #lookupRows{max-height:39dvh}
+}
+@media(max-width:360px){.brandbar{gap:10px}#auditOpen svg{display:none}}

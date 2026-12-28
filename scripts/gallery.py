@@ -31,6 +31,8 @@ def catalog():
     checks = {r['id']:r for r in table('glb.csv')}
     if set(counts) != set(numbers) or set(counts) != set(checks):
         raise ValueError('Mismatched audit tables')
+    mapping={x['模型编号']:x for x in table('mapping.csv')}
+    if set(mapping)!=set(numbers):raise ValueError('Mismatched mapping')
     items = []
     for r in rows:
         key = r['id']
@@ -40,6 +42,11 @@ def catalog():
         if r['name'] != b['name'] or any(c[k] != b[k] for k in ['parts','name','triangles','materials']):
             raise ValueError('Stale audit '+key)
         item={k:r[k] for k in ('id','name','group','slot','period','note','evidence','finish','shape')}
+        match=mapping[key]
+        if match['模型名称']!=r['name']:raise ValueError('Stale mapping '+key)
+        item['design']=match['本版模型的外观']
+        item['gameName']=match['游戏名称或资料用语']
+        item['plate']=match['大图']+' · '+match['行']+' 排 '+match['列']+' 列'
         item['source']=url(r['source'])
         item['aliases']=synonyms(r)
         item['parents']=parents(r)
@@ -75,7 +82,7 @@ def page(rows, mode, source):
     data=dict(mode=mode, rows=rows, groups=CHAPTERS, pics=pics)
     base=ROOT/'web'
     html=(base/'catalog.html').read_text('utf-8')
-    for token,file in [('CSS','catalog.css'),('VIEWER','viewer.js'),('DUO','compare.js'),('APP','catalog.js')]:
+    for token,file in [('CSS','catalog.css'),('VIEWER','viewer.js'),('DUO','compare.js'),('LEDGER','ledger.js'),('APP','catalog.js')]:
         marker='/*#'+token+'#*/'
         body=(base/file).read_text('utf-8')
         if html.count(marker)!=1 or '</script' in body.lower() or '</style' in body.lower():
