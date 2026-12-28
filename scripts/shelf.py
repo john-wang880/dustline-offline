@@ -60,28 +60,36 @@ def color(name,col):
     m=bpy.data.materials.new(name)
     m.diffuse_color=srgb(col);m.use_nodes=True
     nt=m.node_tree
-    p=nt.nodes.get('Principled BSDF')
-    p.inputs['Base Color'].default_value=(0,0,0,1)
-    p.inputs['Emission Color'].default_value=srgb(col)
-    p.inputs['Emission Strength'].default_value=1
-    p.inputs['Roughness'].default_value=1
+    p=nt.nodes.new('ShaderNodeEmission')
+    p.inputs['Color'].default_value=srgb(col)
+    nt.links.new(p.outputs[0],nt.nodes.get('Material Output').inputs[0])
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
     return m
+
+def background(ob):
+    # Gallery decor is visible to the camera only. Keep it out of reflections.
+    ob.hide_select=True
+    ob.visible_glossy=False
+    ob.visible_diffuse=False
+    ob.visible_shadow=False
+    ob.visible_transmission=False
+    ob.visible_volume_scatter=False
+    return ob
 
 def art_resources():
     global font,paints
     font=bpy.data.fonts.load(str(ROOT/'resources'/'Labels.otf'))
     font.pack()
-    paints=[color('展板 '+str(i),c) for i,c in enumerate(('101923','1b2a36','263a4a','e2edf1','79e3ce','9cb3c5','f0bd6c'))]
+    paints=[color('展板 '+str(i),c) for i,c in enumerate(('101c28','94a6b4','253747','ecf1f3','82ecce','aabcd0','ffcc77','bdccd5'))]
 
-def text_on(collection,x,z,txt,size,col=3,align='LEFT',y=.256):
+def text_on(collection,x,z,txt,size,col=3,align='LEFT',y=1.468):
     cu=bpy.data.curves.new('标签 '+txt[:35],'FONT')
     cu.body=txt;cu.font=font;cu.size=size;cu.align_x=align;cu.align_y='CENTER'
     cu.materials.append(paints[col]);cu.resolution_u=3
     ob=bpy.data.objects.new('· '+txt[:40],cu);collection.objects.link(ob)
     ob.location=(x,y,z)
     ob.rotation_euler[0]=pi/2
-    ob.hide_select=True
-    return ob
+    return background(ob)
 
 def screen_style():
     for screen in bpy.data.screens:
@@ -101,7 +109,7 @@ def screen_style():
                 sp.shading.show_specular_highlight=True
                 sp.clip_start=.001;sp.clip_end=500;sp.lens=50
                 r=sp.region_3d
-                r.view_distance=4.97
+                r.view_distance=5.23
                 r.view_location=(0,0,0)
                 r.view_rotation=Quaternion((1,0,0),pi/2)
                 r.view_perspective='ORTHO'
@@ -121,6 +129,7 @@ def asset(coll,row,thumbdir):
     coll['期别']=str(row['period'])
     if thumbdir:
         path=thumbdir/(row['id']+'.png')
+        if not path.exists():path=thumbdir/(row['id']+'.webp')
         if path.exists():
             with bpy.context.temp_override(id=coll):
                 result=bpy.ops.ed.lib_id_load_custom_preview(filepath=str(path))
@@ -128,7 +137,6 @@ def asset(coll,row,thumbdir):
 
 def board(scene,objects,title,index,subtitle,mode=False,columns=4,rows=4):
     """An orthographic tray. Background is a separate, non-selectable collection."""
-    fac=.01
     W,H=6.46,3.71
     layout=bpy.data.collections.new('00 · 展板与标签')
     layout.hide_select=True
@@ -139,9 +147,10 @@ def board(scene,objects,title,index,subtitle,mode=False,columns=4,rows=4):
         pos=len(v)
         if not d:corners=[(0,0),(w,0),(w,h),(0,h)]
         else:corners=[(0,d),(d,0),(w-d,0),(w,d),(w,h-d),(w-d,h),(d,h),(0,h-d)]
-        for xx,zz in corners:v.append((x+xx,y,z+zz))
+        for xx,zz in corners:v.append((x+xx,y+1.21,z+zz))
         f.append(tuple(range(pos,len(v))));mat.append(c)
     L=-W/2
+    plane(-5,-3,10,6,0,.365,0)
     plane(L,-H/2,W,H,0,.35,.028)
     plane(L+.109,1.520,.084,.211,4,.31,.008)
     text_on(layout,L+.257,1.637,title,.174,3)
@@ -153,25 +162,31 @@ def board(scene,objects,title,index,subtitle,mode=False,columns=4,rows=4):
     target=bpy.data.collections.new('01 · 资产实例' if mode else '01 · 可编辑模型')
     scene.collection.children.link(target)
     for i,(row,coll,root,objs) in enumerate(objects):
-        x=L+.105+(i%columns)*step
+        colcount=min(columns,len(objects)-columns*(i//columns))
+        x=L+.105+((i%columns)+(columns-colcount)*.5)*step
         z=1.392-line*(i//columns+1)
         w=step-.034;h=line-.034
-        plane(x,z,w,h,1,.324,.029)
-        plane(x+.023,z+.138,w-.046,.005,2,.301,0)
+        plane(x,z,w,h,2,.324,.024)
+        plane(x,z+.151,w,h-.151,1,.308,.021)
+        # Registration marks at two opposing corners.
+        for xx,zz,sign in ((x+.038,z+h-.038,1),(x+w-.038,z+.19,-1)):
+            plane(xx if sign>0 else xx-.057,zz,.057,.005,7,.295,0)
+            plane(xx if sign>0 else xx-.005,zz-.048 if sign>0 else zz,.005,.05,7,.295,0)
         plane(x+.040,z+.043,.015,.064,4 if row['evidence']!='待核' else 6,.294,0)
         text_on(layout,x+.079,z+.082,row['id'],.074,4 if row['evidence']!='待核' else 6)
         text_on(layout,x+.292,z+.081,row['name'],.082,3)
         text_on(layout,x+w-.046,z+.080,str(row['period']),.06,5,'RIGHT')
         mi,ma=bounds(objs)
         middle=(mi+ma)/2;extent=ma-mi
-        ratio=min((w-.142)/extent.x,(h-.214)/extent.z)
-        point=g.A((x+w/2,0,z+.144+(h-.144)*.493))
+        ratio=min((w-.139)/extent.x,(h-.231)/extent.z)
+        point=g.A((x+w/2,0,z+.151+(h-.151)*.5))
+        assert extent.y*ratio/2<1.44,('depth',row['id'])
         if mode:
             ob=bpy.data.objects.new('◎ '+row['id']+' '+row['name'],None)
             ob.instance_type='COLLECTION';ob.instance_collection=coll
             ob.empty_display_size=.013
             ob.location=point-middle*ratio
-            ob.scale=(ratio,)*3
+            ob.scale=(ratio/root.scale.x,)*3
             target.objects.link(ob)
         else:
             target.children.link(coll)
@@ -184,10 +199,10 @@ def board(scene,objects,title,index,subtitle,mode=False,columns=4,rows=4):
     for m in paints:mesh.materials.append(m)
     mesh.polygons.foreach_set('material_index',mat)
     board=bpy.data.objects.new("装帧 · 隐藏 00 集合可移除",mesh)
-    board.hide_select=True;layout.objects.link(board)
+    background(board);layout.objects.link(board)
     cam,lights=studio(scene,8,2400,1400)
     cam.location=(0,-12,0);aim(cam,(0,0,0))
-    cam.data.ortho_scale=6.6
+    cam.data.ortho_scale=6.55
     cam.data.passepartout_alpha=1
     for ob in lights.objects:
         if ob.type=='LIGHT':
@@ -195,8 +210,8 @@ def board(scene,objects,title,index,subtitle,mode=False,columns=4,rows=4):
             ob.data.energy*=20.4
             ob.data.size*=4.7;ob.data.size_y*=4.7
         ob.hide_select=True
-    scene.view_settings.view_transform="Standard"
-    scene.view_settings.look='None'
+    scene.view_settings.view_transform="AgX"
+    scene.view_settings.look='AgX - Medium High Contrast'
     scene.render.film_transparent=False
     scene['条目数']=len(objects)
     scene['用法']='切换场景浏览分组，切换 00 集合可隐藏标签。资产浏览器可拖出单件。'
@@ -205,14 +220,16 @@ def board(scene,objects,title,index,subtitle,mode=False,columns=4,rows=4):
 
 def make_group(group,records,skip,templates):
     pages=ceil(len(records)/12)
+    per,remainder=divmod(len(records),pages)
     for j in range(pages):
         idx=CHAPTERS.index(group)+1
         label=f'{idx:02d}   {group}   /   {j+1:02d}'
         page=bpy.data.scenes.new(label)
-        data=records[j*12:(j+1)*12]
-        line=3 if len(data)>8 else 2
-        col=4 if len(data)>8 or len(data)==4 or len(data)==8 else 3
-        if len(data)<4:line=1
+        a=j*per+min(j,remainder)
+        data=records[a:a+per+int(j<remainder)]
+        n=len(data)
+        col=4 if n in (7,8,10,11,12) else min(3,n) if n!=4 else 2
+        line=ceil(n/col)
         board(page,data,group,f'{j+1:02d}  /  {pages:02d}',f'{SLUGS[idx-1].upper()}      +      {len(records):02d}   MODELS',columns=col,rows=line)
         templates.append(page)
 

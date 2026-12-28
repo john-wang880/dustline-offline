@@ -107,7 +107,7 @@ def seal(x,z,y,r=.85):
     import geometry as geom
     text=geom.state.row['id']
     segments={'0':'abcdef','1':'bc','2':'abged','3':'abcdg','4':'fgbc','5':'afgcd','6':'afedcg','7':'abc',
-              '8':'abcdefg','9':'abfgdc','A':'abcefg','B':'cdefg','C':'adef','D':'bcdeg','E':'adefg','F':'aefg','G':'acdef'}
+              '8':'abcdefg','9':'abfgdc','A':'abcefg','B':'cdefg','C':'adef','D':'bcdeg','E':'adefg','F':'aefg','G':'acdef','H':'bcefg'}
     lines={'a':((0,1),(.58,1)),'b':((.6,.98),(.6,.52)),'c':((.6,.49),(.6,0)),'d':((0,0),(.58,0)),'e':((0,.48),(0,.02)),'f':((0,.98),(0,.51)),'g':((0,.5),(.58,.5))}
     with moved(x,-y,z,sx=r,sz=r):
         box(0,0,4.85,1.69,.077,'black',0,.024,.18)
