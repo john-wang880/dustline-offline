@@ -17,6 +17,9 @@ def read_rows():
 def draw(row):
     sh=row['shape']
     if sh in ('ak','ak12','q03','galil','type56','an94','rpk'):ak_family()
+    elif sh in ('m4','m4a4','ar15','hk416','energy','ad16'):ar_family()
+    elif sh in 'q95 q97 q88 famas aug auga3 ots tavor caseless fn2k g11'.split():bullpup()
+    elif sh in 'scar m14 sg551 fal xm8'.split():service()
     else:raise NotImplementedError((row['name'],sh))
 
 def build(row):
@@ -25,6 +28,7 @@ def build(row):
     coll=bpy.data.collections.new(name)
     st=g.begin(row)
     draw(row)
+    armory_trim(row)
     objs=g.make_meshes(coll,uid)
     root=bpy.data.objects.new(name,None)
     root.empty_display_size=.016
@@ -57,7 +61,7 @@ def studio(scene,samples=8,w=1000,h=600):
     scene.render.engine='CYCLES'
     scene.cycles.samples=samples
     scene.cycles.max_bounces=4
-    scene.cycles.use_denoising=False
+    scene.cycles.use_denoising=os.getenv("ARMORY_DENOISE",str(int(bpy.app.version[:3]==(4,3,0))))=="1"
     scene.cycles.use_adaptive_sampling=True
     scene.cycles.use_light_tree=True
     scene.render.resolution_x=w;scene.render.resolution_y=h
@@ -119,6 +123,8 @@ def main():
     parser.add_argument('--height',type=int,default=620)
     parser.add_argument('--view',choices=('side','three','rear'),default='three')
     parser.add_argument('--render',action='store_true')
+    parser.add_argument('--resume',action='store_true')
+    parser.add_argument('--fit',action='store_true')
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     out=args.out.resolve();out.mkdir(parents=True,exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -130,6 +136,7 @@ def main():
     for row in rows:
         uid=row['id']
         if args.only and not any(uid.startswith(i) or row['shape']==i or row['group']==i for i in selection):continue
+        if args.resume and (out/(uid+'.png')).exists():continue
         name=uid+' · '+row['name']
         print('BUILD',name,flush=True)
         coll,root,objs=build(row)
@@ -139,7 +146,14 @@ def main():
         print('COUNT',name,len(objs),sum(len(o.data.vertices) for _,o in objs),tuple(round(p,3) for p in ma-mi),flush=True)
         if args.render:
             direction={'side':(.0,-1,0),'three':(.43,-1,.26),'rear':(-.65,1,.31)}[args.view]
-            frame(root,objs,cam,scene,direction)
+            if args.fit:
+                extent=ma-mi
+                ratio=max(.65,min(4.0,extent.x/max(.001,extent.z+.25*extent.y+.08*extent.x)))
+                scene.render.resolution_x=round(args.width*min(1,ratio**.56))
+                scene.render.resolution_y=round(scene.render.resolution_x/ratio)
+                if row['slot'] in ('投掷武器','随身道具'):direction=(.61,-1,.39) if args.view=='three' else direction
+            frame(root,objs,cam,scene,direction,1.09)
+
             scene.render.filepath=str(out/(uid+'.png'))
             bpy.ops.render.render(write_still=True)
         scene.collection.children.unlink(coll)
