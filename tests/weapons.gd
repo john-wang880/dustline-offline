@@ -98,7 +98,7 @@ func run():
 			check(g.mag[slot]==n-1,"one round "+id)
 			check(g.shoot_time>0. and g.recoil>0.,"report and cooldown "+id)
 			var spec=Kit.GUNS[id]
-			if spec.effect in ["arrow","stone","snow"]:
+			if spec.effect in ["arrow","stone","snow","mortar"]:
 				check(not g.missiles.active.is_empty() and primary.hp==before,"flight time "+id)
 				for j in 15: g.missiles.tick(g,DT)
 				check(g.missiles.active.is_empty(),"physical impact "+id)
@@ -244,7 +244,7 @@ func run():
 		g.shoot()
 		intervals.append(g.shoot_time)
 	check(intervals[-1]<intervals[0]*.71,"minigun acceleration")
-	for id in ["m3","m107","crossbow","sling","snow","solar","arc"]:
+	for id in ["m3","m107","mgl","crossbow","sling","snow","solar","arc"]:
 		if id=="m107": id="barrett"
 		setup(1 if id in ["sling","snow"] else 0,id)
 		var wall=StaticBody3D.new()

@@ -1,0 +1,65 @@
+extends "res://tests/inventory.gd"
+func run():
+	await physics_frame
+	await physics_frame
+	g.set_physics_process(false)
+	g.set_process(false)
+	g.equip(0)
+	g.start()
+	await physics_frame
+	g.clock=1.
+	key(KEY_V)
+	expect(not g.hero_kit and g.primary=="ember","no kit before awakening")
+	g.finale=true
+	g.mag=[4,3]
+	g.grenades=0
+	key(KEY_3)
+	key(KEY_E)
+	expect(g.player.hero and g.weapon==2 and g.blade=="thunder","keep a drawn blade through evolution")
+	var bags=g.bags.duplicate(true)
+	key(KEY_V)
+	expect(g.weapon==2 and g.hero_kit and g.blade=="claymore" and g.primary=="mgl","issue both hero weapons")
+	g.swipe(true)
+	key(KEY_V)
+	expect(g.hero_kit and g.windup>0.,"cannot cancel the windup")
+	g._local(.45)
+	g._local(.68)
+	key(KEY_1)
+	g.shoot()
+	expect(g.missiles.active.size()==1 and g.mag==[5,3],"physical round and untouched pistol")
+	g._camera(.17)
+	var mag=g.arms.families.mgl.mag
+	var angle=mag.rotation
+	g._local(.132)
+	g._camera(.26)
+	expect(mag.rotation!=angle,"cylinder indexes after a shot")
+	var axle=g.arms.families.mgl.axle
+	expect((mag.transform*axle).distance_to(axle)<.0001,"revolving cylinder stays on its axis")
+	g.reload_gun()
+	g._local(1.)
+	g._camera(.3)
+	expect((mag.transform*axle).distance_to(axle)>1.,"cylinder swings away to load")
+	key(KEY_V)
+	expect(g.primary=="ember" and g.mag==[4,3] and g.grenades==0 and g.reload_time==0,"normal kit with preserved resources")
+	key(KEY_V)
+	expect(g.mag==[5,3] and g.bags==bags,"issue ammunition cannot be duplicated")
+	key(KEY_B)
+	key(KEY_ESCAPE)
+	expect(g.hero_kit and g.primary=="mgl","cancel locker retains the hero kit")
+	key(KEY_B)
+	key(KEY_2)
+	key(KEY_B)
+	expect(not g.hero_kit and g.primary=="frost" and g.player.hero,"normal locker confirmation")
+	key(KEY_V)
+	g.player.change(true)
+	expect(not g.hero_kit and g.primary=="frost" and g.weapon==3,"infection cancels kit")
+	g.player.change(false)
+	g.player.evolve()
+	key(KEY_V)
+	g.go_menu()
+	expect(not g.hero_kit and g.primary=="frost" and g.blade=="axe","no leaked hero gear in lobby")
+	g.start()
+	expect(g.mag==g.stock and g.knife_kills==0,"clean next round")
+	g.go_menu()
+	print(checks," checks, ",failures," failures")
+	quit(1 if failures else 0)

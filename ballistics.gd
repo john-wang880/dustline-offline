@@ -62,6 +62,7 @@ func speed(id):
 	if id not in Kit.GUNS: return 1.
 	var agility={"冲锋":1.087,"机枪":.877,"霰弹":.952,"狙击":.897,"弩箭":.942,"左轮":.972,"双持":.968}.get(Kit.FAMILY[id],1.)
 	if id in ["scout","kac"]: agility+=.09
+	if id=="mgl": agility=.861
 	if Kit.META[id].form=="gat": agility-=.064
 	if Kit.GUNS[id].tune=="light": agility+=.035
 	return agility
@@ -145,6 +146,9 @@ func shoot(g,charge:float=-1.):
 	if spec.sight=="scope": jitter+=.017*pow(1.-g.ads,2.)
 	var dir=Vector3(rng.randf_range(-jitter,jitter),rng.randf_range(-jitter,jitter),-1.)
 	g.kick=minf(1.42,g.kick+spec.kick)
+	if kind=="mortar":
+		g.missiles.launch_human(g,id,sight.origin,(sight.basis*dir).normalized(),power,-1.,true)
+		return
 	if kind in ["stone","snow","arrow"]:
 		g.missiles.launch_human(g,id,sight.origin,(sight.basis*dir).normalized(),power,charge)
 		return
@@ -294,7 +298,8 @@ func _report(g,id,spec,surge,linked,hand):
 	if spec.pellets>2: sound="buck"
 	if kind=="snow": sound="snowball"
 	if kind=="stone": sound="elastic"
-	if kind=="nova": sound="cannon"
+	if kind in ["nova","mortar"]: sound="cannon"
+	if kind=="mortar": g.sfx.play("clink",.43,-.21,.76)
 	if kind=="spin": sound="rotary"
 	if kind=="quiet" or spec.tune=="quiet": sound="suppressed"
 	if kind in ["pump","lever","bolt"]:

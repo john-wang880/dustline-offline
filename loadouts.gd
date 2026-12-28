@@ -46,11 +46,11 @@ static var GUNS={
 	"carbine":{"damage":98.,"period":.108,"stock":36,"reload":1.42,"push":4.42,"kick":.98,"jitter":.0085}}
 const Book=preload("res://catalog.gd")
 const FILTERS=[
-	["全部","步枪","冲锋","机枪","霰弹","狙击","弩箭","英雄"],
+	["全部","步枪","冲锋","机枪","霰弹","狙击","特种","英雄"],
 	["全部","手枪","左轮","双持","特种","英雄"],
 	["全部","短刃","长刃","双持","工具","英雄"],
 	["全部","爆破","战术"]]
-const HEROES=["whirl","sunblade","sentry","lancer","solar","arc","helix","light_prism","kukri_glass","m500_ash","ak_ash","eagle_glass"]
+const HEROES=["mgl","claymore","warhammer","g11_support","whirl","sunblade","sentry","lancer","solar","arc","helix","light_prism","kukri_glass","m500_ash","ak_ash","eagle_glass"]
 const TUNING={"ice":"寒芯弹，短时减速","light":"轻量化，换弹提速","steady":"强化握把，后坐降低","quiet":"消声器，散布收窄","burn":"热芯弹，命中追加灼伤"}
 const TRAITS={"bypass":"重击穿透部分护盾","chill":"重击使目标短暂减速","push":"重击击退加强","stun":"可打断对手的攻击动作"}
 # Right-click functions are mounted to individual configurations.
@@ -118,7 +118,7 @@ static func matching(slot,group=0,standard=false):
 	for id in OPTIONS[slot]:
 		if standard and id in META and not META[id].base.is_empty(): continue
 		var tag=FILTERS[slot][group]
-		if group==0 or tag==FAMILY[id] or (tag=="英雄" and id in HERO): ids.append(id)
+		if group==0 or tag==FAMILY[id] or (tag=="特种" and FAMILY[id]=="弩箭") or (tag=="英雄" and id in HERO): ids.append(id)
 	return ids
 
 static func read_bags(data):

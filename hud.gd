@@ -22,6 +22,7 @@ var center=Vector2(720,405)
 var pointer=Vector2.ZERO
 var grad=GradientTexture2D.new()
 var shade=GradientTexture2D.new()
+var media_notice=-1.
 
 func init(match_game):
 	g=match_game
@@ -154,6 +155,9 @@ func activate(key):
 		locker.command(g,key)
 		return
 	match key:
+		"personal":
+			g.sfx.personal.enabled=not g.sfx.personal.enabled
+			g.apply_options()
 		"play": g.start()
 		"again": g.start(g.practice,g.drill,g.duel)
 		"train": g.start(true)
@@ -219,6 +223,14 @@ func _menu():
 	var y=center.y-72
 	icon("logo",x+17,62,WHITE,.98)
 	txt("D U S T L I N E",x+54,61,19)
+	var local=g.sfx.personal
+	if local.active() or media_notice>g.t or not local.problems.is_empty():
+		var hover=button("personal",width-390,38,224,45)
+		rect(width-390,38,224,45,RED if hover else Color("0a1824eb"))
+		var state="本地素材"+("开" if local.enabled else "关") if local.active() else "无本地素材"
+		if not local.problems.is_empty(): state="%d 项未载入"%local.problems.size()
+		txt(state,width-377,59,16,CYAN if local.enabled and local.problems.is_empty() and not hover else WHITE)
+		txt("F8  刷新",width-180,59,15,TEXT,1.)
 	for i in 2:
 		var id=["sound","full"][i]
 		var xx=width-152+i*60
@@ -461,7 +473,7 @@ func _game():
 	var scoped=Kit.is_scope(g.weapon_id()) and g.ads>.83 and p.respawn<=0.
 	if scoped: _scope(smoothstep(.83,.964,g.ads))
 	var stamp_age=g.stamp_age()
-	Slash.draw(self,center,stamp_age,g.blade_streak)
+	Slash.draw(self,center,stamp_age,g.blade_streak,g.sfx.personal.picture(stamp_age,Slash.DURATION))
 	if g.harm_time>0 and p.respawn<=0:
 		var a=g.harm_angle-PI*.5
 		draw_arc(center,111,a-.42,a+.42,24,Color(1.,.16,.05,g.harm_time*1.65),7,true)
@@ -567,7 +579,7 @@ func _game():
 		for k in 5:
 			cut(172+k*12,h-75,11,13,GOLD if g.attack_percent>=130+k*30 else SOFT,3)
 		cut(width-407,h-85,380,34,PLATE,6)
-		txt("B  背包 0%d"%(g.bag+1),width-390,h-69,15,TEXT)
+		txt("B  英雄" if g.hero_kit else "B  背包 0%d"%(g.bag+1),width-390,h-69,15,TEXT)
 		txt("4  %s × %d"%[Kit.LABELS[g.payload],g.grenades],width-290,h-69,15,GOLD if g.grenades>0 else TEXT)
 		txt("5  %s × %d"%[Kit.LABELS[g.backup_throw()],g.pouch],width-46,h-69,15,CYAN if g.pouch>0 else TEXT,1.)
 		if g.weapon==4: rect(width-155 if g.belt_active else width-290,h-55,105,2,CYAN if g.belt_active else GOLD)
@@ -588,6 +600,9 @@ func _game():
 		elif g.serum>0:
 			cut(cx-145,h-85,290,39,PLATE)
 			txt("[ E ]   血清复原     %.1f s"%g.serum,cx,h-68,18,GOLD,.5)
+		elif p.hero and g.ultimate:
+			cut(cx-147,h-73,294,33,PLATE,6)
+			txt("V    切回作战背包" if g.hero_kit else "V    领用榴弹炮与巨剑",cx,h-58,16,GOLD,.5)
 	cut(width-290,h-46,265,62,Color("0a1420c9"),8)
 	var id=g.weapon_id()
 	txt(Kit.nameplate(id),width-263,h-22,16,GOLD if id in Kit.HERO else WHITE)

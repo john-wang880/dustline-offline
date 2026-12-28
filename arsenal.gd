@@ -1161,6 +1161,7 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 	var style:String=Kit.EDGES[weapon].style
 	var sweep:bool=heavy and style=="wide" and added
 	var hammer:bool=heavy and style=="chop"
+	var two_handed:bool=added and families[weapon].has("support")
 	var hand: MeshInstance3D
 	var sleeve: MeshInstance3D
 	var left: MeshInstance3D
@@ -1191,9 +1192,16 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 			tilt.x-=.084
 			idle.y-=.19
 		if Kit.META[weapon].form in ["pick","hatchet"]: tilt.x+=.179
+		if two_handed:
+			idle=Vector3(1.446*wide,-1.117,-1.712)
+			tilt=Vector3(-1.172,-.162,-.175)
+			if weapon=="claymore":
+				idle=Vector3(2.048*wide,-1.338,-1.481)
+				tilt=Vector3(-.812,.018,.148)
 	idle += Vector3(.893,-1.044,-.61)*lower - Y*.113*move
 	tilt.x -= lower*.23
 	var pose := Transform3D(Basis.from_euler(tilt),idle)
+	if weapon=="claymore": pose.basis*=Basis(Y,.868)
 	var offhand := Vector3(-.182*wide,-.264-.831*lower,-.147)
 	var elbow := Vector3(4.241*wide,-4.593,1.42)
 	var glint := Vector2.ZERO
@@ -1255,6 +1263,9 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		elif hammer:
 			wind=Vector3(3.728*wide,.73,.336)
 			cock=Vector3(-.663,.117,-.405)
+		if two_handed:
+			wind+=Vector3(-1.272,.287,-1.486)
+			cock.z+=.118
 		var ready := Transform3D(Basis.from_euler(cock),wind)
 		# Keep the bevel over the point of contact and change how the
 		# forearm carries it there. A slash exposes the flat as it rolls.
@@ -1345,6 +1356,7 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		pose.origin = start.lerp(idle,raise)+Vector3(-.115,.27,-.377)*settle
 		pose.basis = Basis.from_euler(cock.lerp(tilt,flip))
 		pose.basis *= Basis(Y,1.459*(1.-flip)-.306*settle)
+		if weapon=="claymore": pose.basis*=Basis(Y,.868*flip)
 		if knife:
 			# The tip describes a small arc before the guard seats in the palm.
 			var arc := sin(PI*smoothstep(.004,.095,age))
@@ -1357,7 +1369,11 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 	hand.transform = pose
 	if weapon=="flail":
 		_flail_follow(families[weapon],pose,t,heavy,age,move)
-	left.position = offhand
+	if two_handed:
+		var grip=Transform3D(Basis(Y,.968).scaled(Vector3(-1,1,1)),Vector3(0,-1.327,0))
+		left.transform=pose*grip
+		_anchor(families[weapon].support,left.transform*GRIP_WRIST,Vector3(-3.627*wide,-4.551,1.24))
+	else: left.position = offhand
 	_anchor(sleeve,pose*GRIP_WRIST,elbow)
 
 func _flail_follow(part,pose:Transform3D,t:float,heavy:bool,age:float,move:float):
@@ -1401,9 +1417,13 @@ func _long_action(part,spec,dt,reload,recoil):
 	var twist=Vector3(.223,0.,-.172)
 	var reach=Vector3(.163,-.834,1.939)
 	match part.feed:
-		"top":
+		"top","reservoir":
 			drop=Vector3(-1.813,2.511,-.711)
 			reach=Vector3(.488,1.551,1.529)
+		"wheel":
+			drop=Vector3(-1.749,-.532,-.151)
+			reach=Vector3(.406,-.116,1.613)
+			twist=Vector3(-.028,.419,-.18)
 		"belt","power","drum":
 			drop=Vector3(-1.084,-3.465,.117)
 			reach=Vector3(-.258,-.938,1.581)
@@ -1421,6 +1441,11 @@ func _long_action(part,spec,dt,reload,recoil):
 	part.mag.rotation=twist*pull
 	part.forearm.position=reach*grab+part.mag.position
 	part.forearm.rotation=twist*pull*.56
+	if part.feed=="wheel":
+		var index=smoothstep(.029,.264,shot_age)
+		var loading=smoothstep(.29,.69,reload)
+		part.mag.rotation.z+=TAU/6.*(index+6.*loading)
+		part.mag.position+=part.axle-part.mag.basis*part.axle
 	if part.has("pump"):
 		var pump=.749*sin(PI*clampf((shot_age-.119)/.335,0.,1.))
 		part.pump.position.z=pump

@@ -47,7 +47,7 @@ func run():
 			click("group"+str(n))
 			expect(not g.hud.locker.ids.is_empty(),"filter nonempty "+group[n])
 			for id in g.hud.locker.ids:
-				expect(n==0 or Kit.FAMILY[id]==group[n] or (group[n]=="英雄" and id in Kit.HERO),"class "+id)
+				expect(n==0 or Kit.FAMILY[id]==group[n] or (group[n]=="特种" and Kit.FAMILY[id]=="弩箭") or (group[n]=="英雄" and id in Kit.HERO),"class "+id)
 		click("group0")
 		click("standard")
 		originals+=g.hud.locker.ids.size()

@@ -171,7 +171,7 @@ static func _cut(hud,t:float,level:int) -> void:
 	_glint(hud,_edge(head),(27.+25.*split)*flare,shine)
 
 
-static func draw(hud,center:Vector2,elapsed:float,combo:int) -> void:
+static func draw(hud,center:Vector2,elapsed:float,combo:int,custom:Texture2D=null) -> void:
 	if elapsed<0. or elapsed>=DURATION: return
 	var t:=elapsed
 	var level:=clampi(combo-1,0,3)
@@ -187,12 +187,16 @@ static func draw(hud,center:Vector2,elapsed:float,combo:int) -> void:
 	hud.draw_set_transform(p,0.,Vector2.ONE*unit)
 	_sprite(hud,_halo,Vector2.ZERO,Vector2(198,110),fade*(.24+.71*heat))
 	var scale:=(1.-.18*wind+.095*stamp-.065*press)*(1.+.016*level)*(1.-.18*leave)
-	_sprite(hud,_ink,Vector2(2.,-1.),Vector2(164,119)*scale,fade)
+	if not custom: _sprite(hud,_ink,Vector2(2.,-1.),Vector2(164,119)*scale,fade)
 	hud.draw_set_transform(p,0.,Vector2.ONE*unit*.445)
 	_cut(hud,t,level)
 	_fragments(hud,t,level)
 	hud.draw_set_transform(p,-.096*wind,Vector2.ONE*unit)
-	_sprite(hud,_glyph,Vector2.ZERO,Vector2.ONE*92.*scale,fade)
+	if custom:
+		var size=custom.get_size()
+		size*=minf(186./size.x,124./size.y)
+		_sprite(hud,custom,Vector2.ZERO,size*scale,fade)
+	else: _sprite(hud,_glyph,Vector2.ZERO,Vector2.ONE*92.*scale,fade)
 	_glint(hud,Vector2(23.,-29.)*scale,17.,heat)
 	if combo>=2:
 		# The count belongs only to blade finishes. Leave the upper sight

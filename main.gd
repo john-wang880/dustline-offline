@@ -24,6 +24,7 @@ const RESERVES=[Vector3(-20,0,2),Vector3(19,0,17),Vector3(2,0,-21),Vector3(4,0,1
 var stock=[36,14]
 var bags=Kit.BASES.duplicate(true)
 var bag=0
+var hero_kit=false
 var pending_bag=0
 var draft=[]
 var locker_tab=0
@@ -175,6 +176,8 @@ func _ready():
 		depot=options.get_value("game","depot",true)
 		city=options.get_value("game","city",true)
 		daylight=options.get_value("game","sun",true)
+		sfx.personal.enabled=options.get_value("game","personal",true)
+	if not prefs_path.is_empty(): sfx.personal.apply(sfx._bank,sfx.loose)
 	equip(bag)
 	change_map(depot,city)
 	apply_options()
@@ -234,6 +237,7 @@ func apply_options():
 	options.set_value("game","depot",depot)
 	options.set_value("game","city",city)
 	options.set_value("game","sun",daylight)
+	options.set_value("game","personal",sfx.personal.enabled)
 	if prefs_path!="": options.save(prefs_path)
 
 func weapon_id():
@@ -269,6 +273,7 @@ func equip(index:int):
 	ballistics.interrupt(self)
 	edge.reset()
 	if player: _remember_ammo()
+	hero_kit=false
 	bag=index
 	primary=bags[bag][0]
 	sidearm=bags[bag][1]
@@ -290,6 +295,28 @@ func equip(index:int):
 		weapon=weapon if weapon<=2 else 0
 		previous=0 if weapon==2 else 2
 		shoot_time=maxf(shoot_time,ballistics.reserve_time.get(weapon_id(),0.))
+
+func switch_hero_kit():
+	if not player.hero or not finale or player.respawn>0.: return
+	if melee>0. or windup>0. or aux.stab>0.:
+		tell("动作结束后按 V 切换装备",.78)
+		return
+	_remember_ammo()
+	hero_kit=not hero_kit
+	# Special issue replaces just the main gun and melee weapon. It is
+	# temporary and shares ammo with identical weapons in all three bags.
+	primary="mgl" if hero_kit else bags[bag][0]
+	blade="claymore" if hero_kit else bags[bag][2]
+	_load_ammo()
+	fire=false
+	select_weapon(2 if weapon==2 else 0,true)
+	tell("英雄装备    1 榴弹炮    3 巨剑" if hero_kit else "已切回背包 0%d"%(bag+1),1.46)
+
+func reset_hero_kit():
+	if not hero_kit: return
+	hero_kit=false
+	primary=bags[bag][0]
+	blade=bags[bag][2]
 
 func locker():
 	if panel=="locker":
@@ -320,6 +347,7 @@ func close_locker(accept:bool):
 	if state=="paused": resume()
 
 func cleanup():
+	reset_hero_kit()
 	if duel: blade=bags[bag][2]
 	drill_hint=""
 	drill_until=-1.
@@ -487,6 +515,7 @@ func on_change():
 	sfx.cancel_blade()
 	edge.reset()
 	if clock>0.: _remember_ammo()
+	reset_hero_kit()
 	weapon=3 if player.infected else 0
 	belt_active=false
 	previous=2
@@ -540,6 +569,13 @@ func _input(event):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_F8:
+				if state=="menu" and panel=="":
+					sfx.clear_match()
+					sfx.personal.apply(sfx._bank,sfx.loose)
+					hud.media_notice=t+3.
+					sfx.play("select",.5)
+				return
 			KEY_F11:
 				fullscreen=not fullscreen
 				apply_options()
@@ -603,6 +639,7 @@ func _input(event):
 			KEY_SPACE: jumping=true
 			KEY_F: power()
 			KEY_E: use_action()
+			KEY_V: switch_hero_kit()
 			KEY_X:
 				if cure_time<=0.: player.promote()
 
@@ -682,8 +719,11 @@ func power():
 func use_action():
 	if player.respawn>0: return
 	if finale and not player.ascended and (not player.infected or player.alpha):
+		if weapon==4 and melee>0.: return
+		var holding_blade=weapon==2
 		player.evolve()
-		tell("母体狂化    2 蚀星    3 利爪" if player.infected else "英雄觉醒   射击与刀锋强化")
+		if player.hero and holding_blade: select_weapon(2)
+		tell("母体狂化    2 蚀星    3 利爪" if player.infected else "英雄觉醒    按 V 切换榴弹炮与巨剑")
 	elif serum>0 and not cured and player.infected and cure_time<=0.:
 		cure_time=2.
 		serum=0.

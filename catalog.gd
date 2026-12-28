@@ -51,6 +51,7 @@ const PRIMARY=[
 	["striker","破门者","霰弹","breaker","red",0xff7d5b,69,176,12,2.21,6.65,1.22,.026,"dot",8,"drum","鼓轮连发，火力覆盖广"],
 	["m1887","M1887","霰弹","lever","wood",0xf3a961,107,79,6,1.69,8.05,1.4,.020,"iron",8,"lever","杠杆上膛，近距离击退极强"],
 
+	["awp","AWP","狙击","awp","olive",0xcad189,728,81,10,1.76,6.7,1.17,.009,"scope",1,"bolt","栓动狙击，兼顾射速和远距威力"],
 	["awm","AWM","狙击","awm","olive",0xbacd8e,838,58,10,2.04,7.4,1.37,.012,"scope",1,"bolt","旋转后拉枪机，开镜可贯穿两人"],
 	["svd","SVD","狙击","svd","wood",0xd99456,341,174,12,1.75,5.7,1.05,.009,"scope",1,"pierce","木制镂空托，半自动连狙"],
 	["barrett","M107","狙击","bar","slate",0xc7d4dd,1020,52,10,2.65,8.55,1.44,.016,"scope",1,"heavy","大型制退器，最高可贯穿三人"],
@@ -62,6 +63,8 @@ const PRIMARY=[
 	["qbu88","88 式","狙击","qbu","olive",0x9eb79b,333,181,15,1.73,5.35,.97,.007,"scope",1,"pierce","短身无托连狙，后坐轻"],
 	["m200","M200","狙击","chey","sand",0xeac798,928,53,7,2.18,8.12,1.41,.013,"scope",1,"bolt","超长浮置枪管，远距重击"],
 	["solar","日蚀","狙击","sun","red",0xff8055,905,57,8,2.04,7.6,1.36,.012,"scope",1,"nova","命中后迸发小范围热浪"],
+	["mgl","雷鸣榴弹炮","特种","mgl","sand",0xffb34f,724,92,6,2.75,7.4,1.51,.009,"dot",1,"mortar","六发转轮榴弹，弹道下坠，碰撞后爆炸"],
+	["g11_support","G11 堡垒","机枪","g11box","blue",0x7ccfff,89,792,120,2.49,3.44,.772,.008,"optic",1,"ripple","高容量上置供弹，连射每六发可贯穿目标"],
 	["crossbow","复合弩","弩箭","bow","moss",0xa6dea1,776,64,5,1.79,8.0,1.01,.004,"optic",1,"arrow","弩矢需要飞行时间，命中产生冲击波"]
 ]
 const SIDEARMS=[
@@ -97,6 +100,8 @@ const MELEE=[
 	["kukri","尼泊尔弯刀","长刃","kukri","wood",0xc89562,538,3.05,.273,"cut","","前重弯刃，右键斜劈"],
 	["machete","开山刀","长刃","chopper","olive",0xbaca83,560,2.98,.29,"cut","push","厚背短砍刀，劈砍强化击退"],
 	["scimitar","波斯弯刀","长刃","sabre","gold",0xffcd72,536,3.18,.319,"wide","","弧形单刃，重击横扫多个目标"],
+	["claymore","赤曜巨剑","长刃","claymore","red",0xff8151,632,3.45,.381,"wide","push","双手巨剑，横扫可将一排追兵击退"],
+	["warhammer","震山锤","工具","warhammer","blue",0x88daff,654,3.19,.348,"chop","stun","双手战锤，重击短暂打断对手的攻击"],
 	["sunblade","曜石重剑","长刃","sunblade","gold",0xf4c859,638,3.32,.39,"wide","sun","横扫命中多名敌人时回复生命"],
 	["sword","花纹钢剑","长刃","sword","blue",0xa7dbfc,589,3.21,.33,"cut","","双刃长剑，重砍距离远"],
 	["light","光束剑","长刃","beam","cyan",0x4bf7f5,515,3.16,.267,"wide","chill","离子刃重击横扫，命中后减速"],
@@ -174,6 +179,7 @@ const PACKAGES=[
 	["gat_festival","gatling","M134 红杉","red",0xff6950,210,1.03,1.04,"hip","light"],
 	["gat_silver","gatling","M134 银沙","silver",0xdbe6e8,200,.98,1.07,"hip","steady"],
 	["jack_gilt","jack","气锤 鎏金","gold",0xffc860,14,1.05,1.09,"carry","steady"],
+	["lr4_field","lr4","LR4 哨兵","moss",0xaccca3,24,1.08,1.073,"scope","quiet"],
 	["awm_s","awm","AWM S","moss",0xb2ce99,12,1.04,1.02,"scope","quiet"],
 	["awm_gilt","awm","AWM 鎏金","gold",0xffc860,15,1.02,1.1,"scope","light"],
 	["ten_star","qbu10","10 赤曜","red",0xff7953,8,1.06,1.03,"scope","light"],
@@ -199,6 +205,7 @@ const EDGES=[
 	["kukri_gilt","kukri","弯刀 鎏金","gold",0xffcd69,592,3.13,.272,"bypass"],
 	["kukri_glass","kukri","弯刀 星环","violet",0xd58cff,579,3.2,.29,"chill"],
 	["machete_worn","machete","砍刀 荒火","red",0xff7348,581,3.03,.279,"stun"],
+	["shovel_field","shovel","军铲 荒野","moss",0x94c371,570,3.22,.287,"stun"],
 	["shovel_gilt","shovel","军铲 鎏金","gold",0xffcd69,596,3.19,.30,"push"],
 	["hatchet_gilt","hatchet","手斧 鎏金","gold",0xffcd69,589,2.97,.237,"push"],
 	["fang_gilt","fang","双刃 鎏金","gold",0xffcd69,509,2.72,.208,"bypass"],

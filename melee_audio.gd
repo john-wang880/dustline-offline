@@ -7,12 +7,12 @@ const SWING={
 	"gloves":"boxing","knuckle":"boxing","flail":"chain","tonfa":"baton",
 	"bat":"baton","beam":"hum","fang":"cross","antler":"cross","punch":"cross",
 	"sunblade":"sail","sabre":"sail","scythe":"sail","shovel":"sail",
-	"sword":"sail","kukri":"hew","chopper":"hew"}
+	"sword":"sail","kukri":"hew","chopper":"hew","claymore":"sail","warhammer":"baton"}
 const LENGTH={"boxing":.17,"chain":.36,"baton":.24,"hum":.267,"cross":.2,"sail":.33,"hew":.28}
 const EQUIP={"gloves":"strap","knuckle":"strap","flail":"links","tonfa":"stick","bat":"stick","beam":"ignite","antler":"twin","fang":"twin","punch":"twin"}
 const CONTACT={
 	"gloves":"punch","knuckle":"punch","bat":"bash","pry":"bash","mace":"bash",
-	"tonfa":"bash","flail":"bash","shovel":"bash","beam":"ion",
+	"tonfa":"bash","flail":"bash","shovel":"bash","beam":"ion","warhammer":"bash","claymore":"hew_bite",
 	"fang":"twin_bite","antler":"twin_bite","punch":"twin_bite",
 	"sunblade":"hew_bite","sabre":"hew_bite","scythe":"hew_bite","chopper":"hew_bite","kukri":"hew_bite","sword":"hew_bite"}
 

@@ -11,6 +11,7 @@ const PAN_STEPS := 4
 
 var _bank := {}
 var loose := {}
+var personal=preload("res://personal_media.gd").new()
 var _mix := PackedFloat32Array()
 var _rng := RandomNumberGenerator.new()
 var _voices: Array[AudioStreamPlayer] = []
@@ -31,6 +32,8 @@ func _ready() -> void:
 	_infected_pulse()
 	preload("res://firing_audio.gd").render(self)
 	MeleeAudio.render(self)
+	_stamp()
+	_save("stamp_only",.74)
 	for cue in MeleeAudio.loose_sounds(): loose[_bank[cue]]=true
 	_rng.randomize()
 
@@ -273,6 +276,10 @@ func cancel_blade() -> void:
 
 
 func blade(cue: String, weapon: String, strong: bool = true) -> void:
+	var custom=personal.cue_for(weapon,cue,strong)
+	if not custom.is_empty():
+		play(custom,.94 if strong or cue=="finish" else .79)
+		return
 	var layers=MeleeAudio.action(cue,weapon,strong)
 	if layers:
 		play(layers[0],layers[1],layers[2],layers[3])

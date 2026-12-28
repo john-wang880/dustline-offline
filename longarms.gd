@@ -22,6 +22,8 @@ const LAYOUTS={
 	"ots":["bull","laminate",-2.4,-5.06,-5.81,1.29,"arc",2.84],
 	"f2k":["bull","arc",-2.61,-5.97,-6.62,1.26,"stanag",2.96],
 	"g11":["bull","plate",-2.21,-6.42,-6.92,1.26,"top",3.32],
+	"g11box":["bull","synth",-2.83,-7.01,-7.52,1.42,"reservoir",3.61],
+	"mgl":["telescopic","tube",-3.91,-5.67,-6.32,-2.81,"wheel",3.41],
 	"rush":["boot","synth",-3.07,-5.82,-6.63,-2.35,"slant",3.37],
 	"watch":["bull","synth",-2.37,-6.89,-7.885,1.42,"power",3.61],
 	"arc":["bull","synth",-2.52,-5.98,-6.91,1.26,"power",3.25],
@@ -42,6 +44,7 @@ const LAYOUTS={
 	"breaker":["boot","rail",-3.55,-5.66,-7.17,-2.53,"drum",3.74],
 	"lever":["classic","wood",-3.2,-5.81,-7.99,-2.23,"tube",3.85],
 	"awm":["thumb","plate",-3.52,-6.29,-10.57,-2.59,"short",4.29],
+	"awp":["thumb","taper",-3.19,-5.85,-9.56,-2.34,"short",4.11],
 	"svd":["frame","laminate",-3.41,-6.01,-10.28,-2.54,"slant",4.29],
 	"bar":["frame","holes",-3.83,-7.11,-11.66,-2.61,"square",4.61],
 	"msr":["frame","rail",-3.43,-6.93,-10.82,-2.56,"short",4.25],
@@ -85,9 +88,11 @@ func build():
 	_butt()
 	part("butt")
 	data.bull=bull
-	_receiver()
-	_jacket()
-	_barrel()
+	if form=="mgl": _launcher()
+	else:
+		_receiver()
+		_jacket()
+		_barrel()
 	_sight()
 	_signature()
 	_auxiliary()
@@ -98,6 +103,62 @@ func build():
 		m._grip()
 		part("forearm")
 	fire_point()
+
+func _launcher():
+	# The uppermost chamber sits in line with the barrel. The cylinder
+	# rotates under the sight bridge, independently of the rear gate.
+	m._panel(body,.985,[.53,.33,.46,-.391,-.26,-.492,-.39,-.777,-1.47,-.703,-1.59,-.279,-1.67,.394],.057)
+	grip(-.173,1.02)
+	m._box(stock,0,.412,-2.09,.75,.179,5.033,.042)
+	_rail(-3.941,-.108,.541,.696)
+	m._barrel(MATTE,-1.59,-1.412,1.015,-.693)
+	m._barrel(GUN,-1.439,-1.345,.777,-.693)
+	m._barrel(body,-1.372,-1.208,.314,-.693)
+	m._barrel(trim,-1.229,-1.18,.174,-.693)
+	m._barrel(GUN,-3.893,-4.044,1.041,-.693)
+	m._barrel(stock,-4.058,-4.134,.962,-.693)
+	for s in [-1.,1.]:
+		m._box(DARK,.491*s,.193,-.881,.113,.17,1.058,.028)
+		m._box(trim,.559*s,.193,-.604,.068,.102,.446,.011)
+		m._box(stock,.523*s,-.143,-.739,.081,.2,.54,.041)
+		pins(-1.377,-.238,.521,2,1.313,.074)
+		m._tube(GUN,X*.839*s+Vector3(0,-.818,-4.17),X*.389*s+Vector3(0,-.628,-4.53),.141)
+	m._barrel(MATTE,-4.022,-6.344,.429)
+	m._barrel(body,-4.08,-5.89,.511)
+	for i in 8:
+		var z=-4.259-i*.178
+		m._barrel(stock,z,z-.101,.539)
+		m._barrel(DARK,z-.108,z-.129,.542)
+	m._barrel(GUN,-5.8,-6.285,.493)
+	m._barrel(trim,-5.891,-5.94,.508)
+	m._barrel(MATTE,-6.26,-6.453,.549)
+	m._barrel(STEEL,-6.439,-6.464,.441)
+	m._barrel(INK,-6.461,-6.477,.408)
+	m._panel(DARK,.503,[-4.154,-.427,-4.498,-1.812,-4.897,-1.743,-4.784,-.698,-5.355,-.49],.045)
+	for i in 6:
+		m._tube(stock,Vector3(0,-.794-.158*i,-4.472-i*.041),Vector3(0,-.865-.158*i,-4.496-i*.041),.277)
+	data.tip=Vector3(0,0,-6.518)
+
+func _chambers():
+	var pivot=Vector3(0,-.693,seat)
+	data.axle=pivot
+	m._tube(DARK,pivot-Z*1.033,pivot+Z*1.136,.579,-1,18)
+	for i in 6:
+		var axis=Y.rotated(Z,i*TAU/6.)
+		var p=pivot+axis*.693
+		m._tube(GUN,p-Z*.986,p+Z*1.127,.35,-1,14)
+		m._tube(body,p-Z*.739,p+Z*.891,.37,-1,12)
+		m._tube(stock,p-Z*.622,p+Z*.744,.374,-1,12)
+		m._tube(MATTE,p+Z*1.124,p+Z*1.15,.354,-1,12)
+		m._tube(0xad6538,p+Z*1.143,p+Z*1.179,.298,-1,14)
+		m._tube(0xfad68b,p+Z*1.176,p+Z*1.183,.229,-1,12)
+		m._tube(MATTE,p+Z*1.18,p+Z*1.191,.081)
+		var a=pivot+axis*1.077
+		m._tube(trim,a+Z*.862,a+Z*.357,.038)
+		m._tube(DARK,a+Z*.201,a-Z*.628,.051)
+	for z in [.93,-.835]:
+		m._tube(DARK,pivot+Z*z,pivot+Z*(z+.133),1.078,-1,24)
+		m._tube(trim,pivot+Z*(z+.057),pivot+Z*(z+.084),1.085,-1,24)
 
 func _butt():
 	if bull:
@@ -414,7 +475,7 @@ func _sight():
 		return
 	if dot=="optic":
 		var center=Vector3(0,1.154,z)
-		var integrated=form in ["aug","p90","f2k","g11","xm"]
+		var integrated=form in ["aug","p90","f2k","g11","g11box","xm"]
 		if integrated:
 			var start=front-.659
 			var stop=.243
@@ -523,6 +584,16 @@ func _signature():
 func _feeder():
 	var z=seat
 	match magazine:
+		"wheel": _chambers()
+		"reservoir":
+			for s in [-1.,1.]:
+				var x=.502*s
+				m._box(body,x,.356,-1.643,.398,.475,6.081,.041)
+				m._box(stock,x,.408,-1.661,.404,.226,5.604,.027)
+				for i in 14:
+					m._box(trim,x*1.417,.363,-3.981+i*.336,.034,.111,.158,.012)
+				m._box(MATTE,x,.432,1.348,.449,.667,.204,.062)
+				m._box(trim,x,.405,1.461,.21,.188,.021,.023)
 		"tube":
 			m._barrel(0xad7432,end+.284,front+.294,.157,-.438)
 			m._barrel(0xc4a673,front+.201,front+.357,.172,-.438)
@@ -600,6 +671,7 @@ func _feeder():
 	data.feed=magazine
 
 func _moving_parts():
+	if form=="mgl": return
 	if form=="gat":
 		m._barrel(MATTE,-3.661,bore,.201)
 		for i in 6:

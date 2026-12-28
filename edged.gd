@@ -3,6 +3,7 @@ extends "res://workbench.gd"
 # Bevel stations run along +Y. The two Z coordinates are the spine and
 # edge. The fourth coordinate is thickness, so the edge narrows to a point.
 const BLADES={
+	"claymore":[[0.,-.588,.588,.221],[.563,-.854,.89,.219],[1.153,-.583,.632,.195],[1.672,-.692,.619,.187],[4.903,-.492,.576,.166],[6.022,-.446,.611,.152],[6.721,-.57,.617,.114],[7.86,-.074,.092,.04],[8.065,.001,.002,.012]],
 	"bayonet":[[.11,-.292,.31,.091],[.476,-.292,.314,.088],[2.496,-.259,.299,.073],[3.231,-.216,.146,.046],[3.87,-.093,-.086,.003]],
 	"kris":[[.12,-.381,.396,.076],[.497,-.282,.312,.09],[.849,-.19,.422,.083],[1.19,-.236,.293,.081],[1.57,-.364,.158,.078],[1.978,-.183,.298,.069],[2.37,-.109,.312,.061],[2.811,-.229,.177,.054],[3.172,-.267,.036,.046],[3.617,-.065,.135,.037],[4.041,.012,.015,.002]],
 	"spike":[[.12,-.263,.294,.139],[.376,-.243,.268,.146],[3.146,-.137,.168,.084],[4.174,-.021,.022,.011],[4.432,0,.002,.002]],
@@ -15,6 +16,7 @@ const BLADES={
 	"punch":[[-.317,-.264,.244,.129],[.218,-.32,.322,.121],[.952,-.18,.21,.087],[1.829,0,.002,.004]]}
 const CUFF=Vector3(.315,-1.586,.356)
 const HEADS={
+	"claymore":Vector3(0,6.35,.613),"warhammer":Vector3(0,4.691,1.387),
 	"sunblade":Vector3(0,6.45,.446),"gloves":Vector3(0,-.563,-.748),
 	"bayonet":Vector3(0,3.534,.01),"kris":Vector3(0,3.67,.081),"spike":Vector3(0,4.216,0.),
 	"kukri":Vector3(0,5.122,1.463),"chopper":Vector3(0,5.007,.49),"sabre":Vector3(0,6.164,-.908),
@@ -26,7 +28,9 @@ const HEADS={
 
 func build():
 	data.bevel=HEADS[form]
-	if form in BLADES:
+	if form in ["claymore","warhammer"]:
+		_large()
+	elif form in BLADES:
 		_hilt()
 		_steel()
 	elif form=="beam": _beam()
@@ -51,8 +55,58 @@ func build():
 			data.pair.hand.position=Vector3(-.42,-.543,1.016)
 	else:
 		if not display:
-			m._free_hand()
-			part("left")
+			if form in ["claymore","warhammer"]:
+				m._fist(-.903,0)
+				part("left")
+				m._sleeve(O,Y*3.6)
+				part("support")
+			else:
+				m._free_hand()
+				part("left")
+
+func _large():
+	_wrap(-3.109,-.122,.284,DARK)
+	for n in [-3.164,-1.623,-.212]:
+		m._tube(body,n*Y,(n+.124)*Y,.343,.375,10)
+		m._tube(trim,n*Y,(n+.031)*Y,.363,-1,10)
+	m._tube(GUN,-3.12*Y,-3.56*Y,.306,.437,8)
+	m._tube(trim,-3.49*Y,-3.69*Y,.474,.262,8)
+	m._tube(body,-3.67*Y,-3.931*Y,.279,.031,8)
+	if form=="claymore":
+		_steel()
+		m._panel(body,.571,[-1.769,.52,-1.599,.173,-.507,-.127,.0,-.439,.531,-.149,1.671,.192,1.822,.586,.382,.198,-.084,.945,-.419,.137],.07)
+		for s in [-1.,1.]:
+			var p=Z*s*1.698+Y*.36
+			m._tube(R.GOLD,p-Z*s*.218,p+Z*s*.116,.144,.237,8)
+			m._tube(trim,p+Z*s*.096,p+Z*s*.518+Y*.288,.25,.025,6)
+			m._tube(R.BRASS,X*.218*s+Y*.159,X*.391*s+Y*.159,.343,.277,8)
+			m._tube(DARK,X*.389*s+Y*.159,X*.412*s+Y*.159,.194,-1,8)
+			m._tube(R.LAVA,X*.415*s+Y*.159,X*.437*s+Y*.159,.131,-1,8)
+			m._tube(R.LAVA,Vector3(.233*s,.638,.002),Vector3(.16*s,5.96,.003),.042,.014,6)
+			for j in 6:
+				var a=Y*(1.183+j*.636)+X*s*(.222-j*.008)
+				m._tube(R.GOLD,a+Z*.092,a+Z*.244+Y*.147,.031,.017,5)
+	else:
+		m._tube(stock,-Y*.092,Y*4.558,.281,.34,10)
+		for n in range(9):
+			var p=Y*(.13+.423*n)
+			m._tube(body,p,p+Y*.256,.325,.343,8)
+			m._tube(trim,p,p+Y*.043,.341,-1,8)
+		m._box(body,0,4.677,0,1.336,1.517,1.589,.188)
+		m._box(stock,0,4.677,.04,1.42,1.299,1.143,.124)
+		for s in [-1.,1.]:
+			var p=Y*4.676+Z*s*.689
+			m._tube(MATTE,p,p+Z*s*.38,.727,.62,8)
+			m._tube(STEEL,p+Z*s*.219,p+Z*s*.705,.692,.831,8)
+			m._tube(trim,p+Z*s*.365,p+Z*s*.473,.817,-1,8)
+			m._tube(GUN,p+Z*s*.674,p+Z*s*.844,.837,.752,8)
+			var a=Y*4.676+X*s*.61
+			m._tube(DARK,a,a+X*s*.163,.443,-1,8)
+			m._tube(trim,a+X*s*.146,a+X*s*.184,.346,-1,8)
+			m._tube(body,a+X*s*.181,a+X*s*.216,.237,-1,8)
+			for j in 4:
+				var bolt=a+Y.rotated(X,PI*.25+j*PI*.5)*.618
+				m._tube(STEEL,bolt,bolt+X*s*.154,.073,-1,6)
 
 func _wrap(lo,hi,radius,color):
 	m._tube(color,Y*lo,Y*hi,radius,radius*.979,12)
