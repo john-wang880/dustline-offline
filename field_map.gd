@@ -191,6 +191,10 @@ func draw(h,g):
 		var q=pos(drop.pos)
 		h.draw_circle(q,8,h.INK,true,-1,true)
 		h.icon("cross",q.x,q.y,MINT,.46)
+	if g.cache.available>0. and not g.player.infected:
+		g.cache.marker(h,pos(g.cache.pos),11.)
+		g.cache.marker(h,Vector2(x+13,y+409),10.)
+		h.txt(g.Kit.LABELS[g.cache.gear]+"   %d 秒"%ceili(g.cache.available),x+42,y+409,15,AMBER)
 	if g.practice and not g.trial.failed and g.progress<g.courses()[g.drill].heights.size():
 		var goal=pos(g.trial.target)
 		h.draw_circle(goal,13,h.INK,true,-1,true)

@@ -341,7 +341,7 @@ func _options():
 			txt(rows[i][1],xx+127,yy-1,17,TEXT)
 		line(x+40,y+401,x+706,y+401,SOFT)
 		txt("人类",x+44,y+435,17,CYAN)
-		txt("守到计时结束。触碰绿色补给箱恢复生命和弹药。",x+119,y+435,17)
+		txt("绿箱补血补弹，到金箱旁按 H 领枪。英雄按 V 切换装备。",x+119,y+435,17)
 		txt("变异体",x+44,y+477,17,RED)
 		txt("倒下 4 秒后重生。终极变异中感染 3 人可按 X 进化为母体。",x+119,y+477,17)
 		txt("终极",x+44,y+519,17,GOLD)
@@ -410,6 +410,9 @@ func _radar():
 		if drop.delay>0: continue
 		var rel=view*Vector2(drop.pos.x,drop.pos.z)
 		if rel.length()<74: icon("cross",p.x+rel.x,p.y+rel.y,Color("abf69b"),.29)
+	if g.cache.available>0. and not g.player.infected:
+		var beacon=view*Vector2(g.cache.pos.x,g.cache.pos.z)
+		g.cache.marker(self,p+beacon.limit_length(70),7.9)
 	for f in g.fighters:
 		if not chart.known(g,f): continue
 		var q=p+(view*Vector2(f.position.x,f.position.z)).limit_length(74)
@@ -534,6 +537,7 @@ func _game():
 				elif f.chill>0: txt("减速",x,y-16,14,CYAN,.5,true)
 				if f.shield>0: rect(x-27,y-4,54*f.shield/180.,3,Color("83bbff"))
 	_radar()
+	if not scoped: g.cache.status(self,g)
 	if g.practice:
 		_drill_hud()
 		return
@@ -607,7 +611,7 @@ func _game():
 		for k in 5:
 			cut(172+k*12,h-75,11,13,GOLD if g.attack_percent>=130+k*30 else SOFT,3)
 		cut(width-407,h-85,380,34,PLATE,6)
-		txt("B  英雄" if g.hero_kit else "B  背包 0%d"%(g.bag+1),width-390,h-69,15,TEXT)
+		txt("B  英雄" if g.hero_kit else ("B  补给" if g.cache.equipped else "B  背包 0%d"%(g.bag+1)),width-390,h-69,15,TEXT)
 		txt("4  %s × %d"%[Kit.LABELS[g.payload],g.grenades],width-290,h-69,15,GOLD if g.grenades>0 else TEXT)
 		txt("5  %s × %d"%[Kit.LABELS[g.backup_throw()],g.pouch],width-46,h-69,15,CYAN if g.pouch>0 else TEXT,1.)
 		if g.weapon==4: rect(width-155 if g.belt_active else width-290,h-55,105,2,CYAN if g.belt_active else GOLD)

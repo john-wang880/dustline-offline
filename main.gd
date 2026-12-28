@@ -135,6 +135,7 @@ var feed=[]
 var FX=[]
 var burst_texture:GradientTexture2D
 var supply=[]
+var cache=preload("res://weapon_cache.gd").new()
 var serum=0.
 var cured=false
 var win=false
@@ -278,6 +279,7 @@ func equip(index:int):
 	ballistics.interrupt(self)
 	edge.reset()
 	if player: _remember_ammo()
+	cache.disarm(self)
 	hero_kit=false
 	bag=index
 	primary=bags[bag][0]
@@ -307,6 +309,7 @@ func switch_hero_kit():
 		tell("动作结束后按 V 切换装备",.78)
 		return
 	_remember_ammo()
+	cache.disarm(self)
 	hero_kit=not hero_kit
 	# Special issue replaces just the main gun and melee weapon. It is
 	# temporary and shares ammo with identical weapons in all three bags.
@@ -352,6 +355,7 @@ func close_locker(accept:bool):
 	if state=="paused": resume()
 
 func cleanup():
+	cache.reset(self)
 	reset_hero_kit()
 	if duel: blade=bags[bag][2]
 	drill_hint=""
@@ -523,6 +527,9 @@ func on_change():
 	sfx.cancel_blade()
 	edge.reset()
 	if clock>0.: _remember_ammo()
+	if player.infected:
+		cache.disarm(self)
+		cache.issued=""
 	reset_hero_kit()
 	weapon=3 if player.infected else 0
 	belt_active=false
@@ -656,6 +663,7 @@ func _input(event):
 			KEY_F: power()
 			KEY_E: use_action()
 			KEY_V: switch_hero_kit()
+			KEY_H: cache.take(self)
 			KEY_X:
 				if cure_time<=0.: player.promote()
 
@@ -1278,6 +1286,7 @@ func spawn_ammo(pos):
 	supply.append({"node":box,"pos":pos,"delay":0.})
 
 func _update_items(dt):
+	cache.tick(self,dt)
 	ordnance.tick(self,dt)
 	missiles.tick(self,dt)
 	for i in range(FX.size()-1,-1,-1):
