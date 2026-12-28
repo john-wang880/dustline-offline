@@ -28,3 +28,9 @@ H004 至 H027 分别记录下列 6 款的三级潜能。部分资料只说明解
 | C038 双截龙 | H025–H027 | [12 月 29 日介绍](https://news.4399.com/gonglue/ssjj/xinwen/714402.html) · [次年 1 月的阶段说明](https://news.4399.com/gonglue/ssjj/wenda/715887.html) |
 
 双截龙的最后一级改变了其他玩家所见的效果。H027 的外环是为静态展示增加的可见性提示。M96 的三套纹饰细节为本项目自行设定。
+
+## 对比表没有列出的限时黄金款
+
+[10 月 17 日公告](https://news.4399.com/gonglue/ssjj/gonggao/685764.html)列出同批限时上架的黄金终结者、黄金 MG3、黄金地狱犬、黄金汤姆逊与黄金 95 式。A137 和 A138 据此补入，前者还有[后补图鉴页](https://news.4399.com/gonglue/ssjj/wuqi/wq/756311.html)，后者可与 [10 月底的评测](https://m.juxia.com/news/2016-10-31/222337.html)交叉核对。
+
+年末的 RPK 暗星、铁管左轮和酒吧凶器由 [12 月 27 日公告](https://news.4399.com/gonglue/ssjj/bbzq/713724.html)直接确认。毛瑟 M1932 还出现在 [2015 年 10 月 31 日的礼包公告](https://news.4399.com/gonglue/ssjj/huodong/568267.html)中。
