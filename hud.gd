@@ -160,7 +160,7 @@ func activate(key):
 			g.sfx.personal.enabled=not g.sfx.personal.enabled
 			g.apply_options()
 		"play": g.start()
-		"again": g.start(g.practice,g.drill,g.duel)
+		"again": g.start(g.practice,g.drill,g.duel,false,g.outpost.active)
 		"train": g.start(true)
 		"duel": g.start(false,0,true)
 		"sky": g.cycle_light()
@@ -473,7 +473,7 @@ func _drill_hud():
 	cut(cx-226,end-52,452,64,PLATE,8)
 	var lap=g.trial
 	txt(lap.hint(g),cx,end-34,17,GOLD if done else (RED if lap.failed else WHITE),.5)
-	txt("J   退出示范       T   回到起点       Y   换路线" if g.coach.running else "J   看示范      T   重来      Y   换路线      Esc   暂停",cx,end-8,15,TEXT,.5)
+	txt("J   退出示范       T   回到起点       Y   换路线" if g.coach.running else "J   看示范      T   重来      Y   换路线      C   守点对练",cx,end-8,15,TEXT,.5)
 	if g.coach.running: g.coach.overlay(self)
 	cut(29,end-49,195,60,PLATE,8)
 	txt("落脚高度",49,end-32,15,TEXT)
@@ -557,7 +557,7 @@ func _game():
 		return
 	if g.duel:
 		cut(cx-194,10,388,44,PLATE,7)
-		txt("疾袭反制" if g.rush_drill else "刀战特训",cx-166,31,19,GOLD)
+		txt("守点对练" if g.outpost.active else ("疾袭反制" if g.rush_drill else "刀战特训"),cx-166,31,19,GOLD)
 		txt("斩杀  %02d"%g.knife_kills,cx-37,31,18,CYAN)
 		txt("失守  %02d"%g.defeats,cx+80,31,18,WHITE)
 		var wait=g.fighters[1].respawn
@@ -574,6 +574,12 @@ func _game():
 		if g.rush_drill:
 			txt("无伤破防   %02d"%g.cuts_stopped,width-48,84,17,CYAN,1.,true)
 			txt("T 重来    Y 换刀",width-48,113,16,WHITE,1.,true)
+		if g.outpost.active:
+			var widget=139 if g.rush_drill else 76
+			cut(width-249,widget,225,100,PLATE,6)
+			txt(g.outpost.station[0]+"   /   "+g.outpost.lane()+"来袭",width-137,widget+23,17,CYAN,.5)
+			txt("V   换进攻方向",width-137,widget+53,16,WHITE,.5)
+			txt("C   返回跳箱",width-137,widget+78,16,TEXT,.5)
 	else:
 		cut(cx-149,9,93,39,Color("0c3145d1"),8)
 		cut(cx+56,9,93,39,Color("621c18c9"),8)
@@ -586,7 +592,7 @@ func _game():
 		txt("%02d:%02d"%[sec/60,sec%60],cx,26,24,RED if sec<=10 else WHITE,.5)
 		var mode=("终极时刻" if g.finale else "终极变异") if g.ultimate else "经典变异"
 		txt(mode+("   /   一爪感染" if g.lethal_claws else ""),cx,64,14,GOLD if g.finale or g.lethal_claws else WHITE,.5,true)
-	for i in g.feed.size():
+	for i in (0 if g.duel else g.feed.size()):
 		var f=g.feed[i]
 		if f[3]<g.clock: continue
 		var yy=46+i*35

@@ -21,6 +21,21 @@ func _initialize():
 	root.add_child.call_deferred(g)
 	run.call_deferred()
 
+func _sync_navigation():
+	# Physics and navigation run asynchronously even with --fixed-fps.
+	# Wait for this region to own a point, including after a map rotation.
+	var nav=g.get_world_3d().navigation_map
+	var deadline=Time.get_ticks_msec()+4500
+	var anchor=g.courses()[0].start
+	for i in 5: await physics_frame
+	while Time.get_ticks_msec()<deadline:
+		if NavigationServer3D.map_get_iteration_id(nav)>0 and NavigationServer3D.map_get_closest_point_owner(nav,anchor)==g.map.region.get_rid():
+			check(true,"navigation map synchronized")
+			return
+		OS.delay_msec(1)
+		await physics_frame
+	check(false,"level navigation sync timed out")
+
 func run():
 	g.set_process(false)
 	g.set_physics_process(false)
@@ -38,19 +53,9 @@ func run():
 	g.ultimate=true
 	g.initial_team=0
 	g.start()
-	for i in 5: await physics_frame
+	await _sync_navigation()
 	var space=g.get_world_3d().direct_space_state
 	var nav=g.get_world_3d().navigation_map
-	# Godot may complete the first navigation sync before the new region has
-	# finished its map iteration. Wait for this map, not an arbitrary delay.
-	var deadline=Time.get_ticks_msec()+3000
-	while Time.get_ticks_msec()<deadline:
-		if NavigationServer3D.map_get_closest_point_owner(nav,Map.START[0])==g.map.region.get_rid(): break
-		# A fixed-FPS headless run can exhaust 120 frames before the first
-		# background map build gets CPU time. Yield to that worker.
-		OS.delay_msec(1)
-		await physics_frame
-	check(NavigationServer3D.map_get_closest_point_owner(nav,Map.START[0])==g.map.region.get_rid(),"navigation map synchronized")
 	check(g.fighters.size()==12 and g.supply.size()==7,"live battle setup")
 	var test=PhysicsShapeQueryParameters3D.new()
 	test.shape=CapsuleShape3D.new()

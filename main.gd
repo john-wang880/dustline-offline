@@ -52,6 +52,7 @@ var slash_time=-10.
 var blade_streak=0
 var edge=Blade.new()
 var duel=false
+var outpost=preload("res://outpost.gd").new()
 var rush_drill=false
 var lethal_claws=false
 var cuts_stopped=0
@@ -393,6 +394,7 @@ func go_menu():
 	cleanup()
 	practice=false
 	duel=false
+	outpost.active=false
 	arms.position=Vector3.ZERO
 	arms.rotation=Vector3.ZERO
 	var poses=[Vector3(-.74,0,9.66),Vector3(5.68,0,-2.95),Vector3(7.14,1.75,5.10)]
@@ -415,7 +417,7 @@ func _trial_blade(step:int=1):
 	drill_hint=Kit.LABELS[blade]+"    "+Kit.PERKS[blade]
 	drill_until=clock+1.4
 
-func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false):
+func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,holding:bool=false):
 	if (training or sparring) and not (city or depot): change_map(true)
 	# T replaces both actors without rebuilding the training map. Keep
 	# their scorecards and the trial weapon outside the persistent loadout.
@@ -451,6 +453,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 	bob=0.
 	cleanup()
 	duel=sparring
+	outpost.begin(self,holding,retry)
 	for actor in gallery: actor.visible=false
 	clock=0.
 	remain=ULTIMATE_TIME if ultimate else DURATION
@@ -480,7 +483,9 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 		fighters.append(f)
 		if i==0: player=f
 		var spawn=courses()[drill].start if practice else starts[i]
-		f.init(self,i,NAMES[i],DUEL_POS[i] if duel else spawn,posts[i])
+		if duel: spawn=DUEL_POS[i]
+		if outpost.active: spawn=outpost.perch() if i==0 else outpost.entry()
+		f.init(self,i,NAMES[i],spawn,posts[i])
 	var ammo=Astral.AMMO if city else Depot.AMMO if depot else [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]
 	if not practice:
 		for pos in ammo: spawn_ammo(pos)
@@ -505,6 +510,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 		mutants=1
 		phased=true
 		pitch=-.07
+		if outpost.active: outpost.restore_view(self)
 	_input_mode(true)
 	if not practice and not retry: sfx.play("start")
 	_camera(0.)
@@ -670,13 +676,16 @@ func _input(event):
 			select_weapon(slots[posmod(slots.find(current_slot())+(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),slots.size())])
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
+			KEY_C:
+				if practice: start(false,drill,true,false,true)
+				elif outpost.active: start(true,drill)
 			KEY_T:
 				if practice: start(true,drill)
-				elif duel: start(false,0,true,true)
+				elif duel: start(false,drill,true,true,outpost.active)
 			KEY_Z:
 				if duel:
 					rush_drill=not rush_drill
-					start(false,0,true,true)
+					start(false,drill,true,true,outpost.active)
 			KEY_Y:
 				if practice: start(true,(drill+1)%courses().size())
 				elif duel: _trial_blade(-1 if event.shift_pressed else 1)
@@ -691,7 +700,11 @@ func _input(event):
 			KEY_SPACE: jumping=true
 			KEY_F: power()
 			KEY_E: use_action()
-			KEY_V: switch_hero_kit()
+			KEY_V:
+				if outpost.active:
+					outpost.alternate=not outpost.alternate
+					start(false,drill,true,true,true)
+				else: switch_hero_kit()
 			KEY_H: cache.take(self)
 			KEY_X:
 				if cure_time<=0.: player.promote()
@@ -1017,6 +1030,7 @@ func sightline(a:Vector3,b:Vector3) -> bool:
 	return clear(a,b) and not ordnance.obscured(a,b)
 
 func spawn_for(f):
+	if outpost.active: return outpost.respawn(self,f)
 	if duel:
 		if player.position.distance_to(DUEL_POS[1])>=5: return DUEL_POS[1]
 		if player.position.distance_to(DUEL_POS[0])>=5: return DUEL_POS[0]
@@ -1180,6 +1194,37 @@ func bot_shot(a,b,dist):
 		sfx.play("distant",.26*(1.-offset.length()/21.),clampf(offset.x/8.,-1,1))
 		bot_audio=.11
 
+func _lost_post(attacker):
+	# Recovery happens inside the enemy's hit frame. An unfinished jump,
+	# swing or burst must not fire when we place the player back on the roof.
+	defeats+=1
+	player.hp=player.max_hp
+	player.protection=1.25
+	player.velocity=Vector3.ZERO
+	player.reset_motion()
+	player.position=outpost.perch() if outpost.active else DUEL_POS[0]
+	attacker.change(true,rush_drill)
+	attacker.position=outpost.entry() if outpost.active else DUEL_POS[1]
+	attacker.velocity=Vector3.ZERO
+	drill_until=-1.
+	last_claw=-10.
+	launch_gap=-1.
+	fire=false
+	jumping=false
+	melee=0.
+	kick=0.
+	bob=0.
+	lean=0.
+	lift=0.
+	sprint=0.
+	sway=Vector2.ZERO
+	select_weapon(2,true)
+	yaw=0.
+	pitch=-.07
+	if outpost.active: outpost.restore_view(self)
+	_camera(0.)
+	tell("失守   注意重击前摇",1.05)
+
 func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.ZERO):
 	if b.protection>0 or b.respawn>0 or b.infected==a.infected: return
 	# Use the source of a confirmed hit. An airborne projectile can outlive
@@ -1264,20 +1309,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			reward("斩杀" if is_blade else ("爆头击杀" if crit else ("手雷击杀" if source=="grenade" else "击杀")),b.title)
 	else:
 		if duel and b==player:
-			drill_until=-1.
-			defeats+=1
-			player.hp=player.max_hp
-			player.protection=1.25
-			player.velocity=Vector3.ZERO
-			player.position=DUEL_POS[0]
-			yaw=0.
-			pitch=-.07
-			a.change(true,rush_drill)
-			last_claw=-10.
-			a.position=DUEL_POS[1]
-			a.velocity=Vector3.ZERO
-			_camera(0.)
-			tell("失守   注意重击前摇",1.05)
+			_lost_post(a)
 			return
 		b.change(true)
 		a.stats[1]+=1

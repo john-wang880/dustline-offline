@@ -128,28 +128,32 @@ func role():
 func merit():
 	return stats[0]*10+stats[1]*15+floori(stats[2]/200.)+(game.knife_kills*30 if id==0 else 0)
 
-func change(mut:bool,leader:bool=false,final_form:bool=false):
-	_form+=1
-	_claw_target=null
+func reset_motion():
 	landing_impact=0.
 	last_landing=0.
 	step_time=0.
-	ranged_delay=0.
 	_can_tuck=false
 	_jump_down=false
 	_ladder_lock=false
 	_ladder_delay=0.
 	_lane_pace=4.2
+	jump_buffer=0.
+	grace=0.
+	climbing=false
+	push=Vector3.ZERO
 	if tuck_ratio>0.: _set_tuck(1.,false,has_footing())
+
+func change(mut:bool,leader:bool=false,final_form:bool=false):
+	_form+=1
+	_claw_target=null
+	reset_motion()
+	ranged_delay=0.
 	ascended=final_form
 	shield=0.
 	safe_time=0.
 	anchored=false
 	fracture=0.
 	if mut and ascended: shield=180.
-	jump_buffer=0.
-	grace=0.
-	climbing=false
 	approach={}
 	pursuit.clear()
 	stuck=0.
@@ -173,7 +177,6 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	run_time=0
 	guard_time=0.
 	special=0
-	push=Vector3.ZERO
 	think=0
 	foe=null
 	time_alive=0
@@ -485,17 +488,29 @@ func _resolve_claw():
 	game.strike(self,target,(65 if ascended else 53) if alpha else (57 if ascended else 43),false,"claws")
 
 func _bot(dt:float):
-	if game.duel and game.rush_drill and alpha and time_alive<1.85:
+	var cresting=game.outpost.active and game.rush_drill and alpha
+	if game.duel and game.rush_drill and alpha and (time_alive<1.85 or cresting):
 		if protection>0.:
 			var toward=game.player.position-position
 			rotation.y=atan2(-toward.x,-toward.z)
 			simulate(dt,Vector3.ZERO,0.,false)
 			return
-		if special<=0. and position.distance_to(game.player.position)<=8.18:
-			rush()
-			game.sfx.play("dash",.62)
+		# On a ladder or a box chain the shield belongs on the final
+		# approach. Triggering it on the street uses it up before contact.
+		if special<=0.:
+			var target=game.player.position
+			var ready=position.distance_to(target)<=8.18
+			if cresting:
+				ready=absf(target.y-position.y)<1.24 and position.distance_to(target)<5.47 and game.sightline(position+UP*1.35,target+UP*1.2)
+			if ready:
+				rush()
+				game.sfx.play("dash",.62)
 	if _claw_target!=null and attack<=CLAW_LENGTH-CLAW_HIT+.000001:
+		var form=_form
 		_resolve_claw()
+		# A lost sparring exchange starts both actors over. Do not run a
+		# jump or replan with contacts cached from the previous station.
+		if form!=_form: return
 	think-=dt
 	# A grenade may burst between the previous decision and this trigger
 	# pull. Reacquire immediately. Claws already in motion stay physical.
@@ -528,7 +543,7 @@ func _bot(dt:float):
 			if delta.y>1. and delta.y<2.45 and (delta*MASK_XZ).length()<2.5:
 				dir=face
 				jump=true
-			if dist>5.0 and dist<11.0 and special<=0 and time_alive>1.5:
+			if not cresting and dist>5.0 and dist<11.0 and special<=0 and time_alive>1.5:
 				rush()
 			if cooldown<=0 and dist<CLAW_RANGE and game.clear(position+UP*1.25,foe.position+UP*1.04):
 				attack=CLAW_LENGTH

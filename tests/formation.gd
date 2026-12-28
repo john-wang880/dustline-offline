@@ -6,12 +6,7 @@ func run():
 	g.initial_team=0
 	g.ultimate=true
 	g.start()
-	for _i in 6: await physics_frame
-	var nav=g.get_world_3d().navigation_map
-	var deadline=Time.get_ticks_msec()+3000
-	while Time.get_ticks_msec()<deadline and NavigationServer3D.map_get_closest_point_owner(nav,Map.START[0])!=g.map.region.get_rid():
-		OS.delay_msec(1)
-		await physics_frame
+	await _sync_navigation()
 	var tested={}
 	seed(7383)
 	var previous=g.map.last_opening
