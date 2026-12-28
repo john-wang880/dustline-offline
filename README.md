@@ -2,7 +2,7 @@
 
 本分支保存截至 **2016 年 12 月 31 日**的初代页游资料对照、原创 Blender 模型和动作。按原游戏的名称检索，在独立场景里查看外观、光效、技能与操作。公开资料的名称与条件用于定位参考，模型、角色、材质、动作和渲染均独立制作。没有使用原作客户端资源。这个分支独立于《赤砂防线》主线。
 
-[武器大图](docs/Archive16-Weapons.jpg)　[武器特效大图](docs/Archive16-EffectsWeapons.jpg)　[逐件对照表](catalog/mapping.csv)　[技能与操作](catalog/functions.csv)　[变异体技能视频](docs/Archive16-Skills.mp4)
+[武器大图](docs/Archive16-Weapons.jpg)　[武器特效大图](docs/Archive16-EffectsWeapons.jpg)　[逐件对照表](catalog/mapping.csv)　[技能与操作](catalog/functions.csv)　[变异体技能视频](docs/Archive16-Skills.mp4)　[八体技能同屏](docs/Archive16-Synchronised.png)
 
 ### 小包下载
 
