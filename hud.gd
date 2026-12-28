@@ -494,7 +494,8 @@ func _drill_hud():
 		var target=lap.target+Vector3.UP*.26
 		var rel=g.cam.to_local(target)
 		var pin=g.cam.unproject_position(target) if rel.z<-.04 else Vector2(0 if rel.x<0. else width,center.y)
-		pin=pin.clamp(Vector2(53,152),Vector2(width-53,height-148))
+		var bottom=height-(184 if g.coach.running else 148)
+		pin=pin.clamp(Vector2(53,152),Vector2(width-53,bottom))
 		if pin.distance_to(center)<66: pin.y=center.y-75
 		draw_circle(pin,15,Color("0a1c29ca"),true,-1,true)
 		draw_arc(pin,15,0,TAU,24,GOLD,1.7,true)
