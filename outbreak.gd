@@ -69,3 +69,21 @@ func spawn(g,actor,points):
 	recent.push_front(next)
 	if recent.size()>2: recent.pop_back()
 	return next+Vector3.UP*.08
+
+# Signal a nearby respawn at its new location. Occlusion suppresses the
+# attack cue and the geometry is depth tested. No gameplay RNG is consumed.
+func reform(g,actor):
+	var cue=g.steps.placement(g,actor)
+	if cue.x>.028 and g.player.respawn<=0.:
+		var volume=.63*pow(cue.x,.56)
+		if g.player.infected: volume*=.44
+		if g.clock-g.slash_time<.32: volume*=.31
+		g.sfx.play("reform",volume,cue.y,cue.z*(.91 if actor.alpha else 1.04))
+	if g.player.position.distance_squared_to(actor.position)>24.*24.: return
+	var shard=BoxMesh.new()
+	shard.size=Vector3(.034,.162,.034)
+	for i in 12:
+		var v=Vector3.FORWARD.rotated(Vector3.UP,TAU*i/12.)
+		var piece=g._visual(shard,actor.position+v*.63+Vector3.UP*.11,Color("8ddeff") if i%3 else Color("def6ff"))
+		var vel=-v*.88+Vector3.UP*(4.17+.45*(i%4))
+		g.FX.append({"node":piece,"vel":vel,"end":g.clock+.22+.042*(i%4)})

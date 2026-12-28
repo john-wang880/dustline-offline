@@ -246,6 +246,7 @@ func tick(dt:float):
 			velocity=Vector3.ZERO
 			change(true,alpha,ascended)
 			if id==0: game.tell("已复活   短暂免疫伤害",1.2)
+			else: game.outbreak.reform(game,self)
 		return
 	time_alive+=dt
 	if not infected and id==0: game.survival+=dt

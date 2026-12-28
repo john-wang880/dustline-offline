@@ -35,6 +35,7 @@ func _ready() -> void:
 	_stamp()
 	_save("stamp_only",.74)
 	_surfaces()
+	_reform()
 	for cue in MeleeAudio.loose_sounds(): loose[_bank[cue]]=true
 	_rng.randomize()
 
@@ -556,6 +557,22 @@ func _surfaces() -> void:
 	_noise(.047, .064, .64, 1700, 4910, .003)
 	_save("rung",.32)
 
+
+# An inhaled rasp, two dry joints and a low, short body impact. Leave the
+# bright band used by blade confirmation clear, especially after a group kill.
+func _reform() -> void:
+	_noise(0.,.291,1.45,145,946,.09,2.45)
+	_noise(.024,.214,.67,690,1870,.079,1.84)
+	_noise(.104,.082,1.3,120,1350,.001,.72)
+	_noise(.142,.062,1.16,290,3070,.002,.38)
+	_ring(.135,.165,.32,245,56,.006)
+	_noise(.144,.388,2.51,61,386,.012,.74)
+	_noise(.175,.32,.84,312,1920,.012,.41)
+	for i in 11:
+		var t=i*.021+.156
+		_noise(t,.073,.77-i*.041,120,890,.004,.6)
+	_ring(.152,.34,.242,116,53,.033)
+	_save("reform",.66)
 
 func _movement() -> void:
 	# Two-part boot contact and short sand scuff.

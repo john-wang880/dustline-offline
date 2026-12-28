@@ -45,6 +45,22 @@ func run():
 		var rms=sqrt(energy*2./pcm.size())
 		if id=="step": reference=rms
 		check(peak<11500 and rms>1200. and absf(linear_to_db(rms/reference))<3. and clip.get_length()<.3,id+" within 3 dB of baseline, no clipping")
+	check(g.sfx._bank.reform.get_length()>.45 and g.sfx._bank.reform.get_length()<.55,"short respawn breath")
+	g.go_menu()
+	g.start(false,0,true)
+	await physics_frame
+	a=g.fighters[1]
+	a.position=g.player.position+Vector3.FORWARD*1.6
+	a.protection=0.
+	g.strike(g.player,a,2200.,false,"knife")
+	for i in 239: g._physics_process(DT)
+	check(a.respawn>0. and g.FX.is_empty(),"no early respawn pulse")
+	g._physics_process(DT)
+	check(a.position.distance_to(g.DUEL_POS[1])<.015 and a.protection>1.1 and g.FX.size()==12,"revive effects at the new spawn point")
+	for mote in g.FX:
+		check(mote.node.position.distance_to(a.position)<.75,"shard stays near spawn")
+	for i in 26:g._physics_process(DT)
+	check(g.FX.is_empty() and a.protection>0.,"pulse expires before protection")
 	g.go_menu()
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)
