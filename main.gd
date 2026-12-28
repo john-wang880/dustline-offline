@@ -96,6 +96,7 @@ var mutants=0
 var mag=[36,14]
 var reserve=[252,98]
 var primary="carbine"
+var outbreak=preload("res://outbreak.gd").new()
 var initial_team=0  # Human, initial infected, or random.
 var weapon=0
 var previous=2
@@ -832,12 +833,7 @@ func _physics_process(dt):
 		countdown-=dt
 		if countdown<=0:
 			phased=true
-			var as_alpha=initial_team==1 or (initial_team==2 and randf()<1./6.)
-			fighters[10].change(true,true)
-			if as_alpha: player.change(true,true)
-			else: fighters[[5,9,11].pick_random()].change(true,true)
-			sfx.play("roar")
-			tell("你是母体   按 F 加速追击" if as_alpha else "变异爆发   守住阵地",2.1)
+			outbreak.begin(self)
 		elif ceili(countdown)<before: sfx.play("tick",.6)
 	else:
 		remain-=dt
@@ -971,19 +967,8 @@ func spawn_for(f):
 		if player.position.distance_to(DUEL_POS[1])>=5: return DUEL_POS[1]
 		if player.position.distance_to(DUEL_POS[0])>=5: return DUEL_POS[0]
 		return Vector3(1,.04,-7.6)
-	var best=-INF
 	var points=Astral.RESERVES if city else (Depot.RESERVES if depot else RESERVES)
-	var choice=points.front()
-	for p in points:
-		var score=32.
-		for other in fighters:
-			if other==f or other.infected or other.respawn>0: continue
-			score=minf(score,other.position.distance_to(p))
-		score=minf(score,13.)+randf()*4.
-		if score>best:
-			best=score
-			choice=p
-	return choice+UP*.08
+	return outbreak.spawn(self,f,points)
 
 func torso_hit(from:Vector3,end:Vector3,feet:Vector3,size:float):
 	# Geometry3D cylinders are Z-aligned. Swap Y and Z for upright actors.

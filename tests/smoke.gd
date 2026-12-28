@@ -14,6 +14,7 @@ func check(value:bool,why:String):
 
 func _initialize():
 	game=load("res://main.gd").new()
+	game.prefs_path=""
 	root.add_child.call_deferred(game)
 	test.call_deferred()
 
@@ -35,6 +36,7 @@ func test():
 	await frames(4)
 	seed(173)
 	var g=game
+	seed(173)
 	g.ballistics.rng.seed=173
 	g.change_map(false)
 	await frames(3)
@@ -74,7 +76,7 @@ func test():
 		var hit=g.torso_hit(Vector3(-3,h,0),Vector3(3,h,0),Vector3.ZERO,1.)
 		check(not hit.is_empty() and is_equal_approx(hit[0].y,h),"upright hit volume at height "+str(h))
 	check(g.torso_hit(Vector3(-3,.8,.6),Vector3(3,.8,.6),Vector3.ZERO,1.).is_empty(),"near miss behind torso")
-	var target=g.fighters[10]
+	var target=g.fighters.filter(func(actor): return actor.alpha)[0]
 	target.protection=0
 	target.position=g.player.position+Vector3.FORWARD*6
 	target.rotation.y=PI
@@ -135,7 +137,7 @@ func test():
 	check(g.player.infected and g.weapon==3,"infection changes player faction")
 	g.power()
 	check(g.player.run_time>0,"mutant sprint")
-	var victim=g.fighters[1]
+	var victim=g.fighters.filter(func(actor): return not actor.infected)[0]
 	victim.protection=0
 	victim.position=g.player.position+Vector3.FORWARD*1.4
 	g._camera(0.)
