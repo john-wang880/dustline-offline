@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
+<title>初代页游武器图鉴 · Archive 16</title>
+<style>/*#CSS#*/</style>
+</head>
+<body id="top">
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="defs" aria-hidden="true"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.9"/><path d="M16 16l5 5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 5h1m3 0h12M4 12h1m3 0h12M4 19h1m3 0h12"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 5H5v14h14v-5M12 12l8-8m-6 0h6v6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+<symbol id="i-cube" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6l-3 3m0-6v6h6"/></symbol>
+</defs></svg>
+<header class="mast">
+ <div class="brandbar wrap">
+   <div class="brand"><svg width="38" height="32" viewBox="0 0 38 32" aria-hidden="true"><path d="M0 27 13 5h7L7 27zm11 0L24 5h7L18 27z" fill="currentColor"/><path d="m23 27 7-12 7 12z" fill="var(--ink)"/></svg>ARCHIVE <b>16</b></div>
+   <div class="topnote">2013&nbsp;&nbsp;—&nbsp;&nbsp;2016 <i></i> BLENDER</div>
+   <button class="flat" id="help"><svg><use href="#i-info"/></svg>使用说明</button>
+ </div>
+</header>
+<main class="wrap">
+ <section class="banner" aria-label="精选模型">
+   <div class="intro">
+     <div class="kicker">生死狙击 1 &nbsp; / &nbsp; 初代页游资料</div>
+     <h1>武器图鉴</h1>
+     <p id="summary"></p><p class="quiet">按历史名称整理的原创静态模型。特殊外观为独立设计。</p>
+   </div>
+   <button class="feature" id="featured"><img id="hero" alt=""><span id="featureTitle"></span></button>
+ </section>
+ <section class="finder" aria-label="检索条件">
+   <label class="search"><svg><use href="#i-search"/></svg><input type="search" id="query" placeholder="搜索名称、别名或编号" aria-label="搜索名称、别名或编号"><kbd>/</kbd></label>
+   <div class="filters"><select id="group" aria-label="分册"></select>
+   <select id="period" aria-label="归档期别"><option value="">全部期别</option><option>2013</option><option>2014</option><option>2015</option><option>2016</option><option>早期</option><option>待核</option></select>
+   <select id="which" aria-label="收录类型"><option value="">全部条目</option><option value="main">常规武器</option><option value="补录">公告补录</option><option value="旁证">装备与道具</option><option value="形态">附加形态</option><option value="待核">年份待核</option></select></div>
+   <button class="flat" id="clear">重置</button>
+   <div class="seg" aria-label="布局"><button id="grid" aria-label="卡片浏览" aria-pressed="true"><svg><use href="#i-grid"/></svg></button><button id="rows" aria-label="列表浏览" aria-pressed="false"><svg><use href="#i-list"/></svg></button></div>
+ </section>
+ <div class="layout">
+    <aside><p class="over">分册索引</p><nav id="sections" aria-label="分册索引"></nav></aside>
+    <div class="results">
+     <div class="titleline"><h2 id="heading">全部模型</h2><span id="tally" role="status"></span>
+     <select id="sort" aria-label="排序"><option value="chapter">按分册排列</option><option value="id">按编号排列</option><option value="time">按期别排列</option><option value="name">按名称排列</option></select></div>
+     <section id="results" aria-label="模型目录"></section>
+     <section id="empty" hidden><p>没有匹配的条目。</p><button id="restart" class="primary">清空筛选</button></section>
+     <footer>初代页游历史名称索引 · 截至 2016 年 12 月 31 日 <a href="#top">返回顶部 ↑</a></footer>
+    </div>
+ </div>
+</main>
+<dialog id="reader" aria-labelledby="name">
+ <section class="detail">
+ <div class="modalbar">
+   <div class="counter"><b id="code"></b><span id="position"></span></div>
+   <button id="prev" class="icon" aria-label="上一件" title="上一件（←）"><svg class="flip"><use href="#i-arrow"/></svg></button>
+   <button id="next" class="icon" aria-label="下一件" title="下一件（→）"><svg><use href="#i-arrow"/></svg></button>
+   <button id="close" class="icon" aria-label="关闭" title="关闭（Esc）"><svg><use href="#i-close"/></svg></button>
+ </div>
+ <div class="spread">
+   <div class="visual">
+    <div id="stage" class="stage">
+      <img id="product" alt=""><canvas id="model" tabindex="0" hidden aria-label="三维模型，可拖动旋转，使用加减键缩放"></canvas>
+      <div class="viewtop">
+       <div class="seg"><button id="photo" aria-pressed="true">渲染图</button><button id="three" aria-pressed="false"><svg><use href="#i-cube"/></svg>3D</button></div>
+       <button class="icon" id="backdrop" title="切换背景" aria-label="切换背景" aria-pressed="false"><svg><use href="#i-sun"/></svg></button>
+      </div>
+      <div class="viewbottom" id="tools" hidden>
+       <button data-angle="front">正面</button><button data-angle="rear">背面</button><button data-angle="top">俯视</button>
+       <button id="wire" aria-pressed="false">线框</button>
+       <button class="icon" data-angle="reset" aria-label="重置视角" title="重置视角"><svg><use href="#i-reset"/></svg></button>
+      </div>
+      <p class="status" id="message" aria-live="polite" hidden></p>
+    </div>
+    <p id="hint" class="hint"></p>
+    <div id="partsBox" hidden><div class="partstitle"><strong>部件显示</strong><button id="showAll">显示全部</button></div><div id="parts"></div></div>
+   </div>
+   <article>
+     <div id="tags"></div><h2 id="name"></h2>
+     <div id="aliases"></div>
+     <p id="notes"></p>
+     <dl id="facts"></dl>
+     <div id="family" hidden></div>
+     <div id="sources"></div>
+     <div class="actions"><a class="primary" id="save"><svg><use href="#i-down"/></svg>下载 GLB</a><a id="book">Blender 分册</a><button class="flat" id="locate" hidden>选择 GLB 目录</button></div>
+     <p id="fileNote" class="quiet"></p>
+   </article>
+ </div>
+ </section>
+</dialog>
+<dialog id="info" aria-labelledby="infoTitle">
+ <section class="info">
+   <div class="titleline"><h2 id="infoTitle">浏览与取用</h2><button id="done" class="icon" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+   <p>按 <kbd>/</kbd> 搜索，可输入「沙鹰」「MP5」「A009」等。点开模型后，按 <kbd>←</kbd> 和 <kbd>→</kbd> 浏览当前结果，<kbd>Esc</kbd> 退出。</p>
+   <h3>如何在 Blender 找到模型</h3>
+   <p>打开合并版或编号对应的分册，在顶部场景列表选择分册和页码。00 展厅用集合实例构成，分类页内可以直接编辑。资产浏览器可以按编号、名称和常用别名搜索。</p>
+   <h3>单件文件与 3D 预览</h3>
+   <p id="help3d"></p><p>3D 面板可旋转、缩放和逐件隐藏部件。单个 GLB 保留分层、颜色与金属度等材质信息。程序木纹、细微凹凸和完整灯光请在 Blender 查看。</p>
+   <h3>资料范围</h3>
+   <p id="scope"></p><p>期别按历史资料归档，旁证日期指资料上标注的日期。它们未必对应首发日。公开记录无法排除遗漏短期活动或内测物品。</p>
+   <p>本库为独立创作的静态道具。名称用于检索早期页游资料。模型未校准实物尺寸。外部来源在点击链接时才会打开。</p>
+ </section>
+</dialog>
+<input id="files" type="file" multiple webkitdirectory hidden accept=".glb">
+<noscript>浏览图鉴需要开启浏览器的 JavaScript。也可使用压缩包内的 CSV 索引查找条目。</noscript>
+<script type="application/json" id="data">/*#DATA#*/</script>
+<script>/*#VIEWER#*/</script>
+<script>/*#APP#*/</script>
+</body>
+</html>

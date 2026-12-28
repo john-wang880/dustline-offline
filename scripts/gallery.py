@@ -1,0 +1,125 @@
+"""Generate the self-contained search UI, with optional local 3D data.
+
+There are no runtime packages, analytics calls, services or external fonts.
+--single makes a single file with all cover images.
+--packed makes a ZIP of the same site plus compressed model data, for file://.
+By default the project index uses relative paths to renders/, library/ and glb/.
+"""
+import argparse
+from base64 import b64encode
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import re
+from urllib.parse import urlsplit
+import zipfile
+from ledger import ROOT, read_rows, table, addresses, parents, synonyms, evidence, CHAPTERS
+
+
+def url(s):
+    u = urlsplit(s)
+    if u.scheme not in {'http', 'https'} or not u.hostname:
+        raise ValueError(s)
+    return s
+
+
+def catalog():
+    rows = read_rows()
+    numbers = addresses(rows)
+    counts = {r['id']:r for r in table('components.csv')}
+    checks = {r['id']:r for r in table('glb.csv')}
+    if set(counts) != set(numbers) or set(counts) != set(checks):
+        raise ValueError('Mismatched audit tables')
+    items = []
+    for r in rows:
+        key = r['id']
+        if not re.fullmatch('[A-Z][0-9]{3}',key):
+            raise ValueError(key)
+        c,b = counts[key], checks[key]
+        if r['name'] != b['name'] or any(c[k] != b[k] for k in ['parts','name','triangles','materials']):
+            raise ValueError('Stale audit '+key)
+        item={k:r[k] for k in ('id','name','group','slot','period','note','evidence','finish')}
+        item['source']=url(r['source'])
+        item['aliases']=synonyms(r)
+        item['parents']=parents(r)
+        item['chapter'], item['page'] = numbers[key]
+        item['sha256'] = b['sha256']
+        item['bytes'] = int(b['bytes'])
+        item.update({k:int(c[k]) for k in ('parts','triangles','materials','vertices')})
+        if (ref:=evidence(r)):
+            url(ref['url'])
+            item['proof']={k:ref[k] for k in ('date','evidence','title','url')}
+        items.append(item)
+    return sorted(items, key=lambda r:(r['chapter'],r['id']))
+
+
+def enc(data):
+    return b64encode(data).decode('ascii')
+
+
+def page(rows, mode, source):
+    pics={}
+    for item in rows:
+        key=item['id']
+        path=source/(key+'.webp')
+        with path.open('rb') as f:
+            head=f.read(12)
+            if head[:4]!=b'RIFF' or head[-4:]!=b'WEBP':
+                raise ValueError(str(path))
+        if mode!='project':
+            pics[key]='data:image/webp;base64,'+enc(path.read_bytes())
+    data=dict(mode=mode, rows=rows, groups=CHAPTERS, pics=pics)
+    base=ROOT/'web'
+    html=(base/'catalog.html').read_text('utf-8')
+    for token,file in [('CSS','catalog.css'),('VIEWER','viewer.js'),('APP','catalog.js')]:
+        marker='/*#'+token+'#*/'
+        body=(base/file).read_text('utf-8')
+        if html.count(marker)!=1 or '</script' in body.lower() or '</style' in body.lower():
+            raise ValueError(file)
+        html=html.replace(marker,body)
+    payload=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+    if html.count('/*#DATA#*/')!=1:raise ValueError('Bad data slot')
+    return html.replace('/*#DATA#*/',payload)
+
+
+def pack(target,html,items):
+    with zipfile.ZipFile(target, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=3) as z:
+        def put(name,text):
+            z.writestr('Archive16/'+name,text)
+        put('index.html',html)
+        put('打开方法.txt',
+            '先解压整个文件夹，再用较新的 Chrome、Edge、Firefox 或 Safari 打开 index.html。\n'
+            '可离线查看 3D 或下载单件 GLB。models 文件夹中是压缩过的原始 GLB 数据。\n'
+            '页面不会自动访问外部网络。历史资料链接需联网查看。\n')
+        for item in items:
+            key=item['id']
+            raw=(ROOT/'glb'/(key+'.glb')).read_bytes()
+            if hashlib.sha256(raw).hexdigest()!=item['sha256']:
+                raise ValueError('GLB checksum mismatch '+key)
+            data=enc(gzip.compress(raw,compresslevel=6,mtime=0))
+            put('models/'+key+'.js',f'globalThis.receiveArchiveModel("{key}","{data}")\n')
+
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--source',type=Path,default=ROOT/'renders')
+    ap.add_argument('--index',type=Path)
+    ap.add_argument('--single',type=Path)
+    ap.add_argument('--packed',type=Path)
+    args=ap.parse_args()
+    if not any((args.index,args.single,args.packed)):
+        args.index=ROOT/'index.html'
+    rows=catalog()
+    for mode,target in (('project',args.index),('single',args.single),('packed',args.packed)):
+        if not target:continue
+        target.parent.mkdir(parents=True,exist_ok=True)
+        html=page(rows,mode,args.source)
+        if mode=='packed':
+            pack(target,html,rows)
+        else:
+            target.write_text(html,encoding='utf-8')
+        print('BUILT',mode,len(rows),target,target.stat().st_size,flush=True)
+
+
+if __name__=='__main__':main()
