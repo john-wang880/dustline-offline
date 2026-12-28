@@ -82,6 +82,7 @@ sun      ac3020 941d30 57242a f7c854 fdda6c fff28d
 """
 PALETTES={p[0]:tuple(p[1:]) for p in (s.split() for s in PAINT.strip().splitlines())}
 COMMON={
+'pastry':('dc9341',.09,.5),'crust':('a65723',.05,.54),
 'jadeglass':('1a7451',.25,.15),'clay':('ae4f39',.01,.84),
 'well':('0c121b',.20,.48),'black':('1f242c',.40,.39),'metal':('434b54',.78,.32),
 'steel':('818f9b',.84,.29),'edge':('c9d1d4',.89,.24),'chrome':('edf5f9',.92,.15),

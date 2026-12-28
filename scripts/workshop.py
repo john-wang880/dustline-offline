@@ -15,6 +15,7 @@ from compact import *
 from archery import *
 from sidearms import *
 from blades import *
+from throwables import *
 
 def read_rows():
     return list(csv.DictReader((ROOT/'catalog'/'armory.csv').open(encoding='utf-8-sig')))
@@ -33,6 +34,7 @@ def draw(row):
     elif sh in 'compound'.split():bow()
     elif sh in 'glock usp deagle m500 python infinity sling beretta q92 flint ripper cz75 colt px4 snow svi mauser m93 peacemaker viper revolver'.split():sidearm()
     elif row["slot"]=="近战武器" or sh in ("hero","mechsword","claw","talon","sickles"):melee()
+    elif row["slot"]=="投掷武器":thrown()
     else:raise NotImplementedError((row['name'],sh))
 
 def build(row):
