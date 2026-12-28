@@ -1,14 +1,31 @@
 # 赤砂防线 · Dustline
 
-从织坊跳上半空的吊台，穿过钟楼，在北侧屋顶用重刀拦住扑来的母体。赤砂防线是一款本地第一人称变异生存游戏，你和 11 名电脑角色同场，全程离线。
+在长桥用巨剑挡住变异体，或者换到对面，从星廊起跳，扑向守在观星台上的英雄。赤砂防线是一款本地第一人称变异生存游戏，你和 11 名电脑角色同场，全程离线。
 
-**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.2.0/Dustline-2.2-Windows-x64.zip)　·　[下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.2.0/Dustline-2.2-Linux-x64.zip)　·　[2.2.0 版本说明](https://github.com/john-wang880/dustline-offline/releases/tag/v2.2.0)**
+**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/Dustline-2.3-Windows-x64.zip)　·　[下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/Dustline-2.3-Linux-x64.zip)　·　[2.3.0 版本说明](https://github.com/john-wang880/dustline-offline/releases/tag/v2.3.0)**
 
-[一爪感染环线追逐 · 26 秒](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.2.0/Dustline-2.2-Chase.mp4)　·　[完整工程](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.2.0/Dustline-2.2-Source.zip)　·　[下载校验值](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.2.0/SHA256SUMS.txt)
+[长桥与观星台攻防实机](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/Dustline-2.3-Finale.mp4)　·　[完整工程](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/Dustline-2.3-Source.zip)　·　[下载校验值](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/SHA256SUMS.txt)
 
-![在北吊台用右键重击迎击疾袭母体](docs/chase.jpg)
+![持巨剑在长桥迎击变异体](docs/finale.jpg)
 
 解压整个压缩包。Windows 双击 `Dustline.exe`，Linux 在解压目录运行 `./Dustline.x86_64`。若解压工具未保留执行权限，先运行 `chmod +x Dustline.x86_64`。建议使用支持 OpenGL 3.3 的显卡。**F11** 切换全屏。画面卡顿时可在游戏设置里关闭动态阴影与抗锯齿。
+
+## 直接进入最后 45 秒
+
+选「终极变异」，点「时段」切到「最后 45 秒」。按 **M** 打开选点图，按 **Tab** 切人类、母体或随机阵营，按 **Enter** 开战。**1 至 5** 固定古城的一处站位，**0** 恢复轮换。也可以用鼠标操作。
+
+|人类守长桥|母体攻观星台|
+|---|---|
+|![月夜长桥重击](docs/bridge-cut.jpg)|![从星廊冲跳到观星台，英雄准备横扫](docs/hall.jpg)|
+|选 **5**。按 **E** 变身，再按 **V** 领用套装。**1** 发射榴弹，**3** 拔出巨剑，右键重击。注意桥的另一头。|选 **2**。按 **E** 狂化，**2** 切换蚀星，**3** 切回利爪。后退一步，停稳后按 **F**，按住 **Shift + W** 助跑，在边沿起跳。飞出一段就松开前进键，落地后用右键重爪。|
+
+![终局选点图里标有双方站位和高度差](docs/briefing.jpg)
+
+4 名人类守点，8 名变异体进攻，含 2 名母体。双方都能移动和换位。电脑英雄会用榴弹炮压制远处的对手，在近处换巨剑。看见准星旁的横扫预警时，可以横移躲开。烟雾遮住视线后，电脑会取消正在瞄准的榴弹。已经发射的榴弹仍会爆炸。
+
+实机视频用脚本操作两局，保留游戏原声。前一局在月夜长桥，约 8.5 秒巨剑扫中三只变异体，约 13.8 秒再斩一只。后一局在白昼观星台，母体冲跳上台，挨过横扫后用重爪反击。
+
+每张地图可以单独固定站位。切换古城的白昼和月夜会保留选择。选「完整回合」可以从准备阶段开始。每次重新启动游戏都从完整回合和轮换站位开始。
 
 ## 从屋顶跑一圈
 
@@ -22,7 +39,7 @@
 - **迎击**　默认对手从身后的长桥追来。按 **V** 让它从铜匠铺截路，**Z** 切换普通变异体和疾袭母体。**3** 切刀，**右键** 重击。被斩的对手 4 秒后重新加入追逐，复活时与你相距至少 8 米。
 - **计时**　单跑与追逐的成绩分开保存。追逐按来路、对手和感染规则区分纪录。示范不计成绩。在正式对局里也能走这条路线，途中跌回地面可以重新爬梯上楼。
 
-实机视频由脚本操作角色，一镜跑完一圈，保留游戏音效。第 5.3、13.1 和 20.8 秒分别能看到三次重击命中，随后出现斩印。整段没有配乐。
+[一爪感染环线追逐 · 26 秒](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.2.0/Dustline-2.2-Chase.mp4) 由脚本操作角色，一镜跑完一圈，保留游戏音效。第 5.3、13.1 和 20.8 秒分别能看到三次重击命中，随后出现斩印。整段没有配乐。
 
 ## 第一次进古城
 
@@ -104,7 +121,7 @@ godot --headless --path . --export-release "Windows Desktop" ../build/Windows/Du
 godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 ```
 
-地图在 `astral.gd`、`depot.gd` 和 `fort.gd`。铜索吊台和环线分别在 `sky_ferry.gd` 和 `skyline.gd`。分层地图与守点练习见 `field_map.gd` 和 `outpost.gd`，跳箱计时及示范见 `traversal.gd` 和 `coach.gd`，电脑追击见 `pursuit.gd` 与 `fighter.gd`。回合逻辑在 `main.gd`，刀击反馈在 `blade_feedback.gd`、`melee_audio.gd` 和 `slash.gd`。
+地图在 `astral.gd`、`depot.gd` 和 `fort.gd`。铜索吊台和环线分别在 `sky_ferry.gd` 和 `skyline.gd`。分层地图与守点练习见 `field_map.gd` 和 `outpost.gd`，跳箱计时及示范见 `traversal.gd` 和 `coach.gd`，电脑追击见 `pursuit.gd` 与 `fighter.gd`。回合逻辑在 `main.gd`，终局选点和攻防在 `briefing.gd`、`final_start.gd` 和 `hero_tactics.gd`，刀击反馈在 `blade_feedback.gd`、`melee_audio.gd` 和 `slash.gd`。
 
 [玩法参考和测试范围](docs/field-notes.md)包含移动、追击、变异和整局测试的复现方式。已在 Linux 及 Wine 10 环境验证。Windows 程序未签名，尚未在原生 Windows 设备上测试。
 
