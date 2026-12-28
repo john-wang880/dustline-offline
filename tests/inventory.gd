@@ -1,0 +1,100 @@
+extends SceneTree
+const Kit=preload("res://loadouts.gd")
+const Cells=preload("res://locker_assets/index.gd")
+var checks=0
+var failures=0
+var g
+func expect(ok,label):
+	checks+=1
+	if not ok:
+		failures+=1
+		printerr("FAIL ",label)
+func _initialize():
+	g=load("res://main.gd").new()
+	g.prefs_path=""
+	root.add_child.call_deferred(g)
+	run.call_deferred()
+func key(code):
+	var event=InputEventKey.new()
+	event.pressed=true
+	event.keycode=code
+	event.physical_keycode=code
+	g._input(event)
+func click(id):
+	g.hud.activate(id)
+func set_item(slot,id):
+	click("cat"+str(slot))
+	click("gear"+str(Kit.OPTIONS[slot].find(id)))
+func run():
+	await physics_frame
+	await physics_frame
+	g.set_physics_process(false)
+	var legacy=[["rifle","pistol","axe"],["ember","comet","knife"],["frost","jade","thunder"]]
+	var bags=Kit.read_bags(legacy)
+	for i in 3:
+		expect(bags[i].slice(0,3)==legacy[i] and bags[i][3]=="grenade","legacy 3-slot migration")
+	expect(Kit.read_bags([[null,0,{},false],[],null])==Kit.BASES,"bad types use defaults")
+	expect(Kit.read_bags([["knife","grenade","ember","pistol"],[],null])==Kit.BASES,"bad slots use defaults")
+	var count=0
+	var originals=0
+	g.locker()
+	var seen={}
+	for slot in 4:
+		click("cat"+str(slot))
+		expect(g.hud.locker.ids==Kit.OPTIONS[slot],"uncut list")
+		var group=Kit.FILTERS[slot]
+		for n in group.size():
+			click("group"+str(n))
+			expect(not g.hud.locker.ids.is_empty(),"filter nonempty "+group[n])
+			for id in g.hud.locker.ids:
+				expect(n==0 or Kit.FAMILY[id]==group[n] or (group[n]=="英雄" and id in Kit.HERO),"class "+id)
+		click("group0")
+		click("standard")
+		originals+=g.hud.locker.ids.size()
+		for id in g.hud.locker.ids: expect(id not in Kit.META or Kit.META[id].base.is_empty(),"no variants "+id)
+		click("standard")
+		for id in Kit.OPTIONS[slot]:
+			var n=Kit.OPTIONS[slot].find(id)
+			expect(id not in seen and id in Cells.CELLS and Cells.CELLS[id]==count,"icon linked "+id)
+			seen[id]=true
+			count+=1
+			expect(not Kit.LABELS[id].is_empty() and not Kit.PERKS[id].is_empty(),"label and perk "+id)
+			expect(g.hud.locker._stats(id).size()==4,"four stats "+id)
+			click("gear"+str(n))
+			expect(g.draft[0][slot]==id,"equip index "+str(n))
+			g.hud.locker.refresh(g,true)
+			expect(g.hud.locker.page==floori(float(n)/12.),"active page "+id)
+			expect(Kit.read_bags(g.draft)==g.draft,"serialize "+id)
+		click("cat"+str(slot))
+		var page=g.hud.locker.page
+		key(KEY_D)
+		expect(g.hud.locker.page==(page+1)%g.hud.locker.pages(),"page forward")
+		key(KEY_A)
+		expect(g.hud.locker.page==page,"page backward")
+	expect(count==Cells.CELLS.size(),"one tile per option")
+	key(KEY_ESCAPE)
+	expect(g.bags==Kit.BASES,"discard full browse")
+	key(KEY_B)
+	key(KEY_3)
+	set_item(0,"gat_silver")
+	set_item(1,"sling_gilt")
+	set_item(2,"kukri_glass")
+	set_item(3,"heart")
+	key(KEY_ENTER)
+	expect(g.bags[2]==["gat_silver","sling_gilt","kukri_glass","heart"],"persist all four")
+	expect(g.payload=="heart" and g.bag==2,"activate all slots")
+	g.start()
+	g.mag[0]=17
+	g.reserve[1]=5
+	g.grenades=0
+	key(KEY_B)
+	key(KEY_1)
+	key(KEY_ENTER)
+	expect(g.weapon_id()=="ember" and g.grenades==0,"switch preserves spent utility")
+	key(KEY_B)
+	key(KEY_3)
+	key(KEY_ENTER)
+	expect(g.mag[0]==17 and g.reserve[1]==5 and g.grenades==0,"weapon ammo survives switching")
+	g.go_menu()
+	print(count," entries, ",originals," base, ",count-originals," packages. ",checks," checks, ",failures," failures")
+	quit(1 if failures else 0)

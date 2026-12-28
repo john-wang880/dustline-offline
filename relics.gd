@@ -394,6 +394,9 @@ func _grenade(rig: Node3D) -> void:
 		m._tube(STEEL,center+Y.rotated(X,i*TAU/16)*.262,center+Y.rotated(X,(i+1)*TAU/16)*.262,.025,-1,6)
 	m._box(0xB03922,-.194,.909,-.233,.106,.119,.152,.021)
 	parts.shell = m._commit(rig)
+	_throw_hand(rig)
+
+func _throw_hand(rig:Node3D):
 	m._fist(-.236,0)
 	parts.fist = m._commit(rig)
 	m._tube(0x212120,Vector3(.381,-.689,.712),Vector3(.071,-.251,-.236),.395,.494,12)

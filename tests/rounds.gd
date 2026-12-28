@@ -40,7 +40,7 @@ func fail(what):
 func _physics_process(_dt):
 	if g.player==null: return false
 	frames+=1
-	if frames>5100 or g.fighters.size()!=12 or g.humans+g.mutants!=12:
+	if frames>5900 or g.fighters.size()!=12 or g.humans+g.mutants!=12:
 		fail("incomplete round or wrong team size")
 		return false
 	if g.phased:

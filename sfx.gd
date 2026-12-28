@@ -2,6 +2,7 @@ extends Node
 
 # Original, non-musical one-shots. Generate the mono PCM bank once, then only
 # schedule voices during combat. Noise uses its own RNG, independent of gameplay.
+const Kit=preload("res://loadouts.gd")
 const STAMP_DELAY := preload("res://blade_feedback.gd").STAMP_DELAY
 const RATE := 22050
 const VOICE_COUNT := 16
@@ -25,6 +26,8 @@ func _ready() -> void:
 	_hero_effects()
 	_blades()
 	_short_blade()
+	_infected_pulse()
+	preload("res://firing_audio.gd").render(self)
 	_rng.randomize()
 
 	# Only the effects from this instance go through this limiter. All buses
@@ -261,18 +264,28 @@ func _weapons() -> void:
 # resulting ring belong to the hit and can finish over the next weapon.
 func cancel_blade() -> void:
 	for voice in _voices:
-		if voice.playing and voice.stream in [_bank.draw,_bank.swing,_bank.axewind,_bank.flick,_bank.unsheathe,_bank.lunge]:
+		if voice.playing and voice.stream in [_bank.draw,_bank.swing,_bank.axewind,_bank.flick,_bank.unsheathe,_bank.lunge,_bank.ignite,_bank.hum]:
 			voice.stop()
 
 
 func blade(cue: String, weapon: String, strong: bool = true) -> void:
+	var rate:=1.
+	if weapon in Kit.META and weapon in Kit.EDGES:
+		var edge=Kit.EDGES[weapon]
+		var form=Kit.META[weapon].form
+		if form=="beam" and cue in ["draw","swing"]: play("ignite" if cue=="draw" else "hum",.61,.17)
+		if form in ["bat","pry","mace","knuckle","tonfa","flail","shovel"] and cue in ["bite","finish"]:
+			play("bash_finish" if cue=="finish" else "bash",.95 if strong else .77)
+			return
+		weapon=Kit.gesture(weapon)
+		rate=clampf((.2 if weapon=="axe" else .30)/edge.wind,.424,1.943)
 	if weapon=="knife":
 		match cue:
 			"draw":
 				play("unsheathe",.86,.22)
 				return
 			"swing":
-				play("lunge",.95,.15)
+				play("lunge",.95,.15,rate)
 				return
 			"bite","finish":
 				if strong:
@@ -281,7 +294,7 @@ func blade(cue: String, weapon: String, strong: bool = true) -> void:
 	var tone := .87 if weapon=="axe" else (1.13 if weapon=="knife" else 1.)
 	match cue:
 		"draw": play(cue,.82,.22,lerpf(1.,tone,.53))
-		"swing": play("axewind" if weapon=="axe" else "swing",.91,-.18)
+		"swing": play("axewind" if weapon=="axe" else "swing",.91,-.18,rate)
 		"flick": play(cue,.91,-.18,lerpf(1.,tone,.28))
 		"finish": play(cue,.98) # The confirmation is locked to the HUD for all blades.
 		_: play(cue,.92 if strong else .76,0.,tone*(1. if strong else 1.09))
@@ -656,3 +669,26 @@ func _hero_effects():
 	for i in 9:
 		_clack(.127+_rng.randf_range(.03,.46),.25,_rng.randf_range(750,2860))
 	_save("blast",.89)
+
+
+func cancel_charge() -> void:
+	for voice in _voices:
+		if voice.stream==_bank.prime:
+			voice.stop()
+			voice.stream_paused=false
+
+func _infected_pulse() -> void:
+	_air(.0,.45,.80,187.,743.,2.3)
+	_noise(.01,.42,1.1,289,1930,.30,2.27)
+	_ring(.018,.406,.51,92,349,.33)
+	_ring(.06,.378,.14,664,1897,.34)
+	_noise(.34,.105,1.16,1268,7710,.047,.21)
+	_save("prime",.52)
+	_ring(.0,.22,1.60,211,47,.003)
+	_ring(.0,.147,.77,977,109)
+	_ring(.004,.182,.30,1357,71)
+	_air(.012,.289,.30,710.,83.,3.2)
+	_noise(.0,.121,2.81,792,6165,.002,.17)
+	_noise(.01,.322,1.83,73,1406,.05,.24)
+	_noise(.10,.21,.97,1717,8066,.078,.42)
+	_save("pulse",.8)

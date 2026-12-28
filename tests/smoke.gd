@@ -144,10 +144,10 @@ func test():
 	await frames(4)
 	check(is_equal_approx(old,g.clock),"pause stops timer")
 	g.resume()
-	g.remain=34.96
+	g.remain=49.96
 	await frames(2)
 	check(g.warning and not g.finale,"advance warning")
-	g.remain=29.96
+	g.remain=44.96
 	await frames(3)
 	check(g.finale and not g.player.hero,"hold final transformation")
 	g.use_action()
@@ -155,7 +155,7 @@ func test():
 	g.player.hp=127.
 	g.use_action()
 	check(g.player.hp==127.,"evolution cannot be repeated")
-	g.remain=26.
+	g.remain=41.
 	await frames(3)
 	check(victim.alpha and victim.ascended,"computer controlled transformation")
 	g.remain=.01
@@ -166,7 +166,7 @@ func test():
 	g.countdown=.001
 	await frames(3)
 	check(g.player.alpha and g.weapon==3 and g.mutants==2,"start on infected side")
-	g.remain=29.9
+	g.remain=44.9
 	await frames(3)
 	g.use_action()
 	check(g.player.ascended and g.player.shield==180. and g.player.hp>1500.,"manual alpha evolution")

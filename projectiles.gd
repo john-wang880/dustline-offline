@@ -1,0 +1,179 @@
+extends RefCounted
+
+# All motion and fuses use the simulation clock. A cast is a visible, dodgeable
+# object: each step checks the first piece of cover and then only bodies in front.
+const UP=Vector3.UP
+const CHARGE=.46
+const LOCKOUT=2.65
+const WINDUP=.72
+const VIOLET=Color("d15dff")
+const CORE=Color("ffdcf3")
+var active=[]
+var casting={}
+var cooldown=0.
+var primed=false
+var _orb:SphereMesh
+
+func clear():
+	for shot in active: shot.node.queue_free()
+	for caster in casting: casting[caster].node.queue_free()
+	casting.clear()
+	active.clear()
+	cooldown=0.
+	primed=false
+
+func _seed(g,point:Vector3):
+	if not _orb:
+		_orb=SphereMesh.new()
+		_orb.radius=.1
+		_orb.height=.2
+		_orb.radial_segments=10
+		_orb.rings=6
+	var obj=g._visual(_orb,point,CORE)
+	var mat=obj.material_override
+	mat.emission_enabled=true
+	mat.emission=VIOLET
+	mat.emission_energy_multiplier=1.7
+	var crest=BoxMesh.new()
+	crest.size=Vector3(.053,.052,.21)
+	for i in 5:
+		var phase=TAU*i/5.
+		var piece=g._visual(crest,point+Vector3(cos(phase),sin(phase),0.)*.142,VIOLET)
+		piece.reparent(obj)
+		piece.rotation=Vector3(.46,-.12,phase)
+	return obj
+
+func release(g):
+	primed=false
+	if not g.player.ascended or not g.player.infected or g.player.respawn>0.: return
+	cooldown=LOCKOUT
+	var direction=Vector3.FORWARD.rotated(Vector3.RIGHT,g.pitch).rotated(UP,g.yaw)
+	var p=g._eye()
+	_launch(g,g.player,p,direction,_seed(g,p))
+
+func _launch(g,source,point:Vector3,direction:Vector3,obj):
+	var local=source==g.player
+	var speed=29. if local else 19.
+	var pos=point
+	if local and g.clear(point,point+direction*.62): pos+=direction*.62
+	obj.position=pos
+	obj.scale=Vector3.ONE
+	obj.look_at(pos+direction,Vector3.RIGHT if absf(direction.y)>.98 else UP)
+	active.append({"node":obj,"velocity":direction*speed,"time":1.28,"source":source,"kind":"spore","gravity":0.})
+	var dist=point.distance_to(g.player.position)
+	if dist<27.: g.sfx.play("pulse",.78 if local else .57*(1.-dist/27.))
+
+# The AI commits to a point when the tell starts. Moving after the flash
+# dodges the attack. Limit simultaneous casts so the player can read them.
+func prepare(g,f):
+	if not f.alpha or not f.ascended or f.respawn>0 or f.protection>0: return
+	if f in casting or casting.size()>=2 or f.time_alive<2.+f.id*.16: return
+	if f.ranged_delay>0. or f.foe==null or not f.aim or f.attack>0.: return
+	var aim=f.foe.position+UP*1.17
+	var from=f.position+UP*1.45
+	var d=from.distance_to(aim)
+	if d<6. or d>18. or not g.clear(from,aim) or g.ordnance.obscured(from,aim): return
+	f.ranged_delay=8.4+f.id*.19
+	var obj=_seed(g,from)
+	casting[f]={"node":obj,"until":g.clock+WINDUP,"aim":aim,"form":f._form}
+	if f.foe==g.player: g.sfx.play("prime",.49)
+
+func _casts(g):
+	for f in casting.keys():
+		var mark=casting[f]
+		var obj=mark.node
+		if f.respawn>0 or not f.infected or f._form!=mark.form or g.ordnance.obscured(f.position+UP,mark.aim):
+			obj.queue_free()
+			casting.erase(f)
+			continue
+		var point=f.position+UP*1.52
+		var progress=1.-clampf((mark.until-g.clock)/WINDUP,0.,1.)
+		obj.scale=Vector3.ONE*(.37+progress*.81)
+		obj.position=point
+		obj.rotation.z=progress*6.
+		if g.clock<mark.until: continue
+		casting.erase(f)
+		var diff=mark.aim-point
+		if diff.length_squared()<1.: obj.queue_free()
+		else: _launch(g,f,point,diff.normalized(),obj)
+
+func launch_human(g,id,point:Vector3,direction:Vector3,power:float):
+	var effect=g.Kit.GUNS[id].effect
+	var speed=71. if effect=="arrow" else (35. if effect=="stone" else 27.)
+	var gravity=3.2 if effect=="arrow" else (13. if effect=="stone" else 6.5)
+	var obj
+	if effect=="arrow":
+		var shaft=BoxMesh.new()
+		shaft.size=Vector3(.041,.036,.718)
+		obj=g._visual(shaft,point,Color("9b6737"))
+		var fin=BoxMesh.new()
+		fin.size=Vector3(.09,.086,.165)
+		var tail=g._visual(fin,point+Vector3.BACK*.24,Color("ffbe64"))
+		tail.reparent(obj)
+		obj.look_at(point+direction,Vector3.RIGHT if absf(direction.y)>.99 else UP)
+	else:
+		var ball=SphereMesh.new()
+		ball.radius=.122 if effect=="snow" else .066
+		ball.height=ball.radius*2.
+		ball.radial_segments=10
+		ball.rings=6
+		obj=g._visual(ball,point,Color("ddfbff") if effect=="snow" else Color("ff9821"))
+	obj.visible=false
+	active.append({"node":obj,"velocity":direction*speed,"time":2.5,"source":g.player,"kind":id,"gravity":gravity,"damage":power,"effect":effect})
+
+func tick(g,dt:float):
+	if not casting.is_empty(): _casts(g)
+	for i in range(active.size()-1,-1,-1):
+		var shot=active[i]
+		var pos=shot.node.position
+		var step=minf(dt,shot.time)
+		var next=pos+shot.velocity*step-UP*(shot.gravity*.5*step*step)
+		shot.velocity-=UP*shot.gravity*step
+		shot.time-=dt
+		var wall=g.ray(pos,next)
+		if wall: next=wall.position
+		var spore=shot.kind=="spore"
+		if shot.source.infected!=spore:
+			shot.node.queue_free()
+			active.remove_at(i)
+			continue
+		var best=INF
+		var victim=null
+		var crit=false
+		var hit_point=next
+		for actor in g.fighters:
+			if actor.infected==spore or actor.respawn>0 or actor==shot.source: continue
+			var scale=1.13 if actor.alpha else 1.
+			var p=actor.position+UP*1.65*scale-actor.basis.z*.19
+			var contact=Geometry3D.segment_intersects_sphere(pos,next,p,.321*scale)
+			var head=not contact.is_empty()
+			if not head: contact=g.torso_hit(pos,next,actor.position,scale)
+			if contact.is_empty(): continue
+			var d=pos.distance_squared_to(contact[0])
+			if d>=best: continue
+			best=d
+			victim=actor
+			hit_point=contact[0]
+			crit=head
+		if victim or wall or shot.time<=0:
+			if victim and shot.source.infected==spore:
+				var amount=(62. if victim.hero else 110.) if spore else shot.damage*(2.3 if crit else 1.)
+				g.strike(shot.source,victim,amount,crit and not spore,shot.kind)
+			if not spore and (victim or wall):
+				var cold=shot.effect=="snow"
+				var center=hit_point+(wall.normal*.041 if wall and not victim else Vector3.ZERO)
+				g.ballistics.splash(g,center,shot.damage*(.91 if cold else .59),4.21 if cold else 3.34,shot.kind,victim,cold)
+			if victim or wall: g.sparks(hit_point,VIOLET if spore else Color("f5c871"))
+			shot.node.queue_free()
+			active.remove_at(i)
+			continue
+		shot.node.position=next
+		shot.node.visible=true
+		if not spore:
+			if shot.effect=="arrow":
+				shot.node.look_at(next+shot.velocity,Vector3.RIGHT if absf(shot.velocity.normalized().y)>.988 else UP)
+			g.trail(pos,next,Color("c5f7ff") if shot.effect=="snow" else Color("ffcb74"),.027)
+		if spore:
+			shot.node.rotate_object_local(Vector3.BACK,dt*21.)
+			if pos.distance_to(g.player.position)<21.:
+				g.trail(pos,next,VIOLET,.045)

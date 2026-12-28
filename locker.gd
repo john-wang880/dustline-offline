@@ -1,71 +1,219 @@
 extends RefCounted
-const Kit=preload("res://loadouts.gd")
 
-static func draw(h,g):
-	var pos=h.pane("作战背包",982,656)
-	var x=pos.x
-	var y=pos.y
-	var idx=g.pending_bag
-	var slot=g.locker_tab
-	var selected="grenade" if slot==3 else g.draft[idx][slot]
-	var paint=Color.hex((Kit.PAINT[selected]<<8)+255)
+const Kit=preload("res://loadouts.gd")
+const Cells=preload("res://locker_assets/index.gd")
+const Atlas=preload("res://locker_assets/atlas.png")
+const PAGE=12
+const SLATE=Color("192e40")
+const DIM=Color("91a9b8")
+const TILE=Color("142738")
+const VIEW=Color("102130")
+const ACTIVE=Color("284357")
+var group=0
+var page=0
+var standard=false
+var turn=0.
+var dragging=false
+var target=Rect2()
+var ids=[]
+
+func open(g):
+	standard=false
+	dragging=false
+	select_tab(g,0)
+
+func select_tab(g,slot):
+	g.locker_tab=slot
+	group=0
+	turn=0.
+	dragging=false
+	refresh(g,true)
+
+func refresh(g,find_current=false):
+	page=0
+	ids=Kit.matching(g.locker_tab,group,standard)
+	if find_current:
+		var n=ids.find(g.draft[g.pending_bag][g.locker_tab])
+		if n>=0: page=floori(float(n)/PAGE)
+
+func pages():
+	return maxi(ceili(float(ids.size())/PAGE),1)
+
+func flip(direction):
+	page=posmod(page+direction,pages())
+
+func handle(event):
+	if event is InputEventMouseMotion and dragging:
+		turn=wrapf(turn+event.relative.x*.012,-PI,PI)
+		return true
+	if event is InputEventMouseButton:
+		if event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
+			dragging=false
+			return true
+		if not event.pressed: return false
+		if event.button_index==MOUSE_BUTTON_WHEEL_UP or event.button_index==MOUSE_BUTTON_WHEEL_DOWN:
+			flip(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
+			return true
+		if target.has_point(event.position):
+			if event.button_index==MOUSE_BUTTON_LEFT: dragging=true
+			elif event.button_index==MOUSE_BUTTON_RIGHT: turn=0.
+			return true
+	return false
+
+func command(g,key):
+	if key=="equip" or key=="discard":
+		dragging=false
+		g.close_locker(key=="equip")
+	elif key=="prev": flip(-1)
+	elif key=="next": flip(1)
+	elif key=="standard":
+		standard=not standard
+		refresh(g,true)
+	elif key.begins_with("bag"):
+		g.pending_bag=int(key.trim_prefix("bag"))
+		select_tab(g,g.locker_tab)
+	elif key.begins_with("cat"): select_tab(g,int(key.trim_prefix("cat")))
+	elif key.begins_with("group"):
+		group=int(key.trim_prefix("group"))
+		refresh(g)
+	elif key.begins_with("gear"):
+		var k=int(key.trim_prefix("gear"))
+		if k>=0 and k<Kit.OPTIONS[g.locker_tab].size():
+			g.draft[g.pending_bag][g.locker_tab]=Kit.OPTIONS[g.locker_tab][k]
+			turn=0.
+
+func _paint(id):
+	return Color.hex((Kit.PAINT[id]<<8)+255)
+
+func _pic(h,id,cx,cy,w,modulate=Color.WHITE):
+	if not id in Cells.CELLS: return
+	var at=Cells.CELLS[id]
+	var source=Rect2((at%12)*300,floori(float(at)/12)*144,300,144)
+	h.draw_texture_rect_region(Atlas,Rect2(cx-w*.5,cy-w*.24,w,w*.48),source,modulate)
+
+func _fit(h,s,n,w):
+	while n>11 and h.FONT.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x>w: n-=1
+	return n
+
+func _stats(id):
+	if id in Kit.GUNS:
+		var gun=Kit.GUNS[id]
+		var dmg="%d × %d"%[gun.damage,gun.pellets] if gun.pellets>1 else str(roundi(gun.damage))
+		return [["单发伤害",dmg,gun.damage*gun.pellets/1020.],["射速 / 分",str(roundi(60./gun.period)),.043/gun.period],["弹匣容量",str(gun.stock),gun.stock/100.],["换弹 / 秒","%.2f"%gun.reload,1.-gun.reload/3.7]]
+	if id in Kit.EDGES:
+		var edge=Kit.EDGES[id]
+		return [["轻击伤害",str(roundi(edge.damage)),edge.damage/680.],["重击伤害",str(roundi(edge.damage*2.05)),edge.damage*2.05/1380.],["重击 / 米","%.2f"%edge.reach,edge.reach/3.5],["前摇 / 秒","%.3f"%edge.wind,1.-edge.wind/.495]]
+	var shell=Kit.UTILITY[id]
+	return [["中心伤害",str(int(shell.damage)),shell.damage/1460.],["半径 / 米","%.1f"%shell.radius,shell.radius/9.],["引信 / 秒","%.2f"%shell.fuse,1.-shell.fuse/2.45],["初始携带","1",1.]]
+
+func _header(h,g,x,y):
 	for i in 3:
-		var left=x+257+158*i
-		var active=i==idx
-		var over=h.button("bag"+str(i),left,y+26,146,48)
-		h.cut(left,y+26,146,48,h.RED if active else (Color("314555") if over else Color("192e40")),8)
-		h.txt("背包  0"+str(i+1),left+73,y+48,19,h.WHITE if active or over else h.TEXT,.5)
-	h.icon("close",x+931,y+50,h.RED if h.button("discard",x+908,y+28,45,45) else h.WHITE)
+		var left=x+273+149*i
+		var active=i==g.pending_bag
+		var hover=h.button("bag"+str(i),left,y+25,142,49)
+		h.cut(left,y+25,142,49,h.RED if active else (ACTIVE if hover else SLATE),8)
+		h.txt("背包  0"+str(i+1),left+71,y+47,19,h.WHITE if active or hover else h.TEXT,.5)
+		if g.draft[i]!=g.bags[i]: h.draw_circle(Vector2(left+122,y+37),3.5,h.GOLD)
+	var over=h.button("standard",x+1005,y+30,171,40)
+	h.rect(x+1014,y+41,17,17,h.CYAN if standard else DIM)
+	h.rect(x+1016,y+43,13,13,VIEW)
+	if standard:
+		h.line(x+1017,y+49,x+1021,y+54,h.CYAN,2)
+		h.line(x+1021,y+54,x+1029,y+44,h.CYAN,2)
+	h.txt("只看基础款",x+1042,y+48,17,h.CYAN if standard else (h.WHITE if over else h.TEXT))
+	h.icon("close",x+1236,y+49,h.RED if h.button("discard",x+1213,y+26,46,46) else h.WHITE)
+
+func _categories(h,g,x,y):
 	for i in 4:
-		var yy=y+122+i*102
-		var id="grenade" if i==3 else g.draft[idx][i]
-		var active=i==slot
-		var over=h.button("cat"+str(i),x+39,yy,225,88)
-		h.rect(x+39,yy,225,88,Color("273e50") if active or over else Color("142636"))
-		var accent=Color.hex((Kit.PAINT[id]<<8)+255)
-		h.rect(x+39,yy,4,88,accent if active else Color("314659"))
-		h.txt(["1    主武器","2    副武器","3    近战","4    投掷"][i],x+59,yy+21,15,h.TEXT)
-		h.txt(Kit.LABELS[id],x+58,yy+54,23,accent if id in Kit.HERO else h.WHITE)
-		h.icon("next",x+239,yy+45,accent if active else h.TEXT,.73)
-	var px=x+287
-	var py=y+122
-	h.rect(px,py,655,301,Color("101f2e"))
-	for i in 11:
-		h.line(px+i*65,py,px+i*65,py+301,Color("627b9522"))
-	for i in 5:
-		h.line(px,py+34+i*62,px+655,py+34+i*62,Color("627b9522"))
-	for r in range(8,0,-1):
-		h.draw_circle(Vector2(px+330,py+154),r*18,Color(paint,.018))
-	h.draw_arc(Vector2(px+330,py+154),144,0,TAU,96,Color(paint,.27),1.2,true)
-	h.corner(px,py,1,1,paint)
-	h.corner(px+655,py+301,-1,-1,paint)
-	var hero=selected in Kit.HERO
-	h.txt(Kit.LABELS[selected],px+21,py+27,25,h.WHITE)
-	h.txt(Kit.TYPES[selected],px+21,py+58,15,h.TEXT)
-	if hero:
-		h.cut(px+542,py+16,95,29,Color(paint,.16),6)
-		h.txt("英雄级",px+590,py+29,17,paint,.5)
-	var preview=h.viewer.view(selected,g.arms._opaque,g.t)
-	h.draw_texture_rect(preview,Rect2(px+79,py+29,500,240),false)
-	h.txt(Kit.PERKS[selected],px+327,py+274,17,paint,.5)
-	var choices=["grenade"] if slot==3 else Kit.OPTIONS[slot]
-	var w=(655.-(choices.size()-1)*10.)/choices.size()
-	for i in choices.size():
-		var id=choices[i]
-		var left=px+i*(w+10)
-		var over=h.button("gear"+str(i),left,y+440,w,57)
-		var active=selected==id
-		h.rect(left,y+440,w,57,Color(paint,.18) if active else (Color("344f63") if over else Color("192c3d")))
-		if active: h.rect(left,y+494,w,3,paint)
-		h.txt(Kit.LABELS[id],left+w/2,y+467,19,paint if active else h.WHITE,.5)
-	var stats=""
-	if Kit.GUNS.has(selected):
-		var spec=Kit.GUNS[selected]
-		stats="基础伤害   %d      射速   %d 发/分      弹匣   %d      换弹   %.2f 秒"%[spec.damage,roundi(60./spec.period),spec.stock,spec.reload]
-	elif selected=="grenade": stats="中心伤害   1180      爆炸半径   7.6 米      引信   1.48 秒"
-	elif selected=="axe": stats="轻击   530      重击   1087      重击前摇   0.20 秒"
-	else: stats="轻击   615      重击   1261      重击前摇   0.30 秒" if hero else "轻击   430      重击   882      重击前摇   0.30 秒"
-	h.txt(stats,px+328,y+523,16,h.TEXT,.5)
-	h.line(x+39,y+553,x+943,y+553,h.SOFT)
-	h.txt("1 / 2 / 3  选背包      B  装备      Esc  取消",x+42,y+600,17,h.TEXT)
-	h.action("equip","装备背包",x+685,y+573,259,56)
+		var yy=y+116+i*126
+		var id=g.draft[g.pending_bag][i]
+		var active=i==g.locker_tab
+		var hover=h.button("cat"+str(i),x+40,yy,207,117)
+		var color=_paint(id)
+		h.rect(x+40,yy,207,117,ACTIVE if active else (SLATE if hover else TILE))
+		h.rect(x+40,yy,4,117,color if active else Color("314659"))
+		h.txt("0%d    "%(i+1)+["主武器","副武器","近战","投掷"][i],x+57,yy+18,15,h.WHITE if active else DIM)
+		if active: h.icon("next",x+226,yy+17,color,.63)
+		_pic(h,id,x+153,yy+60,127)
+		h.txt(Kit.LABELS[id],x+57,yy+96,17,color if id in Kit.HERO else h.WHITE)
+	var slot=g.locker_tab
+	var filters=Kit.FILTERS[slot]
+	for j in filters.size():
+		var xx=x+275+90*j
+		var hover=h.button("group"+str(j),xx,y+111,85,42)
+		var active=j==group
+		if active or hover: h.rect(xx,y+111,85,42,SLATE)
+		if active: h.rect(xx,y+151,85,3,h.RED)
+		h.txt(filters[j],xx+42,y+131,17,h.GOLD if filters[j]=="英雄" else (h.WHITE if active or hover else DIM),.5)
+	h.txt("共  %d  件"%ids.size(),x+1256,y+132,16,h.TEXT,1.)
+
+func _show(h,g,id,x,y):
+	var paint=_paint(id)
+	target=Rect2(x,y,489,437)
+	h.rect(x,y,489,437,VIEW)
+	for i in 10: h.line(x+21+50*i,y+1,x+21+50*i,y+332,Color("809aad13"))
+	for i in 7: h.line(x,y+19+i*49,x+489,y+19+i*49,Color("809aad13"))
+	for i in range(9,0,-1):
+		h.draw_circle(Vector2(x+244,y+177),i*15.3,Color(paint,.014))
+	h.draw_arc(Vector2(x+244,y+177),118,0,TAU,96,Color(paint,.21),1.,true)
+	h.corner(x,y,1,1,paint)
+	h.corner(x+489,y+437,-1,-1,paint)
+	h.txt(Kit.LABELS[id],x+20,y+27,25,h.WHITE)
+	var sub=Kit.TYPES[id]
+	if id in Kit.META and not Kit.META[id].base.is_empty(): sub+="   /   "+Kit.LABELS[Kit.META[id].base]+" 改型"
+	h.txt(sub,x+21,y+56,15,DIM)
+	if id in Kit.HERO:
+		h.cut(x+383,y+14,90,28,Color(paint,.151),6)
+		h.txt("英雄级",x+428,y+27,16,paint,.5)
+	var preview=h.viewer.view(id,g.arms._opaque,g.t,turn)
+	h.draw_texture_rect(preview,Rect2(x+12,y+66,465,223.2),false)
+	h.txt("拖动旋转   ·   右键复位",x+244,y+283,13,h.WHITE if dragging else DIM,.5)
+	h.txt(Kit.PERKS[id],x+244,y+313,_fit(h,Kit.PERKS[id],16,455),paint,.5)
+	h.rect(x,y+336,489,101,Color("162b3c"))
+	var stats=_stats(id)
+	for i in stats.size():
+		var xx=x+23+116*i
+		var s=stats[i]
+		h.txt(s[0],xx,y+358,14,h.TEXT)
+		h.txt(s[1],xx,y+389,22,h.WHITE)
+		h.rect(xx,y+414,95,4,h.SOFT)
+		h.rect(xx,y+414,clampf(s[2],.0,1.)*95,4,paint)
+
+func _cards(h,g,id,x,y):
+	for local in PAGE:
+		var ix=page*PAGE+local
+		if ix>=ids.size(): break
+		var key=ids[ix]
+		var left=x+(local%3)*158
+		var top=y+floori(float(local)/3)*100
+		var hot=h.button("gear"+str(Kit.OPTIONS[g.locker_tab].find(key)),left,top,150,93)
+		var paint=_paint(key)
+		var active=key==id
+		h.rect(left,top,150,93,ACTIVE if active else (Color("29465a") if hot else TILE))
+		if active:
+			h.draw_rect(Rect2(left+.75,top+.75,148.5,91.5),paint,false,1.5)
+			h.rect(left+1,top+89,148,3,paint)
+		if key in Kit.HERO:
+			h.poly([Vector2(left+1,top+1),Vector2(left+20,top+1),Vector2(left+1,top+20)],h.GOLD)
+		_pic(h,key,left+75,top+34,132 if hot else 124)
+		h.txt(Kit.LABELS[key],left+75,top+73,16,paint if active or key in Kit.HERO else h.WHITE,.5)
+	if ids.is_empty(): h.txt("当前筛选下没有装备",x+233,y+195,18,DIM,.5)
+	for j in 2:
+		var xx=x+(308 if j else 0)
+		var hot=h.button("next" if j else "prev",xx,y+402,158,35) if pages()>1 else false
+		h.rect(xx,y+402,158,35,ACTIVE if hot else TILE)
+		h.txt("下一页   D" if j else "A   上一页",xx+79,y+419,15,h.WHITE if pages()>1 else Color("688296"),.5)
+	h.txt("%02d   /   %02d"%[page+1,pages()],x+233,y+419,16,h.TEXT,.5)
+
+func draw(h,g):
+	var origin=h.pane("作战背包",1296,726)
+	var x=origin.x
+	var y=origin.y
+	var selected=g.draft[g.pending_bag][g.locker_tab]
+	_header(h,g,x,y)
+	_categories(h,g,x,y)
+	_show(h,g,selected,x+275,y+174)
+	_cards(h,g,selected,x+790,y+174)
+	h.line(x+40,y+632,x+1256,y+632,h.SOFT)
+	h.txt("1 / 2 / 3  选背包      滚轮  翻页      B  装备      Esc  取消",x+42,y+678,17,h.TEXT)
+	h.action("equip","装备背包",x+996,y+649,260,56)

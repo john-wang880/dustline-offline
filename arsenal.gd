@@ -1,5 +1,49 @@
 extends Node3D
 
+const Kit=preload("res://loadouts.gd")
+const Longarm=preload("res://longarms.gd")
+const Sidearm=preload("res://sidearms.gd")
+const Canister=preload("res://canisters.gd")
+const EdgeForge=preload("res://edged.gd")
+var families={}
+var recent=[]
+var hand_fired=1
+var shot_age=20.
+
+func assemble(model,id,showcase=false):
+	var frame=Kit.META[id].form
+	if frame in Longarm.LAYOUTS: return Longarm.new().mount(self,model,id,showcase)
+	if id in Kit.GUNS: return Sidearm.new().mount(self,model,id,showcase)
+	if id in Kit.UTILITY: return Canister.new().mount(self,model,id,showcase)
+	if id in Kit.EDGES: return EdgeForge.new().mount(self,model,id,showcase)
+	return {}
+
+func prepare(id):
+	if not id in Kit.META: return
+	if id in recent: recent.erase(id)
+	recent.append(id)
+	if _weapons.has(id): return
+	var stage=Node3D.new()
+	add_child(stage)
+	stage.visible=false
+	var built=assemble(stage,id)
+	if built.is_empty():
+		recent.erase(id)
+		stage.queue_free()
+		return
+	_weapons[id]=stage
+	families[id]=built
+	# Bound resident mesh memory when inspecting many bags in a single session.
+	while recent.size()>8:
+		var oldest=recent.pop_front()
+		if _weapons[oldest] in [_old_rig,_weapons.get(_current)]:
+			recent.append(oldest)
+			continue
+		_weapons[oldest].queue_free()
+		families.erase(oldest)
+		_flashes.erase(oldest)
+		_weapons.erase(oldest)
+
 const Relics = preload("res://relics.gd")
 # The axe and the two blades share a contact pose, but their animations
 # have independent clocks. A blade takes 18 physics ticks to get there.
@@ -69,6 +113,7 @@ const SURFACE_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform float display_lamp = 0.;
 uniform vec2 blade_glint = vec2(0.0);
 varying vec3 obj;
 varying vec3 face;
@@ -182,6 +227,11 @@ void fragment() {
 		float rim = .82*exp2(-5.2*band)+.48*exp2(-2.4*band*band);
 		col += vec3(.93,.97,1.)*rim*blade_glint.y;
 	}
+	if(display_lamp > .0){
+		vec3 fill=vec3(.75,.88,1.)*max(dot(n,normalize(vec3(.54,.46,.84))),0.);
+		float gleam=pow(1.-abs(dot(n,view)),3.);
+		col+=(paint*(.14+.19*fill)+.08*fill+vec3(.058,.087,.113)*gleam)*display_lamp;
+	}
 	if (!OUTPUT_IS_SRGB){col=pow(max(col,vec3(0)),vec3(2.2));}
 	ALBEDO = col;
 }
@@ -204,6 +254,8 @@ var _left_hands := {}
 var _current := ""
 var _phase := 0.0
 var _draw := 0.0
+var cast_amount:=0.
+var _nucleus:MeshInstance3D
 
 func _ready() -> void:
 	var shader := Shader.new()
@@ -231,6 +283,7 @@ func _ready() -> void:
 			"knife": _knife(rig)
 			"claws": _claws(rig)
 			_: heroes.build(id,rig)
+	_weapons["spore"] = _weapons.claws
 	# The active blade catches its own reflection during the draw and strike.
 	# The shared gun and locker finish stays independent of animation.
 	_blade_finish = _opaque.duplicate()
@@ -584,6 +637,9 @@ func _flash(id: String, rig: Node3D, p: Vector3) -> void:
 	_flashes[id] = fire
 
 func update_view(time: float, dt: float, weapon: String, move: float, ads: float, reload_progress: float, recoil: float, melee: float, sprint: float, heavy: bool = false) -> void:
+	var ranged:=weapon=="spore"
+	if ranged: weapon="claws"
+	if weapon in Kit.META and _current!=weapon: prepare(weapon)
 	if not _weapons.has(weapon):
 		weapon = "rifle"
 	if _current != weapon:
@@ -608,7 +664,7 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 	# Keep the muzzle inside the collision radius even at full zoom.
 	var unit := minf(0.023,0.023/z_fix)
 	scale = Vector3(unit,unit,unit*z_fix)
-	var blade := weapon in ["knife","thunder","axe"]
+	var blade:bool = weapon in Kit.EDGES
 	_draw = maxf(0,_draw - dt*DRAW_RATE)
 	if _old_rig:
 		var drop := smoothstep(0.0,.126 if blade else .333,1.0-_draw)
@@ -683,6 +739,12 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 		"claws":
 			p = Vector3(0,0,-5.67)
 			r = O
+			_nucleus.visible=ranged
+			if ranged:
+				var bloom:=1.+cast_amount*.56-recoil*.66
+				_nucleus.position=Vector3(1.94*wide-.75*cast_amount,-1.27+.46*cast_amount,-3.23-recoil*1.5)
+				_nucleus.rotation=Vector3(.31*sin(time*3.),.32*cos(time*2.),time*2.83+cast_amount*2.)
+				_nucleus.scale=Vector3.ONE*bloom
 			if melee > 0.0 and (_prev_melee == 0.0 or melee < _prev_melee):
 				_attacker = 1 - _attacker
 			for idx in 2:
@@ -693,9 +755,56 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 				if heavy:
 					_talons[idx].position = Vector3(-side*1.48,0.64+sin(melee*TAU)*1.11,-2.11)*slash
 					_talons[idx].rotation.z = side*(.281+sin(melee*TAU)*.337)*slash
+				if ranged:
+					var turn:=.21+cast_amount*.72
+					_talons[idx].position+=Vector3(-side*(.36+turn*.77),.12+turn*.28,-turn*.34-recoil*1.74)
+					_talons[idx].rotation.z-=side*(.13+turn*.1)
 				_anchor(_mutant_arms[idx],_talons[idx].transform*Vector3(3.216*side,-2.149,-1.593),Vector3(4.04*side,-4.344,1.764))
+		_:
+			if weapon in families:
+				var part=families[weapon]
+				if weapon in Kit.UTILITY:
+					p=Vector3(0,0,-5.341)
+					r=O
+					_throw_pose(melee,wide,lower,part)
+				elif weapon in Kit.EDGES:
+					p=Vector3(0,0,-6.0)
+					r=O
+					if Kit.EDGES[weapon].style=="pair":
+						_pair_pose(part,melee,heavy,wide,lower,move)
+					else: _blade_pose(weapon,melee,heavy,wide,lower,move)
+				elif weapon in Kit.GUNS:
+					var shape=Kit.META[weapon].form
+					var spec=Kit.GUNS[weapon]
+					var sight=spec.sight
+					var sidearm=weapon in Kit.OPTIONS[1]
+					var heavy_arm=sight=="scope" or sight=="hip"
+					p=Vector3(2.586*wide,-1.958,-5.649)
+					r=Vector3(.113,.177*wide,-.072)
+					aim=Vector3(0,-part.height,-4.976)
+					if heavy_arm:
+						p=Vector3(2.764*wide,-2.288,-6.038)
+						r=Vector3(.105,.162*wide,-.084)
+						aim.z=-5.615
+					elif sidearm:
+						p=Vector3(2.056*wide,-1.718,-5.412)
+						r=Vector3(.126,.195*wide,-.073)
+						aim.z=-4.52
+					elif shape in ["p90","mp5","ump","ots"]:
+						p=Vector3(2.35*wide,-1.79,-5.251)
+					if part.has("feed"):
+						part.butt.rotation.x=smoothstep(.13,.95,ads)*(.12 if part.bull else .27)
+						part.butt.scale.z=1.-ads*(.083 if part.bull else .386)
+						_long_action(part,spec,dt,reload_progress,recoil)
+					else:
+						if sight=="dual":
+							p=Vector3(0,-1.828,-5.496)
+							r=O
+							_dual_action(part,wide,ads,reload_progress,recoil,sprint,time)
+						else: _side_action(part,reload_progress,recoil)
+					if sight=="scope": rig.visible=ads<.93
 	_prev_melee = melee
-	if _flashes.has(weapon):
+	if _flashes.has(weapon) and Kit.GUNS[weapon].sight!="dual":
 		p = p.lerp(aim,ads)
 		r = r.lerp(O,ads)
 		p += Vector3(-0.421,0.487,-0.191)*q
@@ -708,10 +817,14 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 		r.x += recoil*(0.068-ads*0.047)
 		r.z += recoil*0.022
 		var fire: MeshInstance3D = _flashes[weapon]
-		fire.visible = recoil > 0.695
+		fire.visible = recoil > 0.695 and weapon not in ["crossbow","bow_gilt","sling","sling_gilt","snow"]
 		if fire.visible:
 			fire.rotation.z = time*135.0
 			fire.scale = Vector3.ONE * (recoil - 0.695) * (3.7 - 1.26*ads)
+			if weapon in Kit.META:
+				var spec=Kit.GUNS[weapon]
+				if spec.tune=="quiet" or spec.effect=="quiet": fire.scale*=.319
+				elif spec.pellets>2: fire.scale*=1.41
 	var draw := 0.0 if blade else smoothstep(0.,.824,_draw)
 	p += Vector3(.619,-3.226,.187)*draw
 	r += Vector3(-.438,-.27,-.495)*draw
@@ -881,6 +994,18 @@ func _claws(rig: Node3D) -> void:
 		_tube(TUSK,end,end+Vector3(-.067*s,.352,-.271),.141,.069,12)
 		_tube(0x402D26,end+Vector3(-.067*s,.352,-.271),end+Vector3(.074*s,.601,-.611),.071,.001,12)
 		_talons.append(_commit(rig))
+	# A broken carapace with six articulated-looking spines orbiting the core.
+	_joint(Relics.PLASMA,O,.247)
+	for i in 6:
+		var ray:=Vector3(cos(i*TAU/6.),sin(i*TAU/6.),0.)
+		var crown:=ray*.39
+		_tube(Relics.NEBULA,crown-Z*.26,crown+Z*.072,.027,.093,7)
+		_tube(Relics.PLASMA,crown+Z*.072,crown+Z*.12,.093,.074,7)
+		_tube(Relics.VIOLET,crown+Z*.12,ray*.32+Z*.34,.08,.008,7)
+		_tube(Relics.PLASMA,ray*.24,ray*.37,.012,.028,7)
+		_tube(TUSK,ray*.422,ray*.644-Z*.22,.047,.002,7)
+	_nucleus=_commit(rig)
+	_nucleus.visible=false
 
 func _joint(rgb: int,p: Vector3,r: float) -> void:
 	for i in 6:
@@ -1011,11 +1136,20 @@ func _carbine(rig: Node3D) -> void:
 	_flash("carbine",rig,Vector3(0,0,-8.747))
 
 func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:float) -> void:
-	var knife := weapon == "knife"
-	var axe := weapon == "axe"
-	var hand: MeshInstance3D = _knife_hand if knife else _parts[weapon+"_hand"]
-	var sleeve: MeshInstance3D = _sword_arm if knife else _parts[weapon+"_arm"]
-	var left: MeshInstance3D = _left_hands.knife if knife else _parts[weapon+"_left"]
+	var knife:bool = Kit.gesture(weapon)=="knife"
+	var axe:bool = Kit.gesture(weapon)=="axe"
+	var added:bool = weapon in families
+	var hand: MeshInstance3D
+	var sleeve: MeshInstance3D
+	var left: MeshInstance3D
+	if added:
+		hand=families[weapon].hand
+		sleeve=families[weapon].arm
+		left=families[weapon].left
+	else:
+		hand=_knife_hand if knife else _parts[weapon+"_hand"]
+		sleeve=_sword_arm if knife else _parts[weapon+"_arm"]
+		left=_left_hands.knife if knife else _parts[weapon+"_left"]
 	# Local point on the sharpened bevel that crosses the sight line. This
 	# also keeps the wider axe head beside the target when a hit is held.
 	var bevel := Vector3(0,6.394,.173)
@@ -1029,6 +1163,12 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 		bevel = Vector3(0,5.487,1.709)
 		idle = Vector3(3.152*wide,-1.843,-.314)
 		tilt = Vector3(-1.194,.110*wide,.12)
+	if added:
+		bevel=families[weapon].bevel
+		if Kit.META[weapon].form in ["scythe","sabre","shovel","flail","mace"]:
+			tilt.x-=.084
+			idle.y-=.19
+		if Kit.META[weapon].form in ["pick","hatchet"]: tilt.x+=.179
 	idle += Vector3(.893,-1.044,-.61)*lower - Y*.113*move
 	tilt.x -= lower*.23
 	var pose := Transform3D(Basis.from_euler(tilt),idle)
@@ -1168,7 +1308,8 @@ func _blade_pose(weapon:String,t:float,heavy:bool,wide:float,lower:float,move:fl
 	left.position = offhand
 	_anchor(sleeve,pose*GRIP_WRIST,elbow)
 
-func _throw_pose(t:float,wide:float,lower:float) -> void:
+func _throw_pose(t:float,wide:float,lower:float,kit:Dictionary={}) -> void:
+	var held=_parts if kit.is_empty() else kit
 	var back := smoothstep(0.,.212,t)-smoothstep(.212,.367,t)
 	var cast := smoothstep(.213,.394,t)-smoothstep(.54,.877,t)
 	var fold := smoothstep(.491,.84,t)
@@ -1176,10 +1317,136 @@ func _throw_pose(t:float,wide:float,lower:float) -> void:
 	hand.origin = Vector3(2.328*wide,-1.562-lower*.552,-.071) + Vector3(1.732,1.277,1.144)*back
 	hand.origin += Vector3(-1.729,1.289,-3.041)*cast + Vector3(.546,-3.218,.132)*fold
 	hand.basis = Basis.from_euler(Vector3(-.19,.419,-.156)+Vector3(.782,-.27,-.847)*back+Vector3(-.591,.312,.628)*cast)
-	_parts.shell.visible = t < .37
-	_parts.fist.visible = t < .37
-	_parts.palm.visible = t >= .37
-	_parts.shell.transform = hand
-	_parts.fist.transform = hand
-	_parts.palm.transform = hand
-	_anchor(_parts.throw_arm,hand*Vector3(.381,-.689,.712),Vector3(3.473,-4.379,1.493))
+	held.shell.visible = t < .37
+	held.fist.visible = t < .37
+	held.palm.visible = t >= .37
+	held.shell.transform = hand
+	held.fist.transform = hand
+	held.palm.transform = hand
+	_anchor(held.throw_arm,hand*Vector3(.381,-.689,.712),Vector3(3.473,-4.379,1.493))
+
+func _long_action(part,spec,dt,reload,recoil):
+	var pull=smoothstep(.155,.417,reload)-smoothstep(.53,.806,reload)
+	var grab=smoothstep(0.,.171,reload)-smoothstep(.781,.943,reload)
+	var cycle=sin(PI*clampf((reload-.787)/.163,0.,1.))
+	var drop=Vector3(-.237,-2.945,-.494)
+	var twist=Vector3(.223,0.,-.172)
+	var reach=Vector3(.163,-.834,1.939)
+	match part.feed:
+		"top":
+			drop=Vector3(-1.813,2.511,-.711)
+			reach=Vector3(.488,1.551,1.529)
+		"belt","power","drum":
+			drop=Vector3(-1.084,-3.465,.117)
+			reach=Vector3(-.258,-.938,1.581)
+		"helix":
+			drop=Vector3(-.925,-2.125,-1.116)
+			reach=Vector3(0,-.481,.441)
+		"tube":
+			drop=Vector3(0,0,.62)
+			reach=Vector3(.041,-.616,1.926)
+			pull=absf(sin(PI*reload*4.))*.483
+		"quiver":
+			drop=Vector3(-1.047,1.356,.369)
+			reach=Vector3(.482,1.059,.551)
+	part.mag.position=drop*pull
+	part.mag.rotation=twist*pull
+	part.forearm.position=reach*grab+part.mag.position
+	part.forearm.rotation=twist*pull*.56
+	if part.has("pump"):
+		var pump=.749*sin(PI*clampf((shot_age-.119)/.335,0.,1.))
+		part.pump.position.z=pump
+		part.forearm.position.z+=pump
+	if part.has("rotor"):
+		_rotor_speed=move_toward(_rotor_speed,29. if recoil>.223 else 0.,dt*(127. if recoil>.223 else 16.))
+		part.rotor.rotation.z+=dt*_rotor_speed
+	if part.has("bolt"):
+		var bolt=sin(PI*clampf((shot_age-.126)/.394,0.,1.)) if spec.effect=="bolt" else 0.
+		part.bolt.position.z=.46*recoil+.626*cycle+.951*bolt
+		part.bolt.rotation.z=.483*bolt
+	if part.has("arrow"):
+		var tension=smoothstep(.272,.746,shot_age)*(1.-pull)
+		part.arrow.visible=tension>.541
+		part.arrow.position.z=-(1.-tension)*1.34
+		part.string.scale.z=.118+.882*tension
+		part.string.position.z=-5.788*(1.-part.string.scale.z)
+
+func _side_action(part,reload,recoil):
+	var drop=smoothstep(.141,.432,reload)-smoothstep(.523,.817,reload)
+	var lock=sin(PI*clampf((reload-.745)/.229,0.,1.))
+	if part.has("slide"): part.slide.position.z=recoil*.391+lock*.441
+	if part.has("mag"): part.mag.position=Vector3(-.193,-2.581,.377)*drop
+	if part.has("wheel"):
+		part.wheel.position=part.hub+Vector3(-1.053,-.266,.385)*drop
+		part.wheel.rotation=Vector3(.212*drop,-.28*drop,TAU*(drop*.832+(shot_step-recoil)/float(part.n)))
+	if part.has("hinge"):
+		var pivot=Vector3(0,-.09,-1.871)
+		part.hinge.transform=Transform3D(Basis(X,-.665*drop),O)
+		part.hinge.position=pivot-part.hinge.basis*pivot
+	if part.has("rubber"):
+		var flex=.039+.961*smoothstep(.10,.46,shot_age)
+		part.rubber.scale.z=flex
+
+var shot_step=0
+func _dual_action(part,wide,aim,reload,recoil,sprint,time):
+	for side in [-1.,1.]:
+		var pieces=part if side>0 else part.pair
+		var pulse=recoil if hand_fired==int(side) or hand_fired==0 else 0.
+		var q=clampf((reload-(.14 if side<0. else 0.))/.85,0.,1.)
+		var tilt=sin(PI*q)
+		var drop=smoothstep(.117,.386,q)-smoothstep(.557,.755,q)
+		var pose=Transform3D(Basis.from_euler(Vector3(.134+.105*pulse+.215*tilt,.194*wide*side+sprint*.109*side,-side*(.081+.613*tilt+.163*sprint))),Vector3(side*(2.243*wide+.321*tilt-aim*.42),.15*tilt-sprint*.38+.061*side*sin(_phase),.553*pulse))
+		if side<0.: pose.basis=pose.basis.scaled_local(Vector3(-1,1,1))
+		pieces.receiver.transform=pose
+		pieces.mag.transform=pose.translated_local(Vector3(0,-2.795,.641)*drop)
+		pieces.slide.transform=pose.translated_local(Vector3(0,0,.337*pulse+.482*tilt))
+		pieces.flash.visible=pulse>.695
+		if pieces.flash.visible:
+			var power=(pulse-.695)*(1.1 if Kit.GUNS[_current].tune=="quiet" else 3.38)
+			pieces.flash.transform=pose.translated_local(part.tip)*Transform3D(Basis(Z,time*163.).scaled(Vector3.ONE*power),O)
+
+# The two wrists are posed independently, keeping a separate elbow for each.
+func _pair_pose(part,t,strong,wide,lower,move):
+	if t>0. and (_prev_melee==0. or _prev_melee>t): _attacker=1-_attacker
+	var age=(1.-_draw)/DRAW_RATE
+	var mark=HEAVY_HIT if strong else LIGHT_HIT
+	var pull=smoothstep(.0,mark*.58,t)
+	var drive=smoothstep(mark*.56,mark,t)
+	var follow=smoothstep(mark,mark+.23,t)
+	var reset=smoothstep(mark+.164,.948,t)
+	var draw=1.-smoothstep(.001,.104,age)
+	var punch=Kit.META[_current].form in ["punch","knuckle"]
+	var gleam=0.
+	for i in 2:
+		var s=1. if i==0 else -1.
+		var pieces=part if i==0 else part.pair
+		var ready=Vector3(2.884*wide+.619*lower,(-.934 if punch else -1.474)-.64*lower-.103*move,-.271)
+		var tilt=Vector3(-.96 if not punch else -.588,.325,.344)
+		var pose=Transform3D(Basis.from_euler(tilt),ready)
+		pose.origin+=Vector3(.68,-2.909,.24)*draw
+		pose.basis*=Basis(Z,.97*draw)
+		if t>0. and (strong or i==_attacker):
+			var start=pose
+			var wind=Transform3D(Basis.from_euler(Vector3(-.643,.159,-.365)),ready+Vector3(.99,.663,.285))
+			var axis=Vector3(-.49,.367,-.791).normalized()
+			var normal=axis.cross(Z).normalized()
+			var basis=Basis(normal,axis,normal.cross(axis))*Basis(Y,.21)
+			var crossing=Vector3(.014 if i==0 else -.034,.098*s,0.)-basis*part.bevel
+			crossing.z=-4.069-.698*i
+			if punch: crossing.x=maxf(.601,crossing.x)
+			var contact=Transform3D(basis,crossing)
+			var past=Transform3D(Basis.from_euler(Vector3(-1.473,1.017,.091)),Vector3(-1.094,-2.762,-3.07-.718*i))
+			if punch: past=Transform3D(Basis.from_euler(tilt),Vector3(1.419,-1.489,-2.525))
+			pose=pose.interpolate_with(wind,pull).interpolate_with(contact,drive).interpolate_with(past,follow)
+			pose.origin.y+=sin(PI*drive)*.236-sin(PI*follow)*.557
+			pose=pose.interpolate_with(start,reset)
+			pose.origin.y-=sin(PI*reset)*.597
+			gleam=drive*(1.-follow)
+		elif t>0.:
+			pose.origin+=Vector3(.735,-.872,.216)*sin(t*PI)
+		if s<0:
+			pose.origin.x*=-1.
+			pose.basis=pose.basis.scaled(Vector3(-1,1,1))
+		pieces.hand.transform=pose
+		_anchor(pieces.arm,pose*GRIP_WRIST,Vector3(s*4.16*wide,-4.8,1.587))
+	_blade_finish.set_shader_parameter("blade_glint",Vector2(part.bevel.y+(t-mark)*17.,gleam))

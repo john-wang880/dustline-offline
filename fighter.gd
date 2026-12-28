@@ -41,8 +41,10 @@ var _fall_height := 0.0
 var protection := 0.0
 var hurt := 0.0
 var chill := 0.0
+var stunned:=0.
 var attack := 0.0
 var _form := 0
+var ranged_delay:=0.
 var _claw_target
 var _claw_form := 0
 var _claw_face := Vector3.ZERO
@@ -96,6 +98,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	_form+=1
 	_claw_target=null
 	landing_impact=0.
+	ranged_delay=0.
 	_can_tuck=false
 	_jump_down=false
 	_ladder_lock=false
@@ -123,6 +126,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	protection=1.2
 	hurt=0
 	chill=0.
+	stunned=0.
 	attack=0
 	run_time=0
 	special=0
@@ -138,6 +142,18 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 		model.setup(("alpha" if alpha else "mutant") if mut else ("hero" if hero else "soldier"),id)
 	else:
 		game.on_change()
+
+func interrupt(seconds:float):
+	if respawn>0. or protection>0.: return
+	stunned=maxf(stunned,seconds)
+	_claw_target=null
+	attack=0.
+	cooldown=maxf(cooldown,seconds+.15)
+	aim=false
+	think=0.
+	if self in game.missiles.casting:
+		game.missiles.casting[self].node.queue_free()
+		game.missiles.casting.erase(self)
 
 func tick(dt:float):
 	cooldown=maxf(cooldown-dt,0)
@@ -157,14 +173,22 @@ func tick(dt:float):
 		return
 	time_alive+=dt
 	if not infected and id==0: game.survival+=dt
-	if game.finale and id!=0 and not ascended and game.remain<30.-float(id%5)*.62:
+	if game.finale and id!=0 and not ascended and game.remain<game.FINAL_WINDOW-float(id%5)*.62:
 		evolve()
 	if infected:
 		safe_time+=dt
 		if safe_time>3.: hp=minf(hp+dt*10,max_hp)
 		if game.ultimate and safe_time>=9.:
 			shield=minf(180.,shield+dt*100.)
-	if id!=0: _bot(dt)
+	if id!=0:
+		if stunned>0.:
+			stunned=maxf(0.,stunned-dt)
+			simulate(dt,Vector3.ZERO,0.,false)
+			return
+		_bot(dt)
+		if ascended and infected and game.ultimate and game.finale:
+			ranged_delay=maxf(0.,ranged_delay-dt)
+			game.missiles.prepare(game,self)
 
 func has_footing() -> bool:
 	# A swept side contact can also report an upward normal while the

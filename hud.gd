@@ -2,6 +2,7 @@ extends Control
 const Slash=preload("res://slash.gd")
 const Locker=preload("res://locker.gd")
 const Kit=preload("res://loadouts.gd")
+var locker=Locker.new()
 var viewer=preload("res://showroom.gd").new()
 const WHITE=Color("fffaf1")
 const TEXT=Color("c9d5d8")
@@ -137,6 +138,7 @@ func button(id,x,y,w,h):
 	return buttons[id].has_point(pointer)
 
 func menu_input(event):
+	if g.panel=="locker" and locker.handle(event): return
 	if not event is InputEventMouseButton or not event.pressed or event.button_index!=MOUSE_BUTTON_LEFT: return
 	if g.state=="active": return
 	for key in buttons:
@@ -148,11 +150,7 @@ func menu_input(event):
 func activate(key):
 	g.sfx.play("select",.6)
 	if g.panel=="locker":
-		if key=="equip" or key=="discard": g.close_locker(key=="equip")
-		elif key.begins_with("bag"): g.pending_bag=int(key.right(1))
-		elif key.begins_with("cat"): g.locker_tab=int(key.right(1))
-		elif key.begins_with("gear") and g.locker_tab<3:
-			g.draft[g.pending_bag][g.locker_tab]=Kit.OPTIONS[g.locker_tab][int(key.right(1))]
+		locker.command(g,key)
 		return
 	match key:
 		"play": g.start()
@@ -200,7 +198,7 @@ func _draw():
 	if g.state in ["paused","end"] or g.panel!="":
 		buttons.clear()
 		rect(0,0,width,height,Color("05101cbe"))
-		if g.panel=="locker": Locker.draw(self,g)
+		if g.panel=="locker": locker.draw(self,g)
 		elif g.panel!="": _options()
 		elif g.state=="paused": _paused()
 		else: _result()
@@ -250,7 +248,7 @@ func _menu():
 			poly([Vector2(xx+181,by+61),Vector2(xx+204,by+38),Vector2(xx+204,by+61)],RED)
 			line(xx+192,by+54,xx+195,by+57,WHITE,1.5)
 			line(xx+195,by+57,xx+201,by+50,WHITE,1.5)
-	txt("感染他人可获血清，最后 30 秒按 E 变身。" if g.ultimate else "人类坚守到最后，变异体需要感染所有人。",x,by+85,16,TEXT)
+	txt("感染他人可获血清，最后 45 秒按 E 变身。" if g.ultimate else "人类坚守到最后，变异体需要感染所有人。",x,by+85,16,TEXT)
 	for j in 2:
 		var left=x+j*217
 		var yy=by+111
@@ -315,8 +313,8 @@ func _options():
 		txt("变异体",x+44,y+477,17,RED)
 		txt("挥爪感染人类，倒下 4 秒后重生。面向梯子按 W 可攀爬。",x+119,y+477,17)
 		txt("终极",x+44,y+519,17,GOLD)
-		txt("普通变异体感染他人后 10 秒内按 E 注射血清，耗时 2 秒。",x+119,y+519,17)
-		txt("血清每局一次。最后 30 秒血清失效，按 E 变身。",x+119,y+552,17)
+		txt("普通变异体感染他人后 15 秒内按 E 注射血清，耗时 2 秒。",x+119,y+519,17)
+		txt("血清每局一次。最后 45 秒血清失效，按 E 变身。",x+119,y+552,17)
 	else:
 		var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["全屏显示    F11","full","开" if g.fullscreen else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["镜头动效","motion","开" if g.motion else "关"],["准星颜色","aim","青色" if g.reticle else "白色"]]
 		for i in opts.size():
@@ -439,6 +437,8 @@ func _game():
 	var col=RED if p.infected else (GOLD if p.hero else CYAN)
 	var low=p.hp<=p.max_hp*.33
 	draw_texture_rect(shade,Rect2(Vector2.ZERO,size),false,Color(1.,.06,.01,.78*g.harm_time+(.32 if low else 0.)))
+	var scoped=Kit.is_scope(g.weapon_id()) and g.ads>.83 and p.respawn<=0.
+	if scoped: _scope(smoothstep(.83,.964,g.ads))
 	var stamp_age=g.stamp_age()
 	Slash.draw(self,center,stamp_age,g.blade_streak)
 	if g.harm_time>0 and p.respawn<=0:
@@ -455,6 +455,7 @@ func _game():
 			if g.cam.position.distance_to(pos)>28: continue
 			var pix=g.cam.unproject_position(pos)
 			if not Rect2(Vector2.ZERO,size).has_point(pix): continue
+			if scoped and pix.distance_to(center)>height*.408: continue
 			var x=pix.x
 			var y=pix.y
 			var c=RED if f.infected else CYAN
@@ -467,6 +468,7 @@ func _game():
 				if f.protection>0. and f.infected:
 					rect(x-27,y+1,54*clampf(f.protection/1.2,0.,1.),4,Color("9ce7ff"))
 					txt("保护",x,y-16,14,Color("b0ecff"),.5,true)
+				elif f.stunned>0: txt("眩晕",x,y-16,14,GOLD,.5,true)
 				elif f.chill>0: txt("减速",x,y-16,14,CYAN,.5,true)
 				if f.shield>0: rect(x-27,y-4,54*f.shield/180.,3,Color("83bbff"))
 	_radar()
@@ -540,7 +542,7 @@ func _game():
 			cut(172+k*12,h-75,11,13,GOLD if g.attack_percent>=130+k*30 else SOFT,3)
 		cut(width-284,h-85,250,34,PLATE,6)
 		txt("B  背包 0%d"%(g.bag+1),width-265,h-69,16,TEXT)
-		txt("4  手雷   × %d"%g.grenades,width-51,h-69,16,GOLD if g.grenades>0 else TEXT,1.)
+		txt("4  %s × %d"%[Kit.LABELS[g.payload],g.grenades],width-51,h-69,16,GOLD if g.grenades>0 else TEXT,1.)
 	cut(cx-96,h-27,192,40,Color("0a1420ba"),6)
 	rect(cx-80,h-19,23,23,WHITE)
 	txt("F",cx-68,h-8,16,INK,.5)
@@ -562,7 +564,16 @@ func _game():
 	var id=g.weapon_id()
 	txt(Kit.nameplate(id),width-263,h-22,16,GOLD if id in Kit.HERO else WHITE)
 	if g.weapon<2:
-		if id in ["ember","frost"]:
+		var spec=Kit.GUNS[id]
+		if spec.effect=="split":
+			cut(width-274,h-119,239,28,PLATE,6)
+			txt("左键 / 右键  独立开火    双键齐射",width-153,h-106,14,Color("ffbe9b"),.5)
+		elif spec.effect=="arc":
+			cut(width-220,h-119,186,28,PLATE,6)
+			var charge=g.ballistics.actions.get(id,0)%4
+			txt("电弧",width-204,h-106,14,CYAN)
+			for k in 4: cut(width-150+k*25,h-111,22,11,CYAN if k<charge else SOFT,2)
+		if id in ["ember","frost"] or spec.effect=="spin":
 			var n=5 if id=="ember" else 8
 			var heat=g.ember_shots%5 if id=="ember" else roundi(g.spin*8)
 			var tone=Color("ff934f") if id=="ember" else CYAN
@@ -572,18 +583,32 @@ func _game():
 				var on=i<heat or (heat==4 and id=="ember")
 				cut(width-136+float(i)*87./n,h-111,87./n-1,11,tone if on else SOFT,2)
 		var current=g.mag[g.weapon]
-		txt(current,width-111,h-25,31,RED if current<8 else WHITE,1.)
+		var low_ammo=current<maxi(1,mini(8,ceili(g.stock[g.weapon]*.22)))
+		txt(current,width-111,h-25,31,RED if low_ammo else WHITE,1.)
 		txt("/  %d"%g.reserve[g.weapon],width-54,h-21,16,TEXT,1.)
 		rect(width-265,h+1,211,5,SOFT)
-		rect(width-265,h+1,211.*current/g.stock[g.weapon],5,RED if current<8 else col)
+		rect(width-265,h+1,211.*current/g.stock[g.weapon],5,RED if low_ammo else col)
 		if g.reload_time>0:
 			txt("换弹中",cx,cy+72,16,WHITE,.5,true)
 			rect(cx-72,cy+92,144,6,PLATE)
 			rect(cx-72,cy+92,144.*(1.-g.reload_time/g.reload_max),6,CYAN)
-		elif current<8:
+		elif low_ammo:
 			txt("[ R ]  换弹" if g.reserve[g.weapon]>0 else "寻找绿色补给箱",cx,cy+71,16,GOLD,.5,true)
+	elif g.weapon==5:
+		var ready=g.missiles.cooldown<=0.
+		var progress=1.-g.missiles.cooldown/g.missiles.LOCKOUT
+		if g.windup>0.: progress=1.-g.windup/g.missiles.CHARGE
+		var color=Color("e291ff")
+		rect(width-265,h+1,211,5,SOFT)
+		rect(width-265,h+1,211*progress,5,color)
+		txt(("蓄力" if g.windup>0. else "左键发射") if ready else "%.1f 秒"%g.missiles.cooldown,width-55,h-23,16,color,1.)
+		txt("3    切回利爪",width-55,h-69,16,WHITE,1.,true)
+		if g.windup>0.:
+			draw_arc(center,23.,-PI*.5,-PI*.5+TAU*progress,36,color,2.8,true)
+	elif g.weapon==3 and p.ascended:
+		txt("2   蚀星",width-55,h-23,16,Color("e291ff"),1.)
 	elif g.weapon==4: txt("左远投   右近投",width-55,h-23,15,GOLD,1.)
-	else: txt("右键突刺" if id=="knife" else "右键重击",width-55,h-23,16,col,1.)
+	else: txt("右键突刺" if Kit.gesture(id)=="knife" else "右键重击",width-55,h-23,16,col,1.)
 	if g.scores and g.state=="active": _scoreboard()
 
 func _crosshair():
@@ -611,3 +636,31 @@ func _crosshair():
 			txt("%d"%g.last_damage,x,y,size_px,Color("ffdf83"),0,true)
 		else:
 			txt("%d"%g.last_damage,center.x+27,center.y-49+g.hit_time*70,20,c,0,true)
+
+func _scope(opacity:float):
+	var radius=height*.446
+	var cx=center.x
+	var cy=center.y
+	var black=Color(.003,.006,.008,.995*opacity)
+	# A ring wider than the diagonal masks the corners at any aspect ratio.
+	var thickness=size.length()*.56
+	draw_arc(center,radius+thickness*.5,0.,TAU,192,black,thickness,true)
+	for j in 10:
+		draw_arc(center,radius-2.6-j*2.4,0.,TAU,144,Color(.007,.044,.047,.61*opacity*(1.-j/10.)),3.6,true)
+	draw_arc(center,radius+5.,0.,TAU,142,Color(.28,.34,.315,.47*opacity),1.14,true)
+	for j in 4:
+		var d=Vector2.from_angle(j*PI*.5)
+		var t=d.orthogonal()
+		draw_line(center+d*radius*.355,center+d*radius,black,4.7,true)
+		draw_line(center+d*5.,center+d*radius*.392,black,1.21,true)
+		for k in range(1,7):
+			var p=center+d*radius*.053*k
+			var span=6.4 if k%2==0 else 3.4
+			draw_line(p+t*span,p-t*span,black,1.54,true)
+		if j==1:
+			for k in range(1,4):
+				txt(str(k*2),cx+14,cy+radius*.106*k,12,black)
+	for k in 36:
+		var d=Vector2.from_angle(k*TAU/36)
+		draw_line(center+d*(radius+9.),center+d*(radius+14.),Color(.41,.55,.52,opacity*.62),1.45,true)
+	draw_circle(center,3.1,Color(1.,.156,.044,opacity))

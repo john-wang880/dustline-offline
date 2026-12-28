@@ -27,10 +27,11 @@ func land(now: float, outcome: int) -> void:
 	contact = now
 	result = outcome
 
-func pose(progress: float, now: float, strong: bool, axe: bool = false) -> float:
+func pose(progress: float, now: float, strong: bool, axe: bool = false, clip_length: float = 0.) -> float:
 	if result == MISS or progress <= 0.: return progress
 	var mark := ARMS.HEAVY_HIT if strong else ARMS.LIGHT_HIT
 	var duration := (ARMS.AXE_LENGTH if axe else ARMS.HEAVY_LENGTH) if strong else ARMS.LIGHT_LENGTH
+	if clip_length>0.: duration=clip_length
 	# Let the cutting edge cross the sight first. The catch happens just
 	# beyond it, so the target's reaction is visible during the brief pause.
 	var carry := .023 if strong else .010
