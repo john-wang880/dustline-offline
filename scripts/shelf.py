@@ -80,7 +80,7 @@ def art_resources():
     global font,paints
     font=bpy.data.fonts.load(str(ROOT/'resources'/'Labels.otf'))
     font.pack()
-    paints=[color('展板 '+str(i),c) for i,c in enumerate(('101c28','94a6b4','253747','ecf1f3','82ecce','aabcd0','ffcc77','bdccd5'))]
+    paints=[color('展板 '+str(i),c) for i,c in enumerate(('101c28','94a6b4','253747','ecf1f3','82ecce','aabcd0','ffcc77','bdccd5','3d5164'))]
 
 def text_on(collection,x,z,txt,size,col=3,align='LEFT',y=1.468):
     cu=bpy.data.curves.new('标签 '+txt[:35],'FONT')
@@ -167,7 +167,8 @@ def board(scene,objects,title,index,subtitle,mode=False,columns=4,rows=4):
         z=1.392-line*(i//columns+1)
         w=step-.034;h=line-.034
         plane(x,z,w,h,2,.324,.024)
-        plane(x,z+.151,w,h-.151,1,.308,.021)
+        light_finish=row['finish'] in {'lunar','silver','moon','nickel','ice','ivory','lilac','candy','halo','floral','diamond'}
+        plane(x,z+.151,w,h-.151,8 if light_finish else 1,.308,.021)
         # Registration marks at two opposing corners.
         for xx,zz,sign in ((x+.038,z+h-.038,1),(x+w-.038,z+.19,-1)):
             plane(xx if sign>0 else xx-.057,zz,.057,.005,7,.295,0)
@@ -264,7 +265,9 @@ def save_book(rows,path,thumbdir=None,verify=False,hero=False,pic=None,project_u
         showcase=[filterids[k] for k in chosen if k in filterids]
         if not showcase:showcase=all_data[:9]
         board(live,showcase,'武器陈列厅','2016',f'ARCHIVE   +   {len(all_data)}  MODELS',True,3,ceil(len(showcase)/3))
-    for _,coll,root,_ in all_data:live.collection.children.unlink(coll)
+    for _,coll,root,objs in all_data:
+        edit_origins(root,objs)
+        live.collection.children.unlink(coll)
     bpy.context.window.scene=live if hero else scenes[0]
     if not hero:bpy.data.scenes.remove(live)
     screen_style()
@@ -275,7 +278,7 @@ def save_book(rows,path,thumbdir=None,verify=False,hero=False,pic=None,project_u
         '按小键盘句号聚焦所选对象，按小键盘 / 隔离选择。按 Z 可以切换材质预览。\n'
         '每件道具的同名空物体是根节点。展板按格子缩放，选中根节点后 Alt+S 还原道具比例，Alt+G 回到原点。\n'
         '模型按视觉比例制作，未校准实物尺寸。每个主要部件为一张网格。编辑模式下将鼠标指向小零件，按 L 可选中连通部分。\n'
-        '收藏已标记为资产。切换到资产浏览器的当前文件，按编号或中文名搜索。\n'
+        '左右手、组合件和各部件都已设置独立旋转中心。集合已标记为资产，可在资产浏览器的当前文件中按编号或中文名搜索。\n'
         '图鉴和活动记录只用于识别条目。涂装、纹饰及特殊枪体为独立设计。\n')
     guide.write('\n'+'\n'.join(f"{row['id']}   {row['name']}   {row['group']}   {row['source']}" for row in rows))
     ofl=bpy.data.texts.new('OFL.txt');ofl.write((ROOT/'resources/OFL.txt').read_text())

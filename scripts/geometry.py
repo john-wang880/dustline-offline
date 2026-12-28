@@ -148,10 +148,13 @@ def box(x,z,w,h,d,m='body',y=0,b=.095,cut=0,angle=0,rim=None):
     slab(p,d,m,y,min(b,w*.35,h*.35),rim)
 
 def panel(p,depth,y,m='plate',b=.04,rim=None):
-    for side in (-1,1):slab(p,depth,m,y*side,b,rim)
+    # Sink the reverse side of raised reliefs into the supporting material.
+    seat=min(.185,abs(y)*.21,depth*4.2)
+    for side in (-1,1):slab(p,depth+seat,m,(y-seat/2)*side,b,rim)
 
 def panels(x,z,w,h,d,y,m='plate',b=.05,cut=0,angle=0):
-    for side in (-1,1):box(x,z,w,h,d,m,y*side,b,cut,angle)
+    seat=min(.16,abs(y)*.21,d*3.5)
+    for side in (-1,1):box(x,z,w,h,d+seat,m,(y-seat/2)*side,b,cut,angle)
 
 def blade_line(a,b,w,d,m='accent',y=0,edge=.025):
     x,z=a; xx,zz=b
@@ -161,7 +164,8 @@ def blade_line(a,b,w,d,m='accent',y=0,edge=.025):
 
 def mark(path,w,y,m='accent',d=.055):
     for a,b in zip(path,path[1:]):
-        for s in (-1,1):blade_line(a,b,w,d,m,s*y,min(.02,w*.24))
+        seat=min(.155,abs(y)*.21,d*3.8)
+        for s in (-1,1):blade_line(a,b,w,d+seat,m,s*(y-seat/2),min(.02,w*.24))
 
 def regular(x,z,r,n=8,phase=0,rz=None):
     return [(x+r*cos(i*tau/n+phase),z+(rz if rz else r)*sin(i*tau/n+phase)) for i in range(n)]

@@ -6,7 +6,7 @@ NATURAL={'iron','graphite','charcoal','carbon','wood','walnut','nickel','sand','
 POLISHED={'gold','silver','moon','trophy','glory','lunar','halo'}
 def gem(x,z,y,r=1,m='light',setting='trim',sides=6,paired=True):
     for side in ((-1,1) if paired else (-1,)):
-        cy(x,z,(y-.065)*side,(y+.12)*side,r,setting,sides,.052,sm=False)
+        cy(x,z,(y-min(.41,r*.44))*side,(y+.12)*side,r,setting,sides,.052,sm=False)
         cy(x,z,(y+.1)*side,(y+.18)*side,r*.8,'black',sides,.046,sm=False)
         cy(x,z,(y+.165)*side,(y+.37)*side,r*.62,m,sides,.02,r2=r*.34,sm=False)
 
@@ -85,6 +85,7 @@ def fins(x,z,w,h,y,n=3,top=1):
         for j in range(n):
             with moved(x=j*10/max(n-1,1),sz=1-.09*j):
                 yy=y+.12*(n-j)
+                panels(-.18,-.47,2.39,1.41,1.34,yy-.71,'plate',.23,.39)
                 panel([(-2.18,-1.34),(1.52,-1.53),(4.2,.17),(1.92,.33),(-1.15,2.13),(-5,4.97),(-3.66,1.42),(-4.81,1.57)],.32,yy,'plate',.086,'trim')
                 panel([(-1.9,-1.02),(1.4,-1.24),(2.41,-.39),(-.92,.36),(-3.9,3.39),(-2.93,1.12)],.082,yy+.18,'body',.031)
                 mark([(-3.04,2.15),(-1.04,.04),(1.1,-.67)],.24,yy+.24,'light')
@@ -110,7 +111,7 @@ def seal(x,z,y,r=.85):
               '8':'abcdefg','9':'abfgdc','A':'abcefg','B':'cdefg','C':'adef','D':'bcdeg','E':'adefg','F':'aefg','G':'acdef','H':'bcefg'}
     lines={'a':((0,1),(.58,1)),'b':((.6,.98),(.6,.52)),'c':((.6,.49),(.6,0)),'d':((0,0),(.58,0)),'e':((0,.48),(0,.02)),'f':((0,.98),(0,.51)),'g':((0,.5),(.58,.5))}
     with moved(x,-y,z,sx=r,sz=r):
-        box(0,0,4.85,1.69,.077,'black',0,.024,.18)
+        box(0,0,4.85,1.69,.32,'black',.1215,.024,.18)
         for j,c in enumerate(text[:4]):
             with moved(-1.77+.97*j,-.049,-.53):
                 for sign in segments[c]:
@@ -121,7 +122,7 @@ def seal(x,z,y,r=.85):
 def sun_charm(x,z,y):
     part('流苏坠饰')
     with moved(x,-y,z):
-        cy(0,0,-.42,.25,.52,'trim',12,.065)
+        cy(0,0,-.42,.63,.52,'trim',12,.065)
         for i in range(4):
             ring((.22*i,-.51,-.56-.67*i),Y if i%2==0 else X,.429,.108,'trim',14,6)
         with moved(.81,-.43,-3.91):
@@ -151,7 +152,7 @@ def armory_trim(row):
                 for i in range(4):panels(-23.4+1.59*i,.85,1.48,6.26,.25,2.34,'cloth',.07,.15,-11+i*3)
         if f=='floral':
             part('花簇')
-            for i in range(5):insignia(-28.3+3.05*i,1.39-1.25*cos(i*1.5),2.444,.59+.35*(i%2),'rose')
+            for i in range(5):insignia(-28.3+3.05*i,1.39-1.25*cos(i*1.5),2.27,.59+.35*(i%2),'rose')
         if f=='drake':
             part('尾部叠甲')
             fins(-25.11,4.86,16.88,4.28,2.39,3)

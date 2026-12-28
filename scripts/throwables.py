@@ -79,9 +79,9 @@ def frag():
     top(5.53,.97,'metal' if f=='olive' else 'trim',wide=1.02)
     if f=='glory':
         part('荣耀纹章')
-        cy(0,-.11,-5.98,-4.91,2.34,'body',n=12)
+        cy(0,-.11,-5.98,5.98,2.34,'body',n=12)
         ring((0,-5.97,-.11),Y,1.96,.16,'trim')
-        insignia(0,-.04,6.04,1.57,'star')
+        insignia(0,-.04,5.96,1.57,'star')
 
 def plain():
     sh=shape()
@@ -161,9 +161,9 @@ def football():
             k+=1
     assert k==20
     part('绿金徽章')
-    cy(0,.01,-6.57,-5.94,1.89,'green',n=20)
+    cy(0,.01,-6.57,6.57,1.89,'green',n=20)
     ring((0,-6.58,0),Y,1.71,.18,'trim')
-    cy(0,0,-6.71,-6.58,1.29,'blue')
+    cy(0,0,-6.71,6.71,1.29,'blue')
     insignia(0,.04,6.74,.88,'star')
     top(6.11,.91,'trim',False)
 
@@ -211,12 +211,13 @@ def confection():
         part('心形外壳')
         p=[]
         for i in range(48):
+            if i in (22,23,25,26):continue
             a=tau*i/48
             p.append((7.31*sin(a)**3, .479*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))+.54))
         slab(p,6.93,'body',b=1.01,rim='trim')
         panel([(x*.88,z*.88) for x,z in p],1.43,3.39,'plate',.43,'trim')
         panel([(x*.73,z*.73) for x,z in p],.57,4.09,'pink',.19)
-        for j in range(2,47,2):
+        for j in range(2,len(p),2):
             x,z=p[j]
             for sign in (-1,1):orb(.827*x,sign*4.08,.827*z,.226,.23,.227,'ivory',10,7)
         part('中央宝石与绸结')
@@ -265,8 +266,8 @@ def can():
         for i in range(6):
             with moved(rz=60*i):
                 slab([(-1.71,-4.06),(-.51,-1.36),(-1.67,.27),(1.46,2.81),(.51,.46),(1.73,-1.12)],.41,'accent',-3.63,.11,'trim')
-        cy(0,-.67,-4.21,-3.43,2.41,'white')
-        cy(0,-.67,-4.36,-4.11,2.01,'blue')
+        cy(0,-.67,-4.21,4.21,2.41,'white')
+        cy(0,-.67,-4.36,4.36,2.01,'blue')
         insignia(0,-.67,4.41,1.67,'bolt')
         cz(0,8.09,9.91,2.31,'green',n=22,sm=False)
         top(9.79,.63,'trim',False)

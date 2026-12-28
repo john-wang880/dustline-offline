@@ -41,6 +41,15 @@ def ak_family():
     if drumfed:
         box(12.05,-1.41,7.66,4.03,3.31,'plate',b=.22,cut=.36)
         drum(12.08,-8.04,7.44,9.05,'plate','x')
+        for j in range(14):
+            with moved(12.08,0,-8.04,rx=360*j/14):
+                box(0,7.44,7.57,.31,1.01,'body',b=.11,cut=.15)
+                if flag('fin') or finish()=='nova':
+                    box(0,7.61,4.41,.19,.47,'light',b=.074,cut=.093)
+        for a in (8.07,15.41):cx(a,a+.61,-8.04,7.69,'trim' if flag('fin') or finish() in ('gold','silver','nova') else 'metal',n=32)
+        if finish() in ('storm','nova','gold','silver'):
+            panels(12.08,-8.04,6.01,6.19,.83,7.38,'plate',.21,1.06)
+            insignia(12.08,-8.04,7.79,1.83,'bolt' if finish()=='storm' else 'star')
     else:
         boxmag(11.74,1.13,7.49,17.63 if not heavy else 20.31,3.48,6.06 if not modern else 3.86,-1,'plate' if finish() not in ('wood','walnut') else 'metal',4,'mod' if modern else 'classic')
     part('前护木')
@@ -208,10 +217,13 @@ def ar_family():
         fins(22.3,6.15,17.57,5.01,3.56,3)
         fins(-1.46,5.7,10.59,3.67,2.6,2)
         reactor(9.66,4.85,2.73,3.93)
-        rail(25.04,39.54,1.01,2.08,1.42,.55)
+        box(32.29,1.93,13.91,1.33,2.31,'metal',b=.15,cut=.33)
+        rail(25.04,39.54,1.01,2.08,1.42,.55,inv=True)
     if f in POLISHED or f in ('pluto','resolve','ice','wonder','prism'):
         part('徽饰')
-        motif(-22.54,4.42 if not fixed else 3.16,12.1,2.4 if not fixed else 3.21,2.37 if fixed else 2.46 if not tactical else 3.1)
+        depth=2.37 if fixed else 2.46 if not tactical else 3.1
+        panels(-22.54,4.42 if not fixed else 3.16,12.61,2.81 if not fixed else 3.74,.57,depth-.31,'plate',.14,.64)
+        motif(-22.54,4.42 if not fixed else 3.16,12.1,2.4 if not fixed else 3.21,depth)
 
 def bridge(a,b,z,h=6.5,style='q95',m='body'):
     part('上桥与觇孔')
@@ -376,18 +388,18 @@ def bullpup():
             end=36.45
         else:
             if g11:
-                rail(-14.5,3.11,11.7)
-                scope(-5.17,12.17,1.16,'short')
+                rail(-14.5,3.11,11.39)
+                scope(-5.17,11.91,1.16,'short')
                 cy(-25.36,1.14,-3.75,3.75,2.84,'metal')
                 cy(-25.36,1.14,-3.88,3.88,2.06,'trim',10,.17)
             else:
-                rail(-12.23,12.6,9.88)
-                scope(-1.7,10.27,1.18,'holo')
+                rail(-12.23,12.6,9.71)
+                scope(-1.7,10.16,1.18,'holo')
             panels(11.83,4.45,24.38,6.81,.2,depth,'plate',.07,1.23)
             end=34.2
         part('前护木')
-        vents(4.63,5.26,7,2.26,1.3,2.09,depth+.191,'well',-25,.32)
-        motif(9.41,2.19,13.27,2.44,depth+.24)
+        vents(4.63,5.26,7,2.26,1.3,2.09,depth+.119,'well',-25,.32)
+        motif(9.41,2.19,13.27,2.44,depth+.14)
     part('前段')
     cx(e-1.61,end+.29,bore,1.22 if sh=='q88' else 1.09,'metal')
     cx(e-.41,e+3.31,bore,1.67,'plate')

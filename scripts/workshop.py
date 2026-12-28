@@ -71,6 +71,26 @@ def bounds(objs):
     ma=g.A(max(q) for q in zip(*pts))
     return mi,ma
 
+def edit_origins(root,objs):
+    """Give individual components and left/right groups intuitive rotation pivots.
+
+    Run once, after laying out the display. The world-space shapes stay put.
+    """
+    groups={}
+    for h,ob in objs:
+        if h:groups.setdefault(h,[]).append((h,ob))
+    for h,members in groups.items():
+        lo,hi=bounds(members)
+        pivot=members[0][1].parent
+        pivot.location=(lo+hi)*.5
+        pivot['部件组']=h
+    for h,ob in objs:
+        lo,hi=bounds([(h,ob)])
+        center=(lo+hi)*.5
+        ob.data.transform(Matrix.Translation(-center))
+        ob.location=center if ob.parent==root else center-ob.parent.location
+        ob.data.update()
+
 def aim(obj,point):
     obj.rotation_euler=(g.A(point)-obj.location).to_track_quat('-Z','Y').to_euler()
 
