@@ -82,6 +82,7 @@ sun      ac3020 941d30 57242a f7c854 fdda6c fff28d
 """
 PALETTES={p[0]:tuple(p[1:]) for p in (s.split() for s in PAINT.strip().splitlines())}
 COMMON={
+'jadeglass':('1a7451',.25,.15),'clay':('ae4f39',.01,.84),
 'well':('0c121b',.20,.48),'black':('1f242c',.40,.39),'metal':('434b54',.78,.32),
 'steel':('818f9b',.84,.29),'edge':('c9d1d4',.89,.24),'chrome':('edf5f9',.92,.15),
 'rubber':('1c2026',.03,.64),'grip':('30343a',.09,.59),'wood':('8c4227',.06,.44),
@@ -92,6 +93,8 @@ COMMON={
 'blue':('356cd6',.22,.32),'purple':('9045aa',.28,.35),'yellow':('ebc54e',.25,.37),
 'ivory':('ebdcbc',.12,.37),'blackwood':('522d21',.06,.48),'dim':('344351',.68,.39)
 }
+for pigment in ('red','orange','yellow','green','teal','blue','purple'):
+    COMMON['glow_'+pigment]=(COMMON[pigment][0],.04,.23)
 @lru_cache(None)
 def palette_for(name):
     c=PALETTES[name]
@@ -118,7 +121,7 @@ _registry={}
 def material(role,palette):
     hexcol,metal,rough=palette[role]
     wood=role in ('wood','blackwood') or role=='furn' and metal<.05
-    emission=1.7 if role in ('light','line') else 0
+    emission=1.7 if role in ('light','line') else (2.3 if role.startswith('glow_') else 0)
     key=(role,hexcol,metal,rough,wood,emission)
     if key in _registry:return _registry[key]
     m=bpy.data.materials.new(f'{role} · {hexcol}')
@@ -138,7 +141,10 @@ def material(role,palette):
     if emission:
         b.inputs["Emission Color"].default_value=color
         b.inputs["Emission Strength"].default_value=emission
-    if wood or role in ('grip','rubber','cloth'):
+    if role=='jadeglass':
+        b.inputs['Transmission Weight'].default_value=.19
+        b.inputs['Coat Weight'].default_value=.39
+    if wood or role in ('grip','rubber','cloth','clay'):
         coord=N.new('ShaderNodeTexCoord');coord.location=(-1090,95)
         mapping=N.new('ShaderNodeVectorMath');mapping.operation='MULTIPLY';mapping.location=(-875,95)
         mapping.inputs[1].default_value=(2,24,26) if wood else (42,42,42)
@@ -151,7 +157,7 @@ def material(role,palette):
         link(mapping.outputs[0],grain.inputs['Vector'])
         height=N.new('ShaderNodeBump');height.location=(-235,-230)
         height.inputs['Strength'].default_value=.23 if wood else .30
-        height.inputs['Distance'].default_value=.0002 if wood else .00013
+        height.inputs['Distance'].default_value=.0002 if wood else .00056 if role=='clay' else .00013
         link(grain.outputs[0],height.inputs['Height']);link(height.outputs['Normal'],b.inputs['Normal'])
         if wood:
             ramp=N.new('ShaderNodeValToRGB');ramp.location=(-390,175)
