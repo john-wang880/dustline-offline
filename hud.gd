@@ -447,20 +447,45 @@ func _drill_hud():
 	var end=height-30
 	_crosshair()
 	cut(cx-165,15,330,47,PLATE,8)
-	txt("0%d  /  03"%(g.drill+1),cx-139,37,16,TEXT)
+	txt("%02d  /  %02d"%[g.drill+1,g.courses().size()],cx-139,37,16,TEXT)
 	txt(data.title,cx,36,22,WHITE,.5)
 	txt("%d  /  %d"%[g.progress,total],cx+135,36,19,GOLD if done else CYAN,1)
 	for i in total:
 		var w=312./total
 		rect(cx-156+i*w,61,w-4,4,(GOLD if done else CYAN) if i<g.progress else SOFT)
 	cut(cx-226,end-52,452,64,PLATE,8)
-	txt("已登顶！按 Y 继续练习下一条路线" if done else data.hint,cx,end-34,17,GOLD if done else WHITE,.5)
+	var lap=g.trial
+	txt(lap.hint(g),cx,end-34,17,GOLD if done else (RED if lap.failed else WHITE),.5)
 	txt("T   回到起点          Y   换路线          Esc   暂停",cx,end-8,15,TEXT,.5)
 	cut(29,end-49,195,60,PLATE,8)
 	txt("落脚高度",49,end-32,15,TEXT)
 	txt("%.2f m"%g.landed,199,end-33,18,CYAN,1)
 	txt("移动速度",49,end-8,15,TEXT)
 	txt("%.1f m/s"%Vector2(g.player.velocity.x,g.player.velocity.z).length(),199,end-9,17,WHITE,1)
+	cut(width-224,end-49,195,60,PLATE,8)
+	txt("用时",width-202,end-32,15,TEXT)
+	txt("%.2f 秒"%lap.seconds,width-52,end-33,18,GOLD if done else WHITE,1)
+	txt("最佳",width-202,end-8,15,TEXT)
+	txt("%.2f 秒"%lap.record.back() if lap.record else "—",width-52,end-9,17,GOLD,1)
+	if not lap.failed and g.clock<lap.message_end:
+		var note=lap.message
+		if absf(lap.delta)>.005: note+="    %+.2f"%lap.delta
+		cut(cx-126,78,252,33,PLATE,6)
+		txt(note,cx,94,16,GOLD if done else WHITE,.5)
+	if not done and not lap.failed:
+		var target=lap.target+Vector3.UP*.26
+		var rel=g.cam.to_local(target)
+		var pin=g.cam.unproject_position(target) if rel.z<-.04 else Vector2(0 if rel.x<0. else width,center.y)
+		pin=pin.clamp(Vector2(53,152),Vector2(width-53,height-148))
+		if pin.distance_to(center)<66: pin.y=center.y-75
+		draw_circle(pin,15,Color("0a1c29ca"),true,-1,true)
+		draw_arc(pin,15,0,TAU,24,GOLD,1.7,true)
+		txt(g.progress+1,pin.x,pin.y,16,WHITE,.5)
+		if pin.x==53. or pin.x==width-53.:
+			var d=Vector2.RIGHT*(-1 if pin.x==53. else 1)
+			poly([pin+d*19-Vector2.UP*6,pin+d*26,pin+d*19+Vector2.UP*6],GOLD)
+		else:
+			poly([pin+Vector2(-6,18),pin+Vector2(6,18),pin+Vector2(0,25)],GOLD)
 
 func _game():
 	var p=g.player

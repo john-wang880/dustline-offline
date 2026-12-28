@@ -69,6 +69,7 @@ var depot=false
 var city=true
 var daylight=true
 var practice=false
+var trial=preload("res://traversal.gd").new()
 var drill=0
 var progress=0
 var landed=0.
@@ -190,7 +191,7 @@ func _ready():
 	go_menu()
 
 func courses():
-	return Astral.DRILLS if city else Depot.DRILLS
+	return Astral.COURSES if city else Depot.DRILLS
 
 func cycle_light():
 	if not city or state!="menu": return
@@ -398,7 +399,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 	if (training or sparring) and not (city or depot): change_map(true)
 	# T replaces both actors without rebuilding the training map. Keep
 	# their scorecards and the trial weapon outside the persistent loadout.
-	var trial=blade
+	var trial_blade=blade
 	var tally=[]
 	if retry and sparring and duel:
 		for f in fighters: tally.append(f.stats.duplicate())
@@ -461,12 +462,14 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 		weapon=training_weapon
 		previous=0 if weapon==2 else 2
 		pitch=-.09
+		yaw=courses()[drill].get("yaw",0.)
+		trial.begin(self)
 	humans=fighters.size()
 	mutants=0
 	if duel:
 		fighters[1].change(true)
 		if not tally.is_empty():
-			blade=trial
+			blade=trial_blade
 			for i in tally.size(): fighters[i].stats=tally[i]
 		weapon=2
 		shoot_time=Blade.READY
@@ -810,7 +813,7 @@ func _physics_process(dt):
 		player.tick(dt)
 		_local(dt)
 		_update_items(dt)
-		_check_drill()
+		trial.step(self)
 		return
 	if not phased:
 		var before=ceili(countdown)
@@ -849,21 +852,6 @@ func _physics_process(dt):
 		state="end"
 		sfx.play("win" if win else "lose")
 		_input_mode(false)
-
-func _check_drill():
-	if not player.has_footing(): return
-	var pos=player.position
-	landed=maxf(0.,pos.y)
-	var route=courses()[drill]
-	if progress==route.heights.size(): return
-	if landed<.1:
-		progress=0
-		return
-	if absf(landed-route.heights[progress])>.06: return
-	if absf(pos.x-route.start.x)>1.63: return
-	if absf(pos.z-route.centers[progress])>3.1: return
-	progress+=1
-	sfx.play("ammo" if progress==route.heights.size() else "tick",.38)
 
 func _local(dt):
 	announce_time=maxf(0.,announce_time-dt)

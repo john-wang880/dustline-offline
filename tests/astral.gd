@@ -43,8 +43,12 @@ func run():
 	var nav=g.get_world_3d().navigation_map
 	# Godot may complete the first navigation sync before the new region has
 	# finished its map iteration. Wait for this map, not an arbitrary delay.
-	for i in 120:
+	var deadline=Time.get_ticks_msec()+3000
+	while Time.get_ticks_msec()<deadline:
 		if NavigationServer3D.map_get_closest_point_owner(nav,Map.START[0])==g.map.region.get_rid(): break
+		# A fixed-FPS headless run can exhaust 120 frames before the first
+		# background map build gets CPU time. Yield to that worker.
+		OS.delay_msec(1)
 		await physics_frame
 	check(NavigationServer3D.map_get_closest_point_owner(nav,Map.START[0])==g.map.region.get_rid(),"navigation map synchronized")
 	check(g.fighters.size()==12 and g.supply.size()==7,"live battle setup")
