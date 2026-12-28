@@ -121,9 +121,9 @@ func play(id: String, loudness: float = 1.0, pan: float = 0.0, pitch: float = 1.
 		"step","claw","plank","rung":
 			voice.pitch_scale = pitch * _rng.randf_range(.972,1.028)
 		"hit", "roar", "hurt", "distant":
-			voice.pitch_scale = _rng.randf_range(0.9, 1.1)
+			voice.pitch_scale = pitch * _rng.randf_range(0.9, 1.1)
 		"rifle", "carbine", "pistol", "heavy", "shield":
-			voice.pitch_scale = _rng.randf_range(0.955, 1.045)
+			voice.pitch_scale = pitch * _rng.randf_range(0.955, 1.045)
 		_:
 			voice.pitch_scale = pitch
 	voice.play()
@@ -172,7 +172,50 @@ func _ring(at: float, length: float, gain: float, start: float, finish: float, a
 		_mix[offset + i] += sin(phase) * gain * env * env
 
 
+# Original dry recordings, trimmed to mono PCM16. Author the moments of
+# contact in the same clock as the procedural underlayer. The sample is
+# mixed once at load time, before limiting or any user-supplied override.
+const STEEL_DRAW=preload("res://foley/steel_draw.wav")
+const STEEL_THUNK=preload("res://foley/steel_thunk.wav")
+const STEEL_MASS=preload("res://foley/steel_mass.wav")
+const STEEL_RING=preload("res://foley/steel_ring.wav")
+const STEEL_SWISH=preload("res://foley/steel_swish.wav")
+
+func _layer(clip:AudioStreamWAV,at:float,volume:float,rate:float=1.) -> void:
+	var pcm:=clip.data
+	assert(clip.mix_rate==RATE and not clip.stereo and clip.format==AudioStreamWAV.FORMAT_16_BITS)
+	var offset:=roundi(at*RATE)
+	var count:=floori((.5*pcm.size()-1.)/rate)
+	if _mix.size()<count+offset: _mix.resize(offset+count)
+	for i in count:
+		var k:=i*rate
+		var byte:=2*int(k)
+		var sample:=lerpf(pcm.decode_s16(byte),pcm.decode_s16(byte+2),k-int(k))
+		_mix[i+offset]+=sample*volume/32768.
+
+func _detail(id:String) -> void:
+	var cut=id.trim_suffix("_finish")
+	match cut:
+		"draw": _layer(STEEL_DRAW,.002,1.37,.973)
+		"unsheathe": _layer(STEEL_DRAW,.009,1.19,1.21)
+		"twin": _layer(STEEL_DRAW,.011,.72,1.13)
+		"hew": _layer(STEEL_SWISH,.130,1.43,1.07)
+		"sail": _layer(STEEL_SWISH,.142,1.46,.91)
+		"swing": _layer(STEEL_SWISH,.137,1.43,1.)
+		"axewind": _layer(STEEL_SWISH,.053,1.38,.942)
+		"cross": _layer(STEEL_SWISH,.070,1.04,1.297)
+		"flick": _layer(STEEL_SWISH,.003,.76,1.54)
+		"lunge": _layer(STEEL_SWISH,.151,.92,1.187)
+		"pierce","twin_bite","bite","hew_bite","finish": _layer(STEEL_THUNK,0.,2.35,1.034 if cut!="twin_bite" else 1.23)
+		"punch","bash": _layer(STEEL_MASS,0.,1.94,1.27)
+		"guard": _layer(STEEL_RING,.0,1.31,1.31)
+		"kill": _layer(STEEL_MASS,.001,1.08,1.174)
+		"streak": _layer(STEEL_DRAW,.014,.76,1.06)
+		"critical": _layer(STEEL_RING,.0,.71,1.73)
+		"capture": _layer(STEEL_MASS,.0,1.06,.69)
+
 func _save(id: String, gain: float) -> void:
+	_detail(id)
 	var bytes := PackedByteArray()
 	bytes.resize(_mix.size() * 2)
 	var dc := 0.0
@@ -486,6 +529,7 @@ func _stamp() -> void:
 	# A short scrape opens into a steel impact with a deeper aftershock.
 	# The tonal partials decay at different rates. The top dies first.
 	var at := STAMP_DELAY
+	_layer(STEEL_RING,at,1.05,.943)
 	_air(at,.095,.49,446.,128.,.62)
 	# The leading edge of the seal has its own metal tick, in sync
 	# with the first visible stroke, ahead of the heavier resonance.
