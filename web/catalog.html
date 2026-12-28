@@ -91,7 +91,12 @@
      <dl id="facts"></dl>
      <div id="family" hidden></div>
      <div id="sources"></div>
-     <div class="actions"><a class="primary" id="save"><svg><use href="#i-down"/></svg>下载 GLB</a><a id="book">Blender 分册</a><button class="flat" id="locate" hidden>选择 GLB 目录</button></div>
+     <div class="actions">
+       <a class="primary" id="studioFile" hidden><svg><use href="#i-down"/></svg>单件 .blend</a>
+       <a id="book" title="下载 Blender 分册" hidden>整册 .blend</a>
+       <a class="primary" id="save"><svg><use href="#i-down"/></svg>下载 GLB</a>
+       <button class="flat" id="locate" hidden>选择 GLB 目录</button>
+     </div>
      <p id="fileNote" class="quiet"></p>
    </article>
  </div>
@@ -123,6 +128,7 @@
    <p>点详情页顶部的「对照」，在左右两栏选择道具。同一原型的不同款式会排在前面。「联动 3D」可同步旋转、缩放和切换视角。统一比例使用项目美术单位，无法据此推断实物尺寸。</p>
    <h3>如何在 Blender 找到模型</h3>
    <p>打开合并版或编号对应的分册，在顶部场景列表选择分册和页码。00 展厅用集合实例构成，分类页内可以直接编辑。资产浏览器可以按编号、名称和常用别名搜索。</p>
+   <div id="masterLink" class="actions" hidden><a href="complete/Archive16.blend" download="Archive16.blend"><svg><use href="#i-down"/></svg>合并版 .blend</a></div>
    <h3>单件文件与 3D 预览</h3>
    <p id="help3d"></p><p>3D 面板可旋转、缩放和逐件隐藏部件。单个 GLB 保留分层、颜色与金属度等材质信息。程序木纹、细微凹凸和完整灯光请在 Blender 查看。</p>
    <h3>资料范围</h3>

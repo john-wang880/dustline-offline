@@ -3,7 +3,7 @@
 There are no runtime packages, analytics calls, services or external fonts.
 --single makes a single file with all cover images.
 --packed makes a ZIP of the same site plus compressed model data, for file://.
-By default the project index uses relative paths to renders/, library/ and glb/.
+By default the project index uses relative paths to renders/, library/, studio/, complete/ and glb/.
 """
 import argparse
 from base64 import b64encode
@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 import zipfile
-from ledger import ROOT, read_rows, table, addresses, parents, synonyms, evidence, original, CHAPTERS
+from ledger import ROOT, read_rows, table, addresses, parents, synonyms, evidence, original, CHAPTERS, filename
 
 
 def url(s):
@@ -44,6 +44,7 @@ def catalog():
         item['aliases']=synonyms(r)
         item['parents']=parents(r)
         item['chapter'], item['page'] = numbers[key]
+        item['studio'] = filename(r)
         item['sha256'] = b['sha256']
         item['bytes'] = int(b['bytes'])
         item.update({k:int(c[k]) for k in ('parts','triangles','materials','vertices')})

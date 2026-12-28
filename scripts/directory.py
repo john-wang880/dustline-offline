@@ -1,7 +1,7 @@
 """Generate the single human-readable CSV tying all deliverables together."""
 from pathlib import Path
 import argparse,csv
-from ledger import ROOT,read_rows,table,CHAPTERS,addresses,pages,chap,evidence,synonyms,parents
+from ledger import ROOT,read_rows,table,CHAPTERS,addresses,pages,filename,evidence,synonyms,parents
 
 def build():
     rows=read_rows()
@@ -19,7 +19,7 @@ def build():
     assert set(components)==set(glb)==set(similar)==set(pages_by_id)==set(leaf)
     assert set(matches).issubset(leaf)
     fields=['编号','名称','栏位','分册','期别','收录方式','检索别名','对应基础款','核对册页码','Blender分册文件',
-            'Blender场景','单件模型','渲染图','网格部件','三角面','其他同网格条目','资料日期','资料用语',
+            'Blender场景','Blender单件路径','单件GLB','渲染图','网格部件','三角面','其他同网格条目','资料日期','资料用语',
             '资料类型','资料标题','日期来源','图鉴或活动来源','7k7k补充来源','备注']
     yield fields
     for r in sorted(rows,key=lambda x:x['id']):
@@ -30,7 +30,7 @@ def build():
         assert components[key]['triangles']==glb[key]['triangles']
         values=[key,r['name'],r['slot'],r['group'],r['period'],r['evidence'],' / '.join(synonyms(r)),
                 family[-1] if family else '',str(leaf[key]),f+'.blend',f"{f[:2]}   {r['group']}   /   {num:02d}",
-                key+'.glb',key+'.png',components[key]['parts'],components[key]['triangles'],similar[key],
+                'studio/'+f+'/'+filename(r),key+'.glb',key+'.png',components[key]['parts'],components[key]['triangles'],similar[key],
                 ref['date'],ref['term'],ref['evidence'],ref['title'],ref['url'],r['source'],matches.get(key,''),r['note']]
         assert len(values)==len(fields) and not any(v.startswith(('=','+','-','@','\t','\r','\n')) for v in values)
         yield values

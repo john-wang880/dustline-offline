@@ -19,6 +19,11 @@ for (const r of rows) {
   const bytes = readFileSync(path.join(directory,'glb',r.id+'.glb'));
   assert.equal(hash(bytes),r.sha256);
   assert.equal(bytes.length,r.bytes);
+  if(mode==='project') {
+    for (const relative of ['studio/'+r.chapter+'/'+r.studio, 'library/'+r.chapter+'.blend', 'complete/Archive16.blend']) {
+      assert(require('node:fs').statSync(path.join(path.dirname(page),relative)).size>8000,relative);
+    }
+  }
   if (mode==='packed') {
     const script=readFileSync(path.join(path.dirname(page),'models',r.id+'.js'),'utf8');
     const match=script.match(/^globalThis\.receiveArchiveModel\("([A-Z]\d{3})","([a-zA-Z0-9+/=]+)"\)\n?$/);

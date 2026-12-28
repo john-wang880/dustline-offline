@@ -1,5 +1,5 @@
 """Shared naming, dates and page layout for the static archive."""
-import csv
+import csv, re
 from functools import lru_cache
 from pathlib import Path
 from uuid import uuid5, NAMESPACE_URL
@@ -13,6 +13,10 @@ CATALOGS={group:str(uuid5(NAMESPACE_URL,'urn:dustline:archive-16:'+s)) for group
 def chap(group):
     i=CHAPTERS.index(group)
     return f'{i+1:02d}_{SLUGS[i]}'
+
+def filename(row):
+    name = re.sub(r'[/\\:*?"<>|\x00-\x1f]', '_', row['name']).rstrip('. ')
+    return row['id']+' '+name+'.blend'
 
 def table(file):
     with (ROOT/'catalog'/file).open(encoding='utf-8-sig') as f:

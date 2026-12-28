@@ -158,6 +158,15 @@ async function run() {
     console.log('LAYOUT_OK');
     await page.setViewportSize({width:1400,height:920});
     await open('A120');
+    assert.equal(await page.locator('#studioFile').isVisible(),mode==='project');
+    assert.equal(await page.locator('#book').isVisible(),mode==='project');
+    if (mode==='project') {
+      assert.equal(await page.getAttribute('#studioFile','download'),'A120 圣光骑士.blend');
+      assert.equal(decodeURIComponent(await page.getAttribute('#studioFile','href')),'studio/01_Rifles/A120 圣光骑士.blend');
+      assert.equal(await page.getAttribute('#book','href'),'library/01_Rifles.blend');
+      assert.equal(await page.getAttribute('#masterLink a','href'),'complete/Archive16.blend');
+      await mustFit('.spread article .actions');
+    }
     await shot('item');
     if (mode==='packed') {
       const expected=name('A120').sha256;

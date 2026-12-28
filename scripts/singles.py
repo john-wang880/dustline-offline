@@ -4,21 +4,16 @@ Run with Blender in background mode. Output is kept outside library/ so a
 user can register either folder in the Asset Browser without seeing duplicates.
 """
 from pathlib import Path
-import sys, re, argparse
+import sys, argparse
 import bpy
 from mathutils import Vector
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from ledger import ROOT, read_rows, chap, addresses, evidence, original, synonyms, parents
+from ledger import filename, ROOT, read_rows, chap, addresses, evidence, original, synonyms, parents
 from shelf import uv_project, asset, screen_style, cat_file
 from workshop import build, bounds, edit_origins, studio, frame
 import finishes
 
 VIEWS = ('01 · 展示','02 · 正面','03 · 反面','04 · 俯视','05 · 后侧')
-
-
-def filename(row):
-    name = re.sub(r'[/\\:*?"<>|\x00-\x1f]', '_', row['name']).rstrip('. ')
-    return row['id']+' '+name+'.blend'
 
 
 def configure_scene(s, root, objects, bounds_min, bounds_max, row):

@@ -41,6 +41,11 @@
   const forms=count(r => r.evidence==='形态');
   $('summary').textContent=`${baseCount} 款常规武器 · ${groups.length} 个分册 · ${rows.length} 件模型`;
   $('scope').textContent=`四份对比表中查到 ${count(r => r.evidence==='图鉴')} 款，另从公告和活动等资料补入 ${count(r => r.evidence==='补录')} 款。附录收录 ${extras} 件装备和道具、${forms} 个附加形态。附录单列。`;
+  $('masterLink').hidden=!desktop;
+  if(desktop) {
+    $('save').classList.remove('primary');
+    $('save').textContent='GLB';
+  }
   $('help3d').textContent=packed ?
     '解压整个文件夹后打开 index.html，点击 3D 即可预览，也能直接下载 GLB。请保留同目录的 models 文件夹。' :
     folder ? '在详情页点「选择 GLB 目录」，选中解压后的 glb 文件夹。文件仅在本机读取，需与本版图鉴配套。' :
@@ -309,6 +314,10 @@
     }
   }
   function links(r) {
+    $('studioFile').hidden=!desktop;
+    $('studioFile').href='studio/'+r.chapter+'/'+encodeURIComponent(r.studio);
+    $('studioFile').download=r.studio;
+    $('studioFile').title=r.studio+' · 5 个静态视角';
     $('book').hidden=!desktop;
     $('book').href='library/'+r.chapter+'.blend';
     $('book').download=r.chapter+'.blend';
@@ -323,7 +332,7 @@
     $('fileNote').textContent=folder
       ? files.has(r.id) ? '已在本机识别 '+files.size+' 个配套文件。' :
         files.size ? '当前目录缺少 '+r.id+'.glb。' : '选择解压后的 glb 文件夹即可预览 3D，所有文件仅在本机读取。'
-      : 'GLB · '+(r.bytes/1048576).toFixed(2)+' MiB · '+(packed?'可离线下载单件':'点击分册可下载对应的 .blend 文件');
+      : 'GLB · '+(r.bytes/1048576).toFixed(2)+' MiB · '+(packed?'可离线下载单件':'单件含 5 个静态视角，整册含分类陈列页');
   }
   $('save').onclick=async e => {
     if (desktop) return;
