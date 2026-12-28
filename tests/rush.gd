@@ -13,6 +13,7 @@ func run():
 	await physics_frame
 	g.set_physics_process(false)
 	g.set_process(false)
+	g.bags[2][2]="knife" # Fixed 300 ms contact for frame-accurate parry cases.
 	g.equip(2)
 	g.start(false,0,true)
 	await physics_frame
@@ -68,13 +69,13 @@ func run():
 	p=g.player
 	p.change(true,true)
 	g.power()
-	check(p.run_time==3.2 and p.guard_time==1.4 and p.special==12.,"mother skill")
+	check(p.run_time==6. and p.guard_time==6. and p.special==16.,"mother skill")
 	p.tick(.51)
 	var left=p.guard_time
 	g.power()
 	check(p.guard_time==left,"cannot refresh by spamming F")
-	p.tick(.91)
-	check(p.guard_time==0. and p.run_time>1.5,"damage reduction expires before dash")
+	p.tick(5.51)
+	check(p.guard_time==0. and p.run_time==0. and p.special>9.,"ward and speed expire together, cooldown remains")
 	p.change(false)
 	check(p.run_time==0 and p.guard_time==0,"new form resets skill")
 	g.go_menu()

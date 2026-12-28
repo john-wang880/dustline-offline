@@ -110,10 +110,16 @@ func apply(bank,loose,folder=""):
 	if not _frame(folder.path_join("stamp.png")):
 		for i in 60:
 			if not _frame(folder.path_join("stamp/%02d.png"%i)): break
-	for id in ["shared"]+Kit.OPTIONS[2]:
-		var path=folder.path_join("audio").path_join(id)
+	# Prefer a current slot ID, falling back to user sounds from the old
+	# loadout. Only known item names are used as directory components.
+	var aliases=Kit.FROM_OLD.keys().filter(func(key): return Kit.FROM_OLD[key] in Kit.OPTIONS[2])
+	var playable=Kit.OPTIONS[2]+["claymore","hero_knife"]
+	for old in ["shared"]+playable+aliases:
+		var id=old if old in playable else Kit.FROM_OLD.get(old,old)
+		var path=folder.path_join("audio").path_join(old)
 		if not DirAccess.dir_exists_absolute(path): continue
 		for cue in CUES:
+			if sounds.get(id,{}).has(cue): continue
 			var wav=_audio(path.path_join(CUES[cue]+".wav"))
 			if not wav: continue
 			var label="personal/"+id+"/"+cue
@@ -123,7 +129,7 @@ func apply(bank,loose,folder=""):
 			tracks[label]=true
 			if cue in ["draw","flick","swing"]: loose[wav]=true
 	if sounds.is_empty(): return
-	for id in Kit.OPTIONS[2]:
+	for id in playable:
 		if not _lookup(id,"finish").is_empty(): continue
 		var bite=_lookup(id,"bite")
 		var seal=_lookup(id,"seal")
@@ -142,6 +148,7 @@ func apply(bank,loose,folder=""):
 
 func cue_for(id,cue,strong=true):
 	if not enabled: return ""
+	if id not in ["claymore","hero_knife"]: id=Kit.FROM_OLD.get(id,id)
 	if cue=="finish" and combined.has(id+str(strong)): return combined[id+str(strong)]
 	return _lookup(id,cue)
 

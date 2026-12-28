@@ -125,6 +125,7 @@ func run():
 	g.set_process(false)
 	g.set_physics_process(false)
 	g.bags=g.Kit.BASES.duplicate(true)
+	g.bags[0][2]="thunder" # This test fixes the reference blade at 3.15 metres.
 	g.equip(0)
 	g.start(false,0,true)
 	target=g.fighters[1]

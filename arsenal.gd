@@ -863,8 +863,19 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 			var u=1.-stab
 			var load=smoothstep(.0,.177,u)-smoothstep(.19,.326,u)
 			var stab_out=smoothstep(.186,.352,u)-smoothstep(.417,.824,u)
-			p+=Vector3(.171,-.149,.855)*load+Vector3(-1.56,1.009,-1.633)*stab_out
-			r+=Vector3(.076,-.035,-.197)*load+Vector3(-.069,-.117,.127)*stab_out
+			match Kit.ALT.get(weapon,""):
+				"butt":
+					p+=Vector3(.53,.23,.42)*load+Vector3(-2.86,.61,-2.64)*stab_out
+					r+=Vector3(-.15,-.41,.32)*load+Vector3(.26,1.87,-.64)*stab_out
+				"fang":
+					p+=Vector3(.44,-.67,.28)*stab_out
+					r+=Vector3(-.18,.082,-.35)*stab_out
+				"saber":
+					p+=Vector3(-.44,-.86,.12)*load+Vector3(-3.62,.82,-1.31)*stab_out
+					r+=Vector3(.2,-.49,-.26)*load+Vector3(-.13,.64,.68)*stab_out
+				_:
+					p+=Vector3(.171,-.149,.855)*load+Vector3(-1.56,1.009,-1.633)*stab_out
+					r+=Vector3(.076,-.035,-.197)*load+Vector3(-.069,-.117,.127)*stab_out
 		if charge>0.:
 			p+=Vector3(-.617,.271,-1.139)*charge
 			r+=Vector3(-.051,-.037,.077)*charge

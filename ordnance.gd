@@ -127,9 +127,11 @@ func detonate(g,center:Vector3,id="grenade",echo=false):
 			g.sparks(point,Color.WHITE)
 			continue
 		if kind=="prism": f.interrupt(1.17)
+		if kind=="daze": f.interrupt(.83)
+		if id=="D016": f.chill=maxf(f.chill,2.18)
 		if kind=="ice": f.chill=maxf(f.chill,4.)
 		var falloff=1.-pow(d/data.radius,1.3)
-		g.strike(g.player,f,data.damage*falloff*g.attack_multiplier(),false,"grenade",center)
+		g.strike(g.player,f,data.damage*falloff*g.attack_multiplier(),false,"grenade",center,id)
 
 func _mist():
 	if _haze: return _haze

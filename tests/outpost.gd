@@ -61,7 +61,7 @@ func _intercept(course,side):
 		var delta=a.position+UP*1.18-g._eye()
 		g.yaw=atan2(-delta.x,-delta.z)
 		g.pitch=asin(delta.normalized().y)
-		if a.guard_time>0. and p.position.distance_to(a.position)<=3.62 and trigger<0:
+		if a.guard_time>0. and p.position.distance_to(a.position)<=g.Kit.EDGES[g.blade].reach+.35 and trigger<0:
 			trigger=frame
 			_right_click()
 		step()

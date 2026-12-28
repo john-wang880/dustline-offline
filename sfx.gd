@@ -25,6 +25,7 @@ func _ready() -> void:
 	_weapons()
 	_movement()
 	_combat()
+	_awards()
 	_interface()
 	_hero_effects()
 	_blades()
@@ -448,6 +449,38 @@ func _short_blade() -> void:
 		if lethal: _stamp()
 		_save("pierce_finish" if lethal else "pierce",.78)
 
+
+func confirm(chain:int,critical:bool,infection:bool) -> void:
+	if infection: play("capture",.76,0.,1.+.018*mini(4,chain-1))
+	elif chain>1: play("streak",.82,0.,1.+.038*mini(5,chain-2))
+	elif critical: play("critical",.84)
+	else: play("kill",.81)
+
+# Original mechanical confirmations. Short consonant snap for the head,
+# two spaced ratchet catches for a chain, low pitched rush for infection.
+func _awards() -> void:
+	_clack(0.,.72,1230.)
+	_ring(.001,.11,.81,341.,72.,.002)
+	_noise(.009,.059,1.28,1220.,8680.,.003,.62)
+	_ring(.018,.094,.27,4308.,3236.)
+	_ring(.037,.232,.39,2614.,2431.,.004)
+	_noise(.043,.166,.81,260.,1900.,.004,.44)
+	_save("critical",.74)
+	_air(.0,.117,.61,577.,94.,.91)
+	_noise(0.,.038,1.41,816.,7944.,.001,.55)
+	_ring(.008,.157,.59,309.,79.,.002)
+	_clack(.021,.55,806.)
+	_clack(.078,.79,1350.)
+	_ring(.081,.281,.27,1807.,1783.,.003)
+	_ring(.083,.206,.21,3184.,3158.,.003)
+	_noise(.078,.246,1.18,524.,4130.,.003,.18)
+	_ring(.078,.182,.72,211.,58.,.004)
+	_save("streak",.74)
+	_noise(.0,.064,1.8,670.,6740.,.002,.36)
+	_air(.004,.181,.96,504.,81.,1.21)
+	_ring(.011,.31,.7,186.,53.,.004)
+	_noise(.017,.27,1.36,110.,840.,.012,.5)
+	_save("capture",.79)
 
 func _stamp() -> void:
 	# A short scrape opens into a steel impact with a deeper aftershock.

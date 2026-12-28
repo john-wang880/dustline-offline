@@ -621,6 +621,15 @@ func _resolve_claw():
 
 func _bot(dt:float):
 	if hero and not escape.state: tactics.tick(self,dt)
+	if hero and game.intercept.active:
+		# Keep the defender on the landing marker during the airborne trial.
+		# Chasing the attacker off the lip invalidates the displayed arc.
+		var attacker=game.player
+		var gap=attacker.position-position
+		rotation.y=atan2(-gap.x,-gap.z)
+		if attacker.respawn<=0.: tactics.engage(self,attacker,gap.length())
+		simulate(dt,Vector3.ZERO,0.,false)
+		return
 	if not infected and game.high_routes and game.phased and not game.duel and escape.drive(self,dt): return
 	if alpha and game.high_routes and game.finale and pounce.drive(self,dt): return
 	var cresting=game.outpost.active and game.rush_drill and alpha

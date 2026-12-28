@@ -136,7 +136,7 @@ func launch_human(g,id,point:Vector3,direction:Vector3,power:float,charge:float=
 	elif charge>=0.:
 		speed*=lerpf(1.,1.947,charge)
 		gravity*=lerpf(1.,.358,charge)
-		power*=lerpf(1.,1.716,charge)
+		if id not in g.Kit.ENTRIES: power*=lerpf(1.,1.716,charge)
 	var obj
 	if effect=="arrow":
 		var shaft=BoxMesh.new()
@@ -156,7 +156,9 @@ func launch_human(g,id,point:Vector3,direction:Vector3,power:float,charge:float=
 		obj=g._visual(ball,point,Color("ddfbff") if effect=="snow" else Color("ff9821"))
 	obj.visible=false
 	var barrel=1.012 if launcher and source!=g.player else 0.
-	active.append({"node":obj,"velocity":direction*speed,"time":2.5,"source":source,"kind":id,"gravity":gravity,"damage":power,"effect":effect,"barrel":barrel})
+	active.append({"node":obj,"velocity":direction*speed,"time":2.5,"source":source,"kind":id,"gravity":gravity,"damage":power,"effect":effect,"barrel":barrel,
+		"charge":maxf(0.,charge),"ice":id in ["A110","A125"] and g.skills.ice,"hit":{},
+		"through":2 if id in ["A110","A125"] and charge>=.94 and not g.skills.ice else 0})
 
 func tick(g,dt:float):
 	if not casting.is_empty(): _casts(g)
@@ -178,7 +180,7 @@ func tick(g,dt:float):
 		var crit=false
 		var hit_point=next
 		for actor in g.fighters:
-			if not actor.infected or actor.respawn>0 or actor==shot.source: continue
+			if not actor.infected or actor.respawn>0 or actor==shot.source or actor in shot.hit: continue
 			var scale=1.13 if actor.alpha else 1.
 			var p=actor.upper(1.65*scale)-actor.basis.z*.19
 			var contact=Geometry3D.segment_intersects_sphere(pos,next,p,.321*scale)
@@ -194,18 +196,32 @@ func tick(g,dt:float):
 		if victim or wall or shot.time<=0:
 			var explosive=shot.effect=="explosive"
 			if victim and not explosive:
-				var amount=shot.damage*(2.3 if crit else 1.)
+				var area=g.Impact.zone((hit_point.y-victim.position.y)/(1.13 if victim.alpha else 1.),crit)
+				var amount=shot.damage*g.Impact.multiplier(shot.kind,area,shot.charge)
+				if shot.ice and shot.charge>=.98 and shot.kind=="A125": amount*=1.58
 				g.strike(shot.source,victim,amount,crit,shot.kind)
 			if victim or wall:
-				var cold=shot.effect=="snow"
+				var cold=shot.effect=="snow" or shot.ice
 				var center=hit_point+(wall.normal*.041 if wall and not victim else Vector3.ZERO)
 				if explosive:
 					g.ballistics.splash(g,center,shot.damage,5.75,shot.kind,null,false,shot.source)
 					var distance=center.distance_to(g.player.position)
 					g.sfx.play("blast",.71*clampf(1.-distance/36.,.13,1.))
 					g.blast_kick=maxf(g.blast_kick,.71*clampf(1.-distance/17.,0.,1.))
-				else: g.ballistics.splash(g,center,shot.damage*(.91 if cold else .59),4.21 if cold else 3.34,shot.kind,victim,cold,shot.source)
-				g.sparks(hit_point,Color("f5c871"))
+				elif cold or shot.kind not in ["A110","A125"]:
+					g.ballistics.splash(g,center,shot.damage*(.91 if cold else .59),4.21 if cold else 3.34,shot.kind,victim,cold,shot.source)
+					if cold and victim and victim.protection<=0.:
+						victim.chill=maxf(victim.chill,2.4)
+						if shot.ice and shot.charge>=.98: victim.interrupt(.66)
+				g.sparks(hit_point,Color("86d7ff") if cold else Color("f5c871"))
+			# Continue at the first contact. The next sweep checks the wall
+			# again, so a thin partition behind a victim blocks the arrow.
+			if victim and shot.through>0 and shot.time>0.:
+				shot.hit[victim]=true
+				shot.through-=1
+				shot.damage*=.87
+				shot.node.position=hit_point
+				continue
 			shot.node.queue_free()
 			active.remove_at(i)
 			continue

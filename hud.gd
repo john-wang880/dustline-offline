@@ -1,4 +1,5 @@
 extends Control
+const Combat=preload("res://combat_hud.gd")
 const Front=preload("res://front.gd")
 const Slash=preload("res://slash.gd")
 const Locker=preload("res://locker.gd")
@@ -727,15 +728,7 @@ func _game():
 			txt("C   返回跳箱",width-137,widget+78,16,TEXT,.5)
 	else:
 		Front.clock(self,g,cx)
-	for i in (0 if g.duel else g.feed.size()):
-		var f=g.feed[i]
-		if f[3]<g.clock: continue
-		var yy=46+i*35
-		var xx=width-149
-		cut(xx-112,yy-14,231,31,Color("06111eba"),5)
-		txt(f[0],xx-31,yy,15,RED if f[2] else CYAN,1.)
-		icon("bio" if f[2] else "target",xx,yy,WHITE,.69)
-		txt(f[1],xx+31,yy,15,CYAN if f[2] else RED)
+	Combat.streak(self,g)
 	if g.countdown>0:
 		cut(cx-173,135,346,51,PLATE)
 		txt("变异倒计时",cx-23,159,23,WHITE,.5)
@@ -750,18 +743,8 @@ func _game():
 	else:
 		_crosshair()
 		if g.finale: _danger(p)
-	# Keep the strike clear. The feed already names the defeated target.
-	for i in g.toasts.size():
-		var msg=g.toasts[i]
-		if msg[1]>g.clock and stamp_age>=Slash.DURATION:
-			txt(msg[0],cx,cy+119+i*31,21,GOLD,.5,true)
 	var h=height-34
-	cut(21,h-46,255,62,Color("0a1420c9"),8)
-	icon("cross",52,h-21,RED if low else col,.88)
-	txt(ceili(p.hp),77,h-25,29,WHITE)
-	txt(p.role(),251,h-23,16,col,1)
-	rect(40,h+1,211,6,SOFT)
-	rect(40,h+1,211*p.hp/p.max_hp,6,RED if low else col)
+	Combat.vitals(self,g,h,col,low)
 	if p.guard_time>0. and p.respawn<=0.:
 		cut(25,h-148,201,27,PLATE,6)
 		txt("疾袭护盾   %.1f s"%p.guard_time,43,h-135,15,CYAN)
@@ -776,11 +759,6 @@ func _game():
 		icon("shield",48,h-68,blue,.69)
 		txt("护盾  "+str(ceili(p.shield)),68,h-68,16,blue,0,true)
 	if not p.infected:
-		cut(25,h-85,223,34,PLATE,6)
-		txt("攻击力",42,h-70,16,TEXT)
-		txt("%d%%"%g.attack_percent,108,h-70,19,GOLD)
-		for k in 5:
-			cut(172+k*12,h-75,11,13,GOLD if g.attack_percent>=130+k*30 else SOFT,3)
 		if p.hero:
 			cut(width-337,h-85,312,34,PLATE,6)
 			txt("1  利刃",width-317,h-68,16,GOLD if g.blade=="hero_knife" else TEXT)
@@ -792,12 +770,7 @@ func _game():
 			txt("4  %s × %d"%[Kit.LABELS[g.payload],g.grenades],width-290,h-69,15,GOLD if g.grenades>0 else TEXT)
 			txt("5  %s × %d"%[Kit.LABELS[g.backup_throw()],g.pouch],width-46,h-69,15,CYAN if g.pouch>0 else TEXT,1.)
 			if g.weapon==4: rect(width-155 if g.belt_active else width-290,h-55,105,2,CYAN if g.belt_active else GOLD)
-	cut(cx-96,h-27,192,40,Color("0a1420ba"),6)
-	rect(cx-80,h-19,23,23,WHITE)
-	txt("F",cx-68,h-8,16,INK,.5)
-	txt(("母体护盾" if p.alpha else "疾袭") if p.infected else "战斗强化",cx-45,h-9,15)
-	var boosted=p.run_time if p.infected else g.boost
-	txt("生效" if boosted>0 else ("就绪" if p.special<=0 else "%ds"%ceili(p.special)),cx+74,h-9,15,col if p.special<=0 or boosted>0 else TEXT,1.)
+	Combat.ability(self,g,h)
 	if p.respawn<=0:
 		if g.can_evolve():
 			cut(cx-146,h-85,292,39,PLATE)
@@ -809,54 +782,19 @@ func _game():
 		elif g.serum>0:
 			cut(cx-145,h-85,290,39,PLATE)
 			txt("[ E ]   血清复原     %.1f s"%g.serum,cx,h-68,18,GOLD,.5)
-	cut(width-290,h-46,265,62,Color("0a1420c9"),8)
+	Front.panel(self,width-323,h-48,299,63,Combat.TOP,Combat.DARK,Combat.BORDER,9)
 	var id=g.weapon_id()
-	txt(Kit.nameplate(id),width-263,h-22,16,GOLD if id in Kit.HERO else WHITE)
+	Front.fit(self,Kit.nameplate(id),width-306,h-22,17,129,GOLD if id in Kit.HERO or Kit.is_gold(id) else WHITE)
+	if g.weapon<=2: Combat.specialty(self,g,h)
 	if g.weapon<2:
 		var spec=Kit.GUNS[id]
-		var mode=Kit.ALT.get(id,"")
-		if mode!="":
-			cut(width-272,h-119,237,28,PLATE,6)
-			var detail=""
-			var tone=GOLD
-			match mode:
-				"scatter","launcher":
-					var count=g.aux.amount(id)
-					detail="右键    %s    × %d"%["榴弹" if mode=="launcher" else "霰弹",count]
-					if count==0: tone=RED
-				"selector": detail="右键切换     "+("三连发" if g.aux.selected.get(id,false) else "连射")
-				"draw":
-					detail="右键    松开发射" if g.aux.trigger else "按住右键    蓄力"
-					if g.aux.trigger: draw_arc(center,27.,-PI*.5,-PI*.5+TAU*g.aux.tension,40,GOLD,3.,true)
-				"bayonet": detail="右键    刺刀突刺"
-			txt(detail,width-154,h-106,14,tone,.5)
-		elif spec.effect=="cell":
-			cut(width-240,h-119,199,28,PLATE,6)
-			txt("整盘供弹    拾取补给装填",width-141,h-106,14,CYAN,.5)
-		elif spec.effect=="split":
-			cut(width-274,h-119,239,28,PLATE,6)
-			txt("左键 / 右键  独立开火    双键齐射",width-153,h-106,14,Color("ffbe9b"),.5)
-		elif spec.effect in ["ripple","arc"]:
-			cut(width-220,h-119,186,28,PLATE,6)
-			var count=6 if spec.effect=="ripple" else 4
-			var charge=g.ballistics.actions.get(id,0)%count
-			txt("贯穿" if count==6 else "电弧",width-204,h-106,14,CYAN)
-			for k in count: cut(width-150+k*100./count,h-111,100./count-3,11,CYAN if k<charge else SOFT,2)
-		if id in ["ember","frost"] or spec.effect=="spin":
-			var n=5 if id=="ember" else 8
-			var heat=g.ember_shots%5 if id=="ember" else roundi(g.spin*8)
-			var tone=Color("ff934f") if id=="ember" else CYAN
-			cut(width-220,h-119,186,28,PLATE,6)
-			txt(("燃爆就绪" if heat==4 else "燃爆弹") if id=="ember" else "预热",width-207,h-106,14,tone)
-			for i in n:
-				var on=i<heat or (heat==4 and id=="ember")
-				cut(width-136+float(i)*87./n,h-111,87./n-1,11,tone if on else SOFT,2)
 		var current=g.mag[g.weapon]
-		var low_ammo=current<maxi(1,mini(8,ceili(g.stock[g.weapon]*.22)))
-		txt(current,width-111,h-25,31,RED if low_ammo else WHITE,1.)
+		var free=g.skills.magazine_free(id)
+		var low_ammo=not free and current<maxi(1,mini(8,ceili(g.stock[g.weapon]*.22)))
+		txt("∞" if free and id=="A113" else current,width-111,h-25,31,GOLD if free else RED if low_ammo else WHITE,1.)
 		txt("/  %d"%g.reserve[g.weapon] if spec.effect!="cell" else "余量",width-54,h-21,16,TEXT,1.)
-		rect(width-265,h+1,211,5,SOFT)
-		rect(width-265,h+1,211.*current/g.stock[g.weapon],5,RED if low_ammo else col)
+		rect(width-305,h+1,259,5,SOFT)
+		rect(width-305,h+1,259.*current/g.stock[g.weapon],5,RED if low_ammo else col)
 		if g.reload_time>0:
 			txt("换弹中",cx,cy+72,16,WHITE,.5,true)
 			rect(cx-72,cy+92,144,6,PLATE)
@@ -868,8 +806,8 @@ func _game():
 		var progress=1.-g.missiles.cooldown/g.missiles.LOCKOUT
 		if g.windup>0.: progress=1.-g.windup/g.missiles.CHARGE
 		var color=Color("e291ff")
-		rect(width-265,h+1,211,5,SOFT)
-		rect(width-265,h+1,211*progress,5,color)
+		rect(width-305,h+1,259,5,SOFT)
+		rect(width-305,h+1,259*progress,5,color)
 		txt(("蓄力" if g.windup>0. else "左键发射") if ready else "%.1f 秒"%g.missiles.cooldown,width-55,h-23,16,color,1.)
 		txt("3    切回利爪",width-55,h-69,16,WHITE,1.,true)
 		if g.windup>0.:
@@ -880,7 +818,7 @@ func _game():
 		txt("X  进化母体" if p.can_promote() else "感染  %d / %d"%[p.infections,p.PROMOTION_TARGET],width-55,h-23,16,GOLD if p.can_promote() else WHITE,1.)
 		cut(width-278,h-85,244,31,PLATE,6)
 		txt("进化将消耗本次血清" if p.can_promote() else "感染三人可进化为母体",width-156,h-70,15,TEXT,.5)
-	elif g.weapon==4: txt("左远投   右近投",width-55,h-23,15,GOLD,1.)
+	elif g.weapon==4: txt("松开投掷" if g.pin_down else "左远投   右近投",width-55,h-23,15,GOLD,1.)
 	else: txt("右键突刺" if Kit.gesture(id)=="knife" else "右键重击",width-55,h-23,16,col,1.)
 	if g.scores and g.state=="active": _scoreboard()
 

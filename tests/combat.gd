@@ -27,6 +27,11 @@ func key(code):
 func target(f,dist):
 	f.change(true)
 	f.protection=0.
+	# Where shot sequences below are calibrated against legacy weapons,
+	# keep the same intermediate health as their original practice targets.
+	if not g.duel:
+		f.hp=690.
+		f.max_hp=690.
 	f.position=g.player.position+Vector3.FORWARD*dist
 	f.velocity=Vector3.ZERO
 	f.rotation.y=PI
@@ -51,13 +56,16 @@ func run():
 	g.hud.activate("cat1")
 	g.hud.activate("gear2")
 	key(KEY_ESCAPE)
-	expect(g.bags[0][1]=="comet","preview changes discarded on escape")
+	expect(g.bags[0][1]=="B036","preview changes discarded on escape")
 	key(KEY_B)
 	key(KEY_3)
 	g.hud.activate("cat0")
 	g.hud.activate("gear3")
 	g.hud.activate("equip")
-	expect(g.bag==2 and g.primary=="rifle" and g.stock==[36,14],"equip custom bag")
+	expect(g.bag==2 and g.primary=="A004" and g.stock==[35,7],"equip custom bag")
+	# Regression fixtures for the old blade windup, spin, penetration and
+	# ammo counters. Separate weapons/arsenal16 suites operate live gear.
+	g.bags=[["ember","comet","thunder","grenade"],["frost","jade","axe","grenade"],["carbine","pistol","knife","grenade"]]
 	g.equip(0)
 	g.hud.activate("duel")
 	await physics_frame
@@ -159,9 +167,11 @@ func run():
 	g.player.position=Vector3(1,0,4.6)
 	z.change(true)
 	z.protection=0.
+	z.hp=690.
 	z.position=Vector3(.0,0,17.6-1.9)
 	second.change(true)
 	second.protection=0.
+	second.hp=690.
 	second.position=Vector3(.0,0,19.8)
 	var knife_score=g.knife_kills
 	g.weapon=2
@@ -171,7 +181,7 @@ func run():
 	for i in 10:
 		z.change(true)
 		z.protection=0.
-		g.strike(g.player,z,1700.,false,"knife")
+		g.strike(g.player,z,z.max_hp,false,"knife")
 	expect(g.attack_percent==250,"attack growth capped at 250 percent")
 	g.ordnance.launch(g,true)
 	var fuse=g.ordnance.live[0].time

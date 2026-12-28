@@ -11,6 +11,7 @@ var burns={}
 var rack_delay=0.
 var rack_kind=""
 var reserve_time={}
+var twins={}
 var timing_error=0.
 var rng=RandomNumberGenerator.new()
 
@@ -23,9 +24,11 @@ func reset(g):
 	actions.clear()
 	burns.clear()
 	reserve_time.clear()
+	twins.clear()
 
 func interrupt(g):
 	g.aux.interrupt()
+	g.skills.interrupt(g)
 	burst=0
 	buffered=0.
 	right_buffer=0.
@@ -39,13 +42,39 @@ func interrupt(g):
 func split(g):
 	return g.weapon<2 and Kit.GUNS[g.weapon_id()].effect=="split"
 
+# Split-trigger weapons keep the inventory total for ammo persistence,
+# plus each hand's rounds and next shot time, even when switching bags.
+func hands(id,count):
+	var pair=twins.get(id)
+	if not pair or pair.rounds.x+pair.rounds.y!=count:
+		pair={"rounds":Vector2i(ceili(count*.5),floori(count*.5)),"ready":Vector2(-1.,-1.)}
+		twins[id]=pair
+	return pair
+
+func top_off(id,current,added):
+	if Kit.GUNS[id].effect!="split": return
+	var pair=hands(id,current)
+	for i in added:
+		if pair.rounds.x<=pair.rounds.y: pair.rounds.x+=1
+		else: pair.rounds.y+=1
+
 func pressed(g,button):
 	if g.weapon>=2 or g.cure_time>0. or g.player.respawn>0.: return
-	if button==MOUSE_BUTTON_LEFT: buffered=.12
+	if button==MOUSE_BUTTON_LEFT:
+		if g.weapon_id()=="B034" and not g.aux.cocked:
+			g.skills.alert(g,"按住右键待击，再单击左键")
+			return
+		buffered=.18
 	if button==MOUSE_BUTTON_RIGHT and split(g): right_buffer=.12
 
 func wants_fire(g):
-	return burst>0 or g.fire or buffered>0. or (split(g) and (g.zoom or right_buffer>0.))
+	if g.weapon>=2: return false
+	var id=g.weapon_id()
+	var spec=Kit.GUNS[id]
+	if id=="B034" and not g.aux.cocked: return false
+	if spec.get("charge",false): return false
+	var press=spec.get("single",false) or g.aux.selected.get(id,false) and id in Kit.ENTRIES
+	return burst>0 or (g.fire and not press) or buffered>0. or (split(g) and (g.zoom or right_buffer>0.))
 
 func zoom_fov(id):
 	if id not in Kit.GUNS: return 46.
@@ -89,39 +118,69 @@ func tick(g,dt):
 			continue
 		burn.next-=dt
 		if burn.next>0.: continue
-		burn.next+=.29
+		burn.next+=burn.get("interval",.29)
 		burn.count-=1
 		g.sparks(target.position+UP*1.077,Color("ff8b27"))
-		g.strike(g.player,target,burn.damage,false,"heat")
+		g.strike(g.player,target,burn.damage,false,"heat",Vector3.ZERO,burn.get("via",""))
 		if burn.count<=0: burns.erase(target)
 
 # Each trigger operation consumes rounds once. One damage event per target
 # preserves shotgun hit markers, armour, kill rewards and knockback.
 func shoot(g,charge:float=-1.):
-	if g.player.hero or g.player.infected or g.weapon>1 or g.mag[g.weapon]<=0: return
+	if g.player.hero or g.player.infected or g.weapon>1 or (g.mag[g.weapon]<=0 and not g.skills.magazine_free(g.weapon_id())): return
 	var id=g.weapon_id()
 	var spec=Kit.GUNS[id]
 	var kind=spec.effect
+	var special=g.skills
+	if id=="B034" and not g.aux.cocked: return
 	var rounds=1
 	var double=spec.sight=="dual"
 	var hand=next_hand if double else 1
+	var twin=null
 	if kind=="split":
-		var left=g.fire or buffered>0.
+		twin=hands(id,g.mag[g.weapon])
 		var right=g.zoom or right_buffer>0.
-		if left and right and g.mag[g.weapon]>=2:
-			hand=0
-			rounds=2
-		else: hand=-1 if left or not right else 1
-	elif double: next_hand=-next_hand
-	buffered=0.
-	right_buffer=0.
-	g.mag[g.weapon]-=rounds
+		var left=g.fire or buffered>0. or not right
+		if left and twin.rounds.x==0:
+			if buffered>0.: special.alert(g,"左手弹匣已空   右键射击或按 R 换弹")
+			buffered=0.
+		if right and twin.rounds.y==0:
+			if right_buffer>0.: special.alert(g,"右手弹匣已空   左键射击或按 R 换弹")
+			right_buffer=0.
+		left=left and twin.rounds.x>0 and twin.ready.x<=g.clock+.00001
+		right=right and twin.rounds.y>0 and twin.ready.y<=g.clock+.00001
+		if not left and not right: return
+		hand=0 if left and right else -1 if left else 1
+		rounds=2 if hand==0 else 1
+		if left:
+			twin.rounds.x-=1
+			buffered=0.
+		if right:
+			twin.rounds.y-=1
+			right_buffer=0.
+	else:
+		if double: next_hand=-next_hand
+		buffered=0.
+		right_buffer=0.
+	if not special.magazine_free(id): g.mag[g.weapon]-=rounds
+	if id=="A097" and special.awoken:
+		special.awoken=false
+		special.shot_fx="awakening"
+		special.shape(g,id)
+	elif id=="A121" and special.rage and special.ready(id):
+		special.shot_fx="rage"
+		special.energy[id]-=1.
+		if not special.ready(id): special.rage=false
+	if id=="A117":
+		charge=special.focus
+		special.focus=0.
+		special.shape(g,id)
 	g.arms.hand_fired=hand
 	g.arms.shot_age=0.
 	g.arms.shot_step+=1
 	actions[id]=actions.get(id,0)+1
 	if id=="ember": g.ember_shots+=1
-	if id=="frost" or kind=="spin":
+	if id=="frost" or (kind=="spin" and id not in Kit.ENTRIES):
 		g.spin=minf(1.,g.spin+(.125 if id=="frost" else .067))
 	var surge=id=="ember" and g.ember_shots%5==0
 	var linked=kind=="arc" and actions[id]%4==0
@@ -133,19 +192,43 @@ func shoot(g,charge:float=-1.):
 		burst=mini(burst-1,g.mag[g.weapon])
 		if burst<=0: interval=.164 if kind=="pair" else .173
 	else: burst=0
-	var heat_factor=1.-.35*g.spin if id=="frost" or kind=="spin" else 1.
+	if id=="B032" and g.aux.selected.get(id,false): interval=.36 if burst<=0 else .07
+	var heat_factor=1.-.35*g.spin if id=="frost" or (kind=="spin" and id not in Kit.ENTRIES) else 1.
 	interval*=heat_factor*(.78 if g.boost>0 or g.player.hero else 1.)
 	g.shoot_time=maxf(.012,interval-minf(timing_error,.016667))
+	if twin:
+		# Bound the compensation to one frame to avoid a burst after
+		# pausing. A ready offhand can fire on the very next input tick.
+		for side in 2:
+			if hand==0 or hand==(-1 if side==0 else 1):
+				var previous=twin.ready[side]
+				twin.ready[side]=(g.clock if g.clock-previous>.01667 else previous)+interval
+		g.shoot_time=maxf(.0001,minf(twin.ready.x,twin.ready.y)-g.clock)
 	reserve_time[id]=g.shoot_time
 	timing_error=0.
 	g.recoil=1.
 	_report(g,id,spec,surge,linked,hand)
 	var sight=g.sight_pose()
 	var power=spec.damage*g.attack_multiplier()*(1.78 if g.player.hero else 1.)*(2. if surge else 1.)
+	if id=="A124" and special.pieces(g)==4: power*=1.72
+	if special.shot_fx=="rage": power*=.7*float(spec.pellets)/5.
+	elif special.shot_fx=="awakening": power*=1.85
+	if special.shot_fx!="":
+		g.blast_kick=.62
+		g.sfx.play("cannon",.624,.05,.87)
+		special.last_fx=g.clock
 	var jitter=(.001+g.kick*spec.jitter+g.sprint*.009)*(1.-.87*g.ads)
+	if g.aux.selected.get(id,false): jitter*=.59
 	if spec.sight=="scope": jitter+=.017*pow(1.-g.ads,2.)
 	var dir=Vector3(rng.randf_range(-jitter,jitter),rng.randf_range(-jitter,jitter),-1.)
 	g.kick=minf(1.42,g.kick+spec.kick)
+	g.kickback.fire(g,id,hand,1.39 if special.shot_fx!="" else 1.)
+	if id=="B038" and rng.randf()<.06:
+		g.shoot_time=.92
+		reserve_time[id]=.92
+		g.sfx.play("clink",.79,.15,.68)
+		g.tell("铁管左轮   卡壳",.91)
+		return
 	if kind=="mortar":
 		g.missiles.launch_human(g,id,sight.origin,(sight.basis*dir).normalized(),power,-1.,true)
 		return
@@ -155,21 +238,28 @@ func shoot(g,charge:float=-1.):
 	if ripple:
 		g.sfx.play("jump_arc",.44,.12,1.194)
 		power*=1.45
-	group(g,id,spec,power,dir,sight,rounds,hand,surge,linked,ripple)
+	group(g,id,spec,power,dir,sight,rounds,hand,surge,linked,ripple,maxf(0.,charge))
+	special.shot_fx=""
 
-func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ripple=false):
+func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ripple=false,charge=0.):
 	var from=sight.origin
 	var double=spec.sight=="dual"
 	var kind=spec.effect
-	var pellets=spec.pellets*rounds
+	var pellets=5 if g.skills.shot_fx=="rage" else spec.pellets*rounds
 	var cap=1
 	if kind=="heavy" or ripple: cap=3
 	elif id=="comet" or kind=="pierce" or (kind=="bolt" and g.ads>.77): cap=2
+	if id=="A117": cap=6 if charge>=1. else 3
+	var enhanced=g.skills.shot_fx!=""
+	if enhanced: cap=4 if g.skills.shot_fx=="awakening" else 2
 	var tint=Color.hex((Kit.PAINT[id]<<8)+255) if id in Kit.HERO else Color("ffe599")
+	if Kit.is_gold(id) or g.skills.dragon>0. and id=="A113": tint=Color("ffbb38")
+	if enhanced: tint=Color("ff4e15") if id=="A121" else Color("cd79ff")
+	if id=="A117" and charge>=1.: tint=Color("bf7eff")
 	var victims={}
 	var impacts=[]
 	var angle=rng.randf_range(0.,TAU)
-	var visible=g.ads<.8
+	var visible=g.ads<.8 or not Kit.is_scope(id)
 	for n in pellets:
 		var spread=Vector2.ZERO
 		if n>0 and spec.pellets>2:
@@ -191,7 +281,10 @@ func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ri
 			var item=victims[f]
 			var scale=1.
 			if spec.pellets>2: scale=lerpf(1.,.38,smoothstep(7.,31.,hit.distance))
-			item.amount+=power*scale*(2.3 if crit else 1.)
+			if id in Kit.ENTRIES and i>0: scale*=pow(clampf(spec.get("pierce",80.)*.01,.57,.96),i)
+			var height=(hit.point.y-f.position.y)/(1.13 if f.alpha else 1.)
+			var area=g.Impact.zone(height,crit)
+			item.amount+=power*scale*g.Impact.multiplier(id,area,charge)
 			item.crit=item.crit or crit
 		if hits.is_empty() and wall and (n==0 or n==pellets-1):
 			# Starting an occlusion ray exactly on the surface may put it
@@ -203,7 +296,8 @@ func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ri
 			var offset=Vector3((.226 if double else .123)*side,-.12,-.83)
 			var start=from+sight.basis*offset
 			if not g.clear(from,start): start=from
-			g.trail(start,end,tint,.034 if surge else .012)
+			g.trail(start,end,tint,.046 if enhanced else .024 if Kit.is_gold(id) else .034 if surge else .012)
+			if enhanced or Kit.is_gold(id): g.trail(start,end,Color("fff8c8"),.011,.078)
 	var best=0
 	var critical=false
 	var fatal=false
@@ -213,7 +307,12 @@ func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ri
 		if f.protection>0.:
 			g.sparks(hit.point,Color("91ceff"))
 			continue
+		var detonate=id=="B038" and rng.randf()<.24
+		if detonate: hit.amount*=1.6
 		g.strike(g.player,f,hit.amount,hit.crit,id)
+		if detonate:
+			splash(g,hit.point,hit.amount*.58,3.52,id,f,false)
+			g.sfx.play("blast",.58)
 		var dead=f.respawn>0.
 		if best==0 or (dead and not fatal) or (dead==fatal and g.last_damage>best):
 			best=g.last_damage
@@ -223,10 +322,12 @@ func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ri
 		if (ripple or kind=="scatter") and not f.anchored and f.shield<=0. and not dead:
 			var planar=(f.position-g.player.position)*Vector3(1,0,1)
 			f.push=(f.push+planar.normalized()*(5.1 if ripple else 4.41)).limit_length(9.3)
+		if g.skills.shot_fx=="rage" and not dead:
+			burns[f]={"form":f._form,"next":1.,"interval":1.,"count":4,"damage":100.,"via":"A121"}
 		if spec.tune=="burn" and not dead:
 			burns[f]={"form":f._form,"next":.29,"count":3,"damage":power*.082}
 		g.sparks(hit.point,Color("91ceff") if f.shield>0 or id=="frost" else Color("ff5636"))
-		if surge: g.sparks(hit.point,Color("ffbf42"))
+		if surge or Kit.is_gold(id) or enhanced: g.sparks(hit.point,tint)
 		if kind=="nova": splash(g,hit.point,power*.43,3.41,id,f,false)
 		if linked and conduct==null: conduct=f
 	if kind=="nova" and victims.is_empty() and not impacts.is_empty(): splash(g,impacts[0],power*.43,3.41,id,null,false)

@@ -13,6 +13,8 @@ var counts={}
 var last_id=""
 var pending=0.
 var trigger=false
+var warm=false
+var cocked=false
 var released=false
 var tension=0.
 var stab=0.
@@ -26,6 +28,8 @@ func interrupt():
 	connected=false
 
 func wipe_input():
+	warm=false
+	cocked=false
 	trigger=false
 	released=false
 	tension=0.
@@ -37,14 +41,36 @@ func reset():
 	selected.clear()
 	last_id=""
 
+func limit(id):
+	return 4 if id=="A093" else LIMITS.get(Kit.ALT.get(id,""),0)
+
 func amount(id):
-	return counts.get(id,LIMITS.get(Kit.ALT.get(id,""),0))
+	return counts.get(id,limit(id))
 
 func depleted(id):
-	return amount(id)<LIMITS.get(Kit.ALT.get(id,""),0)
+	return amount(id)<limit(id)
 
 func replenish(id):
 	if depleted(id): counts.erase(id)
+
+func left(g,down):
+	if g.weapon>=2: return false
+	var id=g.weapon_id()
+	if not Kit.GUNS[id].get("charge",false): return false
+	if not down:
+		if trigger:
+			trigger=false
+			released=true
+		return true
+	if g.reload_time>0. or g.player.respawn>0. or g.cure_time>0.: return true
+	if g.mag[g.weapon]<=0:
+		g.reload_gun()
+	elif not trigger:
+		trigger=true
+		released=false
+		tension=0.
+		g.sfx.play("clink",.38,.09,1.4)
+	return true
 
 func pointer(g,down):
 	if g.weapon>=2: return false
@@ -52,12 +78,23 @@ func pointer(g,down):
 	if id not in Kit.ALT: return false
 	var mode=Kit.ALT[id]
 	if not down:
+		if mode=="warm": warm=false
+		if mode=="cock":
+			cocked=false
+			g.ballistics.buffered=0.
 		if mode=="draw" and trigger:
 			trigger=false
 			released=true
 		return true
 	if g.player.respawn>0. or g.cure_time>0. or g.reload_time>0.: return true
-	if mode=="selector":
+	if mode in ["rush","rage","arrowhead"]:
+		g.skills.right(g,mode)
+	elif mode=="cock":
+		cocked=true
+		g.sfx.play("clink",.58,.13,1.086)
+	elif mode=="warm":
+		warm=true
+	elif mode=="selector":
 		if g.ballistics.burst>0: return true
 		selected[id]=not selected.get(id,false)
 		g.sfx.play("select",.58,.14,1.23 if selected[id] else .95)
@@ -86,9 +123,15 @@ func tick(g,dt):
 	if g.weapon>=2 or g.reload_time>0.: return false
 	var id=g.weapon_id()
 	var mode=Kit.ALT.get(id,"")
-	if mode=="draw" and (trigger or released):
+	if mode=="warm":
+		if warm or g.fire or g.ballistics.buffered>0.:
+			g.spin=move_toward(g.spin,1.,dt*.5)
+		if g.spin<.9999: return true
+	if (mode=="draw" or Kit.GUNS[id].get("charge",false)) and (trigger or released):
 		if g.shoot_time<=0.:
-			if trigger: tension=minf(1.,tension+dt/DRAW_TIME)
+			if trigger:
+				var pull=(1.3 if id[0]=="A" else .89) if id in Kit.ENTRIES else DRAW_TIME
+				tension=minf(1.,tension+dt/pull)
 			elif released:
 				g.ballistics.shoot(g,tension)
 				wipe_input()
@@ -110,25 +153,27 @@ func tick(g,dt):
 			g.shoot_time=.817 if mode=="launcher" else .647
 			var sight=g.sight_pose()
 			g.kick=1.37
+			g.kickback.fire(g,id,1,1.92)
 			g.recoil=1.
 			g.arms.shot_age=0.
 			g.arms.shot_step+=1
 			var factor=g.attack_multiplier()*(1.42 if g.player.hero else 1.)
 			if mode=="launcher":
 				var ray=sight.basis*Vector3.FORWARD.rotated(Vector3.RIGHT,.024)
-				g.missiles.launch_human(g,id,sight.origin,ray,677.*factor,-1.,true)
+				g.missiles.launch_human(g,id,sight.origin,ray,(610. if id in Kit.ENTRIES else 677.)*factor,-1.,true)
 				g.sfx.play("cannon",.82,.07,.819)
 				g.sfx.play("clink",.57,.19,.776)
 			else:
 				g.sfx.play("buck",.827,.07,.92)
 				var shell={"effect":"scatter","tune":"","sight":"hip","pellets":11,"jitter":.034}
 				g.ballistics.group(g,id,shell,83.*factor,Vector3.FORWARD,sight)
-		"bayonet":
+		"bayonet","butt","saber","fang":
 			stab=THRUST
 			connected=false
 			g.shoot_time=THRUST
 			g.recoil=0.
-			g.sfx.play("lunge",.685,.106,.91)
+			var sound={"butt":"heavy","saber":"jump_arc","fang":"swing"}.get(mode,"lunge")
+			g.sfx.play(sound,.685,.106,.91)
 		_: return false
 	g.ballistics.timing_error=0.
 	g.ballistics.reserve_time[id]=g.shoot_time
@@ -138,7 +183,8 @@ func _contact(g):
 	if g.player.infected or last_id!=g.weapon_id(): return
 	var from=g._eye()
 	var aim=Vector3.FORWARD.rotated(Vector3.RIGHT,g.pitch).rotated(UP,g.yaw)
-	var nearest=2.54
+	var mode=Kit.ALT[last_id]
+	var nearest={"butt":2.21,"saber":3.12,"fang":2.68}.get(mode,2.54)
 	var victim=null
 	for f in g.fighters:
 		if not f.infected or f.respawn>0.: continue
@@ -152,6 +198,9 @@ func _contact(g):
 	if victim.protection>0.:
 		g.sparks(victim.position+UP*1.28,Color("7edaff"))
 		return
-	g.strike(g.player,victim,591.*g.attack_multiplier()*(1.62 if g.player.hero else 1.),false,"mounted")
+	var data=g.Impact.blade(last_id,from,aim,victim,true,true) if last_id in Kit.ENTRIES else Vector2(591.,0.)
+	g.strike(g.player,victim,data.x*g.attack_multiplier(),data.y>0.,"mounted")
+	if mode=="saber": g.sparks(victim.upper(1.35),Color("fff4a2"))
+	if mode=="butt": g.blast_kick=.34
 	g.sparks(victim.position+UP*1.28,Color("ff9043"))
 	g.sfx.play("guard",.41,.03,.82)

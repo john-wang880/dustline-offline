@@ -44,61 +44,32 @@ func _wait_action(action:int):
 func warning():
 	return g.hud.incoming(p,root.get_visible_rect().size)
 
-func _mortar():
-	_setup(10.)
-	var health=p.hp
-	var before=h.shots
-	check(_wait_action(H.SIGHT) and h.carries and h.mode==H.MORTAR,"surviving hero readies launcher")
-	_step(26)
-	check(is_zero_approx(p.hp-health) and g.missiles.active.is_empty() and h.rounds==6,"visible wind-up, no hitscan")
-	check(h.threat(a,p)>.82,"muzzle warning when aimed at player")
-	check(_wait_action(H.RECOIL) and g.missiles.active.size()==1,"one live grenade")
-	var grenade=g.missiles.active.front()
-	check(grenade.source==a and not grenade.node.visible and grenade.barrel>0.,"initial segment inside weapon still simulated")
-	_step()
-	check(grenade.node.visible and grenade.barrel<=0.,"appears after clearing muzzle")
-	var dy=grenade.velocity.y
-	_step(3)
-	check(grenade.velocity.y<dy and is_equal_approx(p.hp,health),"gravity before impact")
-	_step(32)
-	check(h.shots==before+1 and h.rounds==5 and p.hp<health and g.missiles.active.is_empty(),"hits a stationary mutant")
-	check(a.stats[2]>400 and p.stats[2]==0 and g.knife_kills==0,"AI gets credit when player is infected")
-	var reserve=h.rounds
-	var saved=p.hp
-	check(_wait_action(H.SIGHT),"second shell lined up")
-	g.cam.position=g._eye()
-	g.cam.look_at(a.position+UP*1.2)
-	var cue=warning()
-	check(cue.size()==3 and not cue[0],"visible mortar cue")
-	g.cam.rotation.y+=PI
-	check(warning().is_empty(),"cannot warn about a hero behind the player")
-	g.cam.look_at(a.position+UP*1.2)
-	g.ordnance.detonate(g,Vector3(1.,.14,0.),"smoke")
-	g.ordnance.tick(g,.25)
-	check(warning().is_empty(),"no cue through smoke")
-	_step(72)
-	check(h.rounds==reserve and h.action!=H.SIGHT and p.hp==saved,"fresh smoke blocks second release")
-	g.ordnance.clear()
-	check(_wait_action(H.SIGHT),"visible opponent reacquired")
-	var aim=h.point
-	p.position+=Vector3.RIGHT*5.6
-	_step(18)
-	check(h.point==aim,"no tracking a sidestep after aim locks")
-	check(_wait_action(H.RECOIL),"committed release")
-	_step(25)
-	check(p.hp==saved,"sidestep avoids direct hit")
+func _approach():
+	for ultimate in [false,true]:
+		_setup(10.)
+		g.ultimate=ultimate
+		var rounds=a.ammo
+		_step(45)
+		check(h.mode==H.SWORD and h.action!=H.SIGHT and not h.carries,"hero takes only sword into battle")
+		check(a.ammo==rounds and g.missiles.active.is_empty() and h.shots==0,"out of reach, no gun or launcher")
+		check(h.threat(a,p)<0. and p.hp==p.max_hp,"no damage at distance")
+		check(_wait_action(H.CUT) and p.position.distance_to(a.position)<H.STRIKE_RADIUS+.1,"close to real sword range")
+		g.cam.position=g._eye()
+		g.cam.look_at(a.position+UP*1.2)
+		_step(8)
+		check(not warning().is_empty(),"sword warning during visible wind-up")
+		g.cam.rotation.y+=PI
+		check(warning().is_empty(),"no warning behind player")
+		g.cam.look_at(a.position+UP*1.2)
+		g.ordnance.detonate(g,(a.position+p.position)*.5,"smoke")
+		g.ordnance.tick(g,.26)
+		check(warning().is_empty(),"no cue through smoke")
+		var facing=h.face
+		p.position+=Vector3.RIGHT*5.6
+		_step(24)
+		check(h.face==facing and p.hp==p.max_hp and a.ammo==rounds,"evade fixed sword arc")
 
 func _interruptions():
-	_setup(10.)
-	check(_wait_action(H.SIGHT),"starts charging")
-	a.interrupt(.75)
-	_step(37)
-	check(h.action==H.IDLE and h.rounds==6 and g.missiles.active.is_empty(),"stun cancels charge")
-	check(_wait_action(H.RECOIL),"stun wears off")
-	var health=p.hp
-	a.change(true)
-	g.missiles.tick(g,DT)
-	check(g.missiles.active.is_empty() and p.hp==health and not h.carries,"infection invalidates old shot")
 	_setup(2.74)
 	check(_wait_action(H.CUT),"draw sword on close threat")
 	a.interrupt(.73)
@@ -151,6 +122,7 @@ func _blade():
 	var b=all[2]
 	b.position=p.position+Vector3.LEFT*1.12
 	b.change(true)
+	b.hp=3000.
 	b.protection=0.
 	g.fighters.append(b)
 	var old=h.slays
@@ -163,30 +135,21 @@ func _blade():
 	check(b.hp>0. and b.infected and b.protection>1. and b.respawn<=0.,"revival after AI slash")
 
 func _squad():
-	_setup(10.)
-	var b=all[4]
+	_setup(9.)
+	var b=all[2]
+	b.position=a.position+Vector3.RIGHT*1.45
 	b.change(false,true,true)
-	b.position=Vector3(2.5,.03,-5.)
-	b.guard=b.position
 	g.fighters.append(b)
-	for i in 47:
+	var rounds=[a.ammo,b.ammo]
+	for i in 65:
 		_step()
 		b.tick(DT)
-	check(h.carries and not b.tactics.carries and b.tactics.mode==H.RIFLE,"one launcher, other hero keeps rifle")
+	check(h.mode==H.SWORD and b.tactics.mode==H.SWORD,"multiple heroes use swords")
+	check(h.shots+b.tactics.shots==0 and [a.ammo,b.ammo]==rounds and g.missiles.active.is_empty(),"squad never fires")
 	a.change(true)
-	for i in 23: b.tick(DT)
-	check(b.tactics.carries,"new wielder when launcher hero is infected")
-	_setup(11.)
-	h.rounds=1
-	check(_wait_action(H.RECOIL),"last grenade")
-	_step(51)
-	check(h.rounds==0 and h.mode==H.RIFLE,"switch to rifle on empty cylinder")
-	_setup(10.)
-	g.finale=false
-	g.ultimate=false
-	a.change(false)
-	_step(80)
-	check(h.mode==H.RIFLE and not h.carries and a.ammo<24,"classic rifle remains intact")
+	_step(14)
+	b.tick(DT)
+	check(b.tactics.mode==H.SWORD and not a.hero,"infecting one hero grants no gun to the other")
 
 func _cover():
 	_setup(2.8)
@@ -208,7 +171,7 @@ func _cover():
 	check(not g.clear(p.position+UP,a.position+UP) and p.hp==p.max_hp and p.shield==180.,"wall blocks sword")
 	_setup(10.)
 	_step(137)
-	check(h.rounds==6 and p.hp==p.max_hp,"wall blocks grenade acquisition")
+	check(h.action==H.IDLE and g.missiles.active.is_empty() and p.hp==p.max_hp,"wall blocks target acquisition")
 	body.queue_free()
 	await physics_frame
 
@@ -221,7 +184,7 @@ func run():
 	all=g.fighters
 	a=all[3]
 	h=a.tactics
-	_mortar()
+	_approach()
 	_interruptions()
 	_blade()
 	_squad()

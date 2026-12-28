@@ -25,6 +25,10 @@ func setup(slot,id):
 	g.ordnance.clear()
 	g.missiles.clear()
 	g.ballistics.reset(g)
+	g.kickback.clear()
+	g.skills.reset(g)
+	g.pin_down=false
+	g.toss_requested=false
 	g.bags[0][slot]=id
 	g.equip(0)
 	g.weapon=[0,1,2,4][slot]
@@ -94,7 +98,9 @@ func run():
 			setup(slot,id)
 			var n=g.mag[slot]
 			var before=primary.hp
+			if id=="B034": mouse(MOUSE_BUTTON_RIGHT,true)
 			g.shoot()
+			if id=="B034": mouse(MOUSE_BUTTON_RIGHT,false)
 			check(g.mag[slot]==n-1,"one round "+id)
 			check(g.shoot_time>0. and g.recoil>0.,"report and cooldown "+id)
 			var spec=Kit.GUNS[id]
@@ -118,12 +124,13 @@ func run():
 			g._local(spec.reload*.59)
 			check(g.mag[slot]==g.stock[slot],"reload completes "+id)
 			if checks%64<7: await process_frame
-	print("Fired ",Kit.GUNS.size()," guns")
+	print("Fired ",Kit.OPTIONS[0].size()+Kit.OPTIONS[1].size()," guns")
 	for id in Kit.OPTIONS[2]:
 		setup(2,id)
 		var spec=Kit.EDGES[id]
-		reset(primary,1.81,690.)
-		reset(rear,2.14,690.)
+		var hp=float(Kit.ENTRIES[id].impact.heavy[0])
+		reset(primary,1.81,hp)
+		reset(rear,2.14,hp)
 		rear.position.x+=.81
 		var before=g.knife_kills
 		mouse(MOUSE_BUTTON_RIGHT,true)
@@ -131,12 +138,12 @@ func run():
 		mouse(MOUSE_BUTTON_RIGHT,false)
 		check(g.heavy and is_equal_approx(g.windup,spec.wind),"heavy cue "+id)
 		g._local(spec.wind-.002)
-		check(primary.hp==690.,"no early contact "+id)
+		check(primary.hp==hp,"no early contact "+id)
 		g._local(.003)
 		g._camera(.016)
 		check(primary.respawn>0. and g.knife_kills>before,"heavy lethal and respawn "+id)
 		check(g.edge.result==g.Blade.FINISH and g.stamp_age()<0,"stamp trails impact "+id)
-		if spec.style in ["pair","point"]: check(rear.hp==690. and g.knife_kills==before+1,"single contact "+id)
+		if spec.style in ["pair","point"]: check(rear.hp==hp and g.knife_kills==before+1,"single contact "+id)
 		if spec.style=="wide": check(rear.hp<=0.,"sweep multi hit "+id)
 		if spec.effect=="push": check(primary.push.length()>8.61,"extra knockback "+id)
 		if spec.effect=="pull": check(primary.push.z>0.,"reel victim "+id)
@@ -145,17 +152,20 @@ func run():
 		primary.tick(4.001)
 		check(primary.respawn==0. and primary.protection>0.,"alive and protected "+id)
 		if checks%32<8: await process_frame
-	print("Struck with ",Kit.EDGES.size()," melee choices")
+	print("Struck with ",Kit.OPTIONS[2].size()," melee choices")
 	for id in Kit.OPTIONS[3]:
 		setup(3,id)
 		g.previous=2
 		g.grenade_back=0
 		mouse(MOUSE_BUTTON_LEFT,true)
 		advance(1)
+		check(g.pin_down and g.windup==0. and g.grenades==1,"hold grenade "+id)
 		mouse(MOUSE_BUTTON_LEFT,false)
+		advance(1)
 		check(g.windup>0.,"throw starts "+id)
 		advance(15)
 		check(g.grenades==0 and g.ordnance.live.size()==1,"release "+id)
+		if g.ordnance.live.is_empty(): continue
 		var charge=g.ordnance.live[0]
 		check(charge.id==id and absf(Kit.UTILITY[id].fuse-charge.time)<.05,"fuse snapshot "+id)
 		g.payload="grenade" if id!="grenade" else "mint"
@@ -166,21 +176,22 @@ func run():
 		check(g.ordnance.live.is_empty(),"expires "+id)
 		if Kit.UTILITY[id].damage>0: check(primary.hp<9000.,"impact "+id)
 		match id:
-			"ice","mint": check(primary.chill>0.,"ice effect")
-			"flash": check(primary.stunned>2. and primary.hp==9000.,"flash disables without damage")
+			"D009","D017": check(primary.stunned>0.,"stun grenade")
+			"D016","ice","mint": check(primary.chill>0.,"ice effect")
+			"D002","flash": check(primary.stunned>2. and primary.hp==9000.,"flash disables without damage")
 			"smoke": check(g.ordnance.obscured(g._eye(),rear.position+Vector3.UP),"smoke breaks sight")
 			"heart": check(g.player.hp==65.,"heal restores hp")
 			"sugar":
 				g.ordnance.tick(g,.45)
 				check(primary.chill>0.,"syrup")
-			"double","jacko":
+			"D011","double","jacko":
 				var before=primary.hp
 				g.ordnance.tick(g,.48)
 				check(primary.hp<before,"secondary effect "+id)
 		g.ordnance.tick(g,7.01)
 		check(g.ordnance.clouds.is_empty() and g.ordnance.echoes.is_empty(),"no residual field "+id)
 		await process_frame
-	print("Threw ",Kit.UTILITY.size()," utility choices")
+	print("Threw ",Kit.OPTIONS[3].size()," utility choices")
 	for id in ["famas","an94","mauser","g11"]:
 		var slot=1 if id=="mauser" else 0
 		setup(slot,id)

@@ -53,7 +53,9 @@ func run():
 		g.player.position=g.supply[0].pos
 		g._update_items(DT)
 		check(g.aux.amount(id)==count and g.supply[0].delay>0.,"pickup restocks attachment "+id)
+		check(g.mag[0]==g.stock[0],"pickup fills the rifle as well "+id)
 		g.player.position=home
+		g.mag[0]=0
 		tap_alt()
 		check(g.mag[0]==0 and g.aux.amount(id)==count-1,"empty rifle still uses attachment "+id)
 	for id in ["ak_field","ak_gilt","type56","ak_battle"]:

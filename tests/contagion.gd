@@ -37,7 +37,7 @@ func run():
 		p.change(false,true,true)
 		p.protection=0.
 		apply_attack(a,p)
-		check(p.hero and p.hp==207.,"hero takes ordinary damage")
+		check(p.hero and p.hp==g.Fighter.HERO_LIFE-a.claw_damage(false),"hero takes ordinary damage")
 		p.change(false)
 		p.protection=0.
 		a.change(true,false)

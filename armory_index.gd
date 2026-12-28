@@ -46,12 +46,18 @@ func prepare(h,changed):
 	field.size=Vector2(242,43)
 	h.add_child(field)
 	field.text_changed.connect(changed)
+	var old_terms={}
+	for old in Kit.FROM_OLD:
+		var key=Kit.FROM_OLD[old]
+		old_terms[key]=old_terms.get(key,"")+" "+old+" "+ALIASES.get(old,"")
 	for slot in 4:
 		for id in Kit.OPTIONS[slot]:
 			var meta=Kit.META.get(id,{})
 			var base=meta.get("base","")
 			if base.is_empty(): base=id
-			var words=[id,Kit.LABELS[id],base,Kit.LABELS[base],Kit.TYPES[id],Kit.PERKS[id],
+			var words=[id,Kit.LABELS[id],base,Kit.LABELS[base].replace("黄金","") if id!=base else "",
+				old_terms.get(id,""),old_terms.get(base,"") if id!=base else "",
+				"双沙鹰 双持沙漠之鹰 deagle" if base=="B009" else "",Kit.TYPES[id],Kit.PERKS[id],
 				ALIASES.get(base,""),ALIASES.get(meta.get("form",""),""),meta.get("form",""),
 				Kit.ENTRIES.get(id,{}).get("fire",""),Kit.ENTRIES.get(id,{}).get("action",""),FINISH.get(meta.get("finish",""),""),
 				"英雄级" if id in Kit.HERO else "", "下挂" if Kit.ALT.get(id) in ["launcher","scatter"] else ""]

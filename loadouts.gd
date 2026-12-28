@@ -13,7 +13,7 @@ const BASES=[
 	["A117","B015","C038","D011"]]
 const SHOWCASES={"mgl":"E003","claymore":"E007","hero_knife":"E004"}
 const MOON=["A124","B037","C036","D018"]
-static var FROM_OLD={"ember":"A033","frost":"A069","carbine":"A012","rifle":"A002","comet":"B003","jade":"B036","pistol":"B001","thunder":"C014","axe":"C001","knife":"C039","grenade":"D003","flash":"D002","kukri":"C002","jack":"A043","barrett":"A022","gatling":"A023","mg3":"A046","aug_a3":"A051","f2k_breach":"A093","saw_field":"A083","ak_gilt":"A127","ak_field":"A033","ak_battle":"A096","type56":"A060","sling":"B014","sling_gilt":"B020","snow":"B028","claymore":"C014","mgl":"A083"}
+static var FROM_OLD={"ak47":"A002","m4a1":"A012","kukri_gilt":"C003","twineagle":"B010","aug":"A008","ember":"A033","frost":"A069","carbine":"A012","rifle":"A002","comet":"B003","jade":"B036","pistol":"B001","thunder":"C014","axe":"C001","knife":"C039","grenade":"D003","flash":"D002","kukri":"C002","jack":"A043","barrett":"A022","gatling":"A023","mg3":"A046","aug_a3":"A051","f2k_breach":"A093","saw_field":"A083","ak_gilt":"A127","ak_field":"A033","ak_battle":"A096","type56":"A060","sling":"B014","sling_gilt":"B020","snow":"B028","claymore":"C014","mgl":"A083"}
 static var PAINT={
 	"jade":0x52efad,"axe":0x94d3ff,
 	"ember":0xff7547,"frost":0x47e6ee,"thunder":0xff5240,"comet":0xffce65,

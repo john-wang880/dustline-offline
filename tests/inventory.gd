@@ -32,7 +32,7 @@ func run():
 	var legacy=[["rifle","pistol","axe"],["ember","comet","knife"],["frost","jade","thunder"]]
 	var bags=Kit.read_bags(legacy)
 	for i in 3:
-		expect(bags[i].slice(0,3)==legacy[i] and bags[i][3]=="grenade","legacy 3-slot migration")
+		expect(bags[i].slice(0,3)==legacy[i].map(func(id):return Kit.FROM_OLD[id]) and bags[i][3]==Kit.BASES[i][3],"legacy 3-slot migration")
 	expect(Kit.read_bags([[null,0,{},false],[],null])==Kit.BASES,"bad types use defaults")
 	expect(Kit.read_bags([["knife","grenade","ember","pistol"],[],null])==Kit.BASES,"bad slots use defaults")
 	var count=0
@@ -76,13 +76,13 @@ func run():
 	expect(g.bags==Kit.BASES,"discard full browse")
 	key(KEY_B)
 	key(KEY_3)
-	set_item(0,"gat_silver")
-	set_item(1,"sling_gilt")
-	set_item(2,"kukri_glass")
-	set_item(3,"heart")
+	set_item(0,"A068")
+	set_item(1,"B020")
+	set_item(2,"C006")
+	set_item(3,"D013")
 	key(KEY_ENTER)
-	expect(g.bags[2]==["gat_silver","sling_gilt","kukri_glass","heart"],"persist all four")
-	expect(g.payload=="heart" and g.bag==2,"activate all slots")
+	expect(g.bags[2]==["A068","B020","C006","D013"],"persist all four")
+	expect(g.payload=="D013" and g.bag==2,"activate all slots")
 	g.start()
 	g.mag[0]=17
 	g.reserve[1]=5
@@ -90,7 +90,7 @@ func run():
 	key(KEY_B)
 	key(KEY_1)
 	key(KEY_ENTER)
-	expect(g.weapon_id()=="ember" and g.grenades==0,"switch preserves spent utility")
+	expect(g.weapon_id()=="A033" and g.grenades==0,"switch preserves spent utility")
 	key(KEY_B)
 	key(KEY_3)
 	key(KEY_ENTER)

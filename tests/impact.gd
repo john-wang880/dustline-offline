@@ -54,19 +54,20 @@ func trial():
 	g.equip(0)
 	g.start(false,0,true)
 	var bags=g.bags.duplicate(true)
+	g.blade=g.Kit.OPTIONS[2][0]
 	key(KEY_Y)
-	expect(g.weapon_id()=="knife" and g.bags==bags,"Y draws a trial short blade without changing the loadout")
+	expect(g.weapon_id()==g.Kit.OPTIONS[2][1] and g.bags==bags,"Y draws a trial blade without changing the loadout")
 	expect(g.previous==0 and g.edge.drawn==g.clock,"switching blades preserves quick swap")
 	key(KEY_Q)
 	expect(g.weapon==0,"Q still goes back to the rifle")
 	expect(g.drill_until<g.clock,"switch to gun dismisses the trial hint")
 	key(KEY_Y)
-	expect(g.weapon_id()=="axe" and g.previous==0,"Y from rifle goes directly to the next blade")
+	expect(g.weapon_id()==g.Kit.OPTIONS[2][2] and g.previous==0,"Y from rifle goes directly to the next blade")
 	for i in range(3,g.Kit.OPTIONS[2].size()):
 		key(KEY_Y)
 		expect(g.weapon_id()==g.Kit.OPTIONS[2][i] and g.bags==bags,"trial reaches every blade without overwriting bags")
 	key(KEY_Y)
-	expect(g.weapon_id()=="thunder","trial cycles back to the first blade")
+	expect(g.weapon_id()==g.Kit.OPTIONS[2][0],"trial cycles back to the first blade")
 	key(KEY_Y,true)
 	expect(g.weapon_id()==g.Kit.OPTIONS[2][-1],"Shift + Y wraps to the last trial blade")
 	key(KEY_Y)
@@ -77,6 +78,8 @@ func trial():
 	key(KEY_Y)
 	expect(g.melee==0 and g.windup==0 and g.edge.pending==0,"trial cancels a pending attack")
 	key(KEY_Y,true)
+	g.blade="knife" # 300 ms straight-thrust calibration
+	g.select_weapon(2,true)
 	target=g.fighters[1]
 	reset_target(3.8)
 	g.swipe(true)
@@ -188,6 +191,7 @@ func run():
 	g.set_physics_process(false)
 	g.set_process(false)
 	g.bags=g.Kit.BASES.duplicate(true)
+	g.bags[0][2]="thunder" # fixture for the original 300 ms heavy swing
 	g.equip(0)
 	g.start(false,0,true)
 	target=g.fighters[1]
@@ -209,7 +213,7 @@ func run():
 	expect(g.knife_kills==1 and g.slash_time==g.clock and g.edge.contact==g.clock,"kill and contact registered on the damage tick")
 	expect(target.respawn==4. and target._blade_impact==1.,"heavy reaction and four seconds until respawn")
 	expect(is_equal_approx(g.cam.fov,67.) and g.cam.rotation.z<-.002 and g.cam.rotation.z>-.006,"subtle camera cue lands on contact")
-	expect(g.stamp_age()<0. and g.hit_time>0. and g.hit_fatal and g.toasts.is_empty(),"instant hit marker but no early award or duplicate toast")
+	expect(g.stamp_age()<0. and g.hit_time>0. and g.hit_fatal and g.feed.size()==1,"instant hit marker but no early award or duplicate toast")
 	var pulse=g.FX.filter(func(fx):return fx.has("burst"))
 	expect(pulse.size()==1 and pulse[0].node is Sprite3D,"one local flash on a lethal hit")
 	expect(look.is_equal_approx(-g.cam.basis.z),"camera accents preserve aim")
@@ -324,6 +328,7 @@ func run():
 	g.select_weapon(2)
 	target=g.fighters[1]
 	reset_target(2.)
+	target.hp=690. # split the sweep between a wounded and a healthy opponent
 	var other=g.fighters[2]
 	other.change(true)
 	other.protection=0.

@@ -1,4 +1,8 @@
 extends SceneTree
+const BotArms=preload("res://bot_armory.gd")
+const Kit=preload("res://loadouts.gd")
+var series=preload("res://series.gd").new()
+var duel=false
 
 # godot --headless --path game --script tests/jumps.gd
 # Use the practice map and the same character controller as a live match.

@@ -60,7 +60,7 @@ func _conditions(lane:int):
 	check(not mode.hints,"coach optional")
 	tap(KEY_1)
 	step()
-	check(not meter.available and g.weapon==0,"no meter with a gun")
+	check(meter.available and g.weapon==2 and g.blade=="hero_knife" and meter.blade==g.blade,"hero key 1 keeps the knife meter")
 	g.go_menu()
 	g.intercept.open(g)
 	step(19)

@@ -85,6 +85,8 @@ func run() -> void:
 	var opponents=[g.fighters[1],g.fighters[2],g.fighters[3]]
 	for f in opponents:
 		f.change(true)
+		f.max_hp=690. # Known target for the legacy sweep and thrust.
+		f.hp=f.max_hp
 		f.protection=0.
 	var near=opponents[2]
 	var rear=opponents[0]
@@ -108,13 +110,13 @@ func run() -> void:
 	for f in opponents:
 		f.tick(4.)
 		f.draw_actor(g.clock+4.)
-		check(f.hp==690. and f.respawn==0. and f.protection>0. and f.visible,"blade victim revives protected")
+		check(f.hp==g.Fighter.RUNNER and f.respawn==0. and f.protection>0. and f.visible,"blade victim revives protected")
 		check(f.model._material.get_shader_parameter("protection")>0.,"protection reaches the render material")
 		f.tick(1.22)
 		f.draw_actor(g.clock+5.22)
 		check(f.model._material.get_shader_parameter("protection")==0.,"protection pulse ends with immunity")
 	g.clock+=5.22
-	g.strike(g.player,near,1000.,false,"knife")
+	g.strike(g.player,near,near.max_hp,false,"knife")
 	check(g.knife_kills==4 and g.blade_streak==1,"late blade finish starts a fresh count")
 	g.strike(rear,g.player,150.,false)
 	check(g.player.infected and g.weapon==3 and g.blade_streak==0,"infection resets streak and equips claws")

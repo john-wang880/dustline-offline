@@ -88,7 +88,7 @@ func _clock():
 	step(46)
 	dial.indicate(g)
 	check(not g.phased and absf(angle_difference(dial.rotation.z,-TAU*g.countdown/60.))<.0001,"pre-infection countdown")
-	step(392)
+	step(892)
 	dial.indicate(g)
 	check(g.phased and absf(angle_difference(dial.rotation.z,-TAU*fposmod(g.remain,60.)/60.))<.0001,"remaining match time")
 	g.go_menu()
