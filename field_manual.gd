@@ -1,0 +1,42 @@
+extends RefCounted
+
+const Paint=preload("res://front.gd")
+const ROWS=[
+	["W A S D","移动","左键 / 右键","射击或轻击 / 瞄准、特技或重刀"],
+	["Shift / Ctrl","冲刺 / 蹲下，空中收腿","1 / 2 / 3","主武器 / 副武器 / 近战"],
+	["空格","跳跃，按住可连跳","Q / 滚轮","切回上把 / 轮换武器"],
+	["B","更换背包和武器","R","换弹，双刃可切换形态"],
+	["M / 滚轮","按住查看地图 / 切换楼层","4 / 5 / G","取出投掷物，松开左远投、右近投"],
+	["Tab / Esc","查看战绩 / 暂停","F / E","发动技能 / 变身或注射血清"],
+	["F11","切换全屏","H / V","领用金箱武器 / 英雄切换刀剑"]
+]
+
+static func draw(h,g):
+	var p=h.pane("操作说明",1012,676)
+	var x=p.x
+	var y=p.y
+	h.icon("close",x+956,y+52,h.RED if h.button("close",x+934,y+31,44,44) else h.WHITE)
+	h.txt("单击右键开关狙击镜，开镜后仍可移动射击",x+900,y+51,16,Paint.GOLD,1.)
+	h.line(x+494,y+116,x+494,y+380,Paint.EDGE)
+	for i in ROWS.size():
+		for side in 2:
+			var xx=x+44+side*474
+			var yy=y+128+i*40
+			Paint.panel(h,xx,yy-15,111,32,Color("2f485b"),Color("17293a"),Paint.EDGE,4.)
+			h.txt(ROWS[i][side*2],xx+55,yy-1,16,Paint.LITE,.5)
+			Paint.fit(h,ROWS[i][side*2+1],xx+129,yy-1,17,310,h.TEXT)
+	h.line(x+40,y+405,x+972,y+405,Paint.EDGE)
+	var lines=[
+		["开局","开局选定两名母体，第 15 秒变身。人类至少一人坚持到倒计时结束即可获胜。",h.TEXT],
+		["人类","子弹命中使变异体减速。绿箱立即补满两把枪的弹匣和备弹。英雄只用 1 利刃、2 英雄剑。",Paint.FROST],
+		["变异体","感染人类立即回满生命，阵亡 4 秒后随机复活。母体按 F 冲刺并减伤，重刀能破盾。",Paint.EMBER],
+		["经典","击杀增加 10% 攻击力，刀杀增加 20%。达到 250% 后按 E 变身英雄。",Paint.GOLD],
+		["终极","感染后 15 秒内按 E，注射 2 秒后随机重生为人类。感染 3 人可按 X 进化为母体。",Paint.GOLD],
+		["终局","终极变异最后 45 秒停用血清，人类和母体按 E 变身。终极母体按 2 切到双束射线。",Paint.GOLD]
+	]
+	for i in lines.size():
+		var yy=y+436+i*39
+		var row=lines[i]
+		h.cut(x+44,yy-10,5,20,row[2],2.)
+		h.txt(row[0],x+63,yy-1,17,row[2])
+		Paint.fit(h,row[1],x+158,yy-1,17,814,h.WHITE)

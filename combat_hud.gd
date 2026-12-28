@@ -100,25 +100,43 @@ static func vitals(h,g,y,col,low):
 	attack(h,g,y)
 
 static func attack(h,g,y):
-	var n=clampi(int((g.attack_percent-100)/10.),0,15)
-	var full=n==15
+	# 25 notches map directly to the strength readout. The ten cooler
+	# starting notches stay visible while extra strength builds in gold.
+	var n=clampi(roundi(g.attack_percent*.1),0,25)
+	var full=n==25
 	var sec=g.clock-g.attack_flash
-	var bloom=(1.-smoothstep(.01,.42,sec))
-	var hue=SUN if not full else SUN.lerp(WHITE,.55+.34*cos(g.clock*6.2))
-	var hot=Color("502716f4") if full else Color("2b2c33ee")
-	Paint.panel(h,24,y-99,282,47,hot,Color("0c151deb"),Color(GOLD,.77 if full else .44))
-	# A stepped arrow and 15 individual notches match 10% per cut of the bar.
-	for j in 2:
-		var x=39.+j*6
-		h.poly([Vector2(x,y-85),Vector2(x+4,y-85),Vector2(x+10,y-76),Vector2(x+4,y-67),Vector2(x,y-67),Vector2(x+6,y-76)],hue)
-	h.txt("攻击力",64,y-76,16,WHITE)
-	h.txt("%d%%"%g.attack_percent,178,y-76,19,hue,1.)
-	for j in 15:
-		var x=189.+j*6.5+floori(j/5.)*3.
-		var glow=GOLD.lerp(SUN,j/14.)
-		ramp(h,x,y-85,8.1,18.,3.2,glow.lerp(WHITE,.5) if j<n else Color("4d5960"),glow if j<n else Color("293344"))
-		if j==n-1 and bloom>.01: flash(h,x+5,y-84,9.*bloom,Color(WHITE,bloom))
-	if full: h.line(35,y-99,305,y-99,Color(hue,.8),1.5)
+	var bloom=1.-smoothstep(.03,.42,sec)
+	var hot=Color("623220f2") if full else Color("26384af6")
+	var hue=SUN if not full else SUN.lerp(WHITE,.39+.34*cos(g.clock*5.2))
+	var stat=FROST if n<=10 else hue
+	Paint.panel(h,24,y-119,282,67,hot,Color("0a1523f6"),Color(GOLD,.88) if full else BORDER,9)
+	h.line(24,y-107,24,y-53,stat,2.5)
+	ramp(h,35,y-111,33.,26.,7.,Color(stat,.28),Color(stat,.053))
+	# Upward chevrons are also the centre of the elimination emblem.
+	for k in 2:
+		var v=Vector2(51,y-108+k*8)
+		h.poly([v+Vector2(-10,6),v,v+Vector2(10,6),v+Vector2(10,10),v+Vector2(0,5),v+Vector2(-10,10)],stat)
+	h.txt("攻击力",73,y-99,16,WHITE)
+	h.txt("%d%%"%g.attack_percent,134,y-100,22,stat)
+	var tip="上限 250%"
+	if full:
+		tip="E  变身" if g.can_evolve() and not g.ultimate else "已满"
+	elif g.attack_added>0 and sec<1.5: tip="+%d%%"%g.attack_added
+	elif g.attack_percent>100: tip="还差 %d%%"%(250-g.attack_percent)
+	h.txt(tip,289,y-98,15,hue if full or sec<1.5 else DIM,1.)
+	h.line(38,y-80,291,y-80,Color("010611"),2.)
+	for j in 25:
+		var x=37.+j*9.86+floori(j/5.)*2.
+		var lit=j<n
+		var glow=FROST.lerp(Color("5fb4ea"),j/10.) if j<10 and not full else GOLD.lerp(SUN,j/24.)
+		if full:
+			var shine=pow(maxf(.0,cos(j*.266-g.clock*3.46)),7.)
+			glow=glow.lerp(WHITE,shine*.79)
+		if lit and (n-j)*10<=g.attack_added: glow=glow.lerp(WHITE,bloom)
+		ramp(h,x,y-78,12.,15.,4.1,glow.lerp(WHITE,.46) if lit else Color("4c5b68"),glow if lit else Color("243140"))
+		if lit: h.line(x+.5,y-63,x+7,y-63,Color(glow,.39),2.)
+		if j==n-1 and bloom>.01: flash(h,x+7,y-78,15.*bloom,Color(WHITE,bloom))
+	if full: h.line(35,y-119,305,y-119,Color(hue,.9),1.6)
 
 static func ability(h,g,y):
 	var p=g.player

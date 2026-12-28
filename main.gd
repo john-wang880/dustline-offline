@@ -54,6 +54,7 @@ var lift=0.
 var spin=0.
 var ember_shots=0
 var attack_flash=-10.
+var attack_added=0
 var attack_percent=100
 var knife_kills=0
 var slash_time=-10.
@@ -567,6 +568,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	combo=0
 	last_kill=-10.
 	attack_flash=-10.
+	attack_added=0
 	state="active"
 	panel=""
 	serum=0.
@@ -981,7 +983,7 @@ func power():
 		boost=5.5
 		sfx.play("heal")
 		player.hp=minf(player.max_hp,player.hp+(540. if player.hero and not duel else 45.))
-		tell("战斗强化   治疗并提升射速",1.6)
+		tell("战斗强化   恢复生命" if player.hero else "战斗强化   治疗并提升射速",1.6)
 
 func can_evolve():
 	if player.respawn>0. or player.ascended: return false
@@ -1615,7 +1617,9 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			if source=="jade": mag[1]=mini(stock[1],mag[1]+5)
 			var prev_attack=attack_percent
 			attack_percent=mini(250,attack_percent+(20 if is_blade else 10))
-			if prev_attack<attack_percent: attack_flash=clock
+			if prev_attack<attack_percent:
+				attack_added=(attack_added if clock-attack_flash<.06 else 0)+(attack_percent-prev_attack)
+				attack_flash=clock
 			if prev_attack<250 and can_evolve(): tell("攻击力已满   按 E 变身人类英雄",2.6)
 			if is_blade:
 				knife_kills+=1

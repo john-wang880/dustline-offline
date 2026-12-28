@@ -305,44 +305,29 @@ func pane(title,w,h):
 	return Vector2(x,y)
 
 func _options():
-	var help=g.panel=="help"
-	var p=pane("操作说明" if help else "游戏设置",746,596)
+	if g.panel=="help":
+		preload("res://field_manual.gd").draw(self,g)
+		return
+	var p=pane("游戏设置",746,596)
 	var x=p.x
 	var y=p.y
 	icon("close",x+692,y+52,RED if button("close",x+670,y+31,44,44) else WHITE)
-	if help:
-		var rows=[["W A S D","移动"],["鼠标左键","射击或近战"],["Shift","冲刺"],["鼠标右键","瞄准 / 特技 / 重击"],["空格 / Ctrl","连跳 / 蹲下、收腿"],["R","装填弹药"],["1 / 2 / 3","主武器 / 副武器 / 近战"],["Q / 滚轮","切回上把 / 轮换"],["F","强化或疾袭"],["E","血清 / 终局变身"],["Tab / Esc","战绩面板 / 暂停游戏"],["B","切换与配置背包"],["4 / 5 / G","投掷，左远投右近投"],["M / 滚轮","战术地图 / 换层"]]
-		for i in rows.size():
-			var xx=x+41+(i%2)*352
-			var yy=y+120+(i/2)*41
-			rect(xx,yy-16,109,33,Color("233748"))
-			txt(rows[i][0],xx+54,yy-1,16,WHITE,.5)
-			txt(rows[i][1],xx+127,yy-1,17,TEXT)
-		line(x+40,y+401,x+706,y+401,SOFT)
-		txt("人类",x+44,y+435,17,CYAN)
-		txt("绿箱补满弹匣与备弹，金箱旁按 H 领枪。英雄按 V 切换刀剑。",x+119,y+435,17)
-		txt("变异体",x+44,y+477,17,RED)
-		txt("倒下 4 秒后重生。终极变异中感染 3 人可按 X 进化为母体。",x+119,y+477,17)
-		txt("终极",x+44,y+519,17,GOLD)
-		txt("普通变异体感染他人后 15 秒内按 E 注射血清，耗时 2 秒。",x+119,y+519,17)
-		txt("血清每局一次。最后 45 秒血清失效，按 E 变身。",x+119,y+552,17)
-	else:
-		var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["全屏显示    F11","full","开" if g.is_fullscreen() else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["镜头动效","motion","开" if g.motion else "关"],["准星颜色","aim","青色" if g.reticle else "白色"]]
-		for i in opts.size():
-			var yy=y+135+i*66
-			txt(opts[i][0],x+48,yy,21)
-			if i<2:
-				for j in 2:
-					var xx=x+468+j*177
-					var hover=button(opts[i][1]+["-","+"][j],xx,yy-19,47,42)
-					rect(xx,yy-19,47,42,RED if hover else Color("243644"))
-					txt(["-","+"][j],xx+23,yy-1,26,WHITE,.5)
-			else:
-				var hover=button(opts[i][1],x+469,yy-19,222,42)
-				rect(x+469,yy-19,222,42,RED if hover else Color("243644"))
-			txt(opts[i][2],x+580,yy,20,WHITE,.5)
-			line(x+45,yy+33,x+697,yy+33,SOFT)
-		txt("设置自动保存在本机",center.x,y+545,16,TEXT,.5)
+	var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["全屏显示    F11","full","开" if g.is_fullscreen() else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["镜头动效","motion","开" if g.motion else "关"],["准星颜色","aim","青色" if g.reticle else "白色"]]
+	for i in opts.size():
+		var yy=y+135+i*66
+		txt(opts[i][0],x+48,yy,21)
+		if i<2:
+			for j in 2:
+				var xx=x+468+j*177
+				var hover=button(opts[i][1]+["-","+"][j],xx,yy-19,47,42)
+				rect(xx,yy-19,47,42,RED if hover else Color("243644"))
+				txt(["-","+"][j],xx+23,yy-1,26,WHITE,.5)
+		else:
+			var hover=button(opts[i][1],x+469,yy-19,222,42)
+			rect(x+469,yy-19,222,42,RED if hover else Color("243644"))
+		txt(opts[i][2],x+580,yy,20,WHITE,.5)
+		line(x+45,yy+33,x+697,yy+33,SOFT)
+	txt("设置自动保存在本机",center.x,y+545,16,TEXT,.5)
 
 func _paused():
 	var p=pane("游戏暂停",460,502)
