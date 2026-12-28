@@ -43,7 +43,7 @@ def cache(rows,path,download):
     for url in sorted(set(r['url'] for r in rows)):
         parts=urlsplit(url)
         if (parts.scheme!='https' or parts.netloc not in ('news.4399.com','m.juxia.com','news.7k7k.com')
-            or not re.fullmatch('/[a-zA-Z0-9/-]+/[0-9]+[.]html',parts.path)
+            or not re.fullmatch('/[a-zA-Z0-9/-]+/[0-9]+(?:_[1-9][0-9]*)?[.]html',parts.path)
             or parts.query or parts.fragment):raise ValueError(url)
         file=path/Path(parts.path).name
         if file in files.values():raise ValueError('Duplicate cache key: '+file.name)

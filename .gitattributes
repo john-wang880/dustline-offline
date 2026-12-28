@@ -1,0 +1,15 @@
+# Standalone binary assets. No Git LFS client is needed.
+*.blend binary -delta
+*.glb binary
+*.otf binary
+*.png binary -delta
+*.webp binary -delta
+*.jpg binary -delta
+*.csv text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.cjs text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.gd text eol=lf

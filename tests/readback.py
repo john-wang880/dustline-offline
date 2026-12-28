@@ -99,10 +99,12 @@ def audit(path,rows,deep=False):
         assert (c.instance_offset-root.location).length<.00001,uid
         assert root.scale.x>0 and max(root.scale)-min(root.scale)<1e-5,uid
         subs=[o for o in c.objects if o.parent and o.type=='EMPTY']
-        if 'pair' in r['features'].split() or r['shape']=='viper' or 'joined' in r['features'].split():
-            assert len(subs)==2,(uid,'groups',len(subs))
+        features=set(r['features'].split())
+        if features & {'pair','joined','triple'} or r['shape']=='viper':
+            assert len(subs)==(3 if 'triple' in features else 2),(uid,'groups',len(subs))
             assert all(any(o.type=='MESH' and o.parent==sub for o in c.objects) for sub in subs)
-            assert (subs[0].location-subs[1].location).length>.00001,(uid,'pivot')
+            for i,item in enumerate(subs):
+                assert all((item.location-other.location).length>.00001 for other in subs[:i]),(uid,'pivot')
         parts=[o for o in c.objects if o.type=='MESH']
         assert len(parts)>0,uid
         v=p=t=solids=0

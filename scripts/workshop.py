@@ -17,12 +17,14 @@ from sidearms import *
 from blades import *
 from throwables import *
 from extras import *
+from challenge_props import CHALLENGE, patrol_markings
 
 from ledger import read_rows
 
 def draw(row):
     sh=row['shape']
-    if sh in ('ak','ak12','q03','galil','type56','an94','rpk'):ak_family()
+    if sh in CHALLENGE: CHALLENGE[sh]()
+    elif sh in ('ak','ak12','q03','galil','type56','an94','rpk'):ak_family()
     elif sh in ('m4','m4a4','ar15','hk416','energy','ad16'):ar_family()
     elif sh in 'q95 q97 q88 famas aug auga3 ots tavor caseless fn2k g11'.split():bullpup()
     elif sh in 'scar m14 sg551 fal xm8'.split():service()
@@ -45,6 +47,7 @@ def build(row):
     st=g.begin(row)
     draw(row)
     armory_trim(row)
+    patrol_markings(row)
     objs=g.make_meshes(coll,uid)
     root=bpy.data.objects.new(name,None)
     root.empty_display_size=.016
