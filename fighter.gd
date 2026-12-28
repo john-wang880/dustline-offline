@@ -450,7 +450,7 @@ func _resolve_claw():
 	if delta.length_squared()>=CLAW_RANGE*CLAW_RANGE or delta.dot(_claw_face)<0.: return
 	if absf(delta.cross(_claw_face).y)>CLAW_HALF_WIDTH: return
 	if not game.clear(position+UP*1.25,target.position+UP*1.04): return
-	game.strike(self,target,(65 if ascended else 53) if alpha else (57 if ascended else 43),false)
+	game.strike(self,target,(65 if ascended else 53) if alpha else (57 if ascended else 43),false,"claws")
 
 func _bot(dt:float):
 	if game.duel and game.rush_drill and alpha and time_alive<1.85:

@@ -53,6 +53,7 @@ var blade_streak=0
 var edge=Blade.new()
 var duel=false
 var rush_drill=false
+var lethal_claws=false
 var cuts_stopped=0
 var launch_gap=-1.
 var last_claw=-10.
@@ -180,6 +181,7 @@ func _ready():
 		fullscreen=options.get_value("display","fullscreen",false)
 		reticle=options.get_value("aim","color",0)
 		ultimate=options.get_value("game","ultimate",true)
+		lethal_claws=options.get_value("game","lethal_claws",false)
 		bags=Kit.read_bags(options.get_value("gear","bags",Kit.BASES))
 		bag=clampi(int(options.get_value("gear","bag",0)),0,2)
 		initial_team=options.get_value("game","team",0)
@@ -242,6 +244,7 @@ func apply_options():
 	options.set_value("display","fullscreen",fullscreen)
 	options.set_value("audio","effects",volume)
 	options.set_value("game","ultimate",ultimate)
+	options.set_value("game","lethal_claws",lethal_claws)
 	options.set_value("gear","bags",bags)
 	options.set_value("gear","bag",bag)
 	options.set_value("game","team",initial_team)
@@ -1152,6 +1155,10 @@ func bot_shot(a,b,dist):
 
 func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.ZERO):
 	if b.protection>0 or b.respawn>0 or b.infected==a.infected: return
+	# Use the source of a confirmed hit. An airborne projectile can outlive
+	# its shooter changing sides, and must never inherit a claw's infection.
+	if lethal_claws and not duel and not practice and a.infected and source=="claws" and not b.hero:
+		amount=maxf(amount,b.hp)
 	var is_blade=a==player and source in Kit.EDGES
 	# A drawn weapon's heavy cut can stop the mother's rush. Bayonets,
 	# projectiles and quick cuts do not cancel her charge.

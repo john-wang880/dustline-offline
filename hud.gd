@@ -175,6 +175,9 @@ func activate(key):
 		"team": g.initial_team=(g.initial_team+1)%3
 		"locker": g.locker()
 		"ultimate","classic": g.ultimate=key=="ultimate"
+		"claw_rule":
+			if g.state!="menu": return
+			g.lethal_claws=not g.lethal_claws
 		"sound": g.volume=0. if g.volume>0. else .72
 		"full": g.fullscreen=not g.fullscreen
 		"quality": g.quality=not g.quality
@@ -182,7 +185,7 @@ func activate(key):
 		"aim": g.reticle=1-g.reticle
 		"vol+","vol-": g.volume=clampf(snappedf(g.volume+(.1 if key=="vol+" else -.1),.1),0.,1.)
 		"sens+","sens-": g.sensitivity=clampf(snappedf(g.sensitivity+(.1 if key=="sens+" else -.1),.1),.2,2.5)
-	if key in ["team","ultimate","classic","sound","full","quality","motion","aim","vol+","vol-","sens+","sens-"]: g.apply_options()
+	if key in ["team","ultimate","classic","claw_rule","sound","full","quality","motion","aim","vol+","vol-","sens+","sens-"]: g.apply_options()
 
 func action(id,label,x,y,w,h,primary=true):
 	var hover=button(id,x,y,w,h)
@@ -276,6 +279,14 @@ func _menu():
 		var label_text=["人类","母体","随机"][g.initial_team] if j==0 else Kit.LABELS[g.primary]
 		txt(label_text,left+77,yy+18,17,GOLD if over else WHITE)
 		icon("next",left+182,yy+20,TEXT,.58)
+	var rule_y=by+161
+	var over_rule=button("claw_rule",x,rule_y,421,40)
+	rect(x,rule_y,421,40,Color("345063df") if over_rule else Color("192a38eb"))
+	txt("感染",x+13,rule_y+19,15,TEXT)
+	txt("一爪感染" if g.lethal_claws else "常规",x+77,rule_y+18,17,GOLD if g.lethal_claws or over_rule else WHITE)
+	txt("普通人类中爪即变异" if g.lethal_claws else "生命耗尽后变异",x+223,rule_y+19,15,TEXT)
+	icon("next",x+399,rule_y+20,TEXT,.58)
+	by+=50
 	var play_w=216 if (g.depot or g.city) else 278
 	action("play","开始战斗",x-5,by+173,play_w,70)
 	var left_play=x+play_w+3
@@ -571,7 +582,8 @@ func _game():
 		txt("%02d"%g.mutants,cx+88,27,21,WHITE,.5)
 		var sec=ceili(maxf(0.,g.remain))
 		txt("%02d:%02d"%[sec/60,sec%60],cx,26,24,RED if sec<=10 else WHITE,.5)
-		txt(("终极时刻" if g.finale else "终极变异") if g.ultimate else "经典变异",cx,64,14,GOLD if g.finale else WHITE,.5,true)
+		var mode=("终极时刻" if g.finale else "终极变异") if g.ultimate else "经典变异"
+		txt(mode+("   /   一爪感染" if g.lethal_claws else ""),cx,64,14,GOLD if g.finale or g.lethal_claws else WHITE,.5,true)
 	for i in g.feed.size():
 		var f=g.feed[i]
 		if f[3]<g.clock: continue
