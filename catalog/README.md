@@ -10,6 +10,8 @@
 - shape、finish、features 用于重建原创网格、材质与外观配件，属于设计参数。图鉴中的武器名称、款式和类别供考据。双鱼按正文所述双持冲锋枪分类，复合弓与弩单列。保留早期资料中“AK47-战魂”等拼写。
 - 公开目录不完整，现有比对不能证明从未遗漏过任何短期活动、内测或模式限定物品。没有纳入人物、地图、喷漆图标、票券和数值效果。
 
+[逐款日期与异名](period_sources.csv) · [日期、别名和收录边界](boundary.md) · [核对结果](coverage.json)
+
 ## 核对资料节选
 
 [2013 年步枪目录](https://news.4399.com/gonglue/ssjj/xinwen/328262.html) · [2013 年 12 月维护](https://news.4399.com/gonglue/ssjj/gonggao/332198.html) · [首批黄金系列](https://news.4399.com/gonglue/ssjj/gonggao/344067.html) · [第二批黄金系列](https://news.4399.com/gonglue/ssjj/xinwen/428297.html) · [挑战模式奖励](https://news.4399.com/gonglue/ssjj/bbzq/576718.html) · [2016 年 10 月 AK 系列](https://news.4399.com/gonglue/ssjj/yxgl/wq/684031.html) · [三周年 M4 系列](https://news.4399.com/gonglue/ssjj/bbzq/698282.html) · [神器工厂](https://news.4399.com/gonglue/ssjj/bbzq/708824.html) · [年末挑战奖励回顾](https://news.4399.com/gonglue/ssjj/xinwen/716634.html)

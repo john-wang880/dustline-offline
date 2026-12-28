@@ -1,5 +1,6 @@
 """Reconcile the assembled name list against the archived four-category index."""
 from pathlib import Path
+from datetime import date
 from collections import Counter, defaultdict
 from urllib.parse import urlparse
 import csv, re, json, argparse
@@ -41,12 +42,33 @@ def check():
         assert sorted(v)==list(range(1,len(v)+1)),(k,v)
     standard=[r for r in records if r['id'][0] in 'ABCD']
     assert all(r['evidence'] in ('图鉴','补录') for r in standard)
+    # A dated secondary mention is distinct from the estimated period of a
+    # catalogue record. Track corroborating sources even when they use aliases.
+    dated=read('period_sources.csv')
+    byid={r['id']:r for r in standard}
+    proof={r['id']:r for r in dated}
+    assert len(proof)==len(dated) and set(proof)==set(byid)
+    for uid,src in proof.items():
+        assert src['name']==byid[uid]['name']
+        assert src['term'] in [src['name'],*src['aliases'].split('|')],(uid,src['term'])
+        assert src['title'] and src['evidence'] in {'标题','正文','同页推荐','目录转录'}
+        assert date(2013,1,1)<=date.fromisoformat(src['date'])<=date(2016,12,31)
+        assert urlparse(src['url']).scheme=='https' and urlparse(src['url']).hostname
+    stages=defaultdict(set)
+    for r in records:
+        if r['evidence']=='形态':
+            for key in r['features'].split():
+                if key.startswith('stage'):
+                    stages[r['note'][:4]].add(key)
+    assert all(v=={'stage1','stage2','stage3'} for v in stages.values())
     n=Counter(r['evidence'] for r in records)
     report={'模型总数':len(records),'常规武器':len(standard),'图鉴条目数':len(index),'图鉴对应数':len(keys),
             '补录数':n['补录'],'未对应图鉴编号':sorted(origin.keys()-set(keys)),
             '重复图鉴编号':[k for k,v in keys.items() if v>1],
             '栏位':dict(Counter(r['slot'] for r in records)),
             '分册':dict(Counter(r['group'] for r in records)),
+            '年内旁证':{'条目':len(dated),'独立链接':len(set(d['url'] for d in dated)),
+                        '名称位置':dict(Counter(d['evidence'] for d in dated))},
             '核对范围':'仅检查本项目索引内部的编号、名称、栏位及出处对应关系。范围外未收录的历史物品无法凭本测试排除。'}
     return report
 if __name__=='__main__':
