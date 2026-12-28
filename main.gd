@@ -79,6 +79,7 @@ const DURATION=180.
 const WARMUP=15.
 const FINAL_WINDOW=45.
 const SERUM_TIME=15.
+const INJECTION_TIME=2.
 const respawn_delay=4.
 var map
 # Keep one sky RID alive across transitions, including before the first frame.
@@ -826,6 +827,7 @@ func _input(event):
 		yaw-=event.screen_relative.x*f
 		pitch=clampf(pitch-event.screen_relative.y*f,-1.46,1.46)
 	elif event is InputEventMouseButton:
+		if cure_time>0.: return
 		if weapon==4 and held_throw() in Kit.ENTRIES and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 			var short=event.button_index==MOUSE_BUTTON_RIGHT
 			if event.pressed:
@@ -997,11 +999,15 @@ func use_action():
 		player.evolve()
 		tell("母体狂化    2 双束射线    3 利爪" if player.infected else "英雄觉醒    1 利刃    2 英雄剑    V 切换")
 	elif ultimate and not finale and serum>0 and player.infected and cure_time<=0.:
-		cure_time=2.
+		cure_time=INJECTION_TIME
 		serum=0.
 		player.run_time=0.
+		melee=0.
 		windup=0.
-		sfx.play("heal",.62)
+		fire=false
+		zoom=false
+		edge.pending=0
+		sfx.play("clink",.63,.26,1.23)
 
 func _process(dt):
 	t+=dt
@@ -1079,6 +1085,7 @@ func _camera(dt:float):
 	arms.charge=aux.tension if not aux.cocked else .21
 	arms.stab=aux.stab/aux.THRUST
 	arms.attachment=aux.report>0. and weapon_id()==aux.last_id
+	arms.injecting=1.-cure_time/INJECTION_TIME if cure_time>0. else 0.
 	arms.cast_amount=clampf(1.-windup/missiles.CHARGE,0.,1.) if weapon==5 and windup>0. else 0.
 	arms.update_view(clock,dt,weapon_id(),movement,ads,1.-reload_time/reload_max if reload_time>0 else 0.,recoil,phase,sprint,heavy)
 
@@ -1178,7 +1185,9 @@ func _local(dt):
 	ballistics.tick(self,dt)
 	if player.respawn>0: return
 	if cure_time>0:
-		cure_time=maxf(0.,cure_time-dt)
+		var dose_at=INJECTION_TIME*(1.-FieldSupply.STICK)
+		if cure_time>dose_at and cure_time-dt<=dose_at: sfx.play("heal",.75,-.21,1.12)
+		cure_time=after_tick(cure_time,dt)
 		if cure_time<=0:
 			cured=true
 			player.position=spawn_for(player,true)
@@ -1692,26 +1701,10 @@ func sparks(pos,color):
 		var vel=Vector3(randf_range(-1.8,1.8),randf_range(-1.,2.),randf_range(-1.8,1.8))
 		FX.append({"node":obj,"vel":vel,"end":clock+randf_range(.09,.25)})
 
+const FieldSupply=preload("res://supply_kit.gd")
+
 func spawn_ammo(pos):
-	var core=BoxMesh.new()
-	core.size=Vector3(.71,.4,.47)
-	var box=_visual(core,pos+UP*.39,Color("374239"))
-	for i in 2:
-		var beam=BoxMesh.new()
-		beam.size=Vector3(.054,.41,.482)
-		var strap=_visual(beam,box.position+Vector3.RIGHT*(i-.5)*.54,Color("93cb82"))
-		strap.reparent(box)
-	for face in [-1,1]:
-		for i in 2:
-			var mark=BoxMesh.new()
-			mark.size=Vector3(.23,.07,.01) if i==0 else Vector3(.07,.23,.01)
-			var piece=_visual(mark,box.position+Vector3.BACK*face*.239,Color("c6ff99"))
-			piece.reparent(box)
-	var lid=BoxMesh.new()
-	lid.size=Vector3(.73,.065,.5)
-	var cap=_visual(lid,box.position+UP*.144,Color("606f51"))
-	cap.reparent(box)
-	supply.append({"node":box,"pos":pos,"delay":0.})
+	supply.append(FieldSupply.create(self,pos))
 
 func _update_items(dt):
 	cache.tick(self,dt)
@@ -1731,12 +1724,7 @@ func _update_items(dt):
 			fx.vel.y-=dt*9.8
 			fx.node.position+=fx.vel*dt
 	for item in supply:
-		item.delay=maxf(0.,item.delay-dt)
-		item.node.visible=item.delay<=0.
-		if not item.node.visible: continue
-		item.node.position.y=item.pos.y+.36+sin(t*2.)*.063
-		item.node.rotation.y+=dt*.76
-		if player.infected or player.position.distance_to(item.pos)>=1.45: continue
+		if not FieldSupply.tick(self,item,dt): continue
 		if (not player.hero and (short_on_ammo() or grenades==0 or pouch==0)) or player.hp<player.max_hp:
 			item.delay=19.
 			item.node.visible=false

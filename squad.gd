@@ -235,7 +235,7 @@ func treatment(f,dt:float):
 		injection=0.
 		return false
 	if injection>0.:
-		injection=maxf(0.,injection-dt)
+		injection=g.after_tick(injection,dt)
 		if injection<=0.:
 			f.position=g.spawn_for(f,true)
 			f.velocity=Vector3.ZERO
@@ -258,5 +258,5 @@ func treatment(f,dt:float):
 	if (f.id+g.series.number)%3!=0 and f.hp>f.max_hp*.29: return false
 	serum=0.
 	f.run_time=0.
-	injection=2.
+	injection=g.INJECTION_TIME
 	return true

@@ -124,6 +124,40 @@ func revival():
 	victim.tick(g.respawn_delay+.01)
 	check(victim.hp==victim.max_hp and victim.protection>0. and victim.position.distance_to(at)>2.,"knife death still gives a random revival")
 
+func injection():
+	var p=g.player
+	p.change(true,true)
+	g.ultimate=true
+	g.phased=true
+	g.finale=false
+	g.serum=7.
+	g.remain=60.
+	g.use_action()
+	var ev=InputEventMouseButton.new()
+	ev.button_index=MOUSE_BUTTON_RIGHT
+	ev.pressed=true
+	g._input(ev)
+	for i in 60: g._local(DT)
+	g._camera(.2)
+	check(g.arms._injector.is_visible_in_tree() and not g.zoom and g.edge.pending==0,"serum held, attack is not buffered under the injector")
+	p.protection=0.
+	g.fighters[4].change(false)
+	g.strike(g.fighters[4],p,p.hp+1.,false,"A002")
+	g._camera(DT)
+	check(p.respawn>0. and g.cure_time==0. and g.serum==0. and not g.arms._injector.visible,"elimination cancels the dose and hides the bottle")
+	p.change(true,true)
+	g.remain=45.+DT*34.
+	g.serum=8.
+	g.use_action()
+	for i in 33: g._physics_process(DT)
+	g._camera(.16)
+	check(g.cure_time>0. and g.arms._injector.visible,"injection still visible before 45 seconds")
+	g._physics_process(DT)
+	g._camera(DT)
+	check(g.finale and p.infected and not g.arms._injector.visible and g.can_evolve() and g.cure_time==0.,"finale interrupts the injection and returns E to the mother")
+	for hand in g.arms._talons:
+		check(absf(hand.rotation.x)+absf(hand.rotation.y)<.0001,"restore claw orientation after serum")
+
 func run():
 	await physics_frame
 	seed(2026)
@@ -137,6 +171,7 @@ func run():
 	movement()
 	ammo()
 	revival()
+	injection()
 	g.go_menu()
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

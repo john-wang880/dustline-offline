@@ -280,6 +280,9 @@ var _current := ""
 var _phase := 0.0
 var _draw := 0.0
 var cast_amount:=0.
+const Supply=preload("res://supply_kit.gd")
+var injecting:=0.
+var _injector:MeshInstance3D
 var _nucleus:MeshInstance3D
 
 func _ready() -> void:
@@ -769,6 +772,8 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 		"claws":
 			p = Vector3(0,0,-5.67)
 			r = O
+			_injector.visible=injecting>=.085 and injecting<.963
+			_injector.rotation.z=.098+.73*smoothstep(.305,.464,injecting)*(1.-smoothstep(.77,.944,injecting))
 			_nucleus.visible=ranged
 			if ranged:
 				var bloom:=1.+cast_amount*.56-recoil*.66
@@ -784,6 +789,7 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 			for idx in 2:
 				var side := idx*2.0-1.0
 				var swing := sweep if idx == _attacker else -sweep*0.191
+				_talons[idx].basis=Basis.IDENTITY
 				_talons[idx].position = Vector3(side*(wide-1.0)*2.96,side*sin(time*3.21)*0.079,-0.121*side) + Vector3(-side*3.621,0.126,-1.117)*swing
 				_talons[idx].rotation.z = side*(0.401*swing+0.032*sin(time*2.382))
 				if heavy:
@@ -793,6 +799,7 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 					var turn:=.21+cast_amount*.72
 					_talons[idx].position+=Vector3(-side*(.36+turn*.77),.12+turn*.28,-turn*.34-recoil*1.74)
 					_talons[idx].rotation.z-=side*(.13+turn*.1)
+				if injecting>0.: Supply.inject(_talons[idx],side,injecting)
 				_anchor(_mutant_arms[idx],_talons[idx].transform*Vector3(3.216*side,-2.149,-1.593),Vector3(4.04*side,-4.344,1.764))
 		_:
 			if weapon in families:
@@ -1065,6 +1072,7 @@ func _claws(rig: Node3D) -> void:
 		_tube(TUSK,end,end+Vector3(-.067*s,.352,-.271),.141,.069,12)
 		_tube(0x402D26,end+Vector3(-.067*s,.352,-.271),end+Vector3(.074*s,.601,-.611),.071,.001,12)
 		_talons.append(_commit(rig))
+	_injector=Supply.injector(_talons[1])
 	# A broken carapace with six articulated-looking spines orbiting the core.
 	_joint(Relics.PLASMA,O,.247)
 	for i in 6:

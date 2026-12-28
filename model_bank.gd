@@ -102,6 +102,7 @@ static func finish(display:int,gold:bool=false,accent=Color("ffa65a"),energy=fal
 		var mat=ShaderMaterial.new()
 		mat.shader=lamp
 		mat.set_shader_parameter("booth",float(display==1))
+		mat.set_shader_parameter("resupply",display==2)
 		mat.set_shader_parameter("gilded",float(gold))
 		mat.set_shader_parameter("pulse",.86 if energy else .18)
 		mat.set_shader_parameter("tint",Vector3(accent.r,accent.g,accent.b))

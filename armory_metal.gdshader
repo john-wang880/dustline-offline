@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 uniform float booth = 0.;
+uniform bool resupply = false;
 uniform float gilded = 0.;
 uniform float pulse = .22;
 uniform vec3 tint = vec3(1.,.6,.25);
@@ -27,6 +28,11 @@ void fragment() {
 	float metal=paint.a;
 	float rough=clamp(UV.x,.07,1.);
 	float emissive=UV.y;
+	if(resupply){
+		float mark=smoothstep(.17,.46,base.r-base.b)*smoothstep(.41,.72,base.r);
+		base=mix(base,vec3(.086,.94,.663),mark);
+		emissive+=mark*.51;
+	}
 	float gold=gilded*smoothstep(.19,.41,base.r-base.b)*smoothstep(.42,.72,base.r);
 	metal=mix(metal,.92,gold);
 	rough=mix(rough,.19,gold);

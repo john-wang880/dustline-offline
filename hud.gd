@@ -761,9 +761,13 @@ func _game():
 			cut(cx-146,h-85,292,39,PLATE)
 			txt("[ E ]   "+("狂化为终极母体" if p.infected else "变身为人类英雄"),cx,h-68,18,GOLD,.5)
 		elif g.cure_time>0:
-			txt("注射中   %.1f s"%g.cure_time,cx,h-76,18,GOLD,.5,true)
-			rect(cx-98,h-54,196,6,PLATE)
-			rect(cx-98,h-54,196.*(1.-g.cure_time/2.),6,CYAN)
+			var used=1.-g.cure_time/g.INJECTION_TIME
+			Front.panel(self,cx-144,h-91,288,49,Combat.TOP,Combat.DARK,Color(CYAN,.39))
+			icon("cross",cx-117,h-71,CYAN,.63)
+			txt("正在注射血清",cx-91,h-73,17,WHITE)
+			txt("%.1f 秒"%g.cure_time,cx+118,h-73,16,CYAN,1.)
+			rect(cx-124,h-53,248,5,SOFT)
+			rect(cx-124,h-53,248.*used,5,CYAN)
 		elif g.serum>0:
 			cut(cx-145,h-85,290,39,PLATE)
 			txt("[ E ]   血清复原     %.1f s"%g.serum,cx,h-68,18,GOLD,.5)
