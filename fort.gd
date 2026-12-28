@@ -184,11 +184,12 @@ func bar(a:Vector3,b:Vector3,w:float,col:int,depth:float=-1):
 	var basis := Basis.looking_at(dir, Y if abs(dir.y)<.99 else X)
 	box((a+b)*.5,Vector3(w,w if depth<0 else depth,a.distance_to(b)),col,basis)
 
-func collider(p:Vector3,s:Vector3,basis:Basis=Basis.IDENTITY):
+func collider(p:Vector3,s:Vector3,basis:Basis=Basis.IDENTITY,footfall:String="step"):
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()
 	shape.shape.size = s
 	shape.transform = Transform3D(basis,p)
+	if footfall!="step": shape.set_meta("footfall",footfall)
 	body.add_child(shape)
 	if p.y-s.y*.5 < .5 and p.y+s.y*.5>0.5:
 		footprints.append(Rect2(p.x-s.x*.5,p.z-s.z*.5,s.x,s.z))
@@ -326,7 +327,7 @@ func bridge(a:Vector3,b:Vector3,w:float):
 	var axis=Basis.looking_at(d,Y)
 	var n=ceili(d.length()/.3)
 	var thickness=.14
-	collider((a+b)*.5-axis.y*thickness*.5,Vector3(w,thickness,d.length()),axis)
+	collider((a+b)*.5-axis.y*thickness*.5,Vector3(w,thickness,d.length()),axis,"plank")
 	for i in n:
 		var p=a+d*(i+.5)/n-axis.y*.07
 		box(p,Vector3(w,.14,d.length()/n-.014),WOOD if i%5 else 0xCEAA86,axis)

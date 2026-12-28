@@ -15,6 +15,7 @@ var _can_tuck := false
 var _jump_down := false
 var _ladder_lock := false
 var _ladder_delay := 0.
+var _lane_pace := 4.2
 var _collider: CollisionShape3D
 var model
 var game
@@ -71,6 +72,8 @@ const RUSH_FACTOR := .68
 var guard_time := 0.
 var cooldown := 0.0
 var step_time := 0.0
+var last_landing:=0.
+var left_foot=false
 var stats := [0,0,0] # kills, infections, damage dealt
 var time_alive := 0.0
 var stuck := 0.0
@@ -126,11 +129,14 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	_form+=1
 	_claw_target=null
 	landing_impact=0.
+	last_landing=0.
+	step_time=0.
 	ranged_delay=0.
 	_can_tuck=false
 	_jump_down=false
 	_ladder_lock=false
 	_ladder_delay=0.
+	_lane_pace=4.2
 	if tuck_ratio>0.: _set_tuck(1.,false,has_footing())
 	ascended=final_form
 	shield=0.
@@ -264,6 +270,10 @@ func has_footing() -> bool:
 	# player's flat sole is still rising past the lip of a crate.
 	return is_on_floor() and velocity.y<=.05
 
+func jump_speed() -> float:
+	var rise=(11.59 if ascended else 10.45) if infected else 8.26
+	return rise+(.36 if alpha else 0.)
+
 func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
 	landing_impact=move_toward(landing_impact,0.,dt*5.4)
 	var grounded=has_footing()
@@ -312,9 +322,7 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
 		jump_buffer=0.
 		_can_tuck=id==0 and not infected
 		# Integrate the first step at mid-tick velocity for a consistent apex.
-		var rise=(11.59 if ascended else 10.45) if infected else 8.26
-		if alpha: rise+=.36
-		velocity.y=rise-.5*GRAVITY*dt
+		velocity.y=jump_speed()-.5*GRAVITY*dt
 		if id==0: game.sfx.play("jump",.35)
 	elif not grounded:
 		grace=maxf(0.,grace-dt)
@@ -484,7 +492,9 @@ func _bot(dt:float):
 				_claw_target=foe
 				_claw_form=foe._form
 				_claw_face=face if not face.is_zero_approx() else -basis.z
-				if foe==game.player: game.sfx.play("claw",.38)
+				if foe==game.player:
+					var cue=game.steps.placement(game,self)
+					game.sfx.play("claw",.38,cue.y,cue.z)
 		else:
 			if dist<6.6 and (position.y-foe.position.y)<1.25:
 				# Kiting on a loading platform is safe only while there is
@@ -528,7 +538,9 @@ func _bot(dt:float):
 	var speed=(4.55 if not alpha else 4.95) if infected else 3.96
 	if game.finale and infected: speed+=.42
 	if run_time>0: speed*=1.35
-	if bounding: speed=minf(speed,4.2)
+	if bounding:
+		if jump and game.depot: _lane_pace=game.map.landing_pace(position,jump_speed(),GRAVITY)
+		speed=minf(speed,_lane_pace)
 	if chill>0: speed*=.65
 	if hurt>.35: speed*=.7
 	if infected and game.city and pursuit.follow(self,dt,speed): return

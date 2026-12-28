@@ -34,6 +34,7 @@ func _ready() -> void:
 	MeleeAudio.render(self)
 	_stamp()
 	_save("stamp_only",.74)
+	_surfaces()
 	for cue in MeleeAudio.loose_sounds(): loose[_bank[cue]]=true
 	_rng.randomize()
 
@@ -115,7 +116,9 @@ func play(id: String, loudness: float = 1.0, pan: float = 0.0, pitch: float = 1.
 	voice.stream = _bank[id]
 	voice.volume_db = linear_to_db(minf(loudness, 1.0))
 	match id:
-		"step", "claw", "hit", "roar", "hurt", "distant":
+		"step","claw","plank","rung":
+			voice.pitch_scale = pitch * _rng.randf_range(.972,1.028)
+		"hit", "roar", "hurt", "distant":
 			voice.pitch_scale = _rng.randf_range(0.9, 1.1)
 		"rifle", "carbine", "pistol", "heavy", "shield":
 			voice.pitch_scale = _rng.randf_range(0.955, 1.045)
@@ -532,6 +535,26 @@ func _reload() -> void:
 	_ring(1.033, 0.104, 0.63, 303, 154)
 	_ring(1.038, 0.146, 0.11, 3536, 3388)
 	_save("reload", 0.57)
+
+
+func _surfaces() -> void:
+	# Fast heel, a hollow deck resonance and the scuff of loose grain.
+	_noise(0, .044, 1.87, 137, 1760, .002)
+	_ring(.001, .095, .42, 196, 85, .002)
+	_ring(.008, .131, .134, 282, 238, .004)
+	_noise(.023, .12, .58, 220, 3200, .017, .23)
+	_noise(.046, .091, 1.18, 93, 860, .005, .41)
+	_ring(.05, .11, .22, 120, 68, .003)
+	_save("plank",.42)
+
+	# Boot on a hollow metal rung.
+	_noise(0, .046, 1.58, 500, 4870, .001)
+	_noise(.012, .089, 1.36, 115, 1072, .004)
+	_ring(.003, .161, .26, 860, 787, .002)
+	_ring(.002, .112, .18, 1421, 1386, .001)
+	_ring(.007, .154, .15, 354, 325, .002)
+	_noise(.047, .064, .64, 1700, 4910, .003)
+	_save("rung",.32)
 
 
 func _movement() -> void:

@@ -42,6 +42,19 @@ func jump_lane(p:Vector3,goal:Vector3) -> Vector3:
 		return Vector3(dx,0,-1.).normalized()
 	return V
 
+# A higher leap spends longer in the air. Set run-up speed at takeoff so
+# each 1.54 m board is still under the feet on the descending arc.
+func landing_pace(p:Vector3,rise:float,gravity:float) -> float:
+	var route=DRILLS[1]
+	if absf(p.x-route.start.x)>1.48: return 4.2
+	for i in route.heights.size():
+		var dy:float=route.heights[i]-p.y
+		var run:float=p.z-route.centers[i]
+		if dy<.2 or run<.25: continue
+		var time=(rise+sqrt(maxf(0.,rise*rise-2.*gravity*dy)))/gravity
+		return clampf(run/time,1.7,4.55)
+	return 4.2
+
 func location(p:Vector3):
 	if p.x < -25: return "西墙踏板"
 	if p.z < -14: return "北站台"

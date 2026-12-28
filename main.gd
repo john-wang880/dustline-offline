@@ -139,6 +139,7 @@ var feed=[]
 var FX=[]
 var burst_texture:GradientTexture2D
 var supply=[]
+var steps=preload("res://steps.gd").new()
 var cache=preload("res://weapon_cache.gd").new()
 var serum=0.
 var cured=false
@@ -360,6 +361,7 @@ func close_locker(accept:bool):
 
 func cleanup():
 	cache.reset(self)
+	steps.cooldown=0.
 	reset_hero_kit()
 	if duel: blade=bags[bag][2]
 	drill_hint=""
@@ -921,12 +923,15 @@ func _local(dt):
 	player.simulate(dt,dir,speed,jumping or Input.is_physical_key_pressed(KEY_SPACE),tuck)
 	if not grounded and player.has_footing() and player.landing_impact>.05:
 		player.step_time=.19
-		sfx.play("step",.26+player.landing_impact*.58)
+		steps.local(self,.26+player.landing_impact*.58)
 	jumping=false
 	player.step_time-=dt
-	if player.has_footing() and dir.length()>0 and player.step_time<=0:
+	if player.climbing and player.step_time<=0.:
+		player.step_time=.246
+		steps.local(self,.32)
+	elif player.has_footing() and (player.velocity*Fighter.MASK_XZ).length()>1. and dir.length()>0 and player.step_time<=0.:
 		player.step_time=.36-sprint*.114+.14*player.tuck_ratio
-		sfx.play("step",.24-.16*player.tuck_ratio)
+		steps.local(self,.24-.16*player.tuck_ratio)
 	recoil=maxf(0.,recoil-dt*7.6)
 	kick=move_toward(kick,0,dt*6)
 	shoot_time-=dt
@@ -1313,6 +1318,7 @@ func spawn_ammo(pos):
 
 func _update_items(dt):
 	cache.tick(self,dt)
+	steps.tick(self,dt)
 	ordnance.tick(self,dt)
 	missiles.tick(self,dt)
 	for i in range(FX.size()-1,-1,-1):

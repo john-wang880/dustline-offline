@@ -61,7 +61,7 @@ static func build(fort, x:float, z:float, w:float, d:float, h:float, y:float, st
 				if sign_y < 0 or style == 0:
 					_pin(fort,px+Y*((h-rail)*.5*sign_y)-frame.z*.005,frame,.015)
 	_lid(fort,base+Y*h,w,d,rim,timber,plank,style)
-	fort.collider(mid,Vector3(w,h,d))
+	fort.collider(mid,Vector3(w,h,d),Basis.IDENTITY,"plank")
 
 # Miter the ends of the diagonal to the inside corners of the frame. A plain
 # tilted box would stick through the rails on a low, wide jump crate.

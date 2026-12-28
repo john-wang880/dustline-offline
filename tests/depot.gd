@@ -68,6 +68,22 @@ func run():
 			enemy.tick(1./60.)
 			if g.player.infected: break
 		check(g.player.infected,"pursuit to "+str(pair[1])+" ended at "+str(enemy.position))
+	# Vary takeoff and jump duration. The third landing is a narrow shelf,
+	# so drifting past its far lip drops the pursuer under the fire escape.
+	for dx in [-.49,0.,.49]:
+		for dz in [-.84,-.41,0.,.4,.82]:
+			for kind in 4:
+				g.player.change(false)
+				g.player.position=Vector3(-28,4.8,4.6)
+				g.player.protection=0.
+				enemy.change(true,kind%2==1,kind>1)
+				enemy.velocity=Vector3.ZERO
+				enemy.position=Yard.DRILLS[1].start+Vector3(dx,0,dz)
+				seed(15)
+				for i in 360:
+					enemy.tick(1./60.)
+					if g.player.infected: break
+				check(g.player.infected,"west boards from %.2f,%.2f as %s"%[dx,dz,enemy.role()])
 	g.fighters=everyone
 	g.go_menu()
 	g.hud.activate("train")
