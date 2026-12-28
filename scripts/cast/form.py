@@ -5,8 +5,8 @@ One unit in this module is .01 Blender units. Custom spine sections and finger
 frames can be shared by the sculpt and by the posing solver.
 """
 from math import sin,cos,radians,degrees,sqrt,acos,atan2,atan,pi,tau,exp,copysign
-from mathutils import Matrix as M, Vector as V, Euler, Quaternion as Q
 import bpy
+from mathutils import Matrix as M, Vector as V, Euler, Quaternion as Q
 from contextlib import contextmanager
 from collections import defaultdict
 

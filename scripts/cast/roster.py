@@ -95,3 +95,12 @@ def stature(role):
         'robot':dict(hip=98,torso=54,shoulders=22.95,hips=11.1,elbow=34.2,forearm=28,
                      arms=10.9,bulk=1.136,legs_width=1.08,legs=1.09,skull=1.015,hands=1.125)
     }[role.frame])
+
+def courier(uid):
+    """Pick a specific default actor. The authoring CLI may override this."""
+    for role in ROLES.values():
+        if role.prop==uid:return role
+    fixed={'E002':'P035','E005':'P036','E008':'P037','D016':'P021','D014':'P030','C025':'P017',
+           'A023':'P002','A041':'P003','B013':'P025','A086':'P010','C032':'P026','A095':'P034'}
+    if uid in fixed:return ROLES[fixed[uid]]
+    return ROLES[f"P{1+((int(uid[1:])+ord(uid[0])*7)*13)%33:03}"]

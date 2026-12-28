@@ -194,8 +194,9 @@ class Pose:
         self.aim(u,shoulder,a,front)
         side=n.cross(b-a).normalized()
         # Rotate the forearm toward the dorsal wrist without spinning on the pole.
-        if side.dot(hx)<0:side=-side
-        self.aim(f,a,b,hx.lerp(side,twist))
+        # The elbow plane carries roll through singular wrist orientations.
+        # Crossing the forearm axis must never switch the sign in one frame.
+        self.aim(f,a,b,side.lerp(hx,min(.43,twist+.08)))
         self.aim(h,b,b+V(y),hx)
         self.stretch[h]=(b-V(wrist)).length
         return b
@@ -220,12 +221,17 @@ class Pose:
                 angles=curl
             else:angles=[(61.5+i*2.7)*curl,(78+i)*curl,(53+i*.9)*curl]
             for j,ang in enumerate(angles):
-                self.local(digit+str(j+1)+k,(-s*ang,0,(i-1.5)*spread if j==0 else 0))
+                yaw=((i-1.5)*spread-18*clamp(1.2-angles[0]/35) if not i and index is not None else (i-1.5)*spread)
+                self.local(digit+str(j+1)+k,(-s*ang,0,yaw if j==0 else 0))
         if thumb is None:thumb=.75
-        # In the thumb frame the flexor faces the four fingers.
-        for i,a in enumerate(((-s*(17+thumb*26),-s*thumb*18,10+thumb*26),
-                              (-s*thumb*29,0,14+thumb*22),(-s*thumb*20,0,thumb*15))):
-            self.local('Thumb'+str(i+1)+k,a)
+        # Opposition brings the thumb around the back, then toward the fingers.
+        hand=self.frame('Hand'+k)
+        for i,(base,pinch) in enumerate([((.74,.69,.26),(.23,.21,.96)),
+                  ((.46,.83,.31),(-.11,.84,.44)),((.29,.96,.16),(-.55,.81,-.26))]):
+            name='Thumb'+str(i+1)+k
+            a=V(base).lerp(V(pinch),clamp(thumb));a.z*=-s
+            start=self.start(name)
+            self.aim(name,start,start+hand.to_3x3()@a,hand.to_3x3()@(Y-X))
 
     def channels(self):
         for name,j in self.s.j.items():

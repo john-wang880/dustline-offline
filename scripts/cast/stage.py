@@ -54,6 +54,18 @@ def illuminate(c,scale=1,style='blue'):
     bg=w.node_tree.nodes.get('Background')
     bg.inputs[0].default_value=(.31,.385,.55,1)
     bg.inputs[1].default_value=.31
+    # Keep the studio's ambient light and fade the distant floor into the horizon.
+    nodes=w.node_tree.nodes;links=w.node_tree.links
+    path=nodes.new('ShaderNodeLightPath')
+    horizon=nodes.new('ShaderNodeBackground')
+    horizon.inputs[0].default_value=(.0035,.0064,.0129,1.)
+    blend=nodes.new('ShaderNodeMixShader')
+    path.location=(-640,50);bg.location=(-320,0);horizon.location=(-320,-200)
+    blend.location=(-30,30)
+    links.new(path.outputs['Is Camera Ray'],blend.inputs[0])
+    links.new(bg.outputs['Background'],blend.inputs[1])
+    links.new(horizon.outputs['Background'],blend.inputs[2])
+    links.new(blend.outputs[0],nodes.get('World Output').inputs[0])
     for name,loc,energy,size,depth,col,focus in [
           ('Key',(-235,-278,329),261,1.85,2.56,'fff2df',(0,0,117)),
           ('Softbox',(197,-153,196),153,1.38,2.08,'d9eaff',(0,-15,105)),
@@ -71,13 +83,22 @@ def illuminate(c,scale=1,style='blue'):
         c.objects.link(obj);point(obj,V(focus)*scale)
     floor=Sculpt('Stage',{**BASE,'floor':('253344',.045,.71,.095),'ring':('45647a',.25,.56,.18)})
     floor.section('Floor')
-    floor.tube((0,0,-11),(0,0,-.24),5600,'floor',48,be=0)
+    floor.tube((0,0,-11),(0,0,-.24),1320,'floor',64,be=0)
+    floor.section('Cove')
+    # A continuous circular studio cove keeps the low first-person view seamless.
+    profile=[(1000,-.29)]+[(1090+840*sin(a),-.24+840*(1-cos(a))) for a in
+              (i*pi/48 for i in range(25))]+[(1930,4300)]
+    rings=[[(r*cos(-j*tau/80),r*sin(-j*tau/80),z) for j in range(80)] for r,z in profile]
+    floor.grid(rings,'floor',True,caps=False)
+    floor.section('Floor')
     floor.hoop((0,0,-.23),Z,59*scale,.23,'ring',112,6)
     floor.hoop((0,0,-.23),Z,60*scale,.082,'ring',112,6)
     for j in range(24):
         with floor.local(R('Z',15*j)):
             floor.box((0,57.79*scale,-.23),(.41,1.74 if j%3==0 else .71,.08),'ring',.011)
-    floor.finish(None,c,False)
+    for ob in floor.finish(None,c,False):
+        if ob.name.endswith("Cove"):
+            ob.visible_shadow=False;ob.visible_diffuse=False;ob.visible_glossy=False
 def portrait(camera_group,h,wide=0,side=-1,yoffset=0):
     s=bpy.context.scene
     w=max(h*.765,wide)
