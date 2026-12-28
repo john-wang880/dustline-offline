@@ -66,7 +66,11 @@
       this.armed=true;this.dot=0;this.pin=-1;this.lastStrike=-10;
       this.killsBase=opts.kills||0;
       this.stats={shots:0,spent:0,returned:0,magSpent:0,hits:0,damage:0,kills:0,head:0,blade:0,instant:0,reloads:0,skills:0};
-      this.targetMax=Math.max(1,+opts.hp||mods[mode]);this.hp=this.targetMax;
+      this.basicHP=Math.max(1,+opts.hp||mods[mode]);
+      this.mutant=this.bio?(opts.mutant||''):'';
+      this.facing=opts.facing||'front';this.late=!!opts.late;
+      this.targetMax=this.basicHP;this.hp=this.targetMax;
+      this.disableUntil=0;this.slowUntil=0;
       this.targetId=0;this.effects={};this.loading=null;this.pending=0;
       const {total,res,set,special}=stock(this.w,mode,opts);
       this.max=total;this.ammo=total;this.reserve=res;this.extra=special;this.set=set;
@@ -133,11 +137,51 @@
         kept:this.w.retained,stage:this.stage,name:this.name};
     }
     clearTarget(){
+      this.enemyStart=this.clock;
+      this.enemy=this.mutant?new ArchiveStrain.Example(this.data.mutation,this.mutant,{late:this.late}):null;
+      this.targetMax=this.enemy?.maxHP??this.basicHP;
       this.hp=this.targetMax;this.targetId++;this.effects={};
       this.dot=0;
     }
+    syncEnemy(){
+      if(!this.enemy)return;
+      this.enemy.advance(Math.max(0,this.clock-this.enemyStart-this.enemy.time));
+      this.hp=this.enemy.hp;
+      this.targetMax=this.enemy.maxHP;
+    }
+    get disarmed(){return !this.thrown&&!this.melee&&!ok(this.clock,this.disableUntil)}
+    enemyFactor(alternate=false){
+      if(!this.enemy)return 1;
+      return this.enemy.ratio(this.thrown?'bomb':this.melee||alternate?'knife':'bullet',this.behind?'back':this.facing);
+    }
+    activateEnemy(){
+      if(!this.enemy)return false;
+      this.syncEnemy();
+      const e=this.enemy;
+      const done=e.use({distance:[1.5,6,14][this.distance],wall:this.wall});
+      if(!done)return this.wait(e.transfer?'正在传送':e.numeric.cooldown?'对手技能冷却中':'对手能量不足');
+      this.log('enemy',e.actor.term+' · '+e.history.at(-1).text);
+      if(e.numeric.disarm>0){
+        this.disableUntil=this.clock+e.numeric.disarm;
+        if(this.disarmed){
+          this.stop();this.zoom=0;this.chargeStart=-1;this.burst=0;
+          this.cancel('burst');this.cancel('swing');this.pending=0;
+          this.cancelLoad();
+        }
+      }
+      if(e.numeric.slow>0)this.slowUntil=this.clock+e.numeric.slow;
+      return true;
+    }
+    enemyEvolve(){
+      if(!this.enemy||!this.enemy.evolve())return false;
+      this.syncEnemy();this.log('enemy','母体进化 · 终极母体');return true;
+    }
     target(values={}){
-      if(values.hp!=null){this.targetMax=Math.max(1,+values.hp||100)}
+      if(values.hp!=null){this.basicHP=Math.max(1,+values.hp||100)}
+      if(this.bio&&values.mutant!=null)this.mutant=values.mutant;
+      if(values.facing!=null)this.facing=values.facing;
+      if(values.late!=null)this.late=!!values.late;
+      this.disableUntil=this.slowUntil=0;
       for(const k of ['armor','wall','moving','behind','boss','part','distance','targets','ideal'])
         if(values[k]!=null)this[k==='boss'?'isBoss':k]=values[k];
       this.clearTarget();
@@ -212,11 +256,26 @@
     }
     impact(amount,label,opts={}){
       let points=Math.max(0,Math.round(amount));
+      if(this.enemy){
+        this.syncEnemy();
+        const type=opts.blade?'knife':this.thrown||label.includes('爆炸')?'bomb':label==='撕裂'?'effect':'bullet';
+        const hit=this.enemy.hurt(points,{type,facing:this.behind?'back':this.facing});
+        if(hit){
+          points=hit.loss;
+          if(hit.blocked)label+=' · 减伤';
+          if(hit.immune)label+=' · 免击退';
+        }
+      }
       const n=clamp(opts.count||1,1,this.targets);
       if(points>0){
         this.stats.hits++;
         this.stats.damage+=points*n;
         this.hp=Math.max(0,this.hp-points);
+      }
+      if(this.enemy?.shell&&opts.status){
+        const status={...opts.status};
+        delete status['击飞'];delete status['击退'];
+        opts={...opts,status};
       }
       for(const [key,sec] of Object.entries(opts.status||{}))this.effect(key,sec);
       const affected=opts.status?Object.keys(opts.status).join('、'):'';
@@ -374,6 +433,7 @@
         this.reload(true);
     }
     fire(hand=0,burstShot=false,power=this.charge){
+      if(this.disarmed)return false;
       const w=this.w,uid=this.id,tm=this.tm,now=this.clock;
       const barrier=this.leftRight&&hand===1?'side':'next';
       if(this.loading||this.pending||!ok(now,this.ready)||(!burstShot&&!ok(now,this[barrier])))return false;
@@ -510,6 +570,7 @@
       return false;
     }
     down(key='left'){
+      if(this.disarmed&&['left','right','r','f'].includes(key))return this.wait('缠绕 · 主副武器暂时封锁');
       if(key==='right'){
         if(this.rHeld)return false;
         this.rHeld=true;this.rAt=this.clock;return this.alt();
@@ -573,6 +634,7 @@
         const e=this.events.shift();this.clock=e.at;e.f();
       }
       this.clock=newTime;
+      this.syncEnemy();
       for(const [k,end] of Object.entries(this.effects))if(ok(this.clock,end))delete this.effects[k];
       if(this.held&&(this.w.automatic||this.leftRight)&&!this.burstMode&&!this.loading&&ok(this.clock,this.next))
         this.fire();
@@ -597,6 +659,7 @@
       return {id:this.id,mode:this.mode,clock:round(this.clock),visual:this.visual,ammo:this.ammo,reserve:this.reserve,
         max:this.max,arms:[...this.arms],extra:this.extra,charge:round(this.charge),energy:round(this.energy),
         awake:this.awake,rage:this.rage,spool:round(this.spool),buff:round(Math.max(0,this.bonusUntil-this.clock)),
+        ...(this.enemy?{enemy:{id:this.enemy.id,...this.enemy.numeric}}:{}),
         status:{...this.effects},stats:{...this.stats},hp:this.hp,zoom:this.zoom,stage:this.stage,ice:this.ice,
         loading:this.loading?round(this.loading.until-this.clock):0};
     }

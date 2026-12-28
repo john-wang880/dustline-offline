@@ -28,10 +28,45 @@
      groups.get(w.group).append(new Option(w.id+'  '+w.name,w.id));
    }
    for(const [k,label] of Object.entries(modes))mode.add(new Option(label,k));
+   for(const r of Object.values(data.mutation.strains))$('labStrain').add(new Option(r.term+' · '+r.health,r.id));
+   function opponent(){
+     $('labMutant').hidden=!b.bio;
+     const e=b.enemy;
+     $('labOpponent').hidden=!e;
+     $('labLate').disabled=!e||$('labStrain').value==='V008';
+     $('labFace').disabled=!e||b.behind;
+     if(!e)return;
+     const r=e.actor,values=e.numeric;
+     const picture=$('labEnemyImage');
+     if(picture.dataset.code!==e.id){
+       picture.dataset.code=e.id;picture.src=data.opponents[e.id];picture.alt=r.alias+' · '+r.term;
+     }
+     picture.style.opacity=String(values.vision);
+     setText('labEnemyName',r.term+'   /   '+r.caption);
+     setText('labMutDesc',r.summary);
+     $('labEvolve').hidden=!(e.id==='V007'&&e.late);
+     setText('labAbility',e.id==='V005'?e.shield?'收盾':'开盾':e.id==='V008'?e.weapon==='beam'?'切回近战':'切换射线':'施放'+r.caption);
+     $('labAbility').disabled=paused||values.cooldown>0||!!e.transfer||e.id==='V005'&&!e.shield&&e.energy<.001;
+     $('labEvolve').disabled=$('labFast').disabled=paused;
+     const detail=['移速 ×'+fmt(values.speed)];
+     if(e.id==='V005')detail.push('盾能量 '+pct(values.energy),b.behind?'背身':$('labFace').selectedOptions[0].textContent);
+     if(e.id==='V006')detail.push('队友生命 '+values.allyHP,e.transfer?'准备传送':values.phase?'相位移动':'可碰撞');
+     if(e.id==='V008')detail.push(values.weapon==='beam'?'射线已选':'近战已选');
+     if(values.vision<1)detail.push('不透明度 '+pct(values.vision*100));
+     if(values.status)detail.push('技能剩余 '+time(values.status));
+     if(values.cooldown)detail.push('冷却 '+time(values.cooldown));
+     if(b.disarmed)detail.push('主副武器封锁 '+time(b.disableUntil-b.clock));
+     if(b.clock<b.slowUntil)detail.push('受到减速 '+time(b.slowUntil-b.clock));
+     if(values.immune)detail.push('能量外壳 · 免击退');
+     if(b.enemyFactor()<1)detail.push('当前减伤 '+pct((1-b.enemyFactor())*100));
+     if(values.late)detail.push('终极时刻');
+     setText('labEnemyState',detail.join('   ·   '));
+     setText('labEnemyNote',r.hpNote+' '+r.estimate+' 选择新目标会重置目标状态。');
+   }
    const tune=()=>{
      const w=b.w,s=b.score,d=w.origin,tm=b.tm,g=b.w.kind,k=b.bio?'m':b.armor?'a':'h';
      const replaced=b.charge>.999||b.combined;
-     const sig=[b.id,b.part,b.mode,b.armor,b.wall,b.behind,b.distance,b.combined,b.burstMode,b.zoom,Math.floor(b.charge*100),b.set].join('_');
+     const sig=[b.id,b.part,b.mode,b.armor,b.wall,b.behind,b.distance,b.combined,b.burstMode,b.zoom,Math.floor(b.charge*100),b.set,b.enemyFactor(),b.enemyFactor(true)].join('_');
      if(sig===lastTuning)return;
      lastTuning=sig;
      const rows=[];
@@ -51,8 +86,8 @@
      if(!b.thrown)put('携带',s.mobility,w.scoreId===b.id);
      if(s.power)put('威力',s.power,w.scoreId===b.id);
      const reliable=d[k+b.part]&&!b.ch&&!b.wall&&!b.behind&&!b.distance&&!replaced&&!b.charge&&!b.w.moon&&b.mode!=='head';
-     put(b.melee?'轻击伤害':b.thrown?'中心伤害':'单次全中',b.hitValue(false,b.charge),!!reliable&&!b.thrown);
-     if(w.dmg.alt)put(b.melee?'重击伤害':'近战伤害',b.hitValue(true),!!(d[(b.bio?'altM':b.armor?'altA':'alt')+b.part]&&!b.behind&&!b.ch));
+     put(b.melee?'轻击伤害':b.thrown?'中心伤害':'单次全中',Math.round(b.hitValue(false,b.charge)*b.enemyFactor()),!!reliable&&!b.thrown&&b.enemyFactor()===1);
+     if(w.dmg.alt)put(b.melee?'重击伤害':'近战伤害',Math.round(b.hitValue(true)*b.enemyFactor(true)),b.enemyFactor(true)===1&&!!(d[(b.bio?'altM':b.armor?'altA':'alt')+b.part]&&!b.behind&&!b.ch));
      if(w.pellets>1)put('单次弹丸',w.pellets,!!d.pellets);
      $('labTuning').replaceChildren(...rows);
    };
@@ -182,7 +217,7 @@
      $('labRight').classList.toggle('held',b.rHeld);
      $('labCock').setAttribute('aria-pressed',String(b.rHeld));
      if(!b.melee&&!b.thrown)setText('rText',b.loading?'装填中':'换弹');
-     scatter();tune();
+     opponent();scatter();tune();
    }
 
 
@@ -195,7 +230,7 @@
      lastTime=now;loopId=requestAnimationFrame(frame);
    }
    function state(){
-     return {part:n('labPart'),distance:n('labDistance'),targets:n('labCount'),armor:bool('labArmor'),
+     return {mutant:$('labStrain').value,facing:$('labFace').value,late:bool('labLate'),part:n('labPart'),distance:n('labDistance'),targets:n('labCount'),armor:bool('labArmor'),
        wall:bool('labWall'),moving:bool('labMoving'),behind:bool('labBack'),ideal:bool('labIdeal')};
    }
    function reset(){
@@ -284,6 +319,13 @@
    $('labPause').onclick=()=>pause(!paused);
    $('labReset').onclick=reset;
    $('labTarget').onclick=()=>{b.target(state());b.markers=[];b.log('setup','已重置目标');paint(true)};
+   for(const id of ['labStrain','labLate'])$(id).onchange=()=>{
+     b.target(state());b.markers=[];b.log('setup','已选择 '+(b.enemy?.actor.term||'基础靶'));paint(true);
+   };
+   $('labFace').onchange=()=>{b.facing=$('labFace').value;paint(true)};
+   $('labAbility').onclick=()=>{if(change()){b.activateEnemy();paint(true)}};
+   $('labEvolve').onclick=()=>{if(change()){b.enemyEvolve();paint(true)}};
+   $('labFast').onclick=()=>{if(change()){b.stop();b.advance(1);lastTime=performance.now();paint(true)}};
    $('labPrime').onclick=()=>{if(change()){b.prime();paint(true)}};
    $('labWarn').onclick=()=>{if(change()){b.incoming(1.1);paint(true)}};
    $('labExport').onclick=()=>{
@@ -322,7 +364,7 @@
        ['A115','A121'].includes(uid)?'mech':weapons[uid].moon?'bio':'match';
      $('labCount').value='1';$('labPart').value='0';$('labDistance').value='0';
      for(const i of modal.querySelectorAll('input[type=checkbox]'))i.checked=i.id==='labIdeal';
-     for(const s of ['labThunder','labTier','labSet'])$(s).selectedIndex=0;
+     for(const s of ['labThunder','labTier','labSet','labStrain','labFace'])$(s).selectedIndex=0;
      if(shown&&shown[0]==='H'&&+shown.slice(1)>=4)$('labTier').selectedIndex=((+shown.slice(1)-4)%3)+1;
      $('labGear').open=false;
      if(!modal.open)modal.showModal();

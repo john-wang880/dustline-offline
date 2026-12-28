@@ -82,9 +82,24 @@ async function test(){
   await click('labDetail');assert.equal(await txt('labCode'),'H008');await click('labClose');await click('close');
   await page.fill('#query','F013');await page.click('.tile[data-id="F013"]');assert(!await page.locator('#labDetail').isVisible());await click('close');
   await click('labOpen');
+  await choose('A002');await sel('labMode','bio');await sel('labStrain','V005');
+  await page.locator('#labEnemyImage').evaluate(i=>i.decode());
+  assert.match(await txt('labEnemyName'),/铁甲体/);assert.match(await txt('labHealth'),/4500/);
+  assert.equal(await page.locator('#labStrain option').count(),9);
+  await click('labAbility');assert.match(await txt('labEnemyState'),/减伤/);
+  await click('labPause');await shot('block');await click('labPause');
+  await sel('labFace','side');assert.doesNotMatch(await txt('labEnemyState'),/减伤/);
+  await sel('labStrain','V003');await click('labAbility');await click('labLeft');
+  assert.equal(await txt('labAmmo'),'30');assert.match(await txt('labEnemyState'),/武器封锁/);
+  await sel('labStrain','V007');await page.check('#labLate');await click('labEvolve');
+  assert.match(await txt('labEnemyName'),/终极母体/);assert.match(await txt('labHealth'),/40000/);
+  await page.uncheck('#labLate');await sel('labStrain','V006');await click('labAbility');await click('labFast');
+  assert.match(await txt('labEnemyState'),/2660/);ok();
   for(const width of [1040,851,755,390,320]){
     await page.setViewportSize({width,height:805});await fit('lab');await fit('labWeapon');
-    if(width===390){await choose('A117');await shot('mobile-play')}
+    await fit('labMutant');
+    if(width===390){await page.locator('#labMutant').scrollIntoViewIfNeeded();await shot('mobile-hero');
+      await choose('A117');await page.locator('#labModel').scrollIntoViewIfNeeded();await shot('mobile-play')}
   }
   ok();
   console.log('LAB_UI_OK',mode,'weapons',Object.keys(game.weapons).length,'effects',Object.keys(effects).length,'videos',Object.keys(movies).length);

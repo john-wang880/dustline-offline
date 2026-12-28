@@ -13,3 +13,4 @@
 *.html text eol=lf
 *.css text eol=lf
 *.gd text eol=lf
+*.mp4 binary -delta

@@ -63,6 +63,27 @@
      <label><input id="labMoving" type="checkbox">移动</label>
      <label><input id="labBack" type="checkbox">背身</label>
     </div>
+    <section id="labMutant" hidden aria-label="终极变异目标">
+     <div class="mut-controls">
+       <label>终极变异目标<select id="labStrain"><option value="">基础靶 · 2000</option></select></label>
+       <label>命中方向<select id="labFace"><option value="front">正面</option><option value="side">侧面</option><option value="back">背面</option><option value="above">上方</option><option value="below">下方</option></select></label>
+       <label class="mut-check"><input type="checkbox" id="labLate">终极时刻</label>
+     </div>
+     <div id="labOpponent" hidden>
+       <img id="labEnemyImage" alt="">
+       <div>
+         <h3 id="labEnemyName"></h3>
+         <p id="labMutDesc"></p>
+         <div class="lab-aux">
+           <button id="labAbility">发动对手技能</button>
+           <button id="labEvolve">母体进化</button>
+           <button id="labFast">快进 1 秒</button>
+         </div>
+       </div>
+       <p id="labEnemyState"></p>
+       <p class="quiet" id="labEnemyNote"></p>
+     </div>
+    </section>
     <details id="labGear">
      <summary>背包和形态 <span>变更后重新装载</span></summary>
      <div class="lab-checks">
