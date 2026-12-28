@@ -441,7 +441,7 @@ func _radar():
 		elif abs(pos.x)<8 and pos.z< -5: loc="北木桥"
 		elif pos.y>4.3 and abs(pos.x)<10: loc="拱门顶"
 	if g.depot or g.city: loc=g.map.location(pos)
-	txt(loc+"   M",p.x,197,15,WHITE,.5,true)
+	txt(loc+("    M 选路线" if g.practice else ("    M 选守点" if g.outpost.active else "   M")),p.x,197,15,WHITE,.5,true)
 
 func _scoreboard():
 	var p=pane("战绩面板",814,649)

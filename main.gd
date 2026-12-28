@@ -544,6 +544,9 @@ func resume():
 	panel=""
 	_input_mode(true)
 
+func _viewing_route():
+	return map_open and (practice or outpost.active)
+
 func on_change():
 	ballistics.interrupt(self)
 	missiles.primed=false
@@ -606,11 +609,25 @@ func _input(event):
 	if event is InputEventKey and event.physical_keycode==KEY_M and state=="active":
 		if not event.echo:
 			map_open=event.pressed
-			if map_open: map_upper=player.position.y>=hud.chart.ABOVE
+			if map_open: map_upper=practice or player.position.y>=hud.chart.ABOVE
+			if practice or outpost.active: sfx.pause_match(map_open)
 		return
+	if _viewing_route() and not scores and event is InputEventKey:
+		var index=event.physical_keycode-KEY_1
+		if index>=0 and index<9:
+			# Route keys belong to the practice map only. Keep the overlay
+			# open between selections and preserve the blade and scores.
+			if event.pressed and not event.echo and index<courses().size() and index!=drill:
+				if practice: start(true,index)
+				else: start(false,index,true,true,true)
+				map_open=true
+			return
 	if map_open and event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if event.pressed: map_upper=event.button_index==MOUSE_BUTTON_WHEEL_UP
 		return
+	if _viewing_route():
+		if event is InputEventMouseMotion or (event is InputEventMouseButton and event.pressed): return
+		if event is InputEventKey and event.physical_keycode==KEY_SPACE: return
 	if event is InputEventKey and event.keycode==KEY_TAB:
 		scores=event.pressed
 		return
@@ -687,7 +704,7 @@ func _input(event):
 					rush_drill=not rush_drill
 					start(false,drill,true,true,outpost.active)
 			KEY_Y:
-				if practice: start(true,(drill+1)%courses().size())
+				if practice: start(true,posmod(drill+(-1 if event.shift_pressed else 1),courses().size()))
 				elif duel: _trial_blade(-1 if event.shift_pressed else 1)
 			KEY_R: reload_gun()
 			KEY_1: select_weapon(0)
@@ -803,7 +820,7 @@ func _process(dt):
 		for i in gallery.size():
 			gallery[i].animate(i*.8+.38+.021*sin(t*1.65+i),.98,.27 if i==0 else .0,0,0)
 		arms.update_view(t,dt,primary,0,0,0,0,0,0)
-	elif state=="active":
+	elif state=="active" and not _viewing_route():
 		for f in fighters: f.draw_actor(clock)
 		if city: map.windwheel.rotation.z=clock*1.326+.18*sin(clock*1.947)
 		_camera(dt)
@@ -864,7 +881,7 @@ func _camera(dt:float):
 	arms.update_view(clock,dt,weapon_id(),movement,ads,1.-reload_time/reload_max if reload_time>0 else 0.,recoil,phase,sprint,heavy)
 
 func _physics_process(dt):
-	if state!="active": return
+	if state!="active" or _viewing_route(): return
 	clock+=dt
 	blast_kick=maxf(0.,blast_kick-dt*3.7)
 	if duel:

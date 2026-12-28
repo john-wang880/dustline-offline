@@ -127,6 +127,7 @@ func _ground(h,g,upper,visible):
 	for drop in g.supply:
 		if drop.delay<=0. and (drop.pos.y>=ABOVE)==upper:
 			reserved.append(Rect2(pos(drop.pos)-Vector2(9,9),Vector2(18,18)))
+	_training_reservations(g,reserved)
 	for item in labels:
 		var label=item[0]
 		if not upper:
@@ -136,14 +137,16 @@ func _ground(h,g,upper,visible):
 		var q=origin+Vector2(item[1],item[2])*scale
 		var half=Vector2(label.length()*8.2,10.)
 		var at=q
-		for offset in [Vector2.ZERO,Vector2(0,-18),Vector2(0,18),Vector2(-24,0),Vector2(24,0),Vector2(0,-31),Vector2(0,31)]:
+		var hit=false
+		for offset in [Vector2.ZERO,Vector2(0,-18),Vector2(0,18),Vector2(-24,0),Vector2(24,0),Vector2(0,-31),Vector2(0,31),Vector2(-43,0),Vector2(43,0),Vector2(-32,26),Vector2(32,26)]:
 			at=(q+offset).clamp(area.position+half,area.end-half)
-			var hit=false
+			hit=false
 			for other in reserved:
 				if Rect2(at-half,half*2.).intersects(other):
 					hit=true
 					break
 			if not hit: break
+		if hit: continue
 		reserved.append(Rect2(at-half,half*2.))
 		h.txt(label,at.x,at.y,15,h.WHITE,.5,true)
 
@@ -166,6 +169,107 @@ func _player(h,p,yaw):
 	var side=d.orthogonal()
 	h.draw_circle(p,11,h.INK,true,-1,true)
 	h.poly([p+d*14,p-d*7+side*7,p-d*4,p-d*7-side*7],AMBER)
+
+func _route_marks(g):
+	# Use the same world-space points as the timed checkpoints.
+	var data=g.courses()[g.drill]
+	var points=[pos(data.start)]
+	for i in data.heights.size():
+		points.append(pos(g.trial.checkpoint(data,i)))
+	return points
+
+func _training_reservations(g,reserved):
+	var marks=[]
+	if g.practice:
+		marks=_route_marks(g)
+		for i in range(1,marks.size()):
+			var a=marks[i-1]
+			var b=marks[i]
+			var steps=ceili(a.distance_to(b)/14.)
+			for j in range(1,steps):
+				reserved.append(Rect2(a.lerp(b,float(j)/steps)-Vector2(5,5),Vector2(10,10)))
+	elif g.outpost.active:
+		for i in [1,3,5]: marks.append(pos(g.outpost.station[i]))
+		for j in [1,2]: marks.append(_flag_position(marks[j]))
+	for mark in marks: reserved.append(Rect2(mark-Vector2(14,14),Vector2(28,28)))
+
+func _pin(h,at,label,color,active):
+	var r=12. if active else 10.
+	h.draw_circle(at,r+2,h.INK,true,-1,true)
+	h.draw_circle(at,r,color,active,-1. if active else 1.8,true)
+	h.txt(label,at.x,at.y,15,h.INK if active else color,.5)
+
+func _track(h,g):
+	var points=_route_marks(g)
+	for i in range(1,points.size()):
+		var color=h.CYAN if i<=g.progress else (AMBER if i==g.progress+1 else LIGHT)
+		h.draw_line(points[i-1],points[i],h.INK,5.,true)
+		if i<=g.progress+1: h.draw_line(points[i-1],points[i],color,2.6,true)
+		else: h.draw_dashed_line(points[i-1],points[i],color,2.,5.)
+	for i in points.size():
+		var active=i==g.progress+1 and not g.trial.failed
+		var color=h.CYAN if i<=g.progress else (AMBER if active else LIGHT)
+		if i<=g.progress and points[i].distance_to(pos(g.player.position))<19.: continue
+		_pin(h,points[i],i if i>0 else "起",color,active)
+
+func _flag_position(p):
+	# Offset the letter so the live enemy dot can occupy the exact spawn.
+	return p+Vector2(30. if p.x<=origin.x else -30.,0.)
+
+func _station(h,g):
+	var post=g.outpost
+	for side in 2:
+		var current=int(post.alternate)==side
+		var color=h.RED if current else LIGHT
+		var entrance=pos(post.station[3+side*2])
+		var badge=_flag_position(entrance)
+		h.draw_line(entrance,badge,h.INK,4.,true)
+		h.draw_line(entrance,badge,color,2.,true)
+		h.draw_circle(entrance,4.,color,true,-1,true)
+		_pin(h,badge,"AB"[side],color,current)
+	var home=pos(post.station[1])
+	if home.distance_to(pos(g.player.position))>20.: _pin(h,home,"守",h.CYAN,false)
+
+func _training_key(h,g,x,y):
+	var routes=g.courses()
+	var post=g.outpost
+	h.txt("按数字键换路线" if g.practice else "按数字键换守点",x,y+12,18,h.WHITE)
+	for i in routes.size():
+		var selected=i==g.drill
+		var at=y+51+i*34
+		var color=AMBER if selected else LIGHT
+		if selected: h.rect(x-4,at-15,216,30,Color("ffcc601e"))
+		h.rect(x,at-11,23,22,AMBER if selected else HIGH)
+		h.txt(i+1,x+11.5,at,15,h.INK if selected else h.WHITE,.5)
+		h.txt(routes[i].title if g.practice else post.at(g,i)[0],x+35,at,16,color)
+		h.txt("%.2f m"%routes[i].heights[-1],x+205,at,15,color,1.)
+	h.line(x,y+247,x+205,y+247,h.SOFT)
+	if g.practice:
+		h.txt("落点",x,y+273,15,LIGHT)
+		h.txt("高度",x+110,y+273,15,LIGHT,1.)
+		h.txt("用时",x+205,y+273,15,LIGHT,1.)
+		for i in routes[g.drill].heights.size():
+			var at=y+305+i*32
+			var elapsed=g.trial.splits
+			var active=i==g.progress and not g.trial.failed
+			var color=h.CYAN if i<g.progress else (AMBER if active else LIGHT)
+			_pin(h,Vector2(x+13,at),i+1,color,active)
+			h.txt("%.2f m"%routes[g.drill].heights[i],x+110,at,16,color,1.)
+			h.txt("%.2f 秒"%elapsed[i] if i<elapsed.size() else "—",x+205,at,16,color,1.)
+		h.txt("C    转到"+post.at(g,g.drill)[0]+"守点" if not g.coach.running else "J    退出示范",x,y+453,17,h.CYAN)
+	else:
+		h.txt("变异体出发位置",x,y+274,16,LIGHT)
+		for side in 2:
+			var at=y+309+37*side
+			var current=int(post.alternate)==side
+			_pin(h,Vector2(x+13,at),"AB"[side],h.RED if current else LIGHT,current)
+			h.txt(post.station[2+side*2],x+36,at,17,h.WHITE)
+			if current: h.txt("当前来路",x+205,at,15,h.RED,1.)
+		h.txt("V    换进攻方向",x,y+389,16,h.WHITE)
+		h.txt("C    返回"+routes[g.drill].title,x,y+453,17,h.CYAN)
+	h.line(x,y+425,x+205,y+425,h.SOFT)
+	h.txt("滚轮切换地图层",x,y+489,16,LIGHT)
+	h.txt("松开 M 继续练习",x,y+523,17,h.WHITE)
 
 func draw(h,g):
 	var upper=g.map_upper
@@ -196,16 +300,23 @@ func draw(h,g):
 		g.cache.marker(h,pos(g.cache.pos),11.)
 		g.cache.marker(h,Vector2(x+13,y+409),10.)
 		h.txt(g.Kit.LABELS[g.cache.gear]+"   %d 秒"%ceili(g.cache.available),x+42,y+409,15,AMBER)
-	if g.practice and not g.trial.failed and g.progress<g.courses()[g.drill].heights.size():
-		var goal=pos(g.trial.target)
-		h.draw_circle(goal,13,h.INK,true,-1,true)
-		h.draw_circle(goal,13,AMBER,false,1.8,true)
-		h.txt(g.progress+1,goal.x,goal.y,15,AMBER,.5)
+	if g.practice: _track(h,g)
+	elif g.outpost.active: _station(h,g)
 	for f in visible:
 		_dot(h,pos(f.position),h.RED if f.infected else h.CYAN,f.alpha or f.hero,(f.position.y>=ABOVE)!=upper)
 	_player(h,pos(g.player.position),g.yaw)
 	h.txt("所在高度",x,window.y+47,19,LIGHT)
 	h.txt("%.1f m"%g.player.position.y,x+206,window.y+47,19,h.WHITE,1.)
+	if g.practice or g.outpost.active: _training_key(h,g,x,y)
+	else: _legend(h,g,x,y)
+	h.line(left,window.y+663,window.x+901,window.y+663,h.SOFT)
+	h.txt("每格 10 m",left,window.y+683,14,LIGHT)
+	var status="刀战特训" if g.duel else "剩余 %02d:%02d"%[int(g.remain)/60,int(g.remain)%60]
+	if g.practice: status="跳箱练习    "+g.courses()[g.drill].title
+	elif g.outpost.active: status="守点对练    "+g.outpost.station[0]
+	h.txt(status,window.x+900,window.y+683,16,h.WHITE,1.)
+
+func _legend(h,g,x,y):
 	var at=Vector2(x+13,y+15)
 	_player(h,at,0.)
 	_dot(h,at+Vector2.DOWN*39,h.CYAN)
@@ -224,6 +335,3 @@ func draw(h,g):
 	h.txt("滚轮切换地图层",x,y+451,18,AMBER)
 	h.txt("松开 M 关闭",x,y+490,17,h.WHITE)
 	h.txt("对局继续进行",x,y+522,16,LIGHT)
-	h.line(left,window.y+663,window.x+901,window.y+663,h.SOFT)
-	h.txt("每格 10 m",left,window.y+683,14,LIGHT)
-	h.txt("跳箱练习" if g.practice else ("刀战特训" if g.duel else "剩余 %02d:%02d"%[int(g.remain)/60,int(g.remain)%60]),window.x+900,window.y+683,16,h.WHITE,1.)

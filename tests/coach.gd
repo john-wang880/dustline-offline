@@ -1,5 +1,19 @@
 extends "res://tests/trials.gd"
 
+func _all_blades(i):
+	var course=g.courses()[i]
+	for knife in g.Kit.OPTIONS[2]:
+		g.bags[0][2]=knife
+		g.equip(0)
+		g.start(true,i)
+		tap(KEY_J)
+		await physics_frame
+		for j in 730:
+			if g.coach.rest>0: break
+			step()
+		check(g.blade==knife and g.progress==course.heights.size() and not g.trial.failed and not g.trial.faster,course.title+" with "+knife+" at "+str(g.player.position))
+		g.go_menu()
+
 func run():
 	await physics_frame
 	g.set_process(false)
@@ -8,6 +22,9 @@ func run():
 		g.change_map(not city,city)
 		await physics_frame
 		for i in g.courses().size():
+			if "gear" in OS.get_cmdline_user_args():
+				await _all_blades(i)
+				continue
 			var course=g.courses()[i]
 			g.start(true,i)
 			g.select_weapon(1)

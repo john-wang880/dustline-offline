@@ -18,11 +18,14 @@ var active=false
 var alternate=false
 var station=[]
 
+func at(g,index:int):
+	return (CITY if g.city else DEPOT)[index]
+
 func begin(g,enabled:bool,retry:bool):
 	active=enabled and g.duel
 	if not retry: alternate=false
 	if not active: return
-	station=(CITY if g.city else DEPOT)[g.drill]
+	station=at(g,g.drill)
 
 func perch() -> Vector3:
 	return station[1]+Vector3.UP*.04

@@ -46,9 +46,12 @@ func begin(g):
 		record=saved.duplicate()
 	_goal(course,0)
 
-func _goal(course,idx:int):
+static func checkpoint(course,idx:int) -> Vector3:
 	var x=course.xs[idx] if "xs" in course else course.start.x
-	target=Vector3(x,course.heights[idx],course.centers[idx])
+	return Vector3(x,course.heights[idx],course.centers[idx])
+
+func _goal(course,idx:int):
+	target=checkpoint(course,idx)
 	zone=course.bounds[idx] if "bounds" in course else Vector2(1.63,3.1)
 
 func _miss(g,route):
