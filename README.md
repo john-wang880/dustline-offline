@@ -6,7 +6,9 @@
 
 ### 小包下载
 
-只想打开试试，可以先下载下面任一份，完整解压后用近期版本的浏览器打开 HTML。内置模型与界面都能离线用。
+**[Blender 原生入门包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Blender-Starter.zip)** 含 45 个可编辑工程和一个本地取用面板。打开 `equipped/A002.blend` 看换弹，打开 `cast/V005.blend` 看技能。要追加到自己的工程，可从磁盘安装内层的 Archive16-Tools.zip，按 N 打开 Archive 16，指定解压后的根目录。详见[取用面板说明](integration/blender/README.md)、[持械预览](docs/Blender-Panel.png)、[铁甲体预览](docs/Blender-Armor.png)和[45 个工程的测试记录](catalog/blender_starter.csv)。
+
+只用浏览器时，可以先下载下面任一份，完整解压后用近期版本的浏览器打开 HTML。内置模型与界面都能离线用。
 
 |下载|能直接查看的内容|
 |---|---|
