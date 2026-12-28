@@ -66,6 +66,9 @@ var aim := false
 var ammo := 24
 var special := 0.0
 var run_time := 0.0
+const RUSH_GUARD := 1.4
+const RUSH_FACTOR := .68
+var guard_time := 0.
 var cooldown := 0.0
 var step_time := 0.0
 var stats := [0,0,0] # kills, infections, damage dealt
@@ -159,6 +162,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	stunned=0.
 	attack=0
 	run_time=0
+	guard_time=0.
 	special=0
 	push=Vector3.ZERO
 	think=0
@@ -172,6 +176,18 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 		model.setup(("alpha" if alpha else "mutant") if mut else ("hero" if hero else "soldier"),id)
 	else:
 		game.on_change()
+
+func rush():
+	if not infected or respawn>0. or special>0. or stunned>0.: return
+	run_time=3.2 if id==0 else 1.4
+	special=12. if id==0 else 11.
+	if alpha: guard_time=RUSH_GUARD
+
+func parry():
+	if guard_time<=0.: return
+	run_time=0.
+	guard_time=0.
+	interrupt(.23)
 
 func interrupt(seconds:float):
 	if respawn>0. or protection>0.: return
@@ -216,6 +232,7 @@ func tick(dt:float):
 	chill=maxf(0.,chill-dt)
 	special=maxf(special-dt,0)
 	run_time=maxf(run_time-dt,0)
+	guard_time=maxf(guard_time-dt,0.)
 	if respawn>0:
 		respawn=maxf(0,respawn-dt)
 		if is_zero_approx(respawn):
@@ -295,7 +312,9 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
 		jump_buffer=0.
 		_can_tuck=id==0 and not infected
 		# Integrate the first step at mid-tick velocity for a consistent apex.
-		velocity.y=(11.59 if infected and ascended else (10.45 if infected else 8.26))-.5*GRAVITY*dt
+		var rise=(11.59 if ascended else 10.45) if infected else 8.26
+		if alpha: rise+=.36
+		velocity.y=rise-.5*GRAVITY*dt
 		if id==0: game.sfx.play("jump",.35)
 	elif not grounded:
 		grace=maxf(0.,grace-dt)
@@ -449,8 +468,7 @@ func _bot(dt:float):
 				dir=face
 				jump=true
 			if dist>5.0 and dist<11.0 and special<=0 and time_alive>1.5:
-				run_time=1.4
-				special=11.
+				rush()
 			if cooldown<=0 and dist<CLAW_RANGE and game.clear(position+UP*1.25,foe.position+UP*1.04):
 				attack=CLAW_LENGTH
 				cooldown=.94
@@ -522,7 +540,7 @@ func draw_actor(t:float):
 		if not visible: return
 		var armor=0.
 		if anchored and respawn<=0.: armor=.85 if fracture<=0. else .62+.35*cos(fracture*17.)
-		model.set_protection(protection if infected else 0.,armor)
+		model.set_protection(protection if infected else 0.,armor,guard_time if respawn<=0. else 0.)
 		var age:float=game.respawn_delay-respawn if respawn>0 else 0.
 		var death=minf(1.,age*1.65)
 		if _fall_height>0.:

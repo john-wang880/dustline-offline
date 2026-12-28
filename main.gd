@@ -729,10 +729,9 @@ func reload_gun():
 func power():
 	if player.special>0 or player.respawn>0 or cure_time>0: return
 	if player.infected:
-		player.run_time=3.2
-		player.special=12
+		player.rush()
 		sfx.play("dash")
-		tell("疾袭   移速提升",1.25)
+		tell("母体疾袭   移速提升   短暂减伤" if player.alpha else "疾袭   移速提升",1.25)
 	else:
 		player.special=22
 		boost=5.5
@@ -1136,6 +1135,13 @@ func bot_shot(a,b,dist):
 func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.ZERO):
 	if b.protection>0 or b.respawn>0 or b.infected==a.infected: return
 	var is_blade=a==player and source in Kit.EDGES
+	# A drawn weapon's heavy cut can stop the mother's rush. Bayonets,
+	# projectiles and quick cuts do not cancel her charge.
+	if b.guard_time>0.:
+		if is_blade and heavy:
+			b.parry()
+			sfx.play("shield",.55)
+		else: amount*=Fighter.RUSH_FACTOR
 	b.struck()
 	var technique=Kit.EDGES[source].effect if is_blade and heavy else ""
 	var absorbed=minf(b.shield,amount*(.12 if technique=="bypass" else 1.))

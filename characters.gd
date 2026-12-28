@@ -40,6 +40,7 @@ uniform sampler2D grime : repeat_enable, filter_linear_mipmap;
 uniform float hit = 0.0;
 uniform float protection = 0.0;
 uniform float anchor = 0.0;
+uniform float rush = 0.0;
 uniform float tint = 1.0;
 uniform float variation = 0.0;
 
@@ -86,6 +87,11 @@ void fragment() {
 	if (anchor > 0. && protection <= 0.) {
 		float rim = pow(1. - clamp(dot(normalize(NORMAL),VIEW),0.,1.),2.1);
 		EMISSION += vec3(1.,.421,.067)*anchor*(rim+.084);
+	}
+	if (rush > 0. && protection <= 0.) {
+		float ring = pow(1. - clamp(dot(normalize(NORMAL),VIEW),0.,1.),1.4);
+		float wave = .66 + .31*cos(VERTEX.y*17. + rush*24.);
+		EMISSION += vec3(.13,1.12,.81)*wave*(ring+.16)*smoothstep(.0,.09,rush);
 	}
 	ROUGHNESS = rough;
 	SPECULAR = .27;
@@ -731,7 +737,8 @@ func _step(s: int, cycle: float, speed: float, hip: float, fall: float) -> void:
 	_pose(leg+2,lerpf(ankle+flex-angle,-.21 if lead else .02,_air),-s*.164)
 
 
-func set_protection(value:float,anchor:float=0.) -> void:
+func set_protection(value:float,anchor:float=0.,rush:float=0.) -> void:
+	_material.set_shader_parameter("rush",rush)
 	_material.set_shader_parameter("anchor",anchor)
 	_material.set_shader_parameter("protection",value)
 

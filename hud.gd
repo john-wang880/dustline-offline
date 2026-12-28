@@ -533,6 +533,7 @@ func _game():
 					rect(x-27,y+1,54*clampf(f.protection/1.2,0.,1.),4,Color("9ce7ff"))
 					txt("保护",x,y-16,14,Color("b0ecff"),.5,true)
 				elif f.stunned>0: txt("眩晕",x,y-16,14,GOLD,.5,true)
+				elif f.guard_time>0.: txt("重刀破防",x,y-16,14,CYAN,.5,true)
 				elif f.anchored: txt("金甲" if f.fracture<=0. else "碎甲 %.1f"%f.fracture,x,y-16,14,GOLD,.5,true)
 				elif f.chill>0: txt("减速",x,y-16,14,CYAN,.5,true)
 				if f.shield>0: rect(x-27,y-4,54*f.shield/180.,3,Color("83bbff"))
@@ -595,6 +596,10 @@ func _game():
 	txt(p.role(),251,h-23,16,col,1)
 	rect(40,h+1,211,6,SOFT)
 	rect(40,h+1,211*p.hp/p.max_hp,6,RED if low else col)
+	if p.guard_time>0. and p.respawn<=0.:
+		cut(25,h-148,201,27,PLATE,6)
+		txt("疾袭护盾   %.1f s"%p.guard_time,43,h-135,15,CYAN)
+		rect(34,h-122,181*p.guard_time/p.RUSH_GUARD,3,CYAN)
 	if p.anchored and p.respawn<=0.:
 		var armor="金甲 · 免疫击退" if p.fracture<=0. else "金甲   %.1f s"%p.fracture
 		cut(25,h-115,201,28,PLATE,6)
@@ -618,7 +623,7 @@ func _game():
 	cut(cx-96,h-27,192,40,Color("0a1420ba"),6)
 	rect(cx-80,h-19,23,23,WHITE)
 	txt("F",cx-68,h-8,16,INK,.5)
-	txt("疾袭" if p.infected else "战斗强化",cx-45,h-9,15)
+	txt(("护盾疾袭" if p.alpha else "疾袭") if p.infected else "战斗强化",cx-45,h-9,15)
 	var boosted=p.run_time if p.infected else g.boost
 	txt("生效" if boosted>0 else ("就绪" if p.special<=0 else "%ds"%ceili(p.special)),cx+74,h-9,15,col if p.special<=0 or boosted>0 else TEXT,1.)
 	if p.respawn<=0:
