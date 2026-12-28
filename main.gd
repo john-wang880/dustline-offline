@@ -1011,6 +1011,9 @@ func ray(a:Vector3,b:Vector3):
 func clear(a:Vector3,b:Vector3):
 	return ray(a,b).is_empty()
 
+func sightline(a:Vector3,b:Vector3) -> bool:
+	return clear(a,b) and not ordnance.obscured(a,b)
+
 func spawn_for(f):
 	if duel:
 		if player.position.distance_to(DUEL_POS[1])>=5: return DUEL_POS[1]

@@ -528,7 +528,7 @@ func _game():
 		for f in g.fighters:
 			if f==p or f.respawn>0: continue
 			var pos=f.position+Vector3.UP*(2.54 if f.alpha else 2.24)
-			if g.cam.is_position_behind(pos) or not g.clear(g.cam.position,pos-Vector3.UP*.67): continue
+			if g.cam.is_position_behind(pos) or not g.sightline(g.cam.position,f.position+Vector3.UP*1.2): continue
 			if g.cam.position.distance_to(pos)>28: continue
 			var pix=g.cam.unproject_position(pos)
 			if not Rect2(Vector2.ZERO,size).has_point(pix): continue

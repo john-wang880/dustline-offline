@@ -64,6 +64,9 @@ var path_index := 0
 var think := 0.0
 var foe
 var aim := false
+var _contact := -1
+var _seen_at := Vector3.ZERO
+var _seen_time := 0.
 var ammo := 24
 var special := 0.0
 var run_time := 0.0
@@ -174,6 +177,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	think=0
 	foe=null
 	time_alive=0
+	_contact=-1
 	aim=false
 	path.clear()
 	visible=true
@@ -388,13 +392,29 @@ func _climb(direction:Vector3,jump_pressed:bool) -> bool:
 func _plan():
 	think=randf_range(.18,.32)
 	var best=INF
+	var screen_dist=INF
+	var search=guard
 	foe=null
 	aim=false
 	for other in game.fighters:
 		if other.infected==infected or other.respawn>0: continue
 		var dist=position.distance_to(other.position)
 		if not infected and dist>23: continue
-		var clear=game.clear(position+UP*1.42,other.position+UP*1.2)
+		var eyes=position+UP*1.42
+		var chest=other.position+UP*1.2
+		var screen=game.ordnance.screen_between(eyes,chest)
+		if screen and not alpha:
+			# A regular mutant can search a recent contact or push into the
+			# cloud. It doesn't receive the hidden target's next position.
+			if infected:
+				var recent=_contact==other.id and time_alive-_seen_time<1.75
+				var point=_seen_at if recent else screen.pos
+				var cost=0. if recent else point.distance_squared_to(position)
+				if cost<screen_dist:
+					search=point
+					screen_dist=cost
+			continue
+		var clear=not screen and game.clear(eyes,chest)
 		if not clear and not infected: continue
 		var rank=dist+(0. if clear else 9.)
 		if other==game.player and infected: rank*=.88
@@ -404,8 +424,12 @@ func _plan():
 			aim=clear
 	if infected and foe!=null:
 		destination=foe.position
+		if aim:
+			_contact=foe.id
+			_seen_at=destination
+			_seen_time=time_alive
 	else:
-		destination=guard
+		destination=search
 	# Some attackers take a direct ladder shortcut while the rest flank via ramps.
 	if not climbing:
 		approach={}
@@ -466,6 +490,10 @@ func _bot(dt:float):
 	if _claw_target!=null and attack<=CLAW_LENGTH-CLAW_HIT+.000001:
 		_resolve_claw()
 	think-=dt
+	# A grenade may burst between the previous decision and this trigger
+	# pull. Reacquire immediately. Claws already in motion stay physical.
+	if aim and foe!=null and game.ordnance.obscured(position+UP*1.42,foe.position+UP*1.2):
+		think=0.
 	if think<=0 or (foe!=null and (foe.infected==infected or foe.respawn>0)): _plan()
 	var dir=Vector3.ZERO
 	while path_index<path.size() and path_index!=pursuit.index and ((path[path_index]-position)*MASK_XZ).length_squared()<.26:
@@ -503,7 +531,7 @@ func _bot(dt:float):
 				var evade=(-face+face.cross(UP)*sin(game.clock*1.35+id)*.72).normalized()
 				dir=evade if position.y<1.2 or _safe_rush(evade,Vector3.ZERO) else Vector3.ZERO
 			elif position.distance_to(guard)<2.1: dir=Vector3.ZERO
-			if cooldown<=0 and game.clear(position+UP*1.44,foe.position+UP*1.31):
+			if cooldown<=0 and game.sightline(position+UP*1.44,foe.position+UP*1.31):
 				attack=.17
 				ammo-=1
 				cooldown=randf_range(.15,.235)

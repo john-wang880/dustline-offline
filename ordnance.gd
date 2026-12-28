@@ -184,13 +184,29 @@ func _field(g,center,kind,radius,color):
 		areas.append({"node":fog,"base":base,"angle":angle})
 	clouds.append({"holder":holder,"parts":areas,"life":duration,"duration":duration,"next":.43,"kind":kind,"r":r,"pos":center})
 
-func obscured(a:Vector3,b:Vector3):
+# A line just over the roof must not intersect smoke in the alley below.
+# Test the dense interiors of the puffs placed by _field. Their bases are
+# clipped against the walls when the grenade bursts. Ignore the animated
+# fringe so a tiny change in puff opacity cannot make an AI flicker.
+func screen_between(a:Vector3,b:Vector3):
+	if clouds.is_empty() or a.distance_squared_to(b)<1.95*1.95: return null
 	for field in clouds:
 		if field.kind!="smoke": continue
 		var center=field.pos+UP
 		var closest=Geometry3D.get_closest_point_to_segment(center,a,b)
-		if closest.distance_squared_to(center)<field.r*field.r: return true
-	return false
+		if closest.distance_squared_to(center)>pow(field.r+.68,2.): continue
+		if not field.has("parts"):
+			# A logical cloud need not have a render representation.
+			if ((closest-center)*Vector3(1.,1.94,1.)).length_squared()<field.r*field.r: return field
+			continue
+		for puff in field.parts:
+			var at=field.pos+puff.base
+			if Geometry3D.get_closest_point_to_segment(at,a,b).distance_squared_to(at)<1.56*1.56:
+				return field
+	return null
+
+func obscured(a:Vector3,b:Vector3) -> bool:
+	return screen_between(a,b)!=null
 
 func _areas(g,dt):
 	for n in range(clouds.size()-1,-1,-1):

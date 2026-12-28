@@ -72,7 +72,7 @@ func prepare(g,f):
 	var aim=f.foe.position+UP*1.17
 	var from=f.position+UP*1.45
 	var d=from.distance_to(aim)
-	if d<6. or d>18. or not g.clear(from,aim) or g.ordnance.obscured(from,aim): return
+	if d<6. or d>18. or not g.sightline(from,aim): return
 	f.ranged_delay=8.4+f.id*.19
 	var obj=_seed(g,from)
 	casting[f]={"node":obj,"until":g.clock+WINDUP,"aim":aim,"form":f._form}

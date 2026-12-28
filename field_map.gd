@@ -34,7 +34,7 @@ static func known(g,actor):
 	if p.infected==actor.infected or actor.alpha or p.alpha: return true
 	if p.respawn>0. or p.position.distance_squared_to(actor.position)>18.*18.: return false
 	var target=actor.position+Vector3.UP*1.2
-	return g.clear(g._eye(),target) and not g.ordnance.obscured(g._eye(),target)
+	return g.sightline(g._eye(),target)
 
 func build(g):
 	layers=[[],[]]
