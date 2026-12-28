@@ -11,7 +11,8 @@ const UP=Vector3.UP
 const Kit=preload("res://loadouts.gd")
 const Ordnance=preload("res://ordnance.gd")
 const DUEL_POS=[Vector3(1,.04,4.65),Vector3(1,.04,-4.7)]
-const NAMES=["你","夜鹰","小北","北风","隼","铁卫","灰狼","赤狐","闪电","岩羊","飞鱼","云雀"]
+const NAMES=["你","夜鹰","小北","北风","隼","铁卫","灰狼","赤狐","闪电","岩羊","飞鱼","云雀","斑鸠","流沙","哨兵","孤山"]
+var series=preload("res://series.gd").new()
 const POSTS=[
 	Vector3(.2,0,13),Vector3(-6,0,10),Vector3(-8.35,3.25,4),Vector3(11,2.6,4),
 	Vector3(1,2.35,-16),Vector3(-1,0,-20),Vector3(5.15,4.65,-2.2),Vector3(-4.6,4.65,-2.45),
@@ -64,8 +65,10 @@ var drill_until=-1.
 var defeats=0
 var blade="thunder"
 var sidearm="comet"
-const DURATION=75.
-const ULTIMATE_TIME=90.
+# Both PC mutation playlists run down from 03:00. The 15 s opening is
+# part of this clock, as is the 45 s final phase in ultimate mode.
+const DURATION=180.
+const WARMUP=15.
 const FINAL_WINDOW=45.
 const SERUM_TIME=15.
 const respawn_delay=4.
@@ -104,7 +107,7 @@ var gallery=[]
 var t=0.
 var clock=0.
 var phased=false
-var countdown=7.
+var countdown=WARMUP
 var remain=DURATION
 var finale=false
 var state="menu"
@@ -168,6 +171,7 @@ var boost=0.
 var sensitivity=1.0
 var volume=.72
 var fullscreen=false
+var restore_mode=DisplayServer.WINDOW_MODE_WINDOWED
 var quality=true
 var reticle=0
 var scores=false
@@ -202,6 +206,7 @@ func _ready():
 		bags=Kit.read_bags(options.get_value("gear","bags",Kit.BASES))
 		bag=clampi(int(options.get_value("gear","bag",0)),0,2)
 		initial_team=options.get_value("game","team",0)
+		series.load_rules(options)
 		depot=options.get_value("game","depot",true)
 		city=options.get_value("game","city",true)
 		daylight=options.get_value("game","sun",true)
@@ -213,6 +218,8 @@ func _ready():
 	if not loaded and not prefs_path.is_empty(): previous="pass"
 	var key=options.get_value("game","arena",previous)
 	select_arena(key if key is String and key in MAPS else previous)
+	if fullscreen and not is_fullscreen(): set_fullscreen(true)
+	fullscreen=is_fullscreen()
 	apply_options()
 	for i in 3:
 		var actor=Character.new()
@@ -256,19 +263,31 @@ func select_arena(key:String):
 	hud.chart.build(self)
 	if not gallery.is_empty(): go_menu()
 
+# A gear save, pause, focus change or map selection must never resize the OS
+# window. Respect --fullscreen and keep maximised windows maximised after F11.
+func is_fullscreen():
+	if DisplayServer.get_name()=="headless": return fullscreen
+	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+func set_fullscreen(value:bool):
+	if DisplayServer.get_name()!="headless" and value!=is_fullscreen():
+		if value:
+			restore_mode=DisplayServer.WINDOW_MODE_MAXIMIZED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_MAXIMIZED else DisplayServer.WINDOW_MODE_WINDOWED
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if value else restore_mode)
+	fullscreen=value
+
 func apply_options():
 	map.sun.shadow_enabled=quality
 	get_viewport().msaa_3d=Viewport.MSAA_2X if quality else Viewport.MSAA_DISABLED
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(volume,.0001)))
 	AudioServer.set_bus_mute(0,volume<=0.)
-	if DisplayServer.get_name()!="headless":
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 	options.set_value("aim","speed",sensitivity)
 	options.set_value("aim","color",reticle)
 	options.set_value("display","shadows",quality)
 	options.set_value("display","motion",motion)
 	options.set_value("display","fullscreen",fullscreen)
 	options.set_value("audio","effects",volume)
+	series.save_rules(options)
 	options.set_value("game","ultimate",ultimate)
 	options.set_value("game","lethal_claws",lethal_claws)
 	options.set_value("gear","bags",bags)
@@ -414,6 +433,7 @@ func cleanup():
 	feed.clear()
 
 func go_menu():
+	series.begin(false)
 	state="menu"
 	final_start.active=false
 	intercept.active=false
@@ -448,7 +468,11 @@ func _trial_blade(step:int=1):
 	drill_hint=Kit.LABELS[blade]+"    "+Kit.PERKS[blade]
 	drill_until=clock+1.4
 
-func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,holding:bool=false,aerial:bool=false):
+func next_round():
+	if state=="end" and series.advance(): start(false,0,false,false,false,false,true)
+
+func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,holding:bool=false,aerial:bool=false,continuing:bool=false):
+	if not continuing: series.begin(not training and not sparring and not (ultimate and final_start.selected))
 	if (training or sparring) and not has_drills: change_map(true)
 	# T replaces both actors without rebuilding the training map. Keep
 	# their scorecards and the trial weapon outside the persistent loadout.
@@ -492,9 +516,9 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	circuit.begin(self)
 	for actor in gallery: actor.visible=false
 	clock=0.
-	remain=ULTIMATE_TIME if ultimate else DURATION
+	remain=DURATION
 	phased=false
-	countdown=0. if practice or duel else 7.
+	countdown=0. if practice or duel else WARMUP
 	finale=false
 	warning=false
 	combo=0
@@ -513,7 +537,13 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	var starts=frontier.START if frontier else Astral.START if city else (Depot.START if depot else START)
 	var posts=frontier.POSTS if frontier else Astral.POSTS if city else (Depot.POSTS if depot else POSTS)
 	if high_routes and not practice and not sparring and not (ultimate and final_start.selected): posts=map.opening()
-	for i in range(1 if practice else (2 if duel else NAMES.size())):
+	var ammo=frontier.AMMO if frontier else Astral.AMMO if city else Depot.AMMO if depot else [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]
+	if not practice and not duel and starts.size()<series.size:
+		starts=starts.duplicate()
+		posts=posts.duplicate()
+		var reserve_points=frontier.RESERVES if frontier else Astral.RESERVES if city else Depot.RESERVES if depot else RESERVES
+		series.expand(starts,posts,reserve_points,ammo)
+	for i in range(1 if practice else (2 if duel else series.size)):
 		var f=Fighter.new()
 		add_child(f)
 		fighters.append(f)
@@ -522,7 +552,6 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 		if duel: spawn=DUEL_POS[i]
 		if outpost.active: spawn=outpost.perch() if i==0 else outpost.entry()
 		f.init(self,i,NAMES[i],spawn,posts[i])
-	var ammo=frontier.AMMO if frontier else Astral.AMMO if city else Depot.AMMO if depot else [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]
 	if not practice and not circuit.active:
 		for pos in ammo: spawn_ammo(pos)
 	else:
@@ -634,10 +663,17 @@ func tell(msg:String,seconds:float=1.95):
 	announce_time=seconds
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and state=="active": pause()
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if state=="active": pause()
+		elif state=="end": series.suspended=true
+	if what==NOTIFICATION_APPLICATION_FOCUS_IN: series.suspended=false
 	if what==NOTIFICATION_WM_CLOSE_REQUEST: sfx.clear_match()
 
 func _input(event):
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F11:
+		set_fullscreen(not is_fullscreen())
+		apply_options()
+		return
 	if state=="menu" and event is InputEventKey and event.pressed and not event.echo:
 		if panel=="atlas":
 			if hud.atlas.shortcut(hud,self,event): return
@@ -695,10 +731,6 @@ func _input(event):
 					hud.media_notice=t+3.
 					sfx.play("select",.5)
 				return
-			KEY_F11:
-				fullscreen=not fullscreen
-				apply_options()
-				return
 			KEY_ESCAPE:
 				if panel!="": panel=""
 				elif state=="active": pause()
@@ -707,6 +739,7 @@ func _input(event):
 				return
 			KEY_ENTER,KEY_KP_ENTER:
 				if panel!="": panel=""
+				elif state=="end" and series.has_next(): next_round()
 				elif state=="menu" or state=="end": start()
 				elif state=="paused": resume()
 				return
@@ -743,7 +776,10 @@ func _input(event):
 		if weapon in [2,3] and player.respawn<=0. and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 			edge.queue_cut(event.button_index==MOUSE_BUTTON_RIGHT,shoot_time)
 		if event.button_index==MOUSE_BUTTON_LEFT: fire=event.pressed
-		if event.button_index==MOUSE_BUTTON_RIGHT: zoom=event.pressed
+		if event.button_index==MOUSE_BUTTON_RIGHT:
+			if weapon<2 and Kit.is_scope(weapon_id()):
+				if event.pressed and player.respawn<=0. and cure_time<=0.: zoom=not zoom
+			else: zoom=event.pressed
 		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
 			if player.infected:
 				select_weapon(1 if weapon==3 else 2)
@@ -959,6 +995,10 @@ func seconds_left()->int:
 	return ceili(maxf(0.,remain))
 
 func _physics_process(dt):
+	if state=="end" and series.has_next() and not series.suspended:
+		series.wait=after_tick(series.wait,dt)
+		if series.wait<=0.: next_round()
+		return
 	if state!="active" or _viewing_route() or circuit.stopped: return
 	if not final_start.ready(self,dt): return
 	if intercept.active and intercept.hold(self,dt): return
@@ -993,6 +1033,7 @@ func _physics_process(dt):
 		if circuit.active: circuit.step(self)
 		else: trial.step(self)
 		return
+	remain=after_tick(remain,dt)
 	if not phased:
 		var before=ceili(countdown)
 		countdown=after_tick(countdown,dt)
@@ -1001,7 +1042,6 @@ func _physics_process(dt):
 			outbreak.begin(self)
 		elif ceili(countdown)<before: sfx.play("tick",.6)
 	else:
-		remain=after_tick(remain,dt)
 		if ultimate and not warning and remain<=FINAL_WINDOW+5.:
 			warning=true
 			tell("终极时刻即将来临",3.8)
@@ -1023,6 +1063,7 @@ func _physics_process(dt):
 		human_win=humans>0
 		win=human_win!=player.infected
 		state="end"
+		series.finish(self)
 		sfx.play("win" if win else "lose")
 		_input_mode(false)
 

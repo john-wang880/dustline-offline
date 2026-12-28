@@ -81,7 +81,7 @@ func run():
 	hold(KEY_M,true)
 	tap(KEY_2)
 	step(6)
-	check(g.clock>0. and g.countdown<7.,"viewing the tactical map does not pause a regular match")
+	check(g.clock>0. and g.countdown<15.,"viewing the tactical map does not pause a regular match")
 	hold(KEY_M,false)
 	check(g.weapon==1 and not g.outpost.active and not g.practice,"regular game does not switch practice stations")
 	print(checks," checks, ",failures," failures")

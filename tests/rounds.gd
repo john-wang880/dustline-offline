@@ -20,6 +20,7 @@ func _initialize():
 func setup():
 	g.set_process(false)
 	var flags=OS.get_cmdline_user_args()
+	g.series.size=16 if "16" in flags else 12
 	var city="night" in flags or "city" in flags
 	if "pass" in flags or "quarry" in flags:
 		g.select_arena("pass" if "pass" in flags else "quarry")
@@ -45,7 +46,7 @@ func fail(what):
 func _physics_process(_dt):
 	if g.player==null: return false
 	frames+=1
-	if frames>5900 or g.fighters.size()!=12 or g.humans+g.mutants!=12:
+	if frames>10810 or g.fighters.size()!=g.series.size or g.humans+g.mutants!=g.series.size:
 		fail("incomplete round or wrong team size")
 		return false
 	if g.phased:

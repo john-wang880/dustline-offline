@@ -64,7 +64,7 @@ func _opening(m:int,station:int,team:int):
 	check(not system.active and not g.hero_kit,prefix+"reset after leaving")
 
 func _clocks():
-	for full in [7.,45.,75.,90.]:
+	for full in [15.,45.,165.,180.]:
 		var remaining=full
 		var exact=true
 		for frame in range(1,int(full*60)+1):
@@ -79,11 +79,11 @@ func _clocks():
 	# Keep a single unopposed human for frame-by-frame boundary checks.
 	var full=g.fighters
 	g.fighters=[g.player]
-	step(419)
+	step(899)
 	check(not g.phased and g.countdown>0.,"before outbreak")
 	step()
-	check(g.phased and g.countdown==0. and g.remain==90.,"exact 7 s")
-	step(2399)
+	check(g.phased and g.countdown==0. and g.remain==165.,"exact 15 s of 180")
+	step(6899)
 	check(not g.warning and not g.finale and g.seconds_left()==51,"before warning")
 	step()
 	check(g.warning and not g.finale and g.seconds_left()==50,"warning")
@@ -94,7 +94,7 @@ func _clocks():
 	step(2699)
 	check(g.state=="active" and g.seconds_left()==1,"last playable tick")
 	step()
-	check(g.state=="end" and g.remain==0. and g.human_win and absf(g.clock-97.)<.00001,"97 s including warmup")
+	check(g.state=="end" and g.remain==0. and g.human_win and absf(g.clock-180.)<.00001,"180 s including warmup")
 	g.fighters=full
 	g.go_menu()
 
@@ -136,7 +136,7 @@ func run():
 	check(not system.selected and not g.ultimate,"classic disables shortcut")
 	g.hud.activate("period")
 	g.start()
-	check(not g.finale and not system.active and g.countdown==7. and g.remain==75.,"classic unchanged")
+	check(not g.finale and not system.active and g.countdown==15. and g.remain==180.,"classic opening")
 	g.go_menu()
 	_clocks()
 	print(checks," checks, ",failures," failures")

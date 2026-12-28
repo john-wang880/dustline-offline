@@ -47,7 +47,7 @@ func run():
 	g.change_map(true)
 	g.ultimate=true
 	g.start()
-	check(is_equal_approx(g.remain,90.),"ultimate round length")
+	check(is_equal_approx(g.remain,180.),"ultimate round length")
 	g.player.position=g.DUEL_POS[0]
 	g.player.change(true,true)
 	tap(KEY_2)

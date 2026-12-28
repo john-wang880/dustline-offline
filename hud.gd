@@ -1,4 +1,5 @@
 extends Control
+const Front=preload("res://front.gd")
 const Slash=preload("res://slash.gd")
 const Locker=preload("res://locker.gd")
 const Kit=preload("res://loadouts.gd")
@@ -168,6 +169,18 @@ func activate(key):
 	if g.panel=="locker":
 		locker.command(g,key)
 		return
+	if g.state=="menu" and key.begins_with("players_"):
+		var amount=int(key.substr(8))
+		if amount in g.series.SIZES:
+			g.series.size=amount
+			g.apply_options()
+		return
+	if g.state=="menu" and key.begins_with("rounds_"):
+		var count=int(key.substr(7))
+		if count in g.series.LENGTHS and not (g.ultimate and g.final_start.selected):
+			g.series.length=count
+			g.apply_options()
+		return
 	match key:
 		"personal":
 			g.sfx.personal.enabled=not g.sfx.personal.enabled
@@ -176,7 +189,8 @@ func activate(key):
 		"entry": g.final_start.change_entry(g)
 		"intercept": g.intercept.open(g)
 		"again":
-			if g.intercept.active: g.intercept.restart(g,true)
+			if g.state=="end" and g.series.has_next(): g.next_round()
+			elif g.intercept.active: g.intercept.restart(g,true)
 			else: g.start(g.practice,g.drill,g.duel,false,g.outpost.active)
 		"train": g.start(true)
 		"duel": g.start(false,0,true)
@@ -202,7 +216,7 @@ func activate(key):
 			if g.state!="menu": return
 			g.lethal_claws=not g.lethal_claws
 		"sound": g.volume=0. if g.volume>0. else .72
-		"full": g.fullscreen=not g.fullscreen
+		"full": g.set_fullscreen(not g.is_fullscreen())
 		"quality": g.quality=not g.quality
 		"motion": g.motion=not g.motion
 		"aim": g.reticle=1-g.reticle
@@ -211,12 +225,12 @@ func activate(key):
 	if key in ["team","ultimate","classic","claw_rule","sound","full","quality","motion","aim","vol+","vol-","sens+","sens-"]: g.apply_options()
 
 func action(id,label,x,y,w,h,primary=true):
-	var hover=button(id,x,y,w,h)
-	cut(x,y,w,h, (Color("ff6c36") if hover else RED) if primary else (Color("3c515e") if hover else Color("203341")),h*.15)
-	txt(label,x+w*.5,y+h*.46,(24 if w<220 else 30) if h>65 else 22,WHITE,.5)
 	if primary:
-		for i in 2: icon("next",x+w-(43 if w<220 else 61)+i*16+(5 if hover else 0),y+h*.5,Color(1,1,1,.5+.5*i),1.04)
-		line(x+13,y+1,x+w-1,y+1,Color("ff9d6c"),1.8)
+		Front.primary(self,id,label,x,y,w,h)
+		return
+	var hover=button(id,x,y,w,h)
+	Front.panel(self,x,y,w,h,Front.HOT if hover else Front.PANEL,Front.DIM,GOLD if hover else Front.EDGE)
+	txt(label,x+w*.5,y+h*.46,22,WHITE,.5)
 
 func _draw():
 	if g==null: return
@@ -247,102 +261,8 @@ func _draw():
 	if Input.get_current_cursor_shape()!=shape and g.state!="active": Input.set_default_cursor_shape(shape)
 
 func _menu():
-	draw_texture_rect(grad,Rect2(0,0,maxf(800.,width*.60),height),false)
-	draw_texture_rect(shade,Rect2(Vector2.ZERO,size),false,Color("080e1c6b"))
-	var x=width*.064
-	var y=center.y-72
-	icon("logo",x+17,62,WHITE,.98)
-	txt("D U S T L I N E",x+54,61,19)
-	var local=g.sfx.personal
-	if local.active() or media_notice>g.t or not local.problems.is_empty():
-		var hover=button("personal",width-390,38,224,45)
-		rect(width-390,38,224,45,RED if hover else Color("0a1824eb"))
-		var state="本地素材"+("开" if local.enabled else "关") if local.active() else "无本地素材"
-		if not local.problems.is_empty(): state="%d 项未载入"%local.problems.size()
-		txt(state,width-377,59,16,CYAN if local.enabled and local.problems.is_empty() and not hover else WHITE)
-		txt("F8  刷新",width-180,59,15,TEXT,1.)
-	for i in 2:
-		var id=["sound","full"][i]
-		var xx=width-152+i*60
-		var hover=button(id,xx,38,46,45)
-		rect(xx,38,46,45,RED if hover else Color("0a1824ab"))
-		icon("mute" if i==0 and g.volume==0 else id,xx+23,60)
-	# A stencilled wordmark and slashed baseline.
-	var logo_transform=Transform2D(Vector2(1,0),Vector2(-.175,1),Vector2(x-16,y-47))
-	draw_set_transform_matrix(logo_transform)
-	for i in 4:
-		var p=Vector2(i*114.,0)
-		draw_string_outline(FONT,p,"赤砂防线"[i],HORIZONTAL_ALIGNMENT_LEFT,-1,116,3,WHITE)
-		draw_string(FONT,p,"赤砂防线"[i],HORIZONTAL_ALIGNMENT_LEFT,-1,116,WHITE)
-	draw_set_transform(Vector2.ZERO)
-	for i in 3: cut(x+i*15,y-19,17,14,RED,7)
-	line(x+52,y-12,x+425,y-12,Color("ffffff55"),1.3)
-	var label="变 异 生 存"
-	rect(x+295,y-24,131,23,Color("162127"))
-	txt(label,x+363,y-14,16,TEXT,.5)
-	var by=y+32
-	for i in 2:
-		var xx=x+217*i
-		var active=g.ultimate==(i==0)
-		var hover=button(["ultimate","classic"][i],xx,by,204,61)
-		var tint=WHITE if active or hover else Color("afbdc7")
-		rect(xx,by,204,61,Color("f8502535") if active else Color("253541b9") if hover else Color("182632df"))
-		draw_rect(Rect2(xx,by,204,61),RED if active else SOFT,false,2 if active else 1)
-		icon(["bio","shield"][i],xx+36,by+30,RED if active else tint,.96)
-		txt(["终极变异","经典变异"][i],xx+64,by+29,22,tint)
-		if active:
-			poly([Vector2(xx+181,by+61),Vector2(xx+204,by+38),Vector2(xx+204,by+61)],RED)
-			line(xx+192,by+54,xx+195,by+57,WHITE,1.5)
-			line(xx+195,by+57,xx+201,by+50,WHITE,1.5)
+	Front.room(self,g)
 	var short_round=g.ultimate and g.final_start.selected
-	var note="最后 45 秒，人类和母体按 E 变身，变异体自动强化。" if g.ultimate else "人类坚守到最后，变异体需要感染所有人。"
-	if short_round: note="直接进入终局。4 人防守，8 人进攻，按 E 变身。"
-	for j in 2:
-		var left=x+j*217
-		var yy=by+111
-		var over=button("team" if j==0 else "locker",left,yy,204,40)
-		rect(left,yy,204,40,Color("345063df") if over else Color("192a38eb"))
-		txt("阵营" if j==0 else ("背包 0"+str(g.bag+1)),left+13,yy+19,15,TEXT)
-		var label_text=["人类","母体","随机"][g.initial_team] if j==0 else Kit.LABELS[g.primary]
-		txt(label_text,left+77,yy+18,17,GOLD if over else WHITE)
-		icon("next",left+182,yy+20,TEXT,.58)
-	var rule_y=by+161
-	var rule_w=204 if g.ultimate else 421
-	var over_rule=button("claw_rule",x,rule_y,rule_w,40)
-	rect(x,rule_y,rule_w,40,Color("345063df") if over_rule else Color("192a38eb"))
-	txt("感染",x+13,rule_y+19,15,TEXT)
-	txt("一爪感染" if g.lethal_claws else "常规",x+77,rule_y+18,17,GOLD if g.lethal_claws or over_rule else WHITE)
-	icon("next",x+rule_w-22,rule_y+20,TEXT,.58)
-	if g.ultimate:
-		var hot_time=button("period",x+217,rule_y,204,40)
-		rect(x+217,rule_y,204,40,Color("345063df") if hot_time else Color("192a38eb"))
-		txt("时段",x+230,rule_y+19,15,TEXT)
-		txt("最后 45 秒" if short_round else "完整回合",x+294,rule_y+18,17,GOLD if hot_time or short_round else WHITE)
-		icon("next",x+399,rule_y+20,TEXT,.58)
-		if hot_time: note="点击切换时段，可以直接练习最后 45 秒的攻防。"
-		if over_rule: note="一爪感染下，普通人类被有效爪击命中就变异。"
-	else:
-		txt("普通人类中爪即变异" if g.lethal_claws else "生命耗尽后变异",x+223,rule_y+19,15,TEXT)
-	txt(note,x,by+85,16,TEXT)
-	by+=50
-	var play_w=216 if g.has_drills else 278
-	action("play","开始战斗",x-5,by+173,play_w,70)
-	var left_play=x+play_w+3
-	var sub_w=103 if g.has_drills else 146
-	for id in (["train","duel"] if g.has_drills else ["duel"]):
-		var hot=button(id,left_play,by+173,sub_w,70)
-		cut(left_play,by+173,sub_w,70,Color("3e5363") if hot else Color("1c3143"),8)
-		txt("跳箱练习" if id=="train" else "刀战特训",left_play+sub_w*.5,by+195,20,WHITE,.5)
-		var subtitle="重刀迎击" if id=="duel" else ("%d 条路线"%g.courses().size())
-		txt(subtitle,left_play+sub_w*.5,by+220,14,GOLD if hot else TEXT,.5)
-		left_play+=sub_w+5
-	var opts=[["help","keys","操作说明",0],["settings","gear","游戏设置",156],["exit","exit","退出游戏",310]]
-	for op in opts:
-		var xx=x+op[3]
-		var yy=by+282
-		var color=WHITE if not button(op[0],xx-4,yy-17,121,39) else RED
-		icon(op[1],xx+12,yy,color,.88)
-		txt(op[2],xx+36,yy-1,17,color)
 	var px=width-306
 	if short_round: briefing.prompt(self,g,px-144,height-136)
 	if g.high_routes:
@@ -400,7 +320,7 @@ func _options():
 		txt("普通变异体感染他人后 15 秒内按 E 注射血清，耗时 2 秒。",x+119,y+519,17)
 		txt("血清每局一次。最后 45 秒血清失效，按 E 变身。",x+119,y+552,17)
 	else:
-		var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["全屏显示    F11","full","开" if g.fullscreen else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["镜头动效","motion","开" if g.motion else "关"],["准星颜色","aim","青色" if g.reticle else "白色"]]
+		var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["全屏显示    F11","full","开" if g.is_fullscreen() else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["镜头动效","motion","开" if g.motion else "关"],["准星颜色","aim","青色" if g.reticle else "白色"]]
 		for i in opts.size():
 			var yy=y+135+i*66
 			txt(opts[i][0],x+48,yy,21)
@@ -423,19 +343,34 @@ func _paused():
 		action(["resume","help","settings","again","menu"][i],["继续练习" if g.practice else "继续战斗","操作说明","游戏设置","重新开始","返回主菜单"][i],p.x+44,p.y+117+73*i,372,56,i==0)
 
 func _result():
-	var p=pane("本局战报",674,486)
+	var series=g.series
+	var more=series.has_next()
+	var complete=series.limit>1 and not more
+	var label="全场战报" if complete else "第 %d / %d 回合"%[series.number,series.limit] if more else "终局战报"
+	var p=pane(label,728,534)
 	var x=p.x
 	var y=p.y
-	txt(("人类" if g.human_win else "变异体")+"胜利",center.x,y+162,58,CYAN if g.human_win else RED,.5)
-	txt(g.map_title+"   /   "+("终极变异" if g.ultimate else "经典变异")+"   /   "+("已变异" if g.player.infected else "人类幸存"),center.x,y+224,17,TEXT,.5)
-	var totals=g.player.stats+[str(int(g.survival))+" 秒",g.player.merit()]
+	var victors=series.humans>series.infected if complete else g.human_win
+	txt(g.map_title+"    /    "+("终极变异" if g.ultimate else "经典变异"),x+684,y+51,17,TEXT,1.)
+	txt(("人类" if victors else "变异体")+("赢得比赛" if complete else "胜利"),center.x,y+149,46,CYAN if victors else Front.EMBER,.5)
+	txt("人类   %d"%series.humans,center.x-111,y+212,22,CYAN,.5)
+	txt("VS",center.x,y+212,17,Front.COOL,.5)
+	txt("%d   变异体"%series.infected,center.x+111,y+212,22,Front.EMBER,.5)
+	var summary="个人获胜  %d / %d 回合"%[series.wins,series.limit] if complete else "本局身份     "+g.player.role()
+	txt(summary,center.x,y+255,16,TEXT,.5)
+	var total=series.score(g.player)
+	var stats=total.slice(0,3) if complete else g.player.stats.duplicate()
+	stats.append(int(roundf(series.survival if complete else g.survival)))
+	stats.append(total[3] if complete else g.player.merit())
+	rect(x+44,y+285,640,87,Color("ffffff09"))
 	for i in 5:
-		var xx=x+91+i*123
-		txt(["击杀","感染","总伤害","存活时间","积分"][i],xx,y+268,17,TEXT,.5)
-		txt(totals[i],xx,y+309,27,GOLD if i==4 else WHITE,.5)
-	txt("持刀斩杀   %d 次        额外积分   +%d        最高攻击力   %d%%"%[g.knife_kills,30*g.knife_kills,g.attack_percent],center.x,y+355,16,GOLD,.5)
-	action("menu","返回主菜单",x+44,y+385,245,62,false)
-	action("again","再来一局",x+307,y+385,323,62)
+		var xx=x+108+i*128
+		txt(["击杀","感染","伤害","生存秒数","积分"][i],xx,y+307,16,Front.COOL,.5)
+		txt(stats[i],xx,y+342,24,GOLD if i==4 else WHITE,.5)
+	var count=series.cuts if complete else g.knife_kills
+	txt("持刀斩杀   %d 次        额外积分   +%d        最高攻击力   %d%%"%[count,30*count,series.peak if complete else g.attack_percent],center.x,y+398,16,GOLD,.5)
+	action("menu","返回主菜单",x+44,y+431,245,62,false)
+	action("again","下一回合   %d"%ceili(series.wait) if more else "再来一场",x+307,y+431,377,62)
 
 func _radar_footprint(r:Rect2,view:Transform2D,offset:Vector2):
 	# The 78 px dial has 48 sides. Inside the inscribed circle there is
@@ -498,17 +433,36 @@ func _radar():
 	txt(loc+("    M 选路线" if g.practice or g.circuit.active else ("    M 选守点" if g.outpost.active else "   M")),p.x,197,15,WHITE,.5,true)
 
 func _scoreboard():
-	var p=pane("战绩面板",814,649)
-	for i in 6:
-		txt(["队员","身份","击杀","感染","伤害","积分"][i],p.x+[104,258,393,484,594,719][i],p.y+121,17,TEXT,.5)
-	for f in g.fighters:
-		var yy=p.y+162+f.id*39
-		if f==g.player: rect(p.x+32,yy-17,750,36,Color("ffffff1c"))
-		var c=RED if f.infected else CYAN
-		txt(f.title,p.x+104,yy,17,WHITE,.5)
-		txt(f.role(),p.x+258,yy,17,GOLD if f.hero else c,.5)
-		for k in 3: txt(f.stats[k],p.x+[393,484,594][k],yy,17,WHITE,.5)
-		txt(f.merit(),p.x+719,yy,17,GOLD,.5)
+	var roster=[]
+	for f in g.fighters: roster.append([f,g.series.score(f)])
+	roster.sort_custom(func(a,b): return a[0].id<b[0].id if a[1][3]==b[1][3] else a[1][3]>b[1][3])
+	var live=g.series.limit>1
+	var step=32 if roster.size()>12 else 38
+	var p=pane("全场战绩" if live else "战绩面板",872,185+roster.size()*step)
+	if live:
+		txt("第 %d / %d 回合"%[g.series.number,g.series.limit],p.x+388,p.y+50,18,TEXT,.5)
+		txt("人类  %d"%g.series.humans,p.x+575,p.y+50,19,CYAN,.5)
+		txt("变异体  %d"%g.series.infected,p.x+743,p.y+50,19,Front.EMBER,.5)
+	var cols=[65,145,268,398,492,601,711,802]
+	for i in 8:
+		txt(["排名","队员","当前身份","击杀","感染","伤害","本局分","总分"][i],p.x+cols[i],p.y+119,16,TEXT,.5)
+	var index=0
+	for row in roster:
+		var f=row[0]
+		var stats=row[1]
+		var yy=p.y+155+index*step
+		if f==g.player:
+			rect(p.x+32,yy-step*.5,808,step-1,Color("53ffe428"))
+			rect(p.x+32,yy-step*.5,3,step-1,CYAN)
+		elif index%2==1: rect(p.x+32,yy-step*.5,808,step-1,Color("99deff0b"))
+		var c=Front.EMBER if f.infected else CYAN
+		txt("%02d"%(index+1),p.x+cols[0],yy,16,GOLD if index<3 else Front.COOL,.5)
+		txt(f.title,p.x+cols[1],yy,17,WHITE,.5)
+		txt(f.role(),p.x+cols[2],yy,17,GOLD if f.hero else c,.5)
+		for k in 3: txt(stats[k],p.x+cols[k+3],yy,17,WHITE,.5)
+		txt(f.merit(),p.x+cols[6],yy,17,Front.COOL,.5)
+		txt(stats[3],p.x+cols[7],yy,18,GOLD,.5)
+		index+=1
 
 func _drill_hud():
 	var data=g.courses()[g.drill]
@@ -766,17 +720,7 @@ func _game():
 			txt("V   换进攻方向",width-137,widget+53,16,WHITE,.5)
 			txt("C   返回跳箱",width-137,widget+78,16,TEXT,.5)
 	else:
-		cut(cx-149,9,93,39,Color("0c3145d1"),8)
-		cut(cx+56,9,93,39,Color("621c18c9"),8)
-		cut(cx-62,9,125,39,Color("0d131adb"),8)
-		icon("shield",cx-122,28,CYAN,.73)
-		icon("bio",cx+122,28,RED,.73)
-		txt("%02d"%g.humans,cx-88,27,21,WHITE,.5)
-		txt("%02d"%g.mutants,cx+88,27,21,WHITE,.5)
-		var sec=g.seconds_left()
-		txt("%02d:%02d"%[sec/60,sec%60],cx,26,24,RED if sec<=10 else WHITE,.5)
-		var mode=("终极时刻" if g.finale else "终极变异") if g.ultimate else "经典变异"
-		txt(mode+("   /   一爪感染" if g.lethal_claws else ""),cx,64,14,GOLD if g.finale or g.lethal_claws else WHITE,.5,true)
+		Front.clock(self,g,cx)
 	for i in (0 if g.duel else g.feed.size()):
 		var f=g.feed[i]
 		if f[3]<g.clock: continue

@@ -1,0 +1,104 @@
+extends RefCounted
+
+# Settings apply to the next match. A round can never silently change its
+# roster, nor can a practice session add points to the last match.
+const SIZES=[12,16]
+const LENGTHS=[5,7,13]
+const BREAK=5.
+var size=16
+var length=7
+var number=1
+var limit=1
+var humans=0
+var infected=0
+var wins=0
+var totals={}
+var survival=0.
+var cuts=0
+var peak=100
+var wait=0.
+var closed=false
+var suspended=false
+
+func load_rules(cfg:ConfigFile):
+	var players=cfg.get_value("game","players",16)
+	var rounds=cfg.get_value("game","rounds",7)
+	size=int(players) if players is int and players in SIZES else 16
+	length=int(rounds) if rounds is int and rounds in LENGTHS else 7
+
+func save_rules(cfg:ConfigFile):
+	cfg.set_value("game","players",size)
+	cfg.set_value("game","rounds",length)
+
+func begin(full:bool):
+	number=1
+	limit=length if full else 1
+	humans=0
+	infected=0
+	wins=0
+	totals.clear()
+	survival=0.
+	cuts=0
+	peak=100
+	wait=0.
+	closed=false
+	suspended=false
+
+func has_next():
+	return closed and number<limit
+
+func advance():
+	if not has_next(): return false
+	number+=1
+	closed=false
+	wait=0.
+	suspended=false
+	return true
+
+func score(f):
+	var sum=totals.get(f.id,[0,0,0,0]).duplicate()
+	if not closed:
+		for k in 3: sum[k]+=f.stats[k]
+		sum[3]+=f.merit()
+	return sum
+
+func finish(g):
+	if closed: return
+	if g.human_win: humans+=1
+	else: infected+=1
+	if g.win: wins+=1
+	for f in g.fighters: totals[f.id]=score(f)
+	survival+=g.survival
+	cuts+=g.knife_kills
+	peak=maxi(peak,g.attack_percent)
+	closed=true
+	wait=BREAK if has_next() else 0.
+
+# Choose the four most isolated reserve spawns, then a different nearby
+# supply lane or elevated post for each extra bot. Do not alter map constants.
+func expand(starts:Array,posts:Array,pool:Array,goals:Array):
+	while starts.size()<size:
+		var entrance=pool.front()
+		var distance=-1.
+		for point in pool:
+			var d=closest(point,starts)
+			if d>distance:
+				distance=d
+				entrance=point
+		starts.append(entrance)
+		var target=entrance
+		var best=-INF
+		for point in goals+pool:
+			var gap=closest(point,posts)
+			var length_to_goal=entrance.distance_to(point)
+			if gap<1.65 or length_to_goal<2.2: continue
+			var rank=minf(gap,9.)+minf(point.y,4.)*.88-absf(length_to_goal-10.)*.55
+			if rank>best:
+				best=rank
+				target=point
+		posts.append(target)
+
+func closest(p:Vector3,points:Array):
+	var gap=INF
+	for other in points: gap=minf(gap,p.distance_to(other))
+	return gap

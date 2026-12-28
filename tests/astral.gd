@@ -18,6 +18,7 @@ func check(ok:bool,msg:String):
 func _initialize():
 	g=load("res://main.gd").new()
 	g.prefs_path=""
+	g.series.size=12 # legacy 12-player map and route fixtures
 	root.add_child.call_deferred(g)
 	run.call_deferred()
 

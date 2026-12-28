@@ -4,7 +4,6 @@ extends RefCounted
 # pickups and weapons go through the same code as the last 45 s of a match.
 const UP=Vector3.UP
 const DEFENDERS=4
-const ATTACKERS=8
 var selected=false
 var active=false
 var waiting=0.
@@ -106,7 +105,7 @@ func entries(g,team:Array,at:int=-1)->Array:
 	var selected_points=[first]
 	pool.erase(first)
 	# Spread the other entries around the defences to leave multiple fronts.
-	for i in ATTACKERS-1:
+	for i in g.series.size-DEFENDERS-1:
 		var winner=Vector3.ZERO
 		var high=-INF
 		for pos in pool:
@@ -145,7 +144,7 @@ func begin(g):
 	g.remain=g.FINAL_WINDOW
 	g.outbreak.recent.clear()
 	g.humans=DEFENDERS
-	g.mutants=ATTACKERS
+	g.mutants=g.fighters.size()-DEFENDERS
 	var table=formations(g)
 	station=upcoming(g)
 	if choice(g)<0: rotation[arena(g)]=station+1
