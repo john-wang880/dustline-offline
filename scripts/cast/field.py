@@ -397,7 +397,7 @@ class Field:
         for j in (-1,1):
             def blast(i,q,t,j=j):
                 a=self.socket(q,j)
-                d=V((.042+.011*j,-1,-.11+.026*j))
+                d=V((.042-.0041*j,-1,-.11-.0102*j))
                 k=lift(t,.32,.405,.716,.829)
                 return upward(d,X,a)@R('Z',661*t*j), (k,k,k*(.976+.024*cos(t*tau*9)))
             p=self.body('死亡射线 '+str(j),'beam',blast)
