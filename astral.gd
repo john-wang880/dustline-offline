@@ -44,6 +44,7 @@ const INLAY=0x81503d
 const LANTERN=0xffdf99
 const OBSIDIAN=0x384354
 const SAPPHIRE=0x4377a0
+var connections={}
 var gold_glass=SurfaceTool.new()
 var glass_material:StandardMaterial3D
 var env:Environment
@@ -65,6 +66,17 @@ func location(p:Vector3):
 	if p.x < -4. and p.x> -8.1 and p.y>3.2: return "凌空栈桥"
 	if p.z>12.: return "南市集"
 	return "星井广场"
+
+func assault_goal(p:Vector3,goal:Vector3):
+	# A defender standing on an intermediate crate can be closer to the
+	# ground underneath than to a connected polygon on the upper platform.
+	if p.y<goal.y-.72 and goal.y>1.05:
+		for d in DRILLS:
+			if absf(goal.x-d.start.x)>1.48: continue
+			for j in 2:
+				if absf(goal.z-d.centers[j])<1.45 and absf(goal.y-d.heights[j])<.15:
+					return Vector3(d.start.x,0,d.centers[0]+2.44)
+	return goal
 
 func jump_lane(p:Vector3,goal:Vector3) -> Vector3:
 	if goal.y<1.1: return V
@@ -173,6 +185,24 @@ func illuminate(day:bool):
 	env.ambient_light_energy=.565
 	env.fog_light_color=Color("868bbc")
 	env.fog_density=.00543
+
+func _nav():
+	super._nav()
+	region.navigation_layers=3
+	for r in ladders:
+		_connect_path(r.foot+r.normal*.86,r.foot-r.normal*.86+Y*r.top,"ladder")
+	_connect_path(Vector3(18.856,4.85,6.328),Vector3(22.67,5.50,6.328),"gap")
+	_connect_path(Vector3(24.15,5.50,-5.01),Vector3(24.15,4.454,-9.49),"gap")
+	_connect_path(Vector3(19.406,4.454,-9.317),Vector3(14.967,3.65,-9.317),"gap")
+
+func _connect_path(a:Vector3,b:Vector3,kind:String):
+	var link=NavigationLink3D.new()
+	link.start_position=a
+	link.end_position=b
+	link.navigation_layers=2
+	link.enter_cost=.51
+	connections[link.get_instance_id()]={"a":a,"b":b,"kind":kind}
+	add_child(link)
 
 func _ground():
 	slab(0,0,58.,53.,.43,FIELD,-.43)

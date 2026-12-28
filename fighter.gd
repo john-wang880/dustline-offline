@@ -38,6 +38,7 @@ var jump_buffer := 0.0
 var grace := 0.0
 var climbing := false
 var approach := {}
+var pursuit=preload("res://pursuit.gd").new()
 var respawn := 0.0:
 	set(value):
 		respawn=value
@@ -138,6 +139,8 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	grace=0.
 	climbing=false
 	approach={}
+	pursuit.clear()
+	stuck=0.
 	if mut!=infected: infections=0
 	infected=mut
 	alpha=mut and leader
@@ -378,7 +381,7 @@ func _plan():
 	# Some attackers take a direct ladder shortcut while the rest flank via ramps.
 	if not climbing:
 		approach={}
-		if infected and id%3!=0 and position.y<.65 and destination.y>2.85:
+		if infected and not game.city and id%3!=0 and position.y<.65 and destination.y>2.85:
 			var best_cost=27.
 			for ladder in game.map.ladders:
 				var goal=ladder.foot+ladder.normal*.76
@@ -391,8 +394,11 @@ func _plan():
 					approach=ladder
 	if not approach.is_empty():
 		destination=approach.foot+approach.normal*.76
-	path=NavigationServer3D.map_get_path(get_world_3d().navigation_map,position,destination,true)
-	path_index=1 if path.size()>1 else 0
+	if infected and game.city:
+		pursuit.plan(self)
+	else:
+		path=NavigationServer3D.map_get_path(get_world_3d().navigation_map,position,destination,true)
+		path_index=1 if path.size()>1 else 0
 	if position.distance_to(last_pos)<.12 and position.distance_to(destination)>1.8:
 		stuck+=think
 	else:
@@ -425,7 +431,7 @@ func _bot(dt:float):
 	think-=dt
 	if think<=0 or (foe!=null and (foe.infected==infected or foe.respawn>0)): _plan()
 	var dir=Vector3.ZERO
-	while path_index<path.size() and ((path[path_index]-position)*MASK_XZ).length_squared()<.26:
+	while path_index<path.size() and path_index!=pursuit.index and ((path[path_index]-position)*MASK_XZ).length_squared()<.26:
 		path_index+=1
 	if path_index<path.size():
 		dir=((path[path_index]-position)*MASK_XZ).normalized()
@@ -498,6 +504,7 @@ func _bot(dt:float):
 	if bounding: speed=minf(speed,4.2)
 	if chill>0: speed*=.65
 	if hurt>.35: speed*=.7
+	if infected and game.city and pursuit.follow(self,dt,speed): return
 	simulate(dt,dir,speed,jump)
 
 func react_to_blade(heavy:bool) -> void:
