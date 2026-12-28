@@ -2,6 +2,15 @@
 
 本分支保存已构建的原生桌面游戏。[主分支](https://github.com/john-wang880/dustline-offline)包含 Godot 源码、截图和操作说明。
 
+## 2.4.0
+
+[查看本版操作说明](https://github.com/john-wang880/dustline-offline/blob/3f48c1e69e0b8333c9b1fc12beacc791f4aa1ad2/PLAY.txt)
+
+- [下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Windows-x64.zip)
+- [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Linux-x64.zip)
+- [日晷回廊、重刀截击与母体飞扑](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Intercept.mp4)
+- [源码包](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Source.zip) · [SHA-256 校验值](v2.4.0/SHA256SUMS.txt)
+
 ## 2.3.0
 
 [查看本版操作说明](https://github.com/john-wang880/dustline-offline/blob/b28ba61be2a1c5c0d92494387f632b92e272a678/PLAY.txt)
