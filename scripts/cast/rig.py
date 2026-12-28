@@ -63,7 +63,7 @@ class Skeleton:
         self.bone('Head','Neck',p,p+Z*20*b.skull)
         if b.creature:
             self.bone('Jaw','Head',p+V((0,-1.5,8))*b.skull,p+V((0,-13,-1))*b.skull)
-            self.bone('Crest','Head',p+V((0,3,15))*b.skull,p+V((0,13,25))*b.skull)
+            self.bone('Crown','Head',p+V((0,3,15))*b.skull,p+V((0,13,25))*b.skull)
         for s,k in SIDES:
             hip=V((s*b.hips,0,z))
             knee=V((s*(b.hips+2),-2.85-b.lean,z*.543))
@@ -95,12 +95,12 @@ class Skeleton:
                 p=u+V((0,1.8,1.4))*b.bulk
                 self.bone('Mantle'+k,'UpperChest',p,p+V((s*6,9.5,10)),Y)
                 p=V((s*10*b.bulk,-h*.58+10*b.bulk,z+d*.7))
-                self.bone('Fin'+k,'Chest',p,p+V((s*13,14,4)),Z)
+                self.bone('Drape'+k,'Chest',p,p+V((s*13,14,4)),Z)
         if b.creature:
-            p=V((0,7*b.bulk,z+5))
+            p=V((10.31,8.15,2.07))*b.bulk+Z*z
             for i in range(4):
-                p=self.bone('Tail'+str(i+1),'Hips' if not i else 'Tail'+str(i),p,
-                    p+V((0,14,-(12,8,3,-3)[i]))*b.bulk)
+                p=self.bone('Strap'+str(i+1),'Hips' if not i else 'Strap'+str(i),p,
+                    p+V((1.74,(5.4,1.17,-.47,1.34)[i],-7.14))*b.bulk)
     def chain(self,name,k,p,d,lens,hint):
         link='Hand'+k
         for i,length in enumerate(lens):
@@ -137,7 +137,7 @@ class Skeleton:
             k='Body'
             if any(name.startswith(d) for d in DIGITS):k='Hands'
             if name.startswith('Grip'):k='Sockets'
-            if name.startswith(('Mantle','Crest','Fin','Jaw','Tail')):k='Growth'
+            if name.startswith(('Mantle','Crown','Drape','Jaw','Strap')):k='Growth'
             tabs[k].assign(data.bones[name])
             data.bones[name].color.palette={'Body':'THEME04','Hands':'THEME03','Sockets':'THEME09','Growth':'THEME02'}[k]
         if not self.b.creature:data.collections.remove(tabs['Growth'])

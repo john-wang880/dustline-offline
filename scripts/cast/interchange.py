@@ -69,12 +69,20 @@ def export(path,groups,segments):
     for ob in obs:
         ob.hide_set(False)
         ob.select_set(True)
+    painted=any(o.type=='MESH' and o.data.color_attributes.get('Weather') for o in obs)
+    if painted:
+        # Bake the wear multiplier into COLOR_0. Procedural relief stays in Blender.
+        for mat in {m for ob in obs if ob.type=='MESH' for m in ob.data.materials}:
+            node=mat.node_tree.nodes.get('Principled BSDF')
+            for link in list(node.inputs['Roughness'].links):mat.node_tree.links.remove(link)
+            node.inputs['Roughness'].default_value=mat.roughness
     portable_materials([('',o) for o in obs if o.type=='MESH'])
     bpy.context.view_layer.update()
     out=path.with_name('.'+path.stem+'.tmp.glb')
     status=bpy.ops.export_scene.gltf(filepath=str(out),check_existing=False,
         use_selection=True,export_format='GLB',export_yup=True,export_extras=True,
         export_texcoords=True,export_normals=True,export_materials='EXPORT',export_cameras=False,
+        export_vertex_color='ACTIVE' if painted else 'MATERIAL',
         export_lights=False,export_skins=True,export_morph=False,export_apply=False,
         export_animations=True,export_animation_mode='SCENE',export_anim_scene_split_object=False,
         export_frame_range=True,export_frame_step=1,export_force_sampling=True,

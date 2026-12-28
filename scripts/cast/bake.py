@@ -230,7 +230,8 @@ def check_samples(sc,rig,book,samples,at_frames=None):
                 if bn.startswith('Hand'):maxhand=max(maxhand,(p.start(bn)-previous[1].start(bn)).length)
         previous=(i,p)
     assert maxpos<.015 and maxprop<.035 and maxangle<.0003,(book.uid,maxpos,maxprop,maxangle)
-    assert spins<65 and maxhand<24,(book.uid,spins,maxhand)
+    budget=24*getattr(book,'arm_unit',1.)
+    assert spins<65 and maxhand<budget,(book.uid,spins,maxhand,budget)
     return dict(translation_error=round(maxpos*unit,9),axis_error=round(maxangle,9),
                 prop_error=round(maxprop*unit,9),arm_step=round(spins,3),wrist_step=round(maxhand*unit,6))
 def desc(crew,sc,rig,role,book):
