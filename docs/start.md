@@ -22,6 +22,10 @@
 |枪械数值|[simulation.json](../catalog/simulation.json) 和 [gameplay.csv](../catalog/gameplay.csv)|弹量、换弹、射击频率、护甲、部位伤害与技能条件|
 |变异技能数值|[mutation.json](../catalog/mutation.json) 和 [mutants.csv](../catalog/mutants.csv)|普通体与两种母体的公开记录与试算估值|
 
+## 第一人称手臂
+
+[主观视角小包](Archive16-FirstPerson-Starter.zip)里每种装备有两个版本。需要原生材质和变焦时打开 `foreground` 中的 Blender 工程，做引擎的独立透明视口时可取 `foreglb` 中的 GLB。两版均配有 07 主观和 08 瞄准镜头。小包中 12 件合计 70 段动作，附原帧号与用法。更多细节见[镜头说明](../integration/firstperson/README.md)。
+
 ## 在 Blender 中操作
 
 [素材取用面板](../integration/blender/README.md)可自动按编号追加关联的模型、武器和技能集合。按 N 选择 Archive 16，在搜索框内输入编号。追加到自己的场景后可直接移动整套装配。需要摄影棚或原帧率时点「作为新场景」。[换弹动作预览](Blender-Panel.png) · [铁甲盾预览](Blender-Armor.png)

@@ -3,7 +3,7 @@ import bpy
 from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
 import bpy.utils.previews
-from . import library as lib
+from . import library as lib, viewmodel
 
 _PICS = None
 _RANGES = {}
@@ -138,6 +138,7 @@ class ARCHIVE16_OT_place(bpy.types.Operator):
     uid: StringProperty(options={'HIDDEN'})
     variant: StringProperty(options={'HIDDEN'})
     new_scene: BoolProperty(default=False, options={'HIDDEN'})
+    use_foreground: BoolProperty(default=False, options={'HIDDEN'})
 
     @classmethod
     def poll(cls, context):
@@ -145,6 +146,8 @@ class ARCHIVE16_OT_place(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
+        if properties.use_foreground:
+            return "追加透明背景的第一人称副本，隐藏头部和身体，添加按握持位置校准的主观镜头"
         if properties.new_scene:
             return "追加独立场景并切换到该场景，保留原帧率、摄影棚和相机"
         return cls.bl_description
@@ -159,7 +162,14 @@ class ARCHIVE16_OT_place(bpy.types.Operator):
             self.report({'WARNING'},"请选择一个素材版本")
             return {'CANCELLED'}
         try:
-            if self.new_scene:
+            if self.use_foreground:
+                if variant!="gear":
+                    raise ValueError("需要人物持械场景")
+                profile = viewmodel.read(uid)
+                scene = lib.append_scene(context,stock,uid,variant)
+                viewmodel.configure(scene,uid,profile)
+                viewmodel.switch(context,scene,"hip")
+            elif self.new_scene:
                 lib.append_scene(context,stock,uid,variant)
             else:
                 lib.append_asset(context,stock,uid,variant,p.at_cursor)
@@ -167,6 +177,27 @@ class ARCHIVE16_OT_place(bpy.types.Operator):
             self.report({'ERROR'},str(error))
             return {'CANCELLED'}
         self.report({'INFO'},lib.name_for(uid,variant)+" 已追加")
+        return {'FINISHED'}
+
+
+class ARCHIVE16_OT_lens(bpy.types.Operator):
+    bl_idname = "archive16.lens"
+    bl_label = "查看主观镜头"
+    bl_description = "切换这个主观动作场景的相机"
+    bl_options = {'UNDO'}
+
+    slot: StringProperty(default="hip")
+
+    @classmethod
+    def poll(cls, context):
+        return bool(context.scene and context.scene.get("archive16_fps"))
+
+    def execute(self, context):
+        try:
+            viewmodel.switch(context,context.scene,self.slot)
+        except ValueError as error:
+            self.report({'ERROR'},str(error))
+            return {'CANCELLED'}
         return {'FINISHED'}
 
 
@@ -337,6 +368,9 @@ def draw_detail(out,p,uid,variant,record,available,context):
     if available[variant].startswith(("action/","cast/","studio/","equipped/")):
         separate = op.operator("archive16.append",text="作为新场景",icon='SCENE_DATA')
         separate.uid,separate.variant,separate.new_scene = uid,variant,True
+        if variant=="gear":
+            fp = op.operator("archive16.append",text="新建第一人称场景",icon='CAMERA_DATA')
+            fp.uid,fp.variant,fp.use_foreground = uid,variant,True
     if context.mode != 'OBJECT':
         out.label(text="请先回到物体模式",icon='INFO')
     return
@@ -385,6 +419,11 @@ class ARCHIVE16_PT_takes(bpy.types.Panel):
     def draw(self, context):
         out = self.layout
         sc = context.scene
+        if sc.get("archive16_fps"):
+            row = out.row(align=True)
+            for slot, label in viewmodel.SLOTS.items():
+                active = bool(sc.camera and sc.camera.get("archive16_slot")==slot)
+                row.operator("archive16.lens",text=label,depress=active).slot = slot
         if current(sc) in _RANGES:
             preview(out,"","","reset","恢复原预览区间和帧号")
         stock, hits, uid, variant = inputs(state(context))
@@ -416,7 +455,7 @@ class ARCHIVE16_PT_takes(bpy.types.Panel):
 
 
 CLASSES = (ARCHIVE16_PG_search, ARCHIVE16_OT_scan, ARCHIVE16_OT_select,
-           ARCHIVE16_OT_from_selection, ARCHIVE16_OT_place, ARCHIVE16_OT_range,
+           ARCHIVE16_OT_from_selection, ARCHIVE16_OT_place, ARCHIVE16_OT_lens, ARCHIVE16_OT_range,
            ARCHIVE16_PT_shelf, ARCHIVE16_PT_takes)
 
 

@@ -1,0 +1,110 @@
+"""Build the smaller paired .blend and .glb first-person studio kits."""
+import argparse,csv,hashlib,io,json,os,shutil,tempfile,zipfile
+from pathlib import Path
+from ledger import ROOT,table
+from distribute import digest,check_zip
+from adaptor import PACKS
+
+THIS=ROOT/'integration/firstperson'
+STAGE=ROOT/'integration/dustline'
+MINI={key for key in PACKS['starter'] if key[0] in 'ABCD'}
+ALL={r['道具编号'] for r in table('equipped.csv')}
+assert len(MINI)==12 and len(ALL)==248
+
+
+def select(rows,ids,field='id'):
+    return [r for r in rows if r[field] in ids]
+
+
+def ledger(path):
+    with path.open(encoding='utf-8-sig') as s:
+        return list(csv.DictReader(s))
+
+
+def pages(rows):
+    out=io.StringIO()
+    t=csv.DictWriter(out,rows[0].keys(),lineterminator='\n')
+    t.writeheader()
+    t.writerows(rows)
+    return out.getvalue().encode('utf-8-sig')
+
+
+def manifest(glbs):
+    profiles=json.loads((STAGE/'framing.json').read_text())
+    items={r['id']:dict(title=r['name'],sha256=r['sha256'],frames=int(r['frames']),
+            rig=r['rig'],profile=profiles[r['id']],clips=[]) for r in glbs}
+    for s in table('segments.csv'):
+        if s['编号'] in items:
+            items[s['编号']]['clips'].append(dict(key=s['GLB动作名'],title=s['动作名称'],start=int(s['起始帧']),end=int(s['结束帧'])))
+    return json.dumps(dict(version=1,fps=24,items=items),ensure_ascii=False,separators=(',',':'))+'\n'
+
+
+def sample_docs(glbs):
+    yield 'fp/manifest.json',manifest(glbs).encode()
+    for name in ('project.godot','preview.gd','preview.tscn','fp/hands.gd','fp/README.md','Studio.otf','OFL.txt'):
+        yield name,(THIS/name).read_bytes()
+    yield 'fp/finish.gd',(STAGE/'finish.gd').read_bytes()
+    for filename in sorted((STAGE/'finish').glob('*')):
+        if filename.suffix in ('.png','.json'):
+            yield 'fp/finish/'+filename.name,filename.read_bytes()
+    yield 'fp/finish/.gdignore',b''
+
+
+def prepare(args):
+    ids=MINI if args.mini else ALL
+    charts={}
+    shots={}
+    for base,report,name in [(args.blend,args.blend_list,'foreground'),(args.glb,args.glb_list,'foreglb')]:
+        if not report:continue
+        charts[name]=sorted(select(ledger(report),ids),key=lambda r:r['id'])
+        assert {r['id'] for r in charts[name]}==ids
+        for row in charts[name]:
+            source=base/Path(row['path']).name
+            assert digest(source)==row['sha256'],source
+            shots[row['path']]=(source,row['sha256'])
+    target=args.out
+    if args.sample_only:
+        assert not args.blend_list and 'foreglb' in charts
+        shots={}
+    if not (args.sample_only or args.sample):
+        assert len(charts)==2
+    assert charts and target.suffix=='.zip'
+    target.parent.mkdir(parents=True,exist_ok=True)
+    root='Archive16/'
+    with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+        path=Path(temp)/target.name
+        with zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED,compresslevel=3) as z:
+            guide=(THIS/'README.md').read_text()
+            if args.sample_only or args.sample:
+                for name,content in sample_docs(charts['foreglb']):
+                    z.writestr(root+'FirstPerson/'+name,content)
+                intro=(THIS/'fp/README.md').read_text()
+                guide=(intro if args.sample_only else (guide+'\n\n'+intro))
+            z.writestr(root+'使用说明.md',guide.encode('utf-8-sig'))
+            for name,rows in charts.items():
+                z.writestr(root+'catalog/'+name+'.csv',pages(rows))
+            z.writestr(root+'catalog/segments.csv',pages(select(table('segments.csv'),ids,'编号')))
+            z.writestr(root+'catalog/firstperson.csv',
+                pages([{k:v for k,v in r.items() if k not in ('Blender工程','动画GLB')} for r in
+                       select(table('equipped.csv'),ids,'道具编号')]))
+            for name,(source,sha) in shots.items():
+                z.write(source,root+name,compress_type=zipfile.ZIP_STORED if name.endswith('.blend') else zipfile.ZIP_DEFLATED)
+        check_zip(path)
+        with zipfile.ZipFile(path) as z:
+            for name,(source,sha) in shots.items():
+                with z.open(root+name) as entry:assert hashlib.file_digest(entry,'sha256').hexdigest()==sha
+        os.replace(path,target)
+    print('ARMS_ZIP_OK',len(ids),len(shots),target.name,digest(target),flush=True)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--blend',type=Path)
+    p.add_argument('--blend-list',type=Path)
+    p.add_argument('--glb',type=Path)
+    p.add_argument('--glb-list',type=Path,required=True)
+    p.add_argument('--mini',action='store_true')
+    p.add_argument('--sample',action='store_true')
+    p.add_argument('--sample-only',action='store_true')
+    p.add_argument('--out',type=Path,required=True)
+    prepare(p.parse_args())

@@ -14,6 +14,8 @@
 
 [12 款持械操作合片](docs/Archive16-Demo.mp4)为 73 秒的分章视频。可直接查看 AK47 换弹、夺命双镰变形、南瓜高爆投掷及皓月神弓拉弓的手部动作。
 
+**[第一人称入门包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-FirstPerson-Starter.zip)** 含 12 份独立的 Blender 主观镜头工程和对应的 12 份轻量 GLB。解压后直接打开 `foreground/A002.blend`，按 F12 生成透明 PNG。切到 08 看瞄准。轻量版在 `foreglb`，保留 55 个关节和原来的动作，移除手臂以外的人物网格。见[使用说明](integration/firstperson/README.md)和[换弹透明图](docs/FirstPerson-Reload.png)。
+
 **[Blender 原生入门包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Blender-Starter.zip)** 含 45 个可编辑工程和一个本地取用面板。打开 `equipped/A002.blend` 看换弹，打开 `cast/V005.blend` 看技能。要追加到自己的工程，可从磁盘安装内层的 Archive16-Tools.zip，按 N 打开 Archive 16，指定解压后的根目录。详见[取用面板说明](integration/blender/README.md)、[持械预览](docs/Blender-Panel.png)、[铁甲体预览](docs/Blender-Armor.png)和[45 个工程的测试记录](catalog/blender_starter.csv)。
 
 只用浏览器时，可以先下载下面任一份，完整解压后用近期版本的浏览器打开 HTML。内置模型与界面都能离线用。

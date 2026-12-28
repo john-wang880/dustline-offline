@@ -7,7 +7,7 @@ from adaptor import PACKS
 SOURCE = ROOT/'integration/blender'
 INDEX = SOURCE/'archive16.json'
 FOLDER='archive16/'
-PARTS = ('__init__.py','library.py','panel.py','archive16.json','README.md')
+PARTS = ('__init__.py','library.py','panel.py','viewmodel.py','archive16.json','README.md')
 SAMPLE = set(PACKS['starter'])
 
 def build():
@@ -101,6 +101,7 @@ def extension(doc,thumbbase,target,partial=False):
     def pack(z):
         for source in PARTS:
             z.write(SOURCE/source,FOLDER+source)
+        z.write(ROOT/'integration/dustline/framing.json',FOLDER+'framing.json')
         for group,collection in [('thumbs',ids),('glow',more)]:
             for k in sorted(collection):
                 file=thumbbase/group/(k+'.webp')
@@ -109,7 +110,8 @@ def extension(doc,thumbbase,target,partial=False):
     def check(z):
         assert z.read(FOLDER+'archive16.json').decode()==write_text(doc)
         if not partial:
-            assert len(z.namelist())==len(PARTS)+len(ids)+len(more)
+            assert len(z.namelist())==len(PARTS)+1+len(ids)+len(more)
+        assert len(json.loads(z.read(FOLDER+'framing.json')))==248
         for name in z.namelist():
             raw=z.read(name)
             if name.endswith('.webp'):assert raw[:4]==b'RIFF' and raw[8:12]==b'WEBP'
@@ -131,7 +133,7 @@ studio 是单件武器，action 是 48 帧光效，equipped 是持械，cast 是
 偏好设置 → 插件 → 右上菜单 → 从磁盘安装，选中内层 ZIP，启用 Archive 16。
 在 3D 视图按 N，点 Archive 16，把根目录指向解压后的 Archive16 文件夹。
 在搜索框输入编号或名称，选择版本，点击「加入当前场景」或「作为新场景」。
-只有在明确点按钮时才会改变场景、预览区间或帧号。详见 Blender使用说明.md。
+已选择「持械」时点「新建第一人称场景」，可用 07 和 08 两个机位预览并渲染透明背景图。\n只有在明确点按钮时才会改变场景、预览区间或帧号。详见 Blender使用说明.md。
 来源术语供历史检索，模型、技能表现和动作独立制作。数据包含试算。'''
     def fill(z):
         def include(what,name):z.write(what,prefix+name,compress_type=zipfile.ZIP_STORED)

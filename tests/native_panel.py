@@ -94,7 +94,29 @@ def trial():
             end(bpy.ops.archive16.preview(uid=uid,variant=kind,key='*',frame=17))
             assert incoming.frame_current==17 and incoming.frame_preview_end==48
         bpy.context.window.scene=start
-    assert len(bpy.data.scenes)==5
+    count = 5
+    if addon.bl_info['version']>=(1,1,0):
+        for uid in ['A002','C035','D010']:
+            end(bpy.ops.archive16.append(uid=uid,variant="gear",use_foreground=True))
+            incoming=bpy.context.scene
+            count+=1
+            assert incoming!=start and incoming["archive16_fps"]
+            assert incoming.render.film_transparent and incoming.camera.get("archive16_slot")=="hip"
+            arms=[o for o in incoming.objects if o.type=='MESH' and o.name.startswith('P') and not o.hide_render]
+            assert len(arms)==4
+            assert all(o.name[5:7] in {'04','05'} for o in arms)
+            end(bpy.ops.archive16.lens(slot="aim"))
+            assert incoming.camera.get("archive16_slot")=="aim"
+            end(bpy.ops.archive16.lens(slot="hip"))
+            if uid=="A002":
+                eye=incoming.camera.matrix_world.translation.copy()
+                incoming.frame_set(83)
+                assert (incoming.camera.matrix_world.translation-eye).length>.1
+                incoming.frame_set(115)
+                assert (incoming.camera.matrix_world.translation-eye).length<1e-5
+            bpy.context.window.scene=start
+        assert not start.camera and start.render.fps==30 and start.frame_current==34
+    assert len(bpy.data.scenes)==count
     print("LIBS_AT_APPEND",[(f.name,len(f.users_id),f.users) for f in bpy.data.libraries],flush=True)
     assert all(not f.users_id for f in bpy.data.libraries)
     assert len(start.collection.children)==3
@@ -111,7 +133,8 @@ def trial():
         print("LIBS_REOPENED",[(f.name,len(f.users_id),f.users) for f in bpy.data.libraries],flush=True)
         assert len(bpy.data.libraries)==0
         assert len(orig.collection.children)==3
-        assert len(bpy.data.scenes)==5
+        assert len(bpy.data.scenes)==count
+        assert sum(bool(s.get('archive16_fps')) for s in bpy.data.scenes)==count-5
         assert len([o for o in orig.objects if o.get("archive16_id")=="A002"])==2
         assert all(lib.anchor_for(o) for o in orig.objects)
     print("PANEL_TRIAL_OK",len(stock.available),"ids",len(bpy.data.scenes),"scenes",flush=True)
