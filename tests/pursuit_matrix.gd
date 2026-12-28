@@ -3,6 +3,8 @@ extends "res://tests/astral.gd"
 # from each of the eight reserves and twelve starts. Set -- quick to use
 # one actor and only the reserves. Use -- filter name to isolate one post.
 var destinations={
+"blue":Vector3(-17.12,4.02,-1.24),"red":Vector3(-16.645,4.66,-7.443),
+"under":Vector3(-17.16,0,-1.864),"dyer":Vector3(-17.04,0,-7.9),
 "weave":Vector3(-6.543,3.65,9.545),"weave_crate":Vector3(-3.632,4.99,12.202),
 "plank":Vector3(-6.514,3.65,.15),"west":Vector3(-21.465,3.56,1.64),
 "bell":Vector3(15.188,4.85,6.426),"bell_crate":Vector3(18.22,6.176,10.894),

@@ -38,6 +38,16 @@ func complete():
 	sprint_to(0,19.241,PI/2,-1)
 	land(3)
 
+func dyeworks():
+	g.yaw=-1.
+	hold(KEY_W,true)
+	step(9)
+	land(1)
+	sprint_to(2,-2.55,0.,-1)
+	land(2)
+	sprint_to(0,-16.184,-PI/2,1)
+	land(3)
+
 func run():
 	g.set_process(false)
 	g.set_physics_process(false)
@@ -73,6 +83,11 @@ func run():
 	step(42)
 	complete()
 	check(not g.trial.faster and g.trial.seconds>finished and g.trial.record.back()==finished,"slower run preserves record")
+	tap(KEY_Y)
+	step(9)
+	check(g.drill==4 and g.trial.record.is_empty(),"fifth route has independent times")
+	dyeworks()
+	check(g.trial.splits.size()==3 and g.trial.faster,"dyeworks clean run")
 	tap(KEY_Y)
 	check(g.drill==0 and g.trial.record.is_empty() and g.trial.splits.is_empty(),"next wraps with own times")
 	g.go_menu()

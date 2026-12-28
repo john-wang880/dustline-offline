@@ -27,7 +27,11 @@ const COURSES=DRILLS+[
 	{"title":"屋脊折跳","start":Vector3(16.768,4.89,6.37),"yaw":-PI*.5,"heights":[5.50,4.454,3.65],
 	 "xs":[23.481,21.763,14.346],"centers":[5.456,-10.03,-8.687],
 	 "bounds":[Vector2(1.86,2.44),Vector2(3.497,1.647),Vector2(2.44,1.6)],
-	 "directions":["从钟楼向东起跳，落在铜匠铺木板上","左转沿铺顶右侧跑，跳到北吊台","再次左转，越过缺口落上星廊"]}]
+	 "directions":["从钟楼向东起跳，落在铜匠铺木板上","左转沿铺顶右侧跑，跳到北吊台","再次左转，越过缺口落上星廊"]},
+	{"title":"染坊斜跳","start":Vector3(-21.46,3.6,1.62),"yaw":-1.,"heights":[4.02,4.66,3.65],
+	 "xs":[-17.01,-17.03,-11.24],"centers":[-1.22,-7.345,-7.386],
+	 "bounds":[Vector2(1.43,1.85),Vector2(1.44,1.61),Vector2(2.37,1.943)],
+	 "directions":["沿准星方向跑出半步，斜跳到青毯上","向左转，踩着青毯边缘起跳到红毯","向右转，越过巷口落上星廊西端"]}]
 const INDIGO=0x283e63
 const TEAL=0x19747c
 const TURQUOISE=0x2b9597
@@ -54,6 +58,9 @@ var lamps=[]
 var halos=[]
 
 func location(p:Vector3):
+	if -18.55<p.x and p.x< -15.55 and -9.01<p.z and p.z<.61:
+		if p.y>3.64: return "染坊红架" if p.z< -4. else "染坊青架"
+		return "染坊底巷"
 	if p.x>21.74 and -5.86<p.z and p.z<3.47:
 		return "铜匠铺顶" if p.y>5.14 else "铜匠内廊"
 	if p.x>17.26 and p.y>4. and -11.74<p.z and p.z< -8.31: return "北吊台"
@@ -195,6 +202,10 @@ func _nav():
 	_connect_path(Vector3(24.15,5.50,-5.01),Vector3(24.15,4.454,-9.49),"gap")
 	_connect_path(Vector3(19.406,4.454,-9.317),Vector3(14.967,3.65,-9.317),"gap")
 
+	_connect_path(Vector3(-19.445,2.41,-.464),Vector3(-16.858,4.02,-.464),"gap")
+	_connect_path(Vector3(-17.01,4.02,-2.275),Vector3(-17.01,4.66,-6.562),"gap")
+	_connect_path(Vector3(-16.457,4.66,-7.235),Vector3(-12.692,3.65,-7.235),"gap")
+
 func _connect_path(a:Vector3,b:Vector3,kind:String):
 	var link=NavigationLink3D.new()
 	link.start_position=a
@@ -243,6 +254,7 @@ func _courtyard():
 	_weavers()
 	_bell()
 	_west()
+	_dyeworks()
 	_aqueduct()
 	_astrolabe()
 	_stack(4.89,11.44,2.44,2.03,1.43,1,2)
@@ -379,6 +391,44 @@ func _west():
 	ladder(-18.645,1.028,2.41,PI*.5)
 	ramp(-21.46,-4.067,3.446,5.147,2.41,PI)
 
+# Two timber frames carry the drying rugs. The first diagonal leap starts
+# on a narrow crate. A second approach from the street uses the rear ladder.
+func _dyeworks():
+	_rack(Vector3(-17.01,4.02,-1.22),2.64,3.50,TEAL,INDIGO)
+	_rack(Vector3(-17.03,4.66,-7.345),2.68,3.01,RUSSET,ORANGE)
+	# Solid slats provide a backstop up to the underside of the deck.
+	slab(-18.262,-7.36,.216,1.466,4.52,WOOD)
+	for i in 13:
+		box(Vector3(-18.379,.17+.347*i,-7.36),Vector3(.026,.326,1.461),WOOD if i%4 else DARK)
+	ladder(-18.497,-7.36,4.66,-PI*.5)
+
+func _rack(at:Vector3,w:float,d:float,cloth:int,trim:int):
+	bridge(at+Z*d*.5,at-Z*d*.5,w)
+	_rug(at,w-.37,d-.38,cloth,trim)
+	for dx in [-1.,1.]:
+		for dz in [-1.,1.]:
+			var joint=at+X*dx*(w*.5-.172)+Z*dz*(d*.5-.175)
+			var post=Vector3(joint.x,(at.y-.15)*.5,joint.z)
+			var size=Vector3(.184,at.y-.15,.184)
+			box(post,size,DARK)
+			collider(post,size)
+			for y in [.12,at.y-.45]:
+				box(Vector3(joint.x,y,joint.z),Vector3(.219,.135,.219),BRASS)
+			bar(joint-Y*1.016,joint-X*dx*.726-Y*.27,.102,WOOD)
+			bar(joint-Y*1.016,joint-Z*dz*.811-Y*.27,.102,WOOD)
+		# Folded ends hang below the landing, clear of the ladder in the west.
+		var edge=at+X*dx*(w*.5+.006)
+		for j in [-1.,1.]:
+			var fall=.694+.221*j*dx
+			var p=edge+Z*j*(d*.5-.522)
+			box(p-Y*fall*.5,Vector3(.023,fall,.862),cloth)
+			for row in [.081,.219]:
+				box(p-Y*(fall-row)+X*dx*.015,Vector3(.014,.044,.869),TILE)
+			box(p-Y*(fall-.153)+X*dx*.015,Vector3(.014,.071,.869),trim)
+			for n in 11:
+				box(p-Y*(fall+.041)+Z*(n-5)*.076,Vector3(.012,.088,.028),TILE)
+	_lantern(at-Y*.16,.588,true)
+
 func _aqueduct():
 	# An arcade with three full-height routes. The narrow arch leaves
 	# enough clearance along its centre for a defender to counterattack.
@@ -403,6 +453,44 @@ func _aqueduct():
 		var x=-8.71+j*2.582
 		box(Vector3(x,3.527,-5.199),Vector3(2.562,.19,.164),TRIM)
 		box(Vector3(x,3.293,-5.182),Vector3(2.576,.156,.167),TEAL)
+
+	_arcade_inlay()
+
+# Inlaid tile strips point along the playable arcade. Everything is flush
+# with the walkable surface, without any extra collision at jump takeoffs.
+func _arcade_inlay():
+	for i in 21:
+		var x=-12.73+1.258*i
+		var p=Vector3(x,3.653,-7.64)
+		for j in 4:
+			var center=p+Z*(j-1.5)*1.167
+			quad(center-X*.626-Z*.58,center+X*.626-Z*.58,center+X*.626+Z*.58,center-X*.626+Z*.58,FIELD if (j+i)%7 else SAND)
+		for side in [-1.,1.]:
+			var edge=p+Z*side*2.134+Y*.007
+			box(edge,Vector3(1.255,.009,.214),TEAL if i%2==0 else INDIGO)
+			box(edge-Z*side*.179,Vector3(1.255,.009,.04),BRASS)
+			box(edge+Y*.006,Vector3(.102,.006,.102),TILE,Basis(Y,PI*.25))
+		if i%8==1:
+			_compass(p+Y*.009)
+		elif i%4==1:
+			box(p+Y*.009,Vector3(.267,.008,.267),TEAL,Basis(Y,PI*.25))
+			box(p+Y*.016,Vector3(.145,.008,.145),BRASS,Basis(Y,PI*.25))
+	for j in 3:
+		box(Vector3(-13.245,3.668,-7.23+(j-1)*.532),Vector3(.138,.036,.411),BRASS)
+
+func _compass(p:Vector3):
+	for k in 8:
+		var b=Basis(Y,k*PI*.25)
+		var q=p+b.z*.875
+		var left=p+b.z*.315-b.x*.146
+		var right=p+b.z*.315+b.x*.146
+		quad(p,left,q,right,TEAL if k%2 else INDIGO)
+		quad(p+Y*.005,left.lerp(p,.35)+Y*.005,q.lerp(p,.27)+Y*.005,right.lerp(p,.35)+Y*.005,BRASS)
+		var o=p+b.z*1.012
+		box(o,Vector3(.793,.01,.048),TEAL,b)
+		box(o+b.x*.413,Vector3(.097,.014,.097),BRASS,b)
+	box(p+Y*.014,Vector3(.34,.008,.34),TILE,Basis(Y,PI*.25))
+	box(p+Y*.022,Vector3(.216,.008,.216),RUSSET,Basis(Y,PI*.25))
 
 func _vault(x,z,w,d,h):
 	var radius=w*.5
