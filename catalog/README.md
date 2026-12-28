@@ -54,6 +54,8 @@ H004 至 H027 分别记录下列 6 款的三级潜能。部分资料只说明解
 
 [7k7k 武器大全首屏](https://news.7k7k.com/ssjj/wuqi/)的 40 个链接另存为[辅助对照表](secondary.csv)。纳入武器的有 29 个，随身装备 10 个。「鬼雾」链接指向[角色卡](https://news.7k7k.com/content/20160119/768733.html)，从武器中排除。首屏可见条目只作为另一组样本，表中没有统计「点击展开更多」后的追加记录。
 
+另对照了 [07073 主武器第 7 页](https://www.07073.com/ssjj/wqk/main/list_21553_7.html)自 RPK 暗星起至[第 10 页](https://www.07073.com/ssjj/wqk/main/list_21553_10.html)的可读标题与[近战第 4 页](https://www.07073.com/ssjj/wqk/melee/list_21580_4.html)、[第 5 页](https://www.07073.com/ssjj/wqk/melee/list_21580_5.html)。[补充对照](extra_index.csv)共 116 行，按标题所用名称对应 114 个既有编号。M1887 和 M249 各有两个介绍标题。仅凭名称不能判定两处 M249 的具体外观。这些列表只有月日，未用作证明首发年份的来源，部分详情页目前会跳到网站首页。
+
 ## 出处与模型去重
 
 [出处核对表](source_check.csv)列出核对词及所在的标题或正文位置。以 174 个资料页为依据，逐项核对原始标题、页面日期和文字。核对程序排除常见的文末推荐模块，对常规武器先遮去能匹配到的其他款式长名。例如「黄金高爆手雷」不能单独证明「高爆手雷」存在。资料原词与核对位置均通过，不代表同一名称在各年代外观相同。附录中「模式资料」与「形态资料」的用词只核实相应背景。
@@ -76,7 +78,11 @@ H004 至 H027 分别记录下列 6 款的三级潜能。部分资料只说明解
 | 泰坦实验室 | E033 安泰奥斯重炮、E034 咆哮体加特林、E035 辐射炸弹 | [怪物介绍](https://news.4399.com/gonglue/ssjj/xinwen/593229.html) · [成就心得](https://news.4399.com/gonglue/ssjj/yxgl/wf/691019.html) · [绿色弹丸](https://news.4399.com/gonglue/ssjj/yxgl/dt/589224.html) |
 | 绝命突袭 | E036 变异特种兵 AK47、E037 变异狙击手用枪、E038 天煞真空刃 | [关卡介绍第二页](https://news.4399.com/gonglue/ssjj/yxgl/dt/621577_2.html) |
 | 绝命突袭 | E039 虚空装置、E041 音爆弹 | [关卡介绍第三页](https://news.4399.com/gonglue/ssjj/yxgl/dt/621577_3.html) · [防护球与变异 AK 步枪手](https://news.4399.com/gonglue/ssjj/yxgl/wf/633934.html) |
-| 地下墓穴 | E040 牛魔王流星锤 | [2016 年 12 月 28 日攻略](https://news.4399.com/gonglue/ssjj/yxgl/dt/713925.html)中的敌方近战外观，另见玩家持用的 C021。 |
+| 失落之城 | E043 死亡光球、E044 雷电球、E045 导弹雨 | [追踪体嘉尔姆](https://news.4399.com/gonglue/ssjj/yxgl/dt/682160.html) · [墨格拉的雷电球和六枚飞行物](https://news.4399.com/gonglue/ssjj/yxgl/dt/682160_2.html)。第一篇的灵魂爆弹复用音爆弹，归到 E041。 |
+| 绝命突袭与失落之城 | E046 能量网 | [2016 年 4 月](https://news.4399.com/gonglue/ssjj/yxgl/dt/621577.html)和[10 月](https://news.4399.com/gonglue/ssjj/yxgl/dt/682160.html)均有描述。按关卡设施单列一次。 |
+| 地下墓穴 | E040 牛魔王流星锤、E048 蛛网陷阱 | [关卡中的敌方近战外观](https://news.4399.com/gonglue/ssjj/yxgl/dt/713925.html)和[首领的束缚效果](https://news.4399.com/gonglue/ssjj/yxgl/dt/713925_2.html)，玩家持用的流星锤见 C021。 |
+
+E047 对应[2014 年 6 月变异战的缠绕体技能](https://news.4399.com/gonglue/ssjj/xinwen/398408.html)。彩带和光核是原创的静态表现。E036 的检索词「变异哨兵」来自[同期的绝命突袭消息](https://m.juxia.com/news/2016-4-21/190021.html)，两处的怪物名称有所不同，按同一地图的持步枪敌人作检索关联。
 
 ## 各种格式如何对应
 

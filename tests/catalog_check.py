@@ -81,6 +81,18 @@ def check():
         assert r['name']==ref['name']
         assert r['term'] in [r['name'],*ref['aliases'].split('|')]
         assert r['scope']==('常规武器' if uid in proof else '随身道具')
+    # Six archive pages with only a month/day. Compare names, not launch dates.
+    more=read('extra_index.csv')
+    assert len({(r['url'],r['caption']) for r in more})==len(more)
+    for h in more:
+        uid=h['id']
+        item=byid[uid]
+        assert (item['slot'],item['name'])==(h['slot'],h['name'])
+        assert h['term'] in [item['name'],*proof[uid]['aliases'].split('|')]
+        assert h['term'] in h['caption']
+        code={'主武器':'main/list_21553','近战武器':'melee/list_21580'}[h['slot']]
+        assert h['url']==f"https://www.07073.com/ssjj/wqk/{code}_{int(h['page'])}.html"
+        date.fromisoformat('2016-'+h['month_day'])
     stages=defaultdict(set)
     for r in records:
         if r['evidence']=='形态':
@@ -99,6 +111,8 @@ def check():
             '附录的截止日前资料':{'条目':len(appendix),'独立链接':len(set(r['url'] for r in appendix)),
                          '记录类型':dict(Counter(a['evidence'] for a in appendix))},
             '7k7k首屏辅助对照':dict(Counter(r['scope'] for r in from_secondary)),
+            '07073列表标题辅助对照':{'标题':len(more),'对应编号':len({r['id'] for r in more}),
+                                '目录页':len({r['url'] for r in more})},
             '全部日期来源去重数':len(set(r['url'] for r in dated+appendix)),
             '核对范围':'仅检查本项目索引内部的编号、名称、栏位及出处对应关系。范围外未收录的历史物品无法凭本测试排除。'}
     return report

@@ -1,4 +1,4 @@
-"""Sculptures for four early challenge maps, grouped by the contemporary text.
+"""Sculptures for early challenge maps and mode effects, grouped by the contemporary text.
 
 Silhouettes, motifs and material choices here are independently drawn. Enemy
 loadouts do not add any items to the conventional four-slot weapon count.
@@ -533,4 +533,211 @@ CHALLENGE={
     'sentry':sentry, 'crescent':crescent_triplet, 'voidorb':void_orb,
     'taurus':bull_hammer, 'sonic':echo_ball, 'fieldlocker':resupply_station,
 }
+
+
+
+def devour():
+    part('暗红内核')
+    orb(5.11,0,0,7.81,7.81,7.81,'plate',24,14)
+    orb(5.11,0,0,5.55,8.93,5.55,'black',16,12)
+    for s in (-1,1):
+        ring((5.11,7.21*s,0),Y,4.36,.43,'light',32,8)
+        ring((5.11,7.59*s,0),Y,5.4,.17,'glow_red',34,8)
+        orb(5.11,8.91*s,0,1.14,.38,2.91,'light',12,8,False)
+    part('环抱弯角')
+    for k in (0,180):
+        with moved(x=5.11,ry=k+16):
+            forged([(-11.91,4.89,4.81,4.74,.09),(-9.47,8.61,7.31,4.95,1.09),
+                    (-6.34,10.31,9.44,5.61,1.61),(-2.41,11.32,9.69,6.17,2.09),
+                    (4.01,10.01,8.16,6.06,1.76),(8.36,7.69,5.83,4.49,1.24),
+                    (12.71,2.82,2.69,2.57,.08)],'body','trim','light','plate')
+            mark([(-8.14,8.07),(-4.27,9.22),(.07,9.49),(5.71,7.58)],.28,1.79,'accent',.41)
+            gem(-3.86,9.18,1.93,1.14,'light','trim')
+    part('火线尾迹')
+    for j in range(6):
+        with moved(rx=60*j):
+            path=[(3.31,0,7.42),(-1.38,0,6.86),(-9.56,0,7.93),(-13.61,0,5.82),(-26.2+1.24*j,0,6.71)]
+            for i,(a,b) in enumerate(zip(path,path[1:])):
+                rod(a,b,.65-i*.144,'glow_red' if j%2 else 'light',8,0,.49-i*.14,False)
+            for i in range(3):
+                with moved(x=-9.11-4.8*i-1.3*j,z=3.21+1.17*sin(i+j*2),ry=4*i-15):
+                    slab(diamond(0,0,.49,1.96),.58,'accent',b=.13,rim='light')
+
+
+def arc_globe():
+    part('蓝白球芯')
+    orb(0,0,0,6.16,6.16,6.16,'blue',18,12,False)
+    for j in range(6):
+        with moved(ry=j*30,rx=4*j):
+            ring((0,0,0),Z,6.61,.19,'line',34,6)
+    part('电弧')
+    for i in range(9):
+        with moved(ry=40*i):
+            pts=[(.53,0,5.44),(-.51,-.62,8.03),(1.17,-.77,8.81),
+                 (-.43,.23,11.66),(1.52,-.72,10.87),(.97,1.58*sin(i*3.11),14.28+i%3)]
+            cable(pts,.24,'light' if i%2 else 'glow_azure',7)
+            rod(pts[2],(-1.91,.61,11.21),.21,'line',7,.044,.052,False)
+            orb(*pts[-1],.43,.49,.44,'white',10,6,False)
+    part('悬空六角环')
+    for j in (-1,1):
+        with moved(rx=27*j,ry=19+47*j):
+            ring((0,0,0),Y,10.32,.29,'trim',6,8)
+            for i in range(6):
+                with moved(ry=60*i):
+                    slab(diamond(10.32,0,1.27,.84),.73,'body',b=.16,rim='trim')
+                    gem(10.32,0,.43,.68,'light','steel',4)
+    part('闪电浮雕')
+    for s in (-1,1):
+        cy(0,0,5.21*s,6.92*s,4.53,'plate',10,.27,sm=False)
+        ring((0,7.01*s,0),Y,4.21,.26,'light',26,7)
+    panel([(.49,3.56),(-2.45,-.41),(-.27,-.16),(-1.43,-3.51),
+           (2.5,.76),(.43,.4),(1.92,3.61)],.34,7.13,'line',.09,'trim')
+
+
+def flare_fan():
+    """Six independent stylized streaks with sealed blunt ends."""
+    for j in range(6):
+        shift=j-2.5
+        hand(f'飞行物 {j+1:02d}')
+        with moved(x=7.37-abs(shift)*4.37,y=(-1)**j*2.63,z=shift*5.09,
+                   ry=-shift*6.2,rz=(j-3)*2.31):
+            part('圆头与色环')
+            lathe((0,0,0),X,[(-6.71,1.17),(-6.06,1.62),(-4.17,1.39),(1.27,1.49),
+                  (2.19,1.85),(4.18,1.85),(5.39,1.52),(6.47,.82),(6.68,.39)],
+                  'body',12,False,pi/12,bands=['plate','metal','ivory','trim','body','accent','body','light'])
+            for i in range(3):
+                cx(-3.77+.63*i,-3.42+.63*i,0,1.48,'body',n=12,be=.073,sm=False)
+            for i in range(3):
+                with moved(rx=120*i):
+                    box(.11,1.37,2.1,.33,.64,'plate',b=.11,cut=.15)
+                    box(.14,1.54,1.39,.14,.31,'light',b=.049,cut=.06)
+            part('长短双焰')
+            cx(-7.44,-6.44,0,1.56,'metal',n=12,be=.19,sm=False)
+            cx(-7.72,-7.24,0,1.31,'light',n=12,be=.12)
+            slab([(-7.58,-.94),(-10.34,-1.51),(-14.71,-.31),(-17.91,-.64),
+                  (-26.17+.92*j,.36),(-15.71,.48),(-11.47,1.61),(-7.42,.94)],
+                 1.19,'accent',b=.19,rim='trim')
+            panel([(-7.43,.52),(-11.11,.93),(-19.87,.13),(-12.24,-.11),
+                   (-10.74,-.77),(-7.46,-.48)],.37,.61,'light',.087)
+    hand('')
+
+
+CHALLENGE.update({'devour':devour,'arcglobe':arc_globe,'salvo':flare_fan})
+
+
+
+def energy_grid():
+    part('双侧锚柱')
+    for s in (-1,1):
+        with moved(sx=s):
+            box(24.51,0,5.32,35.91,6.6,'plate',b=.54,cut=1.52)
+            box(25.76,0,3.23,30.11,7.03,'body',b=.64,cut=1.37)
+            box(22.45,0,1.11,32.54,4.31,'light',b=.23,cut=.48)
+            for j in (-1,1):
+                with moved(sz=j):
+                    box(24.76,14.03,8.14,9.81,9.27,'body',b=.59,cut=1.67)
+                    box(24.74,14.47,8.28,1.28,9.51,'trim',b=.15,cut=.35)
+                    panels(24.71,16.47,3.3,.53,.56,4.84,'light',.12,.13)
+            for k in range(5):
+                panels(25.37,6.28-3.13*k,2.34,1.64,.53,3.73,'metal',.14,.44,27)
+                panels(25.37,6.28-3.13*k,1.61,.58,.25,4.06,'light',.061,.18,27)
+            box(24.61,-18.37,12.63,3.38,14.43,'metal',b=.69,cut=1.12)
+            box(24.41,-16.71,10.19,1.63,12.61,'furn',b=.34,cut=.51)
+    part('限界光栅')
+    for z in (-15.36,15.36):
+        cx(-22.74,22.74,z,.41,'light',n=8)
+        cx(-22.74,22.74,z*1.08,.161,'glow_azure',n=8)
+    for i in range(-5,6):
+        for s in (-1,1):
+            x=i*6.1
+            minimum=max(-15.27,-22.49-x)
+            maximum=min(15.27,22.49-x)
+            if maximum-minimum>.02:
+                rod((x+minimum,s*.16,minimum*s),(x+maximum,s*.16,maximum*s),
+                    .143,'line' if s==1 else 'glow_azure',7,.04)
+    for i in range(-3,4):
+        for j in range(-2,3):
+            if (i+j)%2:
+                orb(i*6.1,0,j*6.1,.45,.43,.47,'light',8,6,False)
+    part('中央标识')
+    slab(regular(0,0,7.11,6,pi/6),1.79,'plate',b=.36,rim='trim')
+    panel(regular(0,0,5.87,6,pi/6),.31,1.02,'well',.095,'light')
+    for s in (-1,1):
+        ring((0,1.15*s,0),Y,4.36,.41,'light',30,8)
+        box(0,0,8.73,.91,.76,'light',s*1.21,.17,.29,-34)
+
+
+def green_ribbons():
+    # Three looping cords describe the crowd-control visual. Purely decorative.
+    part('碧色内珠')
+    orb(0,0,0,4.99,4.99,4.99,'jadeglass',20,12)
+    for i in range(3):
+        with moved(ry=i*60,rx=-12+i*12):
+            ring((0,0,0),Z,5.14,.29,'light',28,7)
+    part('缠绕光索')
+    for i in range(3):
+        with moved(rx=120*i+14):
+            path=[]
+            for j in range(46):
+                t=j/45
+                a=t*tau*1.31
+                radius=5.43+1.28*sin(a*2)
+                path.append((7.67-t*18.34,radius*sin(a),radius*cos(a)))
+            for j,(a,b) in enumerate(zip(path,path[1:])):
+                w=.486+.21*sin(j*.23)
+                rod(a,b,w,'accent' if j%5 else 'trim',7,0,w+.021,False)
+                orb(*a,w,w,w,'body' if j%5==1 else 'light',7,4,False)
+            part('环带末梢')
+            for j,x in enumerate([path[0],path[-1]]):
+                with moved(*x):
+                    orb(0,0,0,.88,.84,.84,'trim',9,6,False)
+                    with moved(sx=1 if j==0 else -1):
+                        slab([(0,.42),(2.26,1.58),(5.38,1.02),(3.94,.44),
+                              (1.68,-.52),(.23,-.38)],.66,'body',b=.18,rim='trim')
+                        gem(1.67,.46,.39,.62,'light','trim')
+            part('缠绕光索')
+    part('三角星芒')
+    for j in range(7):
+        with moved(rx=360*j/7):
+            with moved(x=-1.62+2.58*cos(j),z=7.01+1.22*sin(2*j),ry=-27):
+                slab(diamond(0,0,1.37,.71),.63,'light',b=.18,rim='trim')
+
+
+def hanging_web():
+    part('放射悬丝')
+    # The radial and ring strands follow the same curved surface in 3D.
+    n=11
+    def anchor(i,p):
+        a=(i%n)*tau/n+.17
+        r=17.22*(1+.083*sin(4.3*(i%n)))*p
+        d=4.38*(1-p)**2+1.41*p*sin(3*a)
+        return A((r*cos(a),d,r*sin(a)*.91-3.77*(1-p)))
+    for i in range(n):
+        curve=[anchor(i,j/7) for j in range(8)]+[anchor(i,1.27)]
+        cable(curve,.21,'edge',7,False)
+        orb(*curve[-1],.52,.47,.49,'light',9,5,False)
+    part('弯曲横丝')
+    for j in range(1,8):
+        for i in range(n):
+            p,q=anchor(i,j/7),anchor(i+1,j/7)
+            c=anchor(i,0)
+            mid=(p.lerp(q,.51)).lerp(c,.055+.017*sin(j*3+i))
+            mid.y-=.23*j/7
+            rod(p,mid,.121,'line' if j%3==0 else 'trim',6,0)
+            rod(mid,q,.121,'line' if j%3==0 else 'trim',6,0)
+            orb(*p,.243,.196,.244,'chrome',7,5)
+    part('蓝色悬珠')
+    for i,j in [(1,4),(4,6),(9,5),(7,4),(8,7),(3,4),(5,7)]:
+        pos=anchor(i,j/7)
+        with moved(*pos):
+            lathe((0,0,0),Z,[(-2.06,.16),(-1.61,.81),(-.98,.71),
+                  (-.36,.27),(0,.16)],'lens',10,True,bands=['body','blue','light','trim'])
+            orb(-.23,-.67,-1.18,.19,.21,.28,'white',8,5)
+    part('交点晶结')
+    with moved(*anchor(0,0)):
+        slab(regular(0,0,1.91,6,pi/6),1.32,'plate',b=.29,rim='trim')
+        gem(0,0,.69,1.22,'light','metal',6)
+
+
+CHALLENGE.update({'lattice':energy_grid,'bindorb':green_ribbons,'starnet':hanging_web})
 

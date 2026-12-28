@@ -100,8 +100,9 @@ def audit(path,rows,deep=False):
         assert root.scale.x>0 and max(root.scale)-min(root.scale)<1e-5,uid
         subs=[o for o in c.objects if o.parent and o.type=='EMPTY']
         features=set(r['features'].split())
-        if features & {'pair','joined','triple'} or r['shape']=='viper':
-            assert len(subs)==(3 if 'triple' in features else 2),(uid,'groups',len(subs))
+        expected=6 if 'sixfold' in features else 3 if 'triple' in features else 2
+        if features & {'pair','joined','triple','sixfold'} or r['shape']=='viper':
+            assert len(subs)==expected,(uid,'groups',len(subs))
             assert all(any(o.type=='MESH' and o.parent==sub for o in c.objects) for sub in subs)
             for i,item in enumerate(subs):
                 assert all((item.location-other.location).length>.00001 for other in subs[:i]),(uid,'pivot')
