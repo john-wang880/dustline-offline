@@ -23,7 +23,7 @@ func _switches(chart):
 			check(marks[j+1]==chart.pos(p) and area.has_point(marks[j+1]),"landing within map")
 		var same=g.player
 		tap(KEY_1+idx)
-		tap(KEY_9)
+		tap(KEY_9 if count<9 else KEY_0)
 		check(g.player==same and g.weapon==1,"current or invalid key does not restart or change loadout")
 	hold(KEY_M,false)
 	tap(KEY_3)

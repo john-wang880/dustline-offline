@@ -134,6 +134,8 @@ func run():
 	tap(KEY_Y)
 	check(g.circuit.active and g.drill==7 and g.trial.record.is_empty(),"eighth route is continuous")
 	tap(KEY_Y)
+	check(g.drill==8 and not g.circuit.active and g.trial.record.is_empty(),"ninth route exits the circuit")
+	tap(KEY_Y)
 	check(g.drill==0 and g.trial.record.is_empty() and g.trial.splits.is_empty(),"next wraps with own times")
 	g.go_menu()
 	print(checks," checks, ",failures," failures")

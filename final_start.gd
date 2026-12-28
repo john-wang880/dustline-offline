@@ -18,7 +18,8 @@ const LANES={
 		["观星台","星廊","母体能跨巷突进，守住平台南沿的落点。","按 E 狂化，后退一步。按 F 疾袭，冲跳到对面。"],
 		["铜匠铺","东南街口","俯瞰街道，留心通往北吊台的屋顶通路。","上钟楼沿屋脊接近，也可绕到铜匠铺侧梯。"],
 		["钟楼北箱","南市集东","箱顶狭窄，先守上箱的边缘，再看南侧高箱。","用疾袭追上钟楼，从挑板斜跳北箱。"],
-		["长桥","星井东侧","两端都能上桥，开火后留意背后的脚步。","从星廊转进长桥，借木箱躲开榴弹。"]],
+		["长桥","星井东侧","两端都能上桥，开火后留意背后的脚步。","从星廊转进长桥，借木箱躲开榴弹。"],
+		["日晷台","星廊中段","提防红棚、月台和侧梯。失守时向西跳回观星台。","沿红棚跳上日晷台，或绕到东侧沿梯子上楼。"]],
 	"depot":[
 		["卸货台","南货场","沿台边横移，留意下方货箱。","借货箱连跳，靠近高台再出爪。"],
 		["水泵房","东廊","守在屋顶，注意从廊桥跳来的对手。","先看清屋顶的守卫，再寻找侧面的落点。"],
@@ -54,7 +55,8 @@ func formations(g):
 			[c.PALACE_POST,c.WIND_POST,c.DYER_POST,c.POSTS[5]],
 			[Vector3(23.48,5.5,5.456),c.LOADING_POST,c.POSTS[4],c.POSTS[9]],
 			[Vector3(12.852,6.171,5.951),c.POSTS[3],c.SHOP_POST,c.POSTS[6]],
-			[Vector3(-6.53,3.65,-2.31),c.POSTS[5],c.POSTS[2],c.DYER_POST]]
+			[Vector3(-6.53,3.65,-2.31),c.POSTS[5],c.POSTS[2],c.DYER_POST],
+			[c.Sundial.POST,c.PALACE_POST,c.LOADING_POST,c.POSTS[2]]]
 	var p=g.Depot.POSTS if g.depot else g.POSTS
 	var groups=[[1,2,3,6],[4,5,3,6],[5,9,10,7]] if g.depot else [[2,3,6,7],[6,7,4,3],[4,5,9,7]]
 	var rows=[]
@@ -77,7 +79,7 @@ func entries(g,team:Array,at:int=-1)->Array:
 	var first
 	if g.city:
 		var c=g.Astral
-		first=[c.START[0],Vector3(-.53,3.65,-9.8),c.RESERVES[6],c.START[3],c.RESERVES[7]][at]
+		first=[c.START[0],preload("res://pounce.gd").ARCADE,c.RESERVES[6],c.START[3],c.RESERVES[7],c.Sundial.HALL][at]
 	elif g.depot:
 		first=[g.Depot.RESERVES[3],Vector3(14.10,5.1,-12.39),g.Depot.RESERVES[4]][at]
 	else:

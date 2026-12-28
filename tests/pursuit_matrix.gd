@@ -3,6 +3,9 @@ extends "res://tests/astral.gd"
 # from each of the eight reserves and twelve starts. Set -- quick to use
 # one actor and only the reserves. Use -- filter name to isolate one post.
 var destinations={
+"dial":Map.Sundial.POST,"ledge":Map.Sundial.LEDGE,"shade":Map.Sundial.SHADE,
+"gate":Vector3(-.42,0,-20.3),"under_red":Vector3(5.167,0,-13.08),
+"dial_edge":Vector3(3.12,6.521,-22.52),"arcade_edge":Vector3(6.424,5.332,-12.02),
 "ferry":Vector3(2.8,4.24,7.414),"ferry_corner":Vector3(.654,4.24,6.262),
 "bell_north":Vector3(12.852,6.171,5.951),"ferry_under":Vector3(3.71,.02,7.14),
 "overlook":Vector3(-6.,5.50,-20.284),"wind":Vector3(-18.,4.42,-20.61),

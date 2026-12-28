@@ -66,6 +66,7 @@ func drive(g):
 	elif g.drill==3: _rooftops(g)
 	elif g.drill==4: _diagonal(g,n)
 	elif g.drill==5: _windcourt(g,n)
+	elif g.drill==8: _sundial(g)
 	else: _sky_ferry(g)
 
 func _circuit(g):
@@ -94,6 +95,32 @@ func _circuit(g):
 	g.yaw=rotate_toward(g.yaw,angle,.064)
 	if absf(difference)>.085: turn=signf(difference)
 	if absf(difference)<.16: forward=-1.
+
+func _sundial(g):
+	var p=g.player
+	match stage:
+		0,2:
+			forward=-1.
+			if p.position.z<=(-9.586 if stage==0 else -13.688): _takeoff()
+		1,3:
+			forward=-1.
+			crouch=stage==1 and age>=5
+			if age>14 and p.has_footing(): _advance()
+		4:
+			if p.position.z> -20.43:
+				forward=-1.
+				return
+			_advance()
+		5:
+			_turn(g,0.,PI*.5,26)
+			if age>=31: forward=-1.
+			if p.position.x<=4.345: _takeoff()
+		6,8:
+			forward=-1.
+			if age>16 and p.has_footing(): _advance()
+		7:
+			forward=-1.
+			if p.position.x<=-1.191: _takeoff()
 
 func _sky_ferry(g):
 	var p=g.player

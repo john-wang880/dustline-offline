@@ -49,7 +49,8 @@ func run():
 	g.fighters=[g.player,a]
 	for alpha in [true,false]:
 		for pair in [[BELL,SHOP],[SHOP,NORTH],[NORTH,ARCH],[WIND,OUTLOOK],
-				[WEAVER,DECK],[PLANK,DECK],[WEAVER,PLANK],[WEAVER,BELL]]:
+				[Map.Sundial.POST,Map.Sundial.HALL],[Map.Sundial.POST,Map.Sundial.PALACE],
+				[Map.Sundial.LEDGE,Map.Sundial.SHADE],[WEAVER,DECK],[PLANK,DECK],[WEAVER,PLANK],[WEAVER,BELL]]:
 			encounter(pair[0],pair[1],true,alpha)
 			encounter(pair[1],pair[0],true,alpha)
 	for pair in [[Map.START[5],Vector3(-19.267,0,-20.03)],[Map.RESERVES[4],Map.POSTS[1]],[Map.RESERVES[5],Map.POSTS[5]],[Map.RESERVES[2],NORTH],

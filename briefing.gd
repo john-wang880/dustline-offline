@@ -39,6 +39,9 @@ func shortcut(h,g,event)->bool:
 	if k==KEY_M:
 		h.activate("close")
 		return true
+	if k==KEY_J and g.intercept.available(g):
+		h.activate("intercept")
+		return true
 	if k==KEY_TAB:
 		h.activate("team")
 		return true
@@ -121,16 +124,19 @@ func draw(h,g):
 	h.txt("空心点在街道层",x+608,cy,15,h.TEXT,1.)
 	var heights=sys.formations(g)
 	var top=y+96
+	var stride=40 if lanes.size()>5 else 47
+	var height=stride-5
 	for i in range(lanes.size()+1):
-		var ty=top+47*i
+		var ty=top+stride*i
+		var line_y=ty+height*.5-1.
 		var active=fixed==i-1
-		var over=h.button("post_"+str(i),r,ty,334,41)
-		h.rect(r,ty,334,41,HOVER if over else SELECTED if active else ROW)
-		if active: h.rect(r,ty,4,41,h.CYAN)
-		h.txt(str(i),r+23,ty+19,16,h.GOLD if active or over else h.TEXT,.5)
-		h.txt("轮换站位" if i==0 else lanes[i-1][0],r+52,ty+19,17,h.WHITE)
-		h.txt(("下一站  "+lane[0] if fixed<0 else "自动") if i==0 else ("%.2f m"%heights[i-1][0].y),r+311,ty+19,15,h.GOLD if over or active else h.TEXT,1.)
-	var section=y+392 if lanes.size()==5 else y+320
+		var over=h.button("post_"+str(i),r,ty,334,height)
+		h.rect(r,ty,334,height,HOVER if over else SELECTED if active else ROW)
+		if active: h.rect(r,ty,4,height,h.CYAN)
+		h.txt(str(i),r+23,line_y,16,h.GOLD if active or over else h.TEXT,.5)
+		h.txt("轮换站位" if i==0 else lanes[i-1][0],r+52,line_y,17,h.WHITE)
+		h.txt(("下一站  "+lane[0] if fixed<0 else "自动") if i==0 else ("%.2f m"%heights[i-1][0].y),r+311,line_y,15,h.GOLD if over or active else h.TEXT,1.)
+	var section=y+392 if lanes.size()>=5 else y+320
 	h.txt("守   "+lane[0],r,section,18,h.CYAN)
 	h.txt("攻   "+lane[1],r+334,section,18,TANGERINE,1.)
 	var rise=group[0].y-group[1].y
@@ -143,5 +149,8 @@ func draw(h,g):
 	h.txt("Tab   阵营",r+16,y+556,16,h.TEXT)
 	h.txt(SIDES[g.initial_team],r+286,y+556,19,h.GOLD if swap else h.WHITE,1.)
 	h.icon("next",r+312,y+557,h.TEXT,.58)
-	h.action("play","开始战斗",r,y+599,334,61)
+	if g.intercept.available(g):
+		h.action("intercept","J  练飞扑",r,y+599,152,61,false)
+		h.action("play","开战",r+161,y+599,173,61)
+	else: h.action("play","开始战斗",r,y+599,334,61)
 	h.txt("方向键选点     Enter 开战",r+167,y+682,15,h.TEXT,.5)

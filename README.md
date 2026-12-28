@@ -1,18 +1,37 @@
 # 赤砂防线 · Dustline
 
-在长桥用巨剑挡住变异体，或者换到对面，从星廊起跳，扑向守在观星台上的英雄。赤砂防线是一款本地第一人称变异生存游戏，你和 11 名电脑角色同场，全程离线。
+在沙漠古城的屋顶追击，从星廊一跃扑上高台，或在对面用巨剑截住飞来的母体。赤砂防线是一款离线第一人称变异生存游戏。完整对局有 1 名玩家和 11 名电脑角色，另有跳箱、追逐和一对一练习。
 
-**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/Dustline-2.3-Windows-x64.zip)　·　[下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/Dustline-2.3-Linux-x64.zip)　·　[2.3.0 版本说明](https://github.com/john-wang880/dustline-offline/releases/tag/v2.3.0)**
+**[下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Windows-x64.zip)　·　[下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Linux-x64.zip)　·　[2.4.0 版本说明](https://github.com/john-wang880/dustline-offline/releases/tag/v2.4.0)**
 
-[长桥与观星台攻防实机](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/Dustline-2.3-Finale.mp4)　·　[完整工程](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/Dustline-2.3-Source.zip)　·　[下载校验值](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/SHA256SUMS.txt)
+[日晷回廊与飞扑截击实机](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Intercept.mp4)　·　[完整工程](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/Dustline-2.4-Source.zip)　·　[下载校验值](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.4.0/SHA256SUMS.txt)
 
-![持巨剑在长桥迎击变异体](docs/finale.jpg)
+![在观星台瞄准飞扑的母体，准备右键截击](docs/intercept.jpg)
 
 解压整个压缩包。Windows 双击 `Dustline.exe`，Linux 在解压目录运行 `./Dustline.x86_64`。若解压工具未保留执行权限，先运行 `chmod +x Dustline.x86_64`。建议使用支持 OpenGL 3.3 的显卡。**F11** 切换全屏。画面卡顿时可在游戏设置里关闭动态阴影与抗锯齿。
 
+## 先练一刀截住母体
+
+选「星井古城」和「终极变异」，点「时段」切到「最后 45 秒」。按 **M** 打开选点图，按 **2** 选观星台或 **6** 选日晷台。**J** 进入一对一练习，**Enter** 进入十二人对局。
+
+|想练什么|怎么做|
+|---|---|
+|空中截杀|选人类开局，手里已经是赤曜巨剑。先站稳，把准星对准母体。白线进入金色区时点鼠标右键，留出挥刀的时间。斩杀后它会在 4 秒后复活。|
+|换一把刀|按 **Y** 或 **Shift + Y** 依次换刀。金色区随刀的攻击距离、前摇和准星方向变化。长柄镰刀在日晷台可以先于起跳出手。|
+|反过来飞扑|按 **C** 换成母体。观星台先轻按 **S** 后退一步并停稳，日晷台可直接起跑。按 **F**，再按住 **Shift + W**，看到提示时按空格。飞出一小段后松开这两个键，对准英雄胸口点右键。|
+|脱离提示|按 **J** 关闭或打开教练提示。**T** 原地重开，保留这一组练习的计数。**Z** 交换两处高台，**C** 互换阵营，换点或换阵营后重新计分。|
+
+金色区按当前站位、朝向和对手的飞行路线估算。收刀之前换武器、偏离目标、移动或打断对手都可能改变结果。十二人对局只在能看见对手且处于危险区域时显示飞扑预警。
+
+## 四跳走完日晷回廊
+
+进「跳箱练习」，按住 **M** 再按 **9**，松开 **M** 后按 **J** 看示范。沿星廊北沿起跳，离地后按住 **Ctrl** 收腿，上红棚再直跳日晷台。见到圆盘左转，跳到月台，沿铜边起跳到观星台。被围时也能沿原路撤回，或从日晷台东面的梯子下到街上。
+
+![从日晷台向左转，前方是月台和观星台](docs/sundial.jpg)
+
 ## 直接进入最后 45 秒
 
-选「终极变异」，点「时段」切到「最后 45 秒」。按 **M** 打开选点图，按 **Tab** 切人类、母体或随机阵营，按 **Enter** 开战。**1 至 5** 固定古城的一处站位，**0** 恢复轮换。也可以用鼠标操作。
+选「终极变异」，点「时段」切到「最后 45 秒」。按 **M** 打开选点图，按 **Tab** 切人类、母体或随机阵营，按 **Enter** 开战。**1 至 6** 固定古城的一处站位，**0** 恢复轮换。也可以用鼠标操作。
 
 |人类守长桥|母体攻观星台|
 |---|---|
@@ -23,7 +42,7 @@
 
 4 名人类守点，8 名变异体进攻，含 2 名母体。双方都能移动和换位。电脑英雄会用榴弹炮压制远处的对手，在近处换巨剑。看见准星旁的横扫预警时，可以横移躲开。烟雾遮住视线后，电脑会取消正在瞄准的榴弹。已经发射的榴弹仍会爆炸。
 
-实机视频用脚本操作两局，保留游戏原声。前一局在月夜长桥，约 8.5 秒巨剑扫中三只变异体，约 13.8 秒再斩一只。后一局在白昼观星台，母体冲跳上台，挨过横扫后用重爪反击。
+[2.3 版长桥和观星台实机](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.3.0/Dustline-2.3-Finale.mp4)用脚本操作两局，保留游戏原声。前一局在月夜长桥，约 8.5 秒巨剑扫中三只变异体，约 13.8 秒再斩一只。后一局在白昼观星台，母体冲跳上台，挨过横扫后用重爪反击。
 
 每张地图可以单独固定站位。切换古城的白昼和月夜会保留选择。选「完整回合」可以从准备阶段开始。每次重新启动游戏都从完整回合和轮换站位开始。
 
@@ -61,6 +80,7 @@
 | 06 风楼挑梁 | 从染坊进双拱，第二跳收腿，登上风轮台后右转过梁 | 登顶观星台，木梁和侧梯都能上来 |
 | 07 吊台飞渡 | 从织坊跳上铜索吊台，再到钟楼挑板，最后斜跳北箱 | 北箱高 6.17 米，注意吊台和铜匠铺两条来路 |
 | 08 城顶环线 | 五次跳跃接两段跑动，沿长桥回到织坊 | 中途可从星廊转向风楼，或从钟楼下到内廊 |
+| 09 日晷回廊 | 第一跳收腿上红棚，第二跳登日晷台，左转经月台到观星台 | 从星廊飞扑可越过街道，侧梯和月台也都能上楼 |
 
 ![钟楼第二跳，演示下方显示实际按键](docs/coach.jpg)
 
@@ -68,7 +88,7 @@
 
 ### 在同一张图练守点
 
-**按住 M，再按数字键。** 古城按 1 至 7 选固定守点，按 8 进环线。沙港可选 1 至 3。练习时打开地图会暂停，滚轮切换地面和高台。左边是路线和落点，右边是每个落点的高度和累计用时。按 **C** 在练跳和守点间切换，无需先跑完路线。
+**按住 M，再按数字键。** 古城按 1 至 7 或 9 选固定守点，按 8 进环线。沙港可选 1 至 3。练习时打开地图会暂停，滚轮切换地面和高台。左边是路线和落点，右边是每个落点的高度和累计用时。按 **C** 在练跳和守点间切换，无需先跑完路线。
 
 |练跳 · 风楼挑梁|守点 · 钟楼|
 |---|---|
@@ -92,7 +112,7 @@
 
 ## 变异战
 
-星井古城有五套开局站位。准备阶段的队友会爬梯、上屋顶，连续两次开局会更换站位。7 秒准备结束，场上出现 2 名母体。经典变异持续 75 秒，终极变异持续 90 秒。人类撑到计时结束就赢，全员感染则变异体获胜。
+星井古城有六套开局站位。准备阶段的队友会爬梯、上屋顶，连续两次开局会更换站位。7 秒准备结束，场上出现 2 名母体。经典变异持续 75 秒，终极变异持续 90 秒。人类撑到计时结束就赢，全员感染则变异体获胜。
 
 - **感染前**　按 **B** 换背包，**1 / 2 / 3** 选主武器、副武器和刀，**4 / 5** 取两种投掷物。**F** 治疗并短暂提升射速。击杀增加 10 个攻击力百分点，刀杀增加 20 个，最高 250%。刀杀额外得 30 分。
 - **烟雾掩护**　电脑守卫会停止向烟后开枪。普通变异体会先搜寻上次看到你的位置。烟不能挡爪子，也不能躲开母体的追踪。高台之间的视线如果越过烟顶，仍能互相看见。
@@ -121,7 +141,7 @@ godot --headless --path . --export-release "Windows Desktop" ../build/Windows/Du
 godot --headless --path . --export-release Linux ../build/Linux/Dustline.x86_64
 ```
 
-地图在 `astral.gd`、`depot.gd` 和 `fort.gd`。铜索吊台和环线分别在 `sky_ferry.gd` 和 `skyline.gd`。分层地图与守点练习见 `field_map.gd` 和 `outpost.gd`，跳箱计时及示范见 `traversal.gd` 和 `coach.gd`，电脑追击见 `pursuit.gd` 与 `fighter.gd`。回合逻辑在 `main.gd`，终局选点和攻防在 `briefing.gd`、`final_start.gd` 和 `hero_tactics.gd`，刀击反馈在 `blade_feedback.gd`、`melee_audio.gd` 和 `slash.gd`。
+地图在 `astral.gd`、`depot.gd` 和 `fort.gd`。铜索吊台、环线和日晷回廊分别在 `sky_ferry.gd`、`skyline.gd` 和 `sundial.gd`。母体飞扑、攻防练习和重击时机分别在 `pounce.gd`、`intercept.gd` 和 `cut_meter.gd`。分层地图与守点练习见 `field_map.gd` 和 `outpost.gd`，跳箱计时及示范见 `traversal.gd` 和 `coach.gd`，电脑追击见 `pursuit.gd` 与 `fighter.gd`。回合逻辑在 `main.gd`，终局选点和攻防在 `briefing.gd`、`final_start.gd` 和 `hero_tactics.gd`，刀击反馈在 `blade_feedback.gd`、`melee_audio.gd` 和 `slash.gd`。
 
 [玩法参考和测试范围](docs/field-notes.md)包含移动、追击、变异和整局测试的复现方式。已在 Linux 及 Wine 10 环境验证。Windows 程序未签名，尚未在原生 Windows 设备上测试。
 

@@ -41,6 +41,7 @@ var jump_buffer := 0.0
 var grace := 0.0
 var climbing := false
 var approach := {}
+var pounce=preload("res://pounce.gd").new()
 var pursuit=preload("res://pursuit.gd").new()
 var tactics=preload("res://hero_tactics.gd").new()
 var respawn := 0.0:
@@ -152,6 +153,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	_form+=1
 	_claw_target=null
 	tactics.reset()
+	pounce.clear()
 	reset_motion()
 	ranged_delay=0.
 	ascended=final_form
@@ -213,6 +215,7 @@ func interrupt(seconds:float):
 	stunned=maxf(stunned,seconds)
 	_claw_target=null
 	tactics.interrupt()
+	pounce.clear(1.2)
 	attack=0.
 	cooldown=maxf(cooldown,seconds+.15)
 	aim=false
@@ -276,7 +279,7 @@ func tick(dt:float):
 			simulate(dt,Vector3.ZERO,0.,false)
 			return
 		_bot(dt)
-		if ascended and alpha and game.ultimate and game.finale:
+		if ascended and alpha and game.ultimate and game.finale and not pounce.state:
 			ranged_delay=maxf(0.,ranged_delay-dt)
 			game.missiles.prepare(game,self)
 
@@ -289,7 +292,14 @@ func jump_speed() -> float:
 	var rise=(11.59 if ascended else 10.45) if infected else 8.26
 	return rise+(.36 if alpha else 0.)
 
-func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
+# The same sprint and ability factors apply to an aimed leap on either side.
+static func stride(pace:float,sprint:float,ads:float,mutated:bool,surge:bool) -> float:
+	var speed=pace*(1.+sprint*.38)*(1.-ads*.4)
+	if mutated: speed*=1.115
+	if surge: speed*=1.55
+	return speed
+
+func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,aimed_jump:bool=false):
 	launched=false
 	landing_impact=move_toward(landing_impact,0.,dt*5.4)
 	var grounded=has_footing()
@@ -322,7 +332,7 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false):
 		if offset.length_squared()<.81:
 			walk+=offset.normalized()*(.9-offset.length())*(12. if id>0 else 3.)
 	var steering=direction.length_squared()>.1
-	if id==0:
+	if id==0 or aimed_jump:
 		# Accelerate the horizontal vector as a whole so diagonal strafes
 		# turn at the same rate as head-on jumps. Release brakes on landing.
 		var accel=(54. if steering else 89.) if grounded else (38. if steering else 13.)
@@ -499,6 +509,7 @@ func _resolve_claw():
 
 func _bot(dt:float):
 	if hero: tactics.tick(self,dt)
+	if alpha and game.city and game.finale and pounce.drive(self,dt): return
 	var cresting=game.outpost.active and game.rush_drill and alpha
 	if game.duel and game.rush_drill and alpha and (time_alive<1.85 or cresting):
 		if protection>0.:
@@ -655,5 +666,13 @@ func draw_actor(t:float):
 		if _fall_height>0.:
 			model.position.y=-minf(_fall_height,.5*GRAVITY*age*age)
 		var swing=1.-attack/(CLAW_LENGTH if infected else .17) if attack>0 else 0.
+		model.gather=0.
+		model.vault=-1.
+		model.landing=0.
+		if alpha and respawn<=0. and ascended:
+			if pounce.state==pounce.SET: model.gather=smoothstep(.035,.47,pounce.elapsed)
+			if pounce.state==pounce.RUN: model.gather=1.-smoothstep(0.,.16,pounce.elapsed)
+			if pounce.state==pounce.FLIGHT: model.vault=pounce.elapsed/pounce.duration
+			if has_footing() and attack<=0.: model.landing=landing_impact
 		if hero: model.carry(tactics)
 		model.animate(t,clampf((velocity*MASK_XZ).length()/4.,0,1),swing,hurt,death,not is_on_floor(),_blade_impact if respawn>0. else 0.)

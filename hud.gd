@@ -167,7 +167,10 @@ func activate(key):
 			g.sfx.personal.enabled=not g.sfx.personal.enabled
 			g.apply_options()
 		"play": g.start()
-		"again": g.start(g.practice,g.drill,g.duel,false,g.outpost.active)
+		"intercept": g.intercept.open(g)
+		"again":
+			if g.intercept.active: g.intercept.restart(g,true)
+			else: g.start(g.practice,g.drill,g.duel,false,g.outpost.active)
 		"train": g.start(true)
 		"duel": g.start(false,0,true)
 		"sky": g.cycle_light()
@@ -176,7 +179,9 @@ func activate(key):
 			g.apply_options()
 		"resume": g.resume()
 		"menu": g.go_menu()
-		"exit": get_tree().quit()
+		"exit":
+			g.sfx.clear_match()
+			get_tree().quit()
 		"close": g.panel=""
 		"settings","help": g.panel=key
 		"team": g.initial_team=(g.initial_team+1)%3
@@ -322,7 +327,7 @@ func _menu():
 		var hot=button(id,left_play,by+173,sub_w,70)
 		cut(left_play,by+173,sub_w,70,Color("3e5363") if hot else Color("1c3143"),8)
 		txt("跳箱练习" if id=="train" else "刀战特训",left_play+sub_w*.5,by+195,20,WHITE,.5)
-		var subtitle="重刀迎击" if id=="duel" else ("8 条路线" if g.city else "3 条路线")
+		var subtitle="重刀迎击" if id=="duel" else ("%d 条路线"%g.courses().size())
 		txt(subtitle,left_play+sub_w*.5,by+220,14,GOLD if hot else TEXT,.5)
 		left_play+=sub_w+5
 	var opts=[["help","keys","操作说明",0],["settings","gear","游戏设置",156],["exit","exit","退出游戏",310]]
@@ -627,15 +632,17 @@ func _lap_hud():
 # Cue the most urgent visible wind-up. A head-height label alone can go
 # past the top of the window as a leaping mother lands next to a defender.
 func incoming(p,viewport:Vector2):
-	if not p.infected or not g.finale or p.respawn>0.: return []
+	if not g.finale or p.respawn>0.: return []
 	var urgent=INF
 	var result=[]
 	for f in g.fighters:
-		if not f.hero: continue
-		var stage=f.tactics.threat(f,p)
+		if not (f.hero if p.infected else f.alpha): continue
+		var stage=f.tactics.threat(f,p) if p.infected else f.pounce.warning(f,p)
 		if stage<0.: continue
 		var blade=f.tactics.mode==f.tactics.SWORD
-		var left=(1.-stage)*(f.tactics.CUT_HIT if blade else f.tactics.AIM_TIME)
+		var seconds=f.tactics.CUT_HIT if blade else f.tactics.AIM_TIME
+		if not p.infected: seconds=f.pounce.PREP+f.pounce.RUN_TICKS/60.+f.pounce.duration
+		var left=(1.-stage)*seconds
 		if left>=urgent: continue
 		var chest=f.position+Vector3.UP*1.2
 		if g.cam.is_position_behind(chest) or not g.sightline(g.cam.position,chest): continue
@@ -657,7 +664,7 @@ func _danger(p):
 	cut(x-radius-4,y-18,radius*2+8,36,Color("250f16ed"),6)
 	var at=Vector2(x-side*(radius+7),y)
 	poly([at+Vector2(-side*7,0),at+Vector2(0,-5),at+Vector2(0,5)],GOLD)
-	txt("巨剑横扫" if cue[0] else "榴弹瞄准",x,y-4,18,GOLD,.5)
+	txt(("巨剑横扫" if cue[0] else "榴弹瞄准") if p.infected else "母体飞扑",x,y-4,18,GOLD,.5)
 	rect(x-46,y+11,92,4,INK)
 	rect(x-46,y+11,92*cue[1],4,RED)
 
@@ -713,6 +720,8 @@ func _game():
 	elif g.practice:
 		_drill_hud()
 		return
+	elif g.intercept.active:
+		g.intercept.draw(self,g)
 	elif g.duel:
 		cut(cx-194,10,388,44,PLATE,7)
 		txt("守点对练" if g.outpost.active else ("疾袭反制" if g.rush_drill else "刀战特训"),cx-166,31,19,GOLD)
@@ -772,7 +781,7 @@ func _game():
 		txt("重生倒计时     %d"%ceili(p.respawn),cx,cy-8,28,RED,.5)
 	else:
 		_crosshair()
-		if p.infected and g.finale: _danger(p)
+		if g.finale: _danger(p)
 	# Keep the strike clear. The feed already names the defeated target.
 	for i in g.toasts.size():
 		var msg=g.toasts[i]

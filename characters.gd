@@ -924,6 +924,48 @@ func _step(s: int, cycle: float, speed: float, hip: float, fall: float) -> void:
 	_pose(leg+2,lerpf(ankle+flex-angle,-.21 if lead else .02,_air),-s*.164)
 
 
+# The arms wind back as the feet load. The leading hand and opposite knee
+# then travel forward. Open the legs on descent instead of cycling a run.
+var gather:=0.
+var vault:=-1.
+var landing:=0.
+
+func _blend_pose(joint:int,angles:Vector3,blend:float):
+	var from=_skeleton.get_bone_pose_rotation(joint)
+	_skeleton.set_bone_pose_rotation(joint,from.slerp(Quaternion.from_euler(angles),blend))
+
+func _vault_pose():
+	var phase=clampf(vault,0.,1.)
+	var soar=smoothstep(.0,.204,phase)*(1.-smoothstep(.762,1.07,phase))
+	var drive=smoothstep(.07,.57,phase)
+	var reach=smoothstep(.124,.74,phase)
+	var fold=clampf(gather+.74*landing,0.,1.)
+	var weight=maxf(soar,fold)
+	if weight<.001: return
+	var yaw=.241*_side*(drive-.16)
+	var pitch=lerpf(-.716,-.896,soar)+.152*smoothstep(.6,1.,phase)
+	_blend_pose(Joint.CHEST,Vector3(pitch,-yaw,.074*_side*soar),weight)
+	_blend_pose(Joint.HEAD,Vector3(-pitch-.186,yaw*.632,0.),weight)
+	_blend_pose(Joint.JAW,Vector3(-.338-.136*reach,0,0),weight)
+	for s in SIDES:
+		var arm=Joint.L_ARM if s<0 else Joint.R_ARM
+		var leg=Joint.L_THIGH if s<0 else Joint.R_THIGH
+		var ahead=s==_side
+		var extend=(2.057+.32*reach if ahead else 1.12+.557*drive)
+		var spread=(.485-.168*reach if ahead else 1.17-.152*reach)
+		var elbow=(.35-.21*reach if ahead else .794-.19*drive)
+		_blend_pose(arm,Vector3(lerpf(.19,extend,soar),s*.247,s*lerpf(.92,spread,soar)),weight)
+		_blend_pose(arm+1,Vector3(lerpf(.718,elbow,soar),s*.227,0.),weight)
+		_blend_pose(arm+2,Vector3(-.253+.263*reach,0.,s*.239),weight)
+		# Keep the planted feet under the lowered hips during compression.
+		if soar>.001:
+			var knee=(-.48+.41*drive if ahead else 1.48-.192*reach)
+			var shin=(-.615-.46*drive if ahead else -1.841+.135*reach)
+			_blend_pose(leg,Vector3(knee,0.,.323*s),soar)
+			_blend_pose(leg+1,Vector3(shin,0.,0.),soar)
+			_blend_pose(leg+2,Vector3(-.13,-.216*s,0.),soar)
+
+
 func set_protection(value:float,anchor:float=0.,rush:float=0.) -> void:
 	_material.set_shader_parameter("rush",rush)
 	_material.set_shader_parameter("anchor",anchor)
@@ -1004,7 +1046,7 @@ func animate(time: float, move: float, attack: float, hit: float, dead: float, i
 	var slash := smoothstep(.204,.418,attack)*(1-smoothstep(.51,1,attack))*aim
 	var hip := lerpf(.917+.007*breath,.893-.047*cos((cycle-.144)*TAU*2),speed)
 	if _infected:
-		hip -= .038+.055*slash
+		hip -= .038+.055*slash+.216*gather+.166*landing
 	var sway := sin(cycle*TAU)*speed*.023
 	_skeleton.position = Vector3(sway,lerpf(hip,.212,fall)*_skeleton.scale.y,lerpf(.047 if _infected else 0.0,.22,fall))
 	_skeleton.rotation = Vector3(1.527*fall,.22*_side*fall,-.14*_side*fall)
@@ -1026,14 +1068,7 @@ func animate(time: float, move: float, attack: float, hit: float, dead: float, i
 				_pose(arm,-.106+wind-.59*slash+.05*breath+.569*_air,0,s*(.412+.417*kick+.351*_air))
 				_pose(arm+1,.653-.226*wind+.346*speed,.38*s,-.06*s)
 				_pose(arm+2,.053+.149*breath)
-	elif _carried==Tactics.SWORD:
-		_sword_pose(breath,speed,stride,hit)
-	elif _carried==Tactics.MORTAR:
-		_mortar_pose(time,speed,breath,hit)
-	elif _carried==Tactics.SWORD:
-		_sword_pose(breath,speed,stride,hit)
-	elif _carried==Tactics.MORTAR:
-		_mortar_pose(time,speed,breath,hit)
+		if gather>0. or vault>=0. or landing>0.: _vault_pose()
 	elif _carried==Tactics.SWORD:
 		_sword_pose(breath,speed,stride,hit)
 	elif _carried==Tactics.MORTAR:

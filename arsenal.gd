@@ -52,6 +52,8 @@ const Relics = preload("res://relics.gd")
 # have independent clocks. A blade takes 18 physics ticks to get there.
 const HEAVY_LENGTH := .81
 const AXE_LENGTH := .54
+const CLAW_HEAVY := .203
+const CLAW_LIGHT := .078
 const LIGHT_LENGTH := .32
 const HEAVY_HIT := .30 / HEAVY_LENGTH
 const LIGHT_HIT := .075 / LIGHT_LENGTH
@@ -654,6 +656,11 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 			_old_r = _old_rig.rotation
 			if _flashes.has(_current):
 				_flashes[_current].visible = false
+			# Changing factions swaps both arms. Never leave a human
+			# blade crossing the mutant's field of view, or vice versa.
+			if weapon=="claws" or _current=="claws":
+				_old_rig.visible=false
+				_old_rig=null
 			_draw = 1.0
 		_current = weapon
 		_weapons[weapon].visible = true
@@ -750,14 +757,18 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 				_nucleus.scale=Vector3.ONE*bloom
 			if melee > 0.0 and (_prev_melee == 0.0 or melee < _prev_melee):
 				_attacker = 1 - _attacker
+			# Lock the extension of the hands to the actual impact
+			# frame. The second half of the clip is follow-through.
+			var contact:float=(CLAW_HEAVY/AXE_LENGTH if heavy else CLAW_LIGHT/LIGHT_LENGTH)
+			var sweep:float=smoothstep(.0,contact,melee)*(1.-smoothstep(contact,1.,melee))
 			for idx in 2:
 				var side := idx*2.0-1.0
-				var swing := slash if idx == _attacker else -slash*0.191
+				var swing := sweep if idx == _attacker else -sweep*0.191
 				_talons[idx].position = Vector3(side*(wide-1.0)*2.96,side*sin(time*3.21)*0.079,-0.121*side) + Vector3(-side*3.621,0.126,-1.117)*swing
 				_talons[idx].rotation.z = side*(0.401*swing+0.032*sin(time*2.382))
 				if heavy:
-					_talons[idx].position = Vector3(-side*1.48,0.64+sin(melee*TAU)*1.11,-2.11)*slash
-					_talons[idx].rotation.z = side*(.281+sin(melee*TAU)*.337)*slash
+					_talons[idx].position = Vector3(-side*1.48,.71+1.07*cos(melee*PI*1.194),-2.11)*sweep
+					_talons[idx].rotation.z = side*(.281+sin(melee*TAU)*.337)*sweep
 				if ranged:
 					var turn:=.21+cast_amount*.72
 					_talons[idx].position+=Vector3(-side*(.36+turn*.77),.12+turn*.28,-turn*.34-recoil*1.74)

@@ -99,6 +99,7 @@ var finale=false
 var state="menu"
 var panel=""
 var ultimate=true
+var intercept=preload("res://intercept.gd").new()
 var final_start=preload("res://final_start.gd").new()
 var humans=12
 var mutants=0
@@ -392,6 +393,7 @@ func cleanup():
 func go_menu():
 	state="menu"
 	final_start.active=false
+	intercept.active=false
 	panel=""
 	_input_mode(false)
 	cleanup()
@@ -421,7 +423,7 @@ func _trial_blade(step:int=1):
 	drill_hint=Kit.LABELS[blade]+"    "+Kit.PERKS[blade]
 	drill_until=clock+1.4
 
-func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,holding:bool=false):
+func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,holding:bool=false,aerial:bool=false):
 	if (training or sparring) and not (city or depot): change_map(true)
 	# T replaces both actors without rebuilding the training map. Keep
 	# their scorecards and the trial weapon outside the persistent loadout.
@@ -457,6 +459,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	bob=0.
 	cleanup()
 	duel=sparring
+	intercept.active=aerial and duel and city and ultimate
 	outpost.begin(self,holding,retry)
 	circuit.begin(self)
 	for actor in gallery: actor.visible=false
@@ -520,6 +523,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 			pitch=-.14
 		elif outpost.active: outpost.restore_view(self)
 	final_start.begin(self)
+	if intercept.active: intercept.begin(self)
 	_input_mode(true)
 	if not practice and not retry: sfx.play("start")
 	_camera(0.)
@@ -600,6 +604,7 @@ func tell(msg:String,seconds:float=1.95):
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and state=="active": pause()
+	if what==NOTIFICATION_WM_CLOSE_REQUEST: sfx.clear_match()
 
 func _input(event):
 	if state=="menu" and event is InputEventKey and event.pressed and not event.echo:
@@ -673,6 +678,9 @@ func _input(event):
 	if state!="active":
 		hud.menu_input(event)
 		return
+	if intercept.active and event is InputEventKey and event.pressed and not event.echo:
+		if intercept.action(self,event.physical_keycode): return
+	if intercept.active and intercept.reset_delay>0.: return
 	if circuit.stopped:
 		if not (event is InputEventKey and event.physical_keycode in [KEY_T,KEY_Y,KEY_J,KEY_V,KEY_C,KEY_Z]): return
 	if practice:
@@ -696,7 +704,7 @@ func _input(event):
 		if event.pressed: ballistics.pressed(self,event.button_index)
 		if weapon==5 and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and missiles.cooldown<=0 and windup<=0 and player.respawn<=0:
 			missiles.primed=true
-		if weapon==2 and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+		if weapon in [2,3] and player.respawn<=0. and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 			edge.queue_cut(event.button_index==MOUSE_BUTTON_RIGHT,shoot_time)
 		if event.button_index==MOUSE_BUTTON_LEFT: fire=event.pressed
 		if event.button_index==MOUSE_BUTTON_RIGHT: zoom=event.pressed
@@ -751,6 +759,7 @@ func select_weapon(slot:int,redraw:bool=false):
 		if next==weapon: return
 		previous=weapon
 		weapon=next
+		edge.reset()
 		missiles.primed=false
 		sfx.cancel_charge()
 		heavy=false
@@ -807,7 +816,7 @@ func power():
 	if player.infected:
 		player.rush()
 		sfx.play("dash")
-		tell("母体疾袭   移速提升   短暂减伤" if player.alpha else "疾袭   移速提升",1.25)
+		if not intercept.active: tell("母体疾袭   移速提升   短暂减伤" if player.alpha else "疾袭   移速提升",1.25)
 	else:
 		player.special=22
 		boost=5.5
@@ -839,7 +848,9 @@ func _process(dt):
 		arms.update_view(t,dt,primary,0,0,0,0,0,0)
 	elif state=="active" and not _viewing_route() and not circuit.stopped:
 		for f in fighters: f.draw_actor(clock)
-		if city: map.windwheel.rotation.z=clock*1.326+.18*sin(clock*1.947)
+		if city:
+			map.hand.indicate(self)
+			map.windwheel.rotation.z=clock*1.326+.18*sin(clock*1.947)
 		_camera(dt)
 	hud.queue_redraw()
 
@@ -910,6 +921,7 @@ func seconds_left()->int:
 func _physics_process(dt):
 	if state!="active" or _viewing_route() or circuit.stopped: return
 	if not final_start.ready(self,dt): return
+	if intercept.active and intercept.hold(self,dt): return
 	clock+=dt
 	blast_kick=maxf(0.,blast_kick-dt*3.7)
 	if duel:
@@ -917,10 +929,16 @@ func _physics_process(dt):
 		# looking around at the start cannot cost a player the attempt.
 		for f in fighters:
 			if circuit.active and trial.began<0. and f!=player: continue
+			if intercept.active and intercept.waiting and f!=player:
+				# Let spawn protection expire while the defender holds fire.
+				f.protection=maxf(0.,f.protection-dt)
+				f.simulate(dt,Vector3.ZERO,0.,false)
+				continue
 			f.tick(dt)
 			if circuit.stopped: return
 		_local(dt)
 		_update_items(dt)
+		if intercept.active: intercept.after(self)
 		if circuit.active: circuit.step(self)
 		return
 	if practice:
@@ -1006,10 +1024,8 @@ func _local(dt):
 	var running=not coach.running and not low and Input.is_key_pressed(KEY_SHIFT) and dir.length_squared()>0 and not fire and not zoom and aux.stab<=0. and not aux.trigger
 	sprint=move_toward(sprint,1. if running else 0.,dt*5.)
 	ads=move_toward(ads,1. if zoom and weapon<2 and not ballistics.split(self) and reload_time<=0 else 0.,dt*6.)
-	var speed=[4.92,5.55,6.28,6.4,5.86,5.75][weapon]*(1.+sprint*.38)*(1.-ads*.4)
-	speed*=ballistics.speed(weapon_id())
-	if player.infected and player.ascended: speed*=1.115
-	if player.run_time>0: speed*=1.55
+	var pace=[4.92,5.55,6.28,preload("res://pounce.gd").CLAW_PACE,5.86,5.75][weapon]*ballistics.speed(weapon_id())
+	var speed=Fighter.stride(pace,sprint,ads,player.infected and player.ascended,player.run_time>0.)
 	if cure_time>0: speed*=.35
 	var grounded=player.has_footing()
 	player.simulate(dt,dir,speed,jump_held,tuck)
@@ -1059,7 +1075,7 @@ func _local(dt):
 			missiles.primed=false
 			windup=missiles.CHARGE
 			sfx.play("prime",.63)
-	elif not secondary and ((ballistics.wants_fire(self) if weapon<2 else fire) or (zoom and weapon>=2) or (weapon==2 and edge.pending!=0)) and shoot_time<=0 and cure_time<=0:
+	elif not secondary and ((ballistics.wants_fire(self) if weapon<2 else fire) or (zoom and weapon>=2) or (weapon in [2,3] and edge.pending!=0)) and shoot_time<=0 and cure_time<=0:
 		if weapon==4:
 			if throw_count()>0:
 				heavy=zoom
@@ -1082,6 +1098,7 @@ func sightline(a:Vector3,b:Vector3) -> bool:
 	return clear(a,b) and not ordnance.obscured(a,b)
 
 func spawn_for(f):
+	if intercept.active: return intercept.spawn(self,f)
 	if circuit.active and f!=player: return circuit.revive_at(self)
 	if outpost.active: return outpost.respawn(self,f)
 	if duel:
@@ -1106,6 +1123,8 @@ func shoot():
 	ballistics.shoot(self)
 
 func swipe(strong:bool=false):
+	edge.pending=0
+	if intercept.active and strong and weapon==2: intercept.strike(self)
 	if duel and rush_drill and strong: launch_gap=player.position.distance_to(fighters[1].position)
 	heavy=strong
 	shoot_time=(.81 if heavy else .41) * (.85 if player.ascended else 1.)
@@ -1116,7 +1135,7 @@ func swipe(strong:bool=false):
 	melee=melee_length
 	if player.infected:
 		sfx.play("heavy" if heavy else "claw")
-		windup=.203 if heavy else .078
+		windup=Equipment.CLAW_HEAVY if heavy else Equipment.CLAW_LIGHT
 	else:
 		edge.reset()
 		windup=melee_length*(Equipment.HEAVY_HIT if heavy else Equipment.LIGHT_HIT)
@@ -1343,8 +1362,10 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		if not is_blade: sfx.play("kill" if hit_fatal else ("headshot" if crit else "hit"),.61)
 	if b.hp>0: return
 	if b.infected:
+		if intercept.active: intercept.stop(self,b)
 		b.respawn=respawn_delay
 		if b==player:
+			edge.pending=0
 			sfx.cancel_charge()
 			missiles.primed=false
 			windup=0.
@@ -1362,6 +1383,9 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 				if source=="thunder": player.hp=minf(player.hp+25.,player.max_hp)
 			reward("斩杀" if is_blade else ("爆头击杀" if crit else ("手雷击杀" if source=="grenade" else "击杀")),b.title)
 	else:
+		if intercept.active:
+			intercept.defeated(self,a,b)
+			return
 		if duel and b==player:
 			if circuit.active:
 				defeats+=1

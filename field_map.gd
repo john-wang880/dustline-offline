@@ -14,7 +14,7 @@ const LIGHT=Color("c7d8d9")
 const AMBER=Color("ffca65")
 const ABOVE=2.18
 const LABELS=[
-	[["天文院",.5,-20.3],["双拱风楼",-17.34,-20.13],["观星台",-5.95,-20.95],["西风台",-21.4,-1.2],["染坊",-16.8,-4.32],["铜匠铺",23.12,-3.05],["星井",5.9,-2.96],
+	[["天文院",.5,-16.45],["日晷台",4.71,-20.42],["双拱风楼",-17.34,-20.13],["观星台",-5.95,-20.95],["西风台",-21.4,-1.2],["染坊",-16.8,-4.32],["铜匠铺",23.12,-3.05],["星井",5.9,-2.96],
 	["织坊",-6.62,10.31],["东钟楼",15.39,8.17],["铜索吊台",2.8,7.414],["南市集",1.6,17.9],["北吊台",21.37,-9.94],["星廊",.94,-7.51]],
 	[["北站台",.6,-20.12],["过街廊桥",3.8,-11.6],["一号仓库",-15.,-1.7],["转运广场",3.3,3.27],["卸货台",2.,10.19],["水泵房",19.95,5.02],["南货场",9.45,20.17]],
 	[["北集市",3.,-14.85],["西侧高台",-10.5,6.03],["拱门长街",1.52,-2.91],["东侧高台",13.55,.74],["南广场",.46,12.31]]]
@@ -82,7 +82,8 @@ func build(g):
 			if layer==0 and elevated: continue
 			var tint=STONE
 			if roof_slice: tint=ROOF if top>4.02 else LOFT
-			elif top>6.42 and not small: tint=WALL
+			elif top>6.42 and not small:
+				tint=ROOF if g.city and layer and is_equal_approx(top,g.Astral.Sundial.DIAL.y) else WALL
 			elif ramp: tint=Color("6b8b90") if layer else Color("617a82")
 			elif small and (not elevated or top-bottom>1.0):
 				tint=CRATE if not layer or elevated else Color("5e574b")
@@ -257,10 +258,10 @@ func _training_key(h,g,x,y):
 	h.txt("按数字键换路线" if g.practice else "按数字键换守点",x,y+12,18,h.WHITE)
 	for i in routes.size():
 		var selected=i==g.drill
-		var at=y+46+i*(26 if routes.size()>7 else 30)
+		var at=y+44+i*(23 if routes.size()>8 else (26 if routes.size()>7 else 30))
 		var color=AMBER if selected else LIGHT
-		if selected: h.rect(x-4,at-13,216,26,Color("ffcc601e"))
-		h.rect(x,at-11,23,22,AMBER if selected else HIGH)
+		if selected: h.rect(x-4,at-11,216,22,Color("ffcc601e"))
+		h.rect(x,at-10,23,20,AMBER if selected else HIGH)
 		h.txt(i+1,x+11.5,at,15,h.INK if selected else h.WHITE,.5)
 		h.txt(routes[i].title if g.practice else post.at(g,i)[0],x+35,at,16,color)
 		h.txt(("追逐" if g.duel else "计圈") if "loop" in routes[i] else "%.2f m"%routes[i].heights[-1],x+205,at,15,color,1.)

@@ -2,6 +2,7 @@ extends "res://fort.gd"
 
 # Three open courtyards around a working observatory. A wooden skywalk runs
 # north above the market lane. Its east side is a ground-level flanking route.
+const Sundial=preload("res://sundial.gd")
 const START=[
 	Vector3(.3,.04,20.84),Vector3(-4.16,0,20.84),Vector3(-17.6,0,15.1),Vector3(17.22,0,21.46),
 	Vector3(20.1,0,-8.97),Vector3(-9.1,0,-20.76),Vector3(7.7,0,13.98),Vector3(-21.14,0,-15.31),
@@ -22,7 +23,8 @@ const OPENINGS=[
 	{5:PALACE_POST,4:SHOP_POST},
 	{11:DYER_POST,7:WIND_POST},
 	{5:PALACE_POST,4:LOADING_POST,6:Vector3(10.3,0,4.3)},
-	{11:DYER_POST,4:SHOP_POST,7:WIND_POST}]
+	{11:DYER_POST,4:SHOP_POST,7:WIND_POST},
+	{9:Sundial.POST,4:SHOP_POST,5:PALACE_POST,7:WIND_POST}]
 const RESERVES=[
 	Vector3(-22.6,0,-18.61),Vector3(22.46,0,-12.77),Vector3(1.7,0,-18.49),Vector3(-12.24,0,21.3),
 	Vector3(-3.87,0,2.8),Vector3(-16.2,0,-6.71),Vector3(21.4,0,19.78),Vector3(10.3,0,-1.97)]
@@ -53,7 +55,7 @@ const COURSES=DRILLS+[
 	 "xs":[2.8,9.64,12.852],"centers":[7.414,7.414,5.951],
 	 "bounds":[Vector2(2.61,1.56),Vector2(1.94,1.26),Vector2(1.24,1.24)],
 	 "directions":["从织坊靠近边沿起跳，落在铜索吊台","向前跑到金色压条前，跳上钟楼挑板","落地稍向左转，斜跳到钟楼北箱"]},
-	preload("res://skyline.gd").COURSE]
+	preload("res://skyline.gd").COURSE,Sundial.COURSE]
 const INDIGO=0x283e63
 const TEAL=0x19747c
 const TURQUOISE=0x2b9597
@@ -79,6 +81,7 @@ var daylight=true
 var lamps=[]
 var halos=[]
 var windwheel=preload("res://windwheel.gd").new()
+var hand=preload("res://dial_hand.gd").new()
 var last_opening=-1
 
 func opening():
@@ -90,6 +93,8 @@ func opening():
 	return result
 
 func location(p:Vector3):
+	var north=Sundial.location(p)
+	if north!="": return north
 	if p.x>.17 and p.x<5.48 and p.z>5.96 and p.z<8.88 and p.y>3.8: return "铜索吊台"
 	if p.x>11.65 and p.x<14.05 and p.z>4.73 and p.z<7.23 and p.y>5.96: return "钟楼北箱"
 	if p.z< -17.52 and p.x< -10.33 and p.x> -21.54:
@@ -248,6 +253,7 @@ func _nav():
 	_connect_path(Vector3(-17.01,4.02,-2.275),Vector3(-17.01,4.66,-6.562),"gap")
 	_connect_path(Vector3(-16.457,4.66,-7.235),Vector3(-12.692,3.65,-7.235),"gap")
 	_connect_path(Vector3(-11.146,4.42,-20.21),Vector3(-7.068,5.5,-20.21),"gap")
+	for pair in Sundial.PATHS: _connect_path(pair[0],pair[1],"gap")
 
 func _connect_path(a:Vector3,b:Vector3,kind:String):
 	var link=NavigationLink3D.new()
@@ -317,7 +323,7 @@ func _courtyard():
 	_tile(-24.544,-10.863,5.798,7.34,7.272,LIME)
 	_tile(-16.013,18.998,6.59,4.19,6.827,PLASTER)
 	_tile(11.451,21.977,2.492,5.717,3.81,LIME)
-	_tile(4.717,-20.418,3.589,8.801,6.521,PLASTER)
+	Sundial.build(self)
 	_windcourt()
 
 # The two arches shelter the flanking lane. A cantilever over the north
@@ -871,7 +877,7 @@ func _palace():
 		box(p+Y*(h-.267),Vector3(13.278,.176,6.412),TEAL)
 	for k in 5:
 		var q=p+X*(k-2)*2.173+Z*3.097+Y*8.879
-		_window(q,0,true)
+		if k<4: _window(q-X*(.351+.136*k),0,true)
 		_window(q-Y*4.583,0,false)
 	_dome(p+Y*11.714,4.311,TEAL)
 	_door(p+Z*3.162,0,3.32)
@@ -1084,7 +1090,7 @@ func _decor():
 	_stripe(15.,13.7,3.44,2.693,2.791,BRASS)
 	_rug(Vector3(-6.473,3.65,10.237),2.791,4.529,RUSSET,ORANGE)
 	_rug(Vector3(15.263,4.85,7.81),2.46,4.99,INDIGO,TEAL)
-	_bunting(_mast(Vector3(-13.184,8.376,-10.866),3.65),_mast(Vector3(12.822,9.845,-9.711),3.65),2.348,true)
+	_bunting(_mast(Vector3(-13.184,10.816,-10.866),3.65),_mast(Vector3(12.822,11.864,-9.711),3.65),1.51,true)
 	_bunting(_mast(Vector3(-27.194,9.627,5.498),7.62),Vector3(-10.294,7.196,8.378),1.535)
 	_bunting(Vector3(-2.77,7.233,12.842),Vector3(11.58,8.916,9.499),1.45,true)
 	_bunting(Vector3(8.696,11.133,-25.265),_mast(Vector3(27.26,9.592,-17.2),7.62),2.839)
