@@ -11,7 +11,7 @@ const POSTS = [
 	Vector3(18.76,4.85,5),Vector3(-2,5.1,-12),Vector3(8,3.65,11),Vector3(-18,0,-4),
 	Vector3(5,0,14),Vector3(9,0,-18),Vector3(1,0,-6),Vector3(-12,0,1)]
 const RESERVES = [
-	Vector3(-26,0,-17),Vector3(25,0,-13),Vector3(-1,0,-18.5),Vector3(-8,0,23),
+	Vector3(-26,0,-17),Vector3(25.65,0,-13.38),Vector3(-1,0,-18.5),Vector3(-8,0,23),
 	Vector3(-4,0,4),Vector3(-12,0,-4),Vector3(24,0,22),Vector3(10,0,-5)]
 const AMMO = [
 	Vector3(-7,3.65,11.6),Vector3(8,3.65,8),Vector3(22,4.85,3),

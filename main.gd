@@ -99,6 +99,7 @@ var finale=false
 var state="menu"
 var panel=""
 var ultimate=true
+var final_start=preload("res://final_start.gd").new()
 var humans=12
 var mutants=0
 var mag=[36,14]
@@ -390,6 +391,7 @@ func cleanup():
 
 func go_menu():
 	state="menu"
+	final_start.active=false
 	panel=""
 	_input_mode(false)
 	cleanup()
@@ -479,7 +481,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	arms.visible=true
 	var starts=Astral.START if city else (Depot.START if depot else START)
 	var posts=Astral.POSTS if city else (Depot.POSTS if depot else POSTS)
-	if city and not practice and not sparring: posts=map.opening()
+	if city and not practice and not sparring and not (ultimate and final_start.selected): posts=map.opening()
 	for i in range(1 if practice else (2 if duel else NAMES.size())):
 		var f=Fighter.new()
 		add_child(f)
@@ -517,6 +519,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 			yaw=circuit.COURSE.yaw
 			pitch=-.14
 		elif outpost.active: outpost.restore_view(self)
+	final_start.begin(self)
 	_input_mode(true)
 	if not practice and not retry: sfx.play("start")
 	_camera(0.)
@@ -599,6 +602,12 @@ func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and state=="active": pause()
 
 func _input(event):
+	if state=="menu" and event is InputEventKey and event.pressed and not event.echo:
+		if panel=="briefing":
+			if hud.briefing.shortcut(hud,self,event): return
+		elif panel=="" and ultimate and final_start.selected and event.physical_keycode==KEY_M:
+			hud.activate("briefing")
+			return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if panel=="locker":
 			if hud.locker.shortcut(self,event): return
@@ -888,8 +897,19 @@ func _camera(dt:float):
 	arms.cast_amount=clampf(1.-windup/missiles.CHARGE,0.,1.) if weapon==5 and windup>0. else 0.
 	arms.update_view(clock,dt,weapon_id(),movement,ads,1.-reload_time/reload_max if reload_time>0 else 0.,recoil,phase,sprint,heavy)
 
+# Normalise only round-off at exact second boundaries. HUD, tactical map
+# and simulation all use the same remaining time, including the last tick.
+static func after_tick(seconds:float,dt:float)->float:
+	var value=maxf(0.,seconds-dt)
+	var boundary=roundf(value)
+	return boundary if absf(boundary-value)<.000001 else value
+
+func seconds_left()->int:
+	return ceili(maxf(0.,remain))
+
 func _physics_process(dt):
 	if state!="active" or _viewing_route() or circuit.stopped: return
+	if not final_start.ready(self,dt): return
 	clock+=dt
 	blast_kick=maxf(0.,blast_kick-dt*3.7)
 	if duel:
@@ -917,13 +937,13 @@ func _physics_process(dt):
 		return
 	if not phased:
 		var before=ceili(countdown)
-		countdown-=dt
+		countdown=after_tick(countdown,dt)
 		if countdown<=0:
 			phased=true
 			outbreak.begin(self)
 		elif ceili(countdown)<before: sfx.play("tick",.6)
 	else:
-		remain-=dt
+		remain=after_tick(remain,dt)
 		if ultimate and not warning and remain<=FINAL_WINDOW+5.:
 			warning=true
 			tell("终极时刻即将来临",3.8)
@@ -1296,6 +1316,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		var impulse=1.05
 		if a!=player and b!=player and b.position.distance_squared_to(a.position)<25.:
 			impulse=2.8
+		if source=="hero_cut": impulse=6.7
 		if a==player:
 			if source=="grenade": impulse=9.8
 			elif source=="mounted": impulse=8.3

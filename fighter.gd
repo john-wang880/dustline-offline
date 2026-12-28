@@ -42,6 +42,7 @@ var grace := 0.0
 var climbing := false
 var approach := {}
 var pursuit=preload("res://pursuit.gd").new()
+var tactics=preload("res://hero_tactics.gd").new()
 var respawn := 0.0:
 	set(value):
 		respawn=value
@@ -128,7 +129,7 @@ func role():
 	return "强化变异体" if ascended else "变异体"
 
 func merit():
-	return stats[0]*10+stats[1]*15+floori(stats[2]/200.)+(game.knife_kills*30 if id==0 else 0)
+	return stats[0]*10+stats[1]*15+floori(stats[2]/200.)+(game.knife_kills if id==0 else tactics.slays)*30
 
 func reset_motion():
 	landing_impact=0.
@@ -150,6 +151,7 @@ func reset_motion():
 func change(mut:bool,leader:bool=false,final_form:bool=false):
 	_form+=1
 	_claw_target=null
+	tactics.reset()
 	reset_motion()
 	ranged_delay=0.
 	ascended=final_form
@@ -210,6 +212,7 @@ func interrupt(seconds:float):
 	if respawn>0. or protection>0.: return
 	stunned=maxf(stunned,seconds)
 	_claw_target=null
+	tactics.interrupt()
 	attack=0.
 	cooldown=maxf(cooldown,seconds+.15)
 	aim=false
@@ -495,6 +498,7 @@ func _resolve_claw():
 	game.strike(self,target,(65 if ascended else 53) if alpha else (57 if ascended else 43),false,"claws")
 
 func _bot(dt:float):
+	if hero: tactics.tick(self,dt)
 	var cresting=game.outpost.active and game.rush_drill and alpha
 	if game.duel and game.rush_drill and alpha and (time_alive<1.85 or cresting):
 		if protection>0.:
@@ -573,7 +577,15 @@ func _bot(dt:float):
 				var evade=(-face+face.cross(UP)*sin(game.clock*1.35+id)*.72).normalized()
 				dir=evade if position.y<1.2 or _safe_rush(evade,Vector3.ZERO) else Vector3.ZERO
 			elif position.distance_to(guard)<2.1: dir=Vector3.ZERO
-			if cooldown<=0 and game.sightline(position+UP*1.44,foe.position+UP*1.31):
+			var rifle=not hero or tactics.engage(self,foe,dist)
+			if hero and tactics.mode==tactics.SWORD and absf(delta.y)<2.:
+				# Keep the blade within reach. A high guard may take one
+				# step forward only if the next patch of roof is solid.
+				jump=false
+				if dist>3.2 and dist<4.7 and _safe_rush(face,delta):
+					dir=face*.59
+				elif dist>=1.55: dir=Vector3.ZERO
+			if rifle and cooldown<=0 and game.sightline(position+UP*1.44,foe.position+UP*1.31):
 				attack=.17
 				ammo-=1
 				cooldown=randf_range(.15,.235)
@@ -604,6 +616,10 @@ func _bot(dt:float):
 		# Keep closing the gap but don't steer the swipe after a sidestep.
 		face=_claw_face
 		dir=face*maxf(0.,dir.dot(face))
+	if hero and tactics.hold():
+		face=tactics.face
+		dir=Vector3.ZERO
+		jump=false
 	if face.length_squared()>.01:
 		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),minf(1.,dt*14))
 	var speed=(4.55 if not alpha else 4.95) if infected else 3.96
@@ -639,4 +655,5 @@ func draw_actor(t:float):
 		if _fall_height>0.:
 			model.position.y=-minf(_fall_height,.5*GRAVITY*age*age)
 		var swing=1.-attack/(CLAW_LENGTH if infected else .17) if attack>0 else 0.
+		if hero: model.carry(tactics)
 		model.animate(t,clampf((velocity*MASK_XZ).length()/4.,0,1),swing,hurt,death,not is_on_floor(),_blade_impact if respawn>0. else 0.)

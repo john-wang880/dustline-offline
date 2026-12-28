@@ -4,8 +4,13 @@ extends Node3D
 # and equipment render on one shared surface with indexed, smooth normals.
 enum Joint {
 	HIPS, CHEST, HEAD, L_THIGH, L_SHIN, L_FOOT, R_THIGH, R_SHIN, R_FOOT,
-	L_ARM, L_FOREARM, L_HAND, R_ARM, R_FOREARM, R_HAND, JAW, RIG, FLASH
+	L_ARM, L_FOREARM, L_HAND, R_ARM, R_FOREARM, R_HAND, JAW, RIG, FLASH, DRUM, CUE
 }
+const Tactics=preload("res://hero_tactics.gd")
+const GILT=0xe8ae46
+const RED_STEEL=0x8f251e
+const EDGE_GLOW=0xcaff6923
+const BLUE_STEEL=0x23324c
 
 # Packed colors store a material class above the emissive intensity and RGB.
 const FLESH := 0x100000000
@@ -110,6 +115,9 @@ var _last_time := 0.0
 static var _surfaces := {}
 static var _shader: Shader
 var _skeleton: Skeleton3D
+var _renderer: MeshInstance3D
+var _order
+var _carried:=Tactics.RIFLE
 var _material: ShaderMaterial
 var _infected: bool
 var _leader: bool
@@ -127,6 +135,8 @@ func setup(type: String, variant: int = 0) -> void:
 	if is_instance_valid(_skeleton):
 		_skeleton.queue_free()
 	_infected = type == "mutant" or type == "alpha"
+	_carried=Tactics.RIFLE
+	_order=null
 	_leader = type == "alpha" or type == "hero"
 	_strike_pose.clear()
 	_phase = variant * 2.41
@@ -158,8 +168,12 @@ func setup(type: String, variant: int = 0) -> void:
 	_bone(Joint.JAW, Joint.HEAD, Vector3(0,.099,-.03))
 	_bone(Joint.RIG, Joint.CHEST, Vector3.ZERO)
 	_bone(Joint.FLASH, Joint.RIG, Vector3(.105,.527,-.952))
+	if type=="hero":
+		_bone(Joint.DRUM, Joint.RIG, Vector3(.105,.442,-.402))
+		_bone(Joint.CUE, Joint.RIG, Vector3(.105,.527,-.962))
 	_skeleton.reset_bone_poses()
 	var model := MeshInstance3D.new()
+	_renderer=model
 	_skeleton.add_child(model)
 	model.skeleton = NodePath("..")
 	model.skin = Skin.new()
@@ -187,6 +201,15 @@ func setup(type: String, variant: int = 0) -> void:
 	model.material_override = _material
 	animate(0,0,0,0,0)
 
+func carry(tactics):
+	if _infected or not _leader: return
+	_order=tactics
+	if _carried==tactics.mode: return
+	_carried=tactics.mode
+	var key=["hero","hero_mortar","hero_sword"][_carried]
+	if not _surfaces.has(key): _surfaces[key]=_make_mesh()
+	_renderer.mesh=_surfaces[key]
+	_renderer.custom_aabb=AABB(Vector3(-2.42,-.67,-2.64),Vector3(4.84,4.16,4.02))
 
 func _bone(i: int, parent: int, offset: Vector3) -> void:
 	_skeleton.add_bone(Joint.keys()[i])
@@ -603,8 +626,12 @@ func _soldier() -> void:
 		_box(Vector3(x,.249,-.248),Vector3(.026,.077,.014),DARK)
 		_box(Vector3(x,.215,-.252),Vector3(.017,.028,.008),STEEL)
 	_soldier_head(plate,trim)
-	_soldier_arms(plate)
-	_rifle()
+	if _carried==Tactics.SWORD:
+		_greatsword(plate)
+	else:
+		_soldier_arms(plate)
+		if _carried==Tactics.MORTAR: _launcher()
+		else: _rifle()
 
 
 func _soldier_head(plate: int, trim: int) -> void:
@@ -709,6 +736,166 @@ func _rifle() -> void:
 	for i in 5:
 		_spike(Vector3.ZERO,Vector3(.102*cos(i*TAU/5),.096*sin(i*TAU/5),-.111),.031,FIRE)
 
+
+func _launcher() -> void:
+	# The stock and foregrip line up with both existing rifle handholds.
+	_joint=Joint.RIG
+	_box(Vector3(.105,.504,-.16),Vector3(.07,.081,.212),BLUE_STEEL)
+	_box(Vector3(.105,.493,-.086),Vector3(.081,.128,.048),INK)
+	_box(Vector3(.105,.456,-.267),Vector3(.04,.145,.052),DARK,Vector3(-.16,0,0))
+	_box(Vector3(.105,.55,-.4),Vector3(.118,.075,.381),BLUE_STEEL)
+	_box(Vector3(.105,.596,-.42),Vector3(.078,.028,.283),GILT)
+	_box(Vector3(.105,.622,-.313),Vector3(.065,.055,.067),DARK)
+	_box(Vector3(.105,.627,-.349),Vector3(.05,.033,.006),GLASS|0x3185d5c2)
+	_box(Vector3(.105,.489,-.586),Vector3(.081,.092,.119),BLUE_STEEL)
+	for s in SIDES:
+		_box(Vector3(.105+.062*s,.555,-.391),Vector3(.012,.039,.352),RED_STEEL)
+		for j in 4:
+			_box(Vector3(.105+.069*s,.551,-.345-j*.034),Vector3(.008,.015,.016),GILT)
+	for band in [[.55,.938,.053,INK],[.62,.85,.064,BLUE_STEEL],[.627,.658,.072,GILT],[.824,.846,.071,GILT],[.88,.956,.066,DARK],[.926,.943,.068,GILT],[.954,.96,.046,INK]]:
+		_tube(Vector3(.105,.527,-band[0]),Vector3(.105,.527,-band[1]),band[2],band[2],band[3],1.,14)
+	_joint=Joint.DRUM
+	_tube(Vector3(0,0,.114),Vector3(0,0,-.114),.086,.086,DARK,1,12)
+	for i in 6:
+		var loc=Vector3.UP.rotated(Vector3.BACK,i*PI/3.)*.086
+		_tube(loc+Vector3.BACK*.101,loc+Vector3.FORWARD*.101,.044,.044,BLUE_STEEL,1,10)
+		for side in SIDES:
+			_tube(loc+Vector3.BACK*.089*side,loc+Vector3.BACK*.106*side,.046,.046,GILT,1,10)
+			_tube(loc+Vector3.BACK*.106*side,loc+Vector3.BACK*.108*side,.032,.032,INK,1,10)
+	_joint=Joint.CUE
+	_mass(Vector3.ZERO,Vector3(.052,.052,.054),SPARK,Vector3.ZERO,10)
+	_joint=Joint.FLASH
+	_spike(Vector3.ZERO,Vector3(0,0,-.37),.09,SPARK)
+	for j in 7:
+		_spike(Vector3.ZERO,Vector3(.18*cos(j*TAU/7),.18*sin(j*TAU/7),-.156),.054,FIRE)
+
+func _bevel(side:int,a:Vector3,b:Vector3,c:Vector3,d:Vector3,color:int):
+	if side>0: _quad(a,d,c,b,color)
+	else: _quad(a,b,c,d,color)
+
+func _greatsword(plate:int) -> void:
+	# Each arm is a two-link chain. Vertices are local to the upper arm,
+	# forearm and hand so the shoulders stay planted during the swing.
+	for side in SIDES:
+		var arm=Joint.L_ARM if side<0 else Joint.R_ARM
+		_joint=arm
+		_mass(Vector3.ZERO,Vector3(.096,.097,.107),CLOTH)
+		_fiber(Vector3.ZERO,Vector3(0,-.369,0),.086,.087,CLOTH)
+		_tube(Vector3(0,-.032,0),Vector3(0,-.153,0),.099,.089,plate,1.,10)
+		_tube(Vector3(0,-.141,0),Vector3(0,-.157,0),.092,.089,GILT,1.,10)
+		_box(Vector3(side*.09,-.079,0),Vector3(.018,.086,.069),INK)
+		_box(Vector3(side*.102,-.081,0),Vector3(.009,.051,.048),BLUE)
+		for i in 3:
+			_tube(Vector3.DOWN*(.199+i*.034),Vector3.DOWN*(.216+i*.034),.083-i*.003,.083-i*.003,DARK,1.,9)
+		_joint=arm+1
+		_mass(Vector3.ZERO,Vector3(.078,.072,.076),DARK)
+		_tube(Vector3.ZERO,Vector3.DOWN*.37,.071,.045,CLOTH,1.,9)
+		_tube(Vector3.DOWN*.082,Vector3.DOWN*.234,.076,.061,plate,1.,9)
+		_tube(Vector3.DOWN*.214,Vector3.DOWN*.229,.066,.066,GILT,1.,9)
+		_tube(Vector3.DOWN*.264,Vector3.DOWN*.314,.061,.058,INK,1.,9)
+		_joint=arm+2
+		_mass(Vector3(.018*side,0,0),Vector3(.045,.054,.065),DARK)
+		for j in 4:
+			var start=Vector3(.024*side,-.023,.032-j*.021)
+			_tube(start,start+Vector3(-.056*side,0,0),.014,.014,INK,1,6)
+			_mass(start,Vector3(.015,.014,.014),STEEL,Vector3.ZERO,6)
+		_tube(Vector3(.037*side,.016,-.044),Vector3(-.016*side,.039,-.026),.016,.014,DARK)
+	_joint=Joint.RIG
+	_tube(Vector3(0,0,.214),Vector3(0,0,-.179),.026,.028,INK,1.,10)
+	for j in 10:
+		_tube(Vector3(0,0,.183-.034*j),Vector3(0,0,.170-.034*j),.029,.029,RED_STEEL,1.,9)
+	_tube(Vector3(0,0,.251),Vector3(0,0,.189),.042,.051,GILT,1.,8)
+	_tube(Vector3(0,0,-.14),Vector3(0,0,-.197),.063,.078,GILT,1.,8)
+	_box(Vector3(0,0,-.18),Vector3(.336,.076,.061),RED_STEEL)
+	for side in SIDES:
+		_box(Vector3(.164*side,0,-.202),Vector3(.155,.047,.076),GILT,Vector3(0,side*.48,0))
+		_spike(Vector3(.179*side,0,-.206),Vector3(.268*side,0,-.325),.051,RED_STEEL)
+		_spike(Vector3(.164*side,0,-.233),Vector3(.203*side,0,-.287),.026,EDGE_GLOW)
+	# Four bevels per face, with an inset incandescent fuller.
+	var rings=[[.194,.095,.042],[.35,.135,.044],[.43,.103,.042],[1.196,.078,.027],[1.335,.061,.021],[1.564,.001,.001]]
+	for i in rings.size()-1:
+		var a=rings[i]
+		var b=rings[i+1]
+		for sy in SIDES:
+			for sx in SIDES:
+				var c=Vector3(0,sy*a[2],-a[0])
+				var n=Vector3(0,sy*b[2],-b[0])
+				var u=Vector3(sx*a[1],0,-a[0])
+				var v=Vector3(sx*b[1],0,-b[0])
+				var ce=c.lerp(u,.737)+Vector3.UP*sy*.013
+				var ne=n.lerp(v,.737)+Vector3.UP*sy*.013
+				_bevel(sx*sy,c,n,ne,ce,RED_STEEL if i==0 else BLUE_STEEL)
+				_bevel(sx*sy,ce,ne,v,u,0xbadbe2)
+				_quad(c+Vector3.UP*sy*.002,n+Vector3.UP*sy*.002,n.lerp(ne,.18)+Vector3.UP*sy*.002,c.lerp(ce,.18)+Vector3.UP*sy*.002,EDGE_GLOW)
+	for sy in SIDES:
+		_mass(Vector3(0,.041*sy,-.296),Vector3(.067,.028,.11),GILT,Vector3.ZERO,7)
+		_mass(Vector3(0,.066*sy,-.296),Vector3(.036,.013,.064),FIRE,Vector3.ZERO,7)
+
+func _sword_arm(s:int,grip:Vector3,rotation:Quaternion) -> void:
+	# Solve the upper arm and forearm in chest space. Point each elbow
+	# outward, keeping the wrist relative to the actual moving sword grip.
+	var arm=Joint.L_ARM if s<0 else Joint.R_ARM
+	var shoulder=Vector3(s*.216,.51,0)
+	var goal=grip-shoulder
+	var axis=goal.normalized()
+	var d=clampf(goal.length(),.04,.746)
+	var along=(.373*.373-.374*.374+d*d)/(2.*d)
+	var pole=Vector3(.84*s,-.96,.29)
+	var bend=(pole-axis*pole.dot(axis)).normalized()
+	var elbow=axis*along+bend*sqrt(maxf(0.,.373*.373-along*along))
+	var upper=Quaternion(Vector3.DOWN,elbow.normalized())
+	var lower=Quaternion(Vector3.DOWN,(axis*d-elbow).normalized())
+	_skeleton.set_bone_pose_rotation(arm,upper)
+	_skeleton.set_bone_pose_rotation(arm+1,upper.inverse()*lower)
+	_skeleton.set_bone_pose_rotation(arm+2,lower.inverse()*rotation)
+
+func _sword_pose(breath:float,speed:float,stride:float,hit:float):
+	var t=_order.phase()
+	var p=t if _order.action==Tactics.CUT else 0.
+	var draw=1.-smoothstep(.0,1.,t) if _order.action==Tactics.CHANGE else 0.
+	var wind=smoothstep(.0,.28,p)*(1.-smoothstep(.28,.62,p))
+	var follow=smoothstep(.28,.62,p)*(1.-smoothstep(.65,.99,p))
+	var cross_cut=smoothstep(.28,.442,p)*(1.-smoothstep(.45,.615,p))
+	var twist=-.55*wind+.57*follow
+	var lean=-.051-.148*cross_cut+.131*hit-.043*speed
+	_pose(Joint.CHEST,lean,twist+.038*stride*speed,.127*wind-.087*follow)
+	_pose(Joint.HEAD,-lean-.04,-twist*.85,.048*follow-.081*wind)
+	_skeleton.position.z-=cross_cut*.175
+	_skeleton.position.y-=.046*cross_cut+.022*wind
+	var grip=Vector3(.094+.152*wind-.282*follow,.388+.168*wind-.102*follow+.012*breath,-.395+.091*(wind+follow))
+	grip+=Vector3(0,-.11,.101)*draw
+	grip+=Vector3(0,.019,-.168)*cross_cut
+	var yaw=-.488-.84*wind+1.76*follow+.061*cross_cut
+	var pitch=.887-.158*wind-1.205*follow-.052*cross_cut-.945*draw+.025*breath
+	var roll=-.12+.291*wind-.235*follow-1.274*cross_cut
+	var rotation=Quaternion.from_euler(Vector3(pitch,yaw,roll))
+	_skeleton.set_bone_pose_rotation(Joint.RIG,rotation)
+	_skeleton.set_bone_pose_position(Joint.RIG,grip)
+	for side in SIDES:
+		var place=grip+rotation*Vector3(0,0,-side*.091)
+		_sword_arm(side,place,rotation)
+
+func _mortar_pose(time:float,speed:float,breath:float,hit:float):
+	var p=_order.phase()
+	var draw=1.-smoothstep(.0,.91,p) if _order.action==Tactics.CHANGE else 0.
+	var sight=smoothstep(0.,.57,p) if _order.action==Tactics.SIGHT else 0.
+	var fire=p if _order.action==Tactics.RECOIL else 0.
+	if fire>0.: sight=1.-smoothstep(.1,.98,fire)
+	var kick=smoothstep(.04,.164,fire)*(1.-smoothstep(.075,.89,fire))
+	var angle=_order.pitch*sight
+	_pose(Joint.CHEST,-.04-.05*speed+.014*breath+.076*kick+.089*hit+angle*.63,0.,-.03*sight)
+	_pose(Joint.HEAD,.021*breath-.14*kick+.082*sight,0.,.1+.064*sight)
+	var rig=Quaternion.from_euler(Vector3(.04-.09*speed+.131*kick+angle*.37-.512*draw,0.,.145*draw))
+	var pivot=Vector3(0,.491,0)
+	_skeleton.set_bone_pose_rotation(Joint.RIG,rig)
+	_skeleton.set_bone_pose_position(Joint.RIG,pivot-rig*pivot+Vector3(0.,-.014*speed,.054*kick))
+	var drum=float(6-_order.rounds)
+	if _order.action==Tactics.RECOIL: drum-=1.-smoothstep(.22,.89,fire)
+	_pose(Joint.DRUM,0.,0.,drum*PI/3.)
+	var muzzle=.0001
+	if _order.action==Tactics.SIGHT: muzzle=.17+p*(.93+.19*sin(time*35.))
+	_skeleton.set_bone_pose_scale(Joint.CUE,Vector3.ONE*muzzle)
+	_skeleton.set_bone_pose_scale(Joint.FLASH,Vector3.ONE*(1. if _order.action==Tactics.RECOIL and p<.235 else .0001))
 
 func _pose(i: int, x: float, y: float = 0.0, z: float = 0.0) -> void:
 	_skeleton.set_bone_pose_rotation(i, Quaternion.from_euler(Vector3(x,y,z)))
@@ -839,6 +1026,18 @@ func animate(time: float, move: float, attack: float, hit: float, dead: float, i
 				_pose(arm,-.106+wind-.59*slash+.05*breath+.569*_air,0,s*(.412+.417*kick+.351*_air))
 				_pose(arm+1,.653-.226*wind+.346*speed,.38*s,-.06*s)
 				_pose(arm+2,.053+.149*breath)
+	elif _carried==Tactics.SWORD:
+		_sword_pose(breath,speed,stride,hit)
+	elif _carried==Tactics.MORTAR:
+		_mortar_pose(time,speed,breath,hit)
+	elif _carried==Tactics.SWORD:
+		_sword_pose(breath,speed,stride,hit)
+	elif _carried==Tactics.MORTAR:
+		_mortar_pose(time,speed,breath,hit)
+	elif _carried==Tactics.SWORD:
+		_sword_pose(breath,speed,stride,hit)
+	elif _carried==Tactics.MORTAR:
+		_mortar_pose(time,speed,breath,hit)
 	else:
 		# The braced rifle stays attached to both hands through recoil and jumps.
 		var recoil := smoothstep(0,.164,attack)*(1-smoothstep(.164,.865,attack))*aim

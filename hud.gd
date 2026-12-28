@@ -3,6 +3,7 @@ const Slash=preload("res://slash.gd")
 const Locker=preload("res://locker.gd")
 const Kit=preload("res://loadouts.gd")
 var locker=Locker.new()
+var briefing=preload("res://briefing.gd").new()
 var chart=preload("res://field_map.gd").new()
 var viewer=preload("res://showroom.gd").new()
 const WHITE=Color("fffaf1")
@@ -155,6 +156,9 @@ func menu_input(event):
 
 func activate(key):
 	g.sfx.play("select",.6)
+	if g.panel=="briefing" and key.begins_with("post_"):
+		g.final_start.choose(g,int(key.substr(5))-1)
+		return
 	if g.panel=="locker":
 		locker.command(g,key)
 		return
@@ -177,7 +181,13 @@ func activate(key):
 		"settings","help": g.panel=key
 		"team": g.initial_team=(g.initial_team+1)%3
 		"locker": g.locker()
-		"ultimate","classic": g.ultimate=key=="ultimate"
+		"ultimate","classic":
+			g.ultimate=key=="ultimate"
+			if not g.ultimate: g.final_start.selected=false
+		"briefing":
+			if g.state=="menu" and g.ultimate and g.final_start.selected: g.panel="briefing"
+		"period":
+			if g.state=="menu" and g.ultimate: g.final_start.selected=not g.final_start.selected
 		"claw_rule":
 			if g.state!="menu": return
 			g.lethal_claws=not g.lethal_claws
@@ -215,6 +225,7 @@ func _draw():
 		buttons.clear()
 		rect(0,0,width,height,Color("05101cbe"))
 		if g.panel=="locker": locker.draw(self,g)
+		elif g.panel=="briefing": briefing.draw(self,g)
 		elif g.panel!="": _options()
 		elif g.state=="paused": _paused()
 		else: _result()
@@ -272,23 +283,36 @@ func _menu():
 			poly([Vector2(xx+181,by+61),Vector2(xx+204,by+38),Vector2(xx+204,by+61)],RED)
 			line(xx+192,by+54,xx+195,by+57,WHITE,1.5)
 			line(xx+195,by+57,xx+201,by+50,WHITE,1.5)
-	txt("最后 45 秒，人类和母体按 E 变身，变异体自动强化。" if g.ultimate else "人类坚守到最后，变异体需要感染所有人。",x,by+85,16,TEXT)
+	var short_round=g.ultimate and g.final_start.selected
+	var note="最后 45 秒，人类和母体按 E 变身，变异体自动强化。" if g.ultimate else "人类坚守到最后，变异体需要感染所有人。"
+	if short_round: note="直接进入终局。4 人防守，8 人进攻，按 E 变身。"
 	for j in 2:
 		var left=x+j*217
 		var yy=by+111
 		var over=button("team" if j==0 else "locker",left,yy,204,40)
 		rect(left,yy,204,40,Color("345063df") if over else Color("192a38eb"))
-		txt("开局" if j==0 else ("背包 0"+str(g.bag+1)),left+13,yy+19,15,TEXT)
+		txt("阵营" if j==0 else ("背包 0"+str(g.bag+1)),left+13,yy+19,15,TEXT)
 		var label_text=["人类","母体","随机"][g.initial_team] if j==0 else Kit.LABELS[g.primary]
 		txt(label_text,left+77,yy+18,17,GOLD if over else WHITE)
 		icon("next",left+182,yy+20,TEXT,.58)
 	var rule_y=by+161
-	var over_rule=button("claw_rule",x,rule_y,421,40)
-	rect(x,rule_y,421,40,Color("345063df") if over_rule else Color("192a38eb"))
+	var rule_w=204 if g.ultimate else 421
+	var over_rule=button("claw_rule",x,rule_y,rule_w,40)
+	rect(x,rule_y,rule_w,40,Color("345063df") if over_rule else Color("192a38eb"))
 	txt("感染",x+13,rule_y+19,15,TEXT)
 	txt("一爪感染" if g.lethal_claws else "常规",x+77,rule_y+18,17,GOLD if g.lethal_claws or over_rule else WHITE)
-	txt("普通人类中爪即变异" if g.lethal_claws else "生命耗尽后变异",x+223,rule_y+19,15,TEXT)
-	icon("next",x+399,rule_y+20,TEXT,.58)
+	icon("next",x+rule_w-22,rule_y+20,TEXT,.58)
+	if g.ultimate:
+		var hot_time=button("period",x+217,rule_y,204,40)
+		rect(x+217,rule_y,204,40,Color("345063df") if hot_time else Color("192a38eb"))
+		txt("时段",x+230,rule_y+19,15,TEXT)
+		txt("最后 45 秒" if short_round else "完整回合",x+294,rule_y+18,17,GOLD if hot_time or short_round else WHITE)
+		icon("next",x+399,rule_y+20,TEXT,.58)
+		if hot_time: note="点击切换时段，可以直接练习最后 45 秒的攻防。"
+		if over_rule: note="一爪感染下，普通人类被有效爪击命中就变异。"
+	else:
+		txt("普通人类中爪即变异" if g.lethal_claws else "生命耗尽后变异",x+223,rule_y+19,15,TEXT)
+	txt(note,x,by+85,16,TEXT)
 	by+=50
 	var play_w=216 if (g.depot or g.city) else 278
 	action("play","开始战斗",x-5,by+173,play_w,70)
@@ -309,6 +333,7 @@ func _menu():
 		icon(op[1],xx+12,yy,color,.88)
 		txt(op[2],xx+36,yy-1,17,color)
 	var px=width-306
+	if short_round: briefing.prompt(self,g,px-144,height-136)
 	if g.city:
 		var hot=button("sky",px-144,height-79,138,43)
 		cut(px-144,height-79,138,43,Color("35475c") if hot else Color("091522df"),7)
@@ -599,6 +624,43 @@ func _lap_hud():
 		_crosshair()
 		if g.coach.running: g.coach.overlay(self)
 
+# Cue the most urgent visible wind-up. A head-height label alone can go
+# past the top of the window as a leaping mother lands next to a defender.
+func incoming(p,viewport:Vector2):
+	if not p.infected or not g.finale or p.respawn>0.: return []
+	var urgent=INF
+	var result=[]
+	for f in g.fighters:
+		if not f.hero: continue
+		var stage=f.tactics.threat(f,p)
+		if stage<0.: continue
+		var blade=f.tactics.mode==f.tactics.SWORD
+		var left=(1.-stage)*(f.tactics.CUT_HIT if blade else f.tactics.AIM_TIME)
+		if left>=urgent: continue
+		var chest=f.position+Vector3.UP*1.2
+		if g.cam.is_position_behind(chest) or not g.sightline(g.cam.position,chest): continue
+		var on_screen=g.cam.unproject_position(chest)
+		if not Rect2(Vector2.ZERO,viewport).has_point(on_screen): continue
+		urgent=left
+		result=[blade,stage,on_screen]
+	return result
+
+func _danger(p):
+	var cue=incoming(p,size)
+	if cue.is_empty(): return
+	var side=-1 if cue[2].x<center.x-35. else 1
+	var aim=clampf(cue[2].y,center.y-104.,center.y-56.)
+	var x=clampf(cue[2].x+side*91.,66.,width-66.)
+	x=maxf(x,center.x+98.) if side==1 else minf(x,center.x-98.)
+	var y=aim
+	var radius=51.
+	cut(x-radius-4,y-18,radius*2+8,36,Color("250f16ed"),6)
+	var at=Vector2(x-side*(radius+7),y)
+	poly([at+Vector2(-side*7,0),at+Vector2(0,-5),at+Vector2(0,5)],GOLD)
+	txt("巨剑横扫" if cue[0] else "榴弹瞄准",x,y-4,18,GOLD,.5)
+	rect(x-46,y+11,92,4,INK)
+	rect(x-46,y+11,92*cue[1],4,RED)
+
 func _game():
 	var p=g.player
 	if not p: return
@@ -684,7 +746,7 @@ func _game():
 		icon("bio",cx+122,28,RED,.73)
 		txt("%02d"%g.humans,cx-88,27,21,WHITE,.5)
 		txt("%02d"%g.mutants,cx+88,27,21,WHITE,.5)
-		var sec=ceili(maxf(0.,g.remain))
+		var sec=g.seconds_left()
 		txt("%02d:%02d"%[sec/60,sec%60],cx,26,24,RED if sec<=10 else WHITE,.5)
 		var mode=("终极时刻" if g.finale else "终极变异") if g.ultimate else "经典变异"
 		txt(mode+("   /   一爪感染" if g.lethal_claws else ""),cx,64,14,GOLD if g.finale or g.lethal_claws else WHITE,.5,true)
@@ -710,6 +772,7 @@ func _game():
 		txt("重生倒计时     %d"%ceili(p.respawn),cx,cy-8,28,RED,.5)
 	else:
 		_crosshair()
+		if p.infected and g.finale: _danger(p)
 	# Keep the strike clear. The feed already names the defeated target.
 	for i in g.toasts.size():
 		var msg=g.toasts[i]

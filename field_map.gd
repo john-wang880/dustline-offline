@@ -93,7 +93,7 @@ func build(g):
 func pos(v:Vector3):
 	return origin+flat(v)*scale
 
-func _ground(h,g,upper,visible):
+func _ground(h,g,upper,visible,preview:Array=[]):
 	var area=Rect2(origin-extents*scale,extents*(scale*2))
 	h.draw_rect(area,GROUND)
 	for j in range(-2,3):
@@ -121,13 +121,18 @@ func _ground(h,g,upper,visible):
 	if g.city and upper:
 		for r in g.map.connections.values():
 			if r.kind=="gap": _leap(h,pos(r.a),pos(r.b))
-	var reserved=[Rect2(pos(g.player.position)-Vector2(12,12),Vector2(24,24))]
+	var reserved=[]
+	if preview.is_empty():
+		reserved.append(Rect2(pos(g.player.position)-Vector2(12,12),Vector2(24,24)))
+	else:
+		for point in preview:
+			reserved.append(Rect2(pos(point)-Vector2(14,14),Vector2(28,28)))
 	for f in visible:
 		reserved.append(Rect2(pos(f.position)-Vector2(9,9),Vector2(18,18)))
 	for drop in g.supply:
 		if drop.delay<=0. and (drop.pos.y>=ABOVE)==upper:
 			reserved.append(Rect2(pos(drop.pos)-Vector2(9,9),Vector2(18,18)))
-	_training_reservations(g,reserved)
+	if preview.is_empty(): _training_reservations(g,reserved)
 	for item in labels:
 		var label=item[0]
 		if not upper:
@@ -340,7 +345,8 @@ func draw(h,g):
 	else: _legend(h,g,x,y)
 	h.line(left,window.y+663,window.x+901,window.y+663,h.SOFT)
 	h.txt("每格 10 m",left,window.y+683,14,LIGHT)
-	var status="刀战特训" if g.duel else "剩余 %02d:%02d"%[int(g.remain)/60,int(g.remain)%60]
+	var seconds=g.seconds_left()
+	var status="刀战特训" if g.duel else "剩余 %02d:%02d"%[seconds/60,seconds%60]
 	if g.circuit.active: status="环线追逐" if g.duel else "城顶环线"
 	elif g.practice: status="跳箱练习    "+g.courses()[g.drill].title
 	elif g.outpost.active: status="守点对练    "+g.outpost.station[0]

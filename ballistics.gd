@@ -271,22 +271,24 @@ func _arc(g,initial,damage,tint):
 		last=tip
 	g.strike(g.player,nearest,damage*1.82,false,"arc_hit")
 
-func splash(g,center,damage,radius,id,skip,cold):
-	if g.player.infected: return
+func splash(g,center,damage,radius,id,skip,cold,source=null):
+	if source==null: source=g.player
+	if source.infected: return
 	var color=Color("87f7ff") if cold else Color("ffb147")
 	for j in 12:
 		var from=Vector3(cos(j*TAU/12),.27,sin(j*TAU/12))
 		var to=Vector3(cos((j+1)*TAU/12),.27,sin((j+1)*TAU/12))
 		g.trail(center+from*.674,center+to*.674,color,.054)
 	g.sparks(center,color)
-	g.sfx.play("shatter" if cold else "impact_pop",.593)
+	var mix=1. if source==g.player else clampf(1.-g.player.position.distance_to(center)/25.,0.,1.)
+	if mix>.01: g.sfx.play("shatter" if cold else "impact_pop",.593*mix)
 	for f in g.fighters:
 		if not f.infected or f.respawn>0. or f.protection>0.: continue
 		var point=f.position+UP
 		var dist=point.distance_to(center)
 		if dist>=radius or not g.clear(center,point): continue
 		if cold: f.chill=maxf(f.chill,2.3)
-		if f!=skip: g.strike(g.player,f,damage*(1.-dist/radius),false,id)
+		if f!=skip: g.strike(source,f,damage*(1.-dist/radius),false,id)
 
 func _report(g,id,spec,surge,linked,hand):
 	if id not in Kit.META:

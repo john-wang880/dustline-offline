@@ -6,6 +6,8 @@ const UP=Vector3.UP
 const CHARGE=.46
 const LOCKOUT=2.65
 const WINDUP=.72
+const MORTAR_SPEED=34.
+const MORTAR_GRAVITY=11.2
 const VIOLET=Color("d15dff")
 const CORE=Color("ffdcf3")
 var active=[]
@@ -97,14 +99,16 @@ func _casts(g):
 		if diff.length_squared()<1.: obj.queue_free()
 		else: _launch(g,f,point,diff.normalized(),obj)
 
-func launch_human(g,id,point:Vector3,direction:Vector3,power:float,charge:float=-1.,launcher:bool=false):
+func launch_human(g,id,point:Vector3,direction:Vector3,power:float,charge:float=-1.,launcher:bool=false,source=null):
+	if source==null: source=g.player
+	if source.infected or source.respawn>0.: return
 	var effect=g.Kit.GUNS[id].effect
 	var speed=71. if effect=="arrow" else (35. if effect=="stone" else 27.)
 	var gravity=3.2 if effect=="arrow" else (13. if effect=="stone" else 6.5)
 	if launcher:
 		effect="explosive"
-		speed=34.
-		gravity=11.2
+		speed=MORTAR_SPEED
+		gravity=MORTAR_GRAVITY
 	elif charge>=0.:
 		speed*=lerpf(1.,1.947,charge)
 		gravity*=lerpf(1.,.358,charge)
@@ -127,7 +131,8 @@ func launch_human(g,id,point:Vector3,direction:Vector3,power:float,charge:float=
 		ball.rings=6
 		obj=g._visual(ball,point,Color("ddfbff") if effect=="snow" else Color("ff9821"))
 	obj.visible=false
-	active.append({"node":obj,"velocity":direction*speed,"time":2.5,"source":g.player,"kind":id,"gravity":gravity,"damage":power,"effect":effect})
+	var barrel=1.012 if launcher and source!=g.player else 0.
+	active.append({"node":obj,"velocity":direction*speed,"time":2.5,"source":source,"kind":id,"gravity":gravity,"damage":power,"effect":effect,"barrel":barrel})
 
 func tick(g,dt:float):
 	if not casting.is_empty(): _casts(g)
@@ -172,16 +177,24 @@ func tick(g,dt:float):
 				var cold=shot.effect=="snow"
 				var center=hit_point+(wall.normal*.041 if wall and not victim else Vector3.ZERO)
 				if explosive:
-					g.ballistics.splash(g,center,shot.damage,5.75,shot.kind,null,false)
+					g.ballistics.splash(g,center,shot.damage,5.75,shot.kind,null,false,shot.source)
 					var distance=center.distance_to(g.player.position)
 					g.sfx.play("blast",.71*clampf(1.-distance/36.,.13,1.))
 					g.blast_kick=maxf(g.blast_kick,.71*clampf(1.-distance/17.,0.,1.))
-				else: g.ballistics.splash(g,center,shot.damage*(.91 if cold else .59),4.21 if cold else 3.34,shot.kind,victim,cold)
+				else: g.ballistics.splash(g,center,shot.damage*(.91 if cold else .59),4.21 if cold else 3.34,shot.kind,victim,cold,shot.source)
 			if victim or wall: g.sparks(hit_point,VIOLET if spore else Color("f5c871"))
 			shot.node.queue_free()
 			active.remove_at(i)
 			continue
 		shot.node.position=next
+		# Trace the whole path for collision, but never draw the grenade
+		# or its streak inside a third-person weapon.
+		if not spore and shot.barrel>0.:
+			var run=pos.distance_to(next)
+			var hidden=minf(shot.barrel,run)
+			shot.barrel-=hidden
+			if hidden>=run: continue
+			pos=pos.lerp(next,hidden/run)
 		shot.node.visible=true
 		if not spore:
 			if shot.effect=="arrow":
