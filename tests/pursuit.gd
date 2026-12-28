@@ -6,6 +6,8 @@ const SHOP=Vector3(24.03,5.5,4.963)
 const NORTH=Vector3(22.51,4.454,-9.7)
 const BELL=Vector3(15.1,4.85,6.44)
 const ARCH=Vector3(11.1,3.65,-8.2)
+const WIND=Vector3(-16.38,4.42,-20.057)
+const OUTLOOK=Vector3(-6.,5.50,-20.284)
 
 func encounter(start:Vector3,end:Vector3,expect_gap=false,alpha=true):
 	var p=g.player
@@ -48,10 +50,10 @@ func run():
 	a=all[2]
 	g.fighters=[g.player,a]
 	for alpha in [true,false]:
-		for pair in [[BELL,SHOP],[SHOP,NORTH],[NORTH,ARCH]]:
+		for pair in [[BELL,SHOP],[SHOP,NORTH],[NORTH,ARCH],[WIND,OUTLOOK]]:
 			encounter(pair[0],pair[1],true,alpha)
 			encounter(pair[1],pair[0],true,alpha)
-	for pair in [[Map.RESERVES[4],Map.POSTS[1]],[Map.RESERVES[5],Map.POSTS[5]],[Map.RESERVES[2],NORTH],
+	for pair in [[Map.START[5],Vector3(-19.267,0,-20.03)],[Map.RESERVES[4],Map.POSTS[1]],[Map.RESERVES[5],Map.POSTS[5]],[Map.RESERVES[2],NORTH],
 			[Map.RESERVES[5],Vector3(24.,5.5,-4.78)],[Map.RESERVES[1],Vector3(15.,3.44,13.7)],
 			[Map.START[2],Vector3(18.22,6.176,10.894)],[Map.RESERVES[1],Vector3(26.,6.857,.24)],[Map.RESERVES[3],Vector3(24.,0,1.45)]]:
 		encounter(pair[0],pair[1])

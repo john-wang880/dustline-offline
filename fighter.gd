@@ -460,6 +460,13 @@ func _plan():
 func _safe_rush(face:Vector3,delta:Vector3) -> bool:
 	if delta.y< -1.3: return true
 	if delta.y>1.: return false
+	# Seeing the target past a pillar does not mean the shoulders fit.
+	# Keep following the bend until the full body can leave the route.
+	if game.city and delta.length_squared()>1.1:
+		var shoulder=face.cross(UP)*.352
+		var left=position+UP*.93+shoulder
+		var right=position+UP*.93-shoulder
+		if not game.clear(left,left+face*.91) or not game.clear(right,right+face*.91): return false
 	# Stay on the routed bridge or stair until direct pursuit has footing.
 	var probe=position+face*.87
 	return not game.clear(probe+UP*.52,probe-UP*1.08)
@@ -496,7 +503,15 @@ func _bot(dt:float):
 		think=0.
 	if think<=0 or (foe!=null and (foe.infected==infected or foe.respawn>0)): _plan()
 	var dir=Vector3.ZERO
-	while path_index<path.size() and path_index!=pursuit.index and ((path[path_index]-position)*MASK_XZ).length_squared()<.26:
+	while path_index<path.size() and path_index!=pursuit.index:
+		var offset=(path[path_index]-position)*MASK_XZ
+		var r2=offset.length_squared()
+		if r2>=.26: break
+		# Close on a corner before steering into the next street. Mid-edge
+		# navmesh vertices on a straight run still use the wider tolerance.
+		if game.city and r2>.054 and path_index+1<path.size():
+			var next=(path[path_index+1]-path[path_index])*MASK_XZ
+			if offset.normalized().dot(next.normalized())<.86: break
 		path_index+=1
 	if path_index<path.size():
 		dir=((path[path_index]-position)*MASK_XZ).normalized()

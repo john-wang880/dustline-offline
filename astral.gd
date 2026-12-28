@@ -31,7 +31,11 @@ const COURSES=DRILLS+[
 	{"title":"染坊斜跳","start":Vector3(-21.46,3.6,1.62),"yaw":-1.,"heights":[4.02,4.66,3.65],
 	 "xs":[-17.01,-17.03,-11.24],"centers":[-1.22,-7.345,-7.386],
 	 "bounds":[Vector2(1.43,1.85),Vector2(1.44,1.61),Vector2(2.37,1.943)],
-	 "directions":["沿准星方向跑出半步，斜跳到青毯上","向左转，踩着青毯边缘起跳到红毯","向右转，越过巷口落上星廊西端"]}]
+	 "directions":["沿准星方向跑出半步，斜跳到青毯上","向左转，踩着青毯边缘起跳到红毯","向右转，越过巷口落上星廊西端"]},
+	{"title":"风楼挑梁","start":Vector3(-17.39,.04,-7.25),"heights":[1.396,2.994,4.42,5.50],
+	 "xs":[-17.921,-16.,-15.66,-5.954],"centers":[-11.168,-13.883,-20.085,-21.025],
+	 "bounds":[Vector2(1.54,1.57),Vector2(1.4,1.49),Vector2(2.38,2.62),Vector2(2.09,2.66)],
+	 "directions":["从木架下助跑，跳上带铜条的矮箱","稍向右转，起跳后按 Ctrl 收腿上双层箱","正对右拱门，从箱子边缘跳上风楼","右转沿木梁助跑，跨过巷口到观星台"]}]
 const INDIGO=0x283e63
 const TEAL=0x19747c
 const TURQUOISE=0x2b9597
@@ -56,8 +60,13 @@ var sky_material:ShaderMaterial
 var daylight=true
 var lamps=[]
 var halos=[]
+var windwheel=preload("res://windwheel.gd").new()
 
 func location(p:Vector3):
+	if p.z< -17.52 and p.x< -10.33 and p.x> -21.54:
+		if p.y>3.88: return "风楼挑梁" if p.x> -13.46 else "双拱风楼"
+		return "风楼下巷"
+	if p.z< -18.5 and p.x> -7.88 and p.x< -4.05 and p.y>4.97: return "观星台"
 	if -18.55<p.x and p.x< -15.55 and -9.01<p.z and p.z<.61:
 		if p.y>3.64: return "染坊红架" if p.z< -4. else "染坊青架"
 		return "染坊底巷"
@@ -205,6 +214,7 @@ func _nav():
 	_connect_path(Vector3(-19.445,2.41,-.464),Vector3(-16.858,4.02,-.464),"gap")
 	_connect_path(Vector3(-17.01,4.02,-2.275),Vector3(-17.01,4.66,-6.562),"gap")
 	_connect_path(Vector3(-16.457,4.66,-7.235),Vector3(-12.692,3.65,-7.235),"gap")
+	_connect_path(Vector3(-11.146,4.42,-20.21),Vector3(-7.068,5.5,-20.21),"gap")
 
 func _connect_path(a:Vector3,b:Vector3,kind:String):
 	var link=NavigationLink3D.new()
@@ -274,6 +284,92 @@ func _courtyard():
 	_tile(-16.013,18.998,6.59,4.19,6.827,PLASTER)
 	_tile(11.451,21.977,2.492,5.717,3.81,LIME)
 	_tile(4.717,-20.418,3.589,8.801,6.521,PLASTER)
+	_windcourt()
+
+# The two arches shelter the flanking lane. A cantilever over the north
+# stair leaves a real 2.6 m leap to the palace overlook. Both ends have
+# their own way up from the street, including a ladder facing the court.
+func _windcourt():
+	var z=-20.085
+	var d=4.824
+	var h=4.42
+	for x in [-21.06,-13.84]:
+		_tile(x,z,.78,d,h,PLASTER)
+	_tile(-17.45,z,.72,d,h,CLAY)
+	for x in [-19.24,-15.66]: _vault(x,z,2.86,d,h)
+	ladder(-21.534,-20.17,h,-PI*.5)
+	bridge(Vector3(-13.45,h,-20.21),Vector3(-10.415,h,-20.21),2.398)
+	for sign_z in [-1.,1.]:
+		var end=Vector3(-10.44,h-.28,-20.21+sign_z*.92)
+		bar(end-X*3.16,end,.209,DARK,.28)
+		bar(end-X*.41-Y*.07,end-X*3.09-Y*1.68,.152,WOOD)
+		box(end+X*.014,Vector3(.113,.311,.238),BRASS)
+	_tile(-5.954,-21.025,3.72,4.94,5.50,PALE)
+	ladder(-4.01,-21.034,5.50,PI*.5)
+	_windhouse()
+
+func _windhouse():
+	# Raised rear pier gives the roof one piece of hard cover. Ground arches,
+	# ladder exits and the line along the cantilever remain unobstructed.
+	var foot=Vector3(-18.94,4.42,-21.735)
+	_tile(foot.x,foot.z,3.062,1.493,4.04,PALE,foot.y)
+	var face=foot+Z*.755
+	for h in [.81,3.646,4.016]:
+		box(foot+Y*h,Vector3(3.269,.196,1.741),TEAL)
+		box(foot+Y*(h-.115),Vector3(3.29,.052,1.783),BRASS)
+	for s in [-1.,1.]:
+		var jamb=face+X*s*1.394
+		box(jamb+Y*2.169,Vector3(.163,2.654,.13),CLAY)
+		for j in 5:
+			box(jamb+Y*(1.184+j*.49)+Z*.08,Vector3(.163,.163,.063),BRASS,Basis(Z,PI*.25))
+		for i in 3:
+			var col=foot+X*1.546*s+Z*(i-1)*.4+Y*2.24
+			box(col,Vector3(.04,2.345,.329),INDIGO)
+			for j in 10:
+				box(col+Y*(j-4.5)*.215+X*.024*s,Vector3(.115,.13,.309),WOOD,Basis(Z,-s*.43))
+	var center=face+Y*2.193
+	for i in 32:
+		var axis=Basis(Z,i*PI/16.)
+		var a=axis.y
+		var b=axis.y.rotated(Z,PI/16.)
+		quad(center+Z*.018,center+a*1.144+Z*.018,center+b*1.144+Z*.018,center+Z*.018,INK)
+		box(center+a*1.161+Z*.047,Vector3(.248,.15,.147),COPPER if i%2 else BRASS,axis)
+	windwheel.position=center+Z*.049
+	add_child(windwheel)
+	for side in [-1.,1.]:
+		var e=foot+X*side*1.64
+		bar(e+Y*4.064,foot+Y*4.89,.138,DARK)
+		for i in 11:
+			var s=(i+.5)/11.
+			box(e.lerp(foot,s)+Y*(4.148+.817*s),Vector3(.211,.108,1.889),TEAL if i%3 else TURQUOISE,Basis(Z,-side*.451))
+		bar(foot+Y*4.986+Z*side*.986,foot+Y*4.986,.136,BRASS)
+	# Marker colours are also visible when the player is looking down from
+	# the approach. They are inset under the feet and have no collision.
+	_stripe(-17.921,-11.168,1.396,2.616,2.68,BRASS)
+	_stripe(-16.,-13.883,2.994,2.344,2.52,BRASS)
+	_compass(Vector3(-5.95,5.521,-20.83))
+	_rug(Vector3(-15.676,4.42,-19.72),2.187,3.491,TEAL,BRASS)
+	for x in [-20.963,-17.45,-13.937]:
+		_emblem(Vector3(x,3.472,-17.532),0.,.395,INDIGO)
+		for height in [.912,1.162,4.166]:
+			box(Vector3(x,height,-17.635),Vector3(.695,.109,.099),TEAL)
+	for i in 36:
+		box(Vector3(-21.334+i*.222,4.247,-17.642),Vector3(.216,.088,.072),BRASS if i%3 else INDIGO)
+	for x in [-19.24,-15.66]:
+		_lantern(Vector3(x,3.884,-20.09),.722,x> -17.)
+		for n in [-1.,1.]:
+			box(Vector3(x+n*.94,.012,-20.085),Vector3(.084,.012,4.812),TILE)
+	for z in [-21.239,-19.181]:
+		bar(Vector3(-13.467,4.44,z),Vector3(-10.42,4.44,z),.064,BRASS)
+	for x in [-10.75,-7.52]:
+		for k in 3:
+			box(Vector3(x,4.435 if x< -10. else 5.516,-20.21+(k-1)*.559),Vector3(.135,.033,.43),BRASS)
+	_emblem(Vector3(-5.95,3.26,-18.493),0.,1.11,INDIGO)
+	for side in [-1.,1.]:
+		var x=-5.95+side*1.52
+		box(Vector3(x,3.065,-18.54),Vector3(.181,4.124,.134),TEAL)
+		for i in 12:
+			box(Vector3(x,1.257+i*.333,-18.459),Vector3(.102,.102,.057),BRASS,Basis(Z,PI*.25))
 
 func _weavers():
 	# Three-storey ascent. The top can be attacked from a stair, ladder, the
@@ -954,7 +1050,7 @@ func _decor():
 	_bunting(Vector3(8.696,11.133,-25.265),_mast(Vector3(27.26,9.592,-17.2),7.62),2.839)
 	_bunting(_mast(Vector3(-27.182,9.63,14.116),7.62),_mast(Vector3(-4.851,8.719,24.783),7.21),2.053,true)
 	_bunting(Vector3(19.37,8.867,9.499),_mast(Vector3(27.28,8.739,16.24),7.62),1.417)
-	_bunting(_mast(Vector3(-16.961,8.379,-24.7),7.26),_mast(Vector3(-22.521,7.824,-7.968),7.26),1.761,true)
+	_bunting(_mast(Vector3(-22.017,8.996,-24.7),7.26),_mast(Vector3(-22.521,7.824,-7.968),7.26),1.761,true)
 	# Pool lights sit well above a standing player. Arches retain silhouettes
 	# through the warm side illumination and a cool moonlit key.
 	_lantern(Vector3(-6.443,7.34,9.493),.968,true)

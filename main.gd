@@ -791,6 +791,7 @@ func _process(dt):
 		arms.update_view(t,dt,primary,0,0,0,0,0,0)
 	elif state=="active":
 		for f in fighters: f.draw_actor(clock)
+		if city: map.windwheel.rotation.z=clock*1.326+.18*sin(clock*1.947)
 		_camera(dt)
 	hud.queue_redraw()
 

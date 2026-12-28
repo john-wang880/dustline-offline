@@ -89,7 +89,9 @@ func step(g):
 	last_altitude=foot.y
 	if touched: max_rise=maxf(0.,peak-foot.y)
 	if foot.y<.12:
-		if g.progress>0 or (touched and jumped) or "xs" in route: _miss(g,route)
+		# An elevated course fails on a ground landing. A mixed course
+		# that starts in the street needs a normal ground run-up first.
+		if g.progress>0 or (touched and jumped) or route.start.y>.12: _miss(g,route)
 		return
 	if absf(foot.y-target.y)>.06 or absf(foot.x-target.x)>zone.x or absf(foot.z-target.z)>zone.y: return
 	if "xs" in route and (not touched or not jumped or p.climbing): return
