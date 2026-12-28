@@ -13,6 +13,8 @@
 |[终极变异查看器](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Mutants-Viewer.zip)|八种造型与完整骨骼动作。可切换相机、回放技能、导出 PNG 和每个角色的 GLB|
 |[武器图鉴与试用](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Weapons-Viewer.zip)|334 件外观图与特效图、12 段示例视频、240 款试用和资料表。实时三维需另取 glb 文件夹|
 
+**[Godot 试用包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Godot-Starter.zip)** 可以先试持枪、换弹、投掷、近战和母体技能。收录 12 件道具及配套持械、独立人物 P001、8 套终极变异。解压后按下方方法打开。
+
 **[Godot 终极变异小包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Godot-Mutants.zip)** 含八套变异体和母体，完整解压后在 Godot 4.7.2 导入 `integration/godot/project.godot`，按 F5 运行。可在右上方选 00 跟随动作，也可选 05 看脸部，06 看技能。详见[接入说明](integration/godot/README.md)。
 
 本分支可持续更新。要固定已检查的道具、角色和持械模型，可使用[首批完整模型快照 c5afd2f](https://github.com/john-wang880/dustline-offline/tree/c5afd2f54038514fc1bf769d67d0e7f5c58f3d67)。按编号查文件的方法见[素材取用说明](docs/start.md)。
