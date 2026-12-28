@@ -44,12 +44,13 @@ H004 至 H027 分别记录下列 6 款的三级潜能。部分资料只说明解
 - E001 的 C4 任务道具见[早期爆破模式介绍](https://news.4399.com/gonglue/ssjj/xinwen/276061.html)和[2015 年修订说明](https://news.4399.com/gonglue/ssjj/bbzq/504660.html)。前者页眉标注的年份早于所查游戏测试资料，因此以「早期」表示，日期栏选取后者。
 - E020 对应[变异病毒补给品](https://news.4399.com/gonglue/ssjj/xinwen/341459.html)，E021 为[变异模式武器补给品](https://news.4399.com/gonglue/ssjj/xinwen/402053.html)，E022 为[刀锋战士武器箱](https://news.4399.com/gonglue/ssjj/yxgl/wf/586303.html)。E023 依[评测中的称呼](https://news.4399.com/gonglue/ssjj/yxgl/wq/650716.html)表示弹药箱，与团队英雄的弹药包分开陈列。
 - E024、E025 表示[流光和惊雷](https://news.4399.com/gonglue/ssjj/yxgl/wf/656535.html)以及[烈焰](https://news.4399.com/gonglue/ssjj/xinwen/678250.html)设定中的两种充能电池。这两项属于装备背景设定，无法确认能否单独取得。
+- E026 是[终极变异 2.0](https://news.4399.com/gonglue/ssjj/xinwen/492350.html)明确称为「远程武器」的死亡射线，另见 [2016 年实战记录](https://news.4399.com/gonglue/ssjj/yxgl/wf/650682.html)。E027 是同一篇介绍中的防护效果。它们的晶体、光带和外壳是本库的静态示意。E028 对应[泰坦实验室](https://news.4399.com/gonglue/ssjj/bbzq/587746.html)里的能源装置，任务道具并入同一附录。
 - 头盔、背心、部分弹匣和变异血清均有 2013 年的记录，见[首次充值](https://news.4399.com/gonglue/ssjj/gonggao/320107.html)、[开服活动](https://news.4399.com/gonglue/ssjj/gonggao/320109.html)和[删档测试玩家回馈](https://news.4399.com/gonglue/ssjj/gonggao/323544.html)。部分资料混用「弹夹」「弹匣」，两种写法均列入搜索词。
 
 
 ## 出处与模型去重
 
-[出处核对表](source_check.csv)列出核对词及所在的标题或正文位置。以 172 个资料页为依据，逐项核对原始标题、页面日期和文字。核对程序排除常见的文末推荐模块，对常规武器先遮去能匹配到的其他款式长名。例如「黄金高爆手雷」不能单独证明「高爆手雷」存在。资料原词与核对位置均通过，不代表同一名称在各年代外观相同。附录中「模式资料」与「形态资料」的用词只核实相应背景。
+[出处核对表](source_check.csv)列出核对词及所在的标题或正文位置。以 174 个资料页为依据，逐项核对原始标题、页面日期和文字。核对程序排除常见的文末推荐模块，对常规武器先遮去能匹配到的其他款式长名。例如「黄金高爆手雷」不能单独证明「高爆手雷」存在。资料原词与核对位置均通过，不代表同一名称在各年代外观相同。附录中「模式资料」与「形态资料」的用词只核实相应背景。
 
 可用 `python3 tests/sources.py --cache .local/citations --download` 复核。程序仅请求表列的公开 HTML 页面，缓存按文章编号命名，跳过已经保存的页面。删除命令中的 `--download` 即可仅使用本地缓存。需要 Python 的 lxml。网页可能随时间变动，仓库不随附第三方网页或媒体。
 

@@ -200,6 +200,173 @@ def power_frame():
 
 def pickup():
     builders={'fielddrop':reinforced_drop,'meleecrate':melee_cache,'recharge':power_frame,
-              'fieldtin':field_tin,'ward':protection_token}
+              'fieldtin':field_tin,'ward':protection_token,'nova_lens':ray_sculpture,
+              'aegis':energy_carapace,'station':energy_station}
     builders[shape()]()
+
+
+def ray_sculpture():
+    """A floating amethyst focus, articulated shell petals and a static filament."""
+    part('棱镜尾锥')
+    lathe((0,0,0),X,[(-25,.62),(-23.7,1.78),(-16.8,4.14),(-15.7,4.98),
+          (-13.1,5.22),(-11.67,4.25),(-9.18,2.67)],'body',10,False,pi/10,
+          bands=['trim','body','plate','trim','furn','metal'])
+    for i in range(5):
+        with moved(rx=i*72):
+            slab([(-26.5,2.17),(-18.71,5.31),(-14.8,5.56),
+                  (-16.51,3.61),(-22.79,1.45)],1.27,'body',b=.22,rim='trim')
+            slab([(-23.6,2.84),(-18.8,4.75),(-17.41,4.77),(-19.39,4.1)],1.39,'light',b=.093)
+    part('悬浮晶核')
+    orb(-6.88,0,0,6.5,5.82,5.82,'purple',12,8,False)
+    for t in range(3):
+        with moved(-6.88,0,0,ry=-19+t*19,rz=14-t*14):
+            ring((0,0,0),X,6.13,.28 if t==1 else .20,'trim' if t==1 else 'light',36,7)
+    for side in (-1,1):
+        with moved(sy=side):
+            cy(-6.88,0,-6.01,-5,2.81,'plate',12,.12,sm=False)
+            ring((-6.88,-6.19,0),Y,2.55,.24,'trim',24,8)
+            orb(-6.88,-6.22,0,2.31,.84,2.31,'light',14,8,False)
+            orb(-6.88,-7.04,0,.41,.28,1.87,'well',10,8,False)
+    part('四瓣弧翼')
+    for j in range(4):
+        with moved(rx=45+j*90):
+            top=10.46 if j%2 else 9.25
+            slab([(-16.54,3.42),(-13.73,6.61),(-5.17,top),(1.49,top-.53),(9.06,5.64),
+                  (11.93,2.91),(4.06,6.32),(-4.2,6.58),(-10.32,4.79),(-13.71,2.41)],
+                  2.54,'body',b=.35,rim='trim')
+            panel([(-13.42,5.27),(-5.43,top-.83),(1.44,top-1.26),
+                   (6.81,6.34),(1.01,top-2.08),(-5.31,top-1.56)],.25,1.31,'accent',.07,'light')
+            gem(-9,top-3.27,1.36,.82,'light','trim')
+            slab([(-15.7,5.64),(-16.18,7.73),(-12.56,7.32),(-8.73,8.43),(-12.18,5.83)],
+                 1.7,'plate',b=.18,rim='trim')
+            mark([(-13.77,3.88),(-10.88,6.01),(-5.84,7.67)],.2,1.47,'light',.14)
+    part('星环')
+    for x,r in [(1.7,4.65),(4.35,3.24),(6.53,2.43)]:
+        ring((x,0,0),X,r,.34,'trim',32,8)
+        ring((x+.29,0,0),X,r-.16,.14,'glow_purple',32,6)
+        for j in range(6):
+            with moved(rx=j*60+8*x):
+                box(x,r,.96,1.09,.76,'plate',b=.135,cut=.24)
+    part('射线 · 静态光带')
+    lathe((0,0,0),X,[(-2.7,1.97),(2.1,2.48),(6.26,.84),(19.72,.51),(28,.12)],'light',10,False)
+    for j in range(3):
+        with moved(rx=j*120):
+            pts=[]
+            for i in range(25):
+                x=-1.2+i
+                radius=3.42-.115*i
+                a=i*.33
+                pts.append((x,radius*cos(a),radius*sin(a)))
+            for i,(p,q) in enumerate(zip(pts,pts[1:])):
+                rod(p,q,.28-.006*i,'glow_purple' if j<2 else 'light',7,0,.275-.006*i)
+    part('漂浮碎晶')
+    for j in range(13):
+        with moved(rx=137*j):
+            x=11.8+j*1.07
+            z=4.63-.14*j+.94*sin(j*7.42)
+            slab([(x-1.42,z),(x-.27,z+.54),(x+1.5,z-.14),(x,z-.53)],
+                 .43,'accent' if j%2 else 'light',b=.125,rim='trim')
+
+
+def energy_carapace():
+    """A freestanding dodecahedral lattice with twelve armoured rosettes."""
+    import itertools
+    golden=(1+sqrt(5))/2
+    pts=[A(a) for i in (-1,1) for j in (-golden,golden) for a in [(0,i,j),(i,j,0),(j,0,i)]]
+    edges=[(a,b) for a,b in itertools.combinations(range(12),2) if (pts[a]-pts[b]).length<2.05]
+    assert len(edges)==30
+    def tip(i,j):
+        return (pts[i]*.71+pts[j]*.29).normalized()*14.2
+    part('壳片连接棱')
+    with moved(ry=-12,rz=8):
+        for i,j in edges:
+            a=tip(i,j);b=tip(j,i)
+            rod(a,b,.42,'trim',8,.074)
+            rod(.77*a+.23*b,.23*a+.77*b,.55,'light',8,.072)
+        for i,u in enumerate(pts):
+            v=[tip(i,k) for k in range(12) if (i,k) in edges or (k,i) in edges]
+            axis=u.normalized()
+            _,p,q=basis(axis)
+            v.sort(key=lambda point:atan2(point.dot(p),point.dot(q)))
+            center=axis*13.25
+            part('壳片连接棱')
+            for j,a in enumerate(v):
+                b=v[(j+1)%5]
+                rod(a,b,.43,'plate',9,.08)
+                orb(*a,.62,.62,.62,'trim',10,6,False)
+                rod(a.lerp(center,.16),center,.34,'accent',7,.06)
+            part('五角晶甲')
+            lathe(center,axis,[(-1.31,1.89),(-.41,3.42),(.37,3.34),(.97,2.14),(1.32,.94)],
+                  'body',5,False,pi/5,bands=['furn','plate','trim','body'])
+            ring(center+axis*1.08,axis,1.61,.14,'light',15,6)
+            rod(center+axis*1.27,center+axis*1.82,1.08,'light',5,.08,.43,False)
+    part('脉冲球')
+    orb(0,0,0,6.82,6.82,6.82,'purple',10,8,False)
+    for j in range(3):
+        with moved(ry=j*60,rz=9*j):
+            ring((0,0,0),Z,7.22+.44*j,.26,'glow_purple',32,7)
+            for k in range(5):
+                with moved(rz=72*k+18*j):
+                    slab([(6.16,0),(8.06,1.28),(9.84,.05),(8.21,-1.21)],
+                         .72,'light',b=.16,rim='edge')
+    part('漂浮光圈')
+    with moved(rx=-18,ry=16):
+        ring((0,0,0),Z,16.57,.14,'light',56,7)
+        for i in range(10):
+            with moved(rz=i*36):
+                slab([(15.31,.09),(16.58,1.84),(17.72,.04),(16.52,-1.87)],
+                     .92,'plate',b=.23,rim='trim')
+                gem(16.56,0,.5,.85,'glow_purple','edge')
+
+
+def energy_station():
+    part('四角底座')
+    lathe((0,0,0),Z,[(-17.8,13),(-16.6,15.3),(-14.68,15.3),(-13.72,13.26),
+         (-11.94,12.17),(-10.41,10.33)],'plate',12,False,pi/12,bands=['rubber','body','trim','plate','metal'])
+    for i in range(4):
+        with moved(rz=90*i+45):
+            box(0,-14.63,6.31,6.52,5.44,'metal',13.1,.61,1.23)
+            box(0,-14.9,5.61,5.73,5.21,'body',13.83,.44,.83)
+            box(0,-16.86,5.71,2.32,5.48,'furn',13.67,.32,.43)
+            for j in (-1,0,1):
+                box(1.3*j,-14.14,.78,1.96,.48,'light',16.42,.17,.21,16)
+    part('独立能源柱')
+    for q in (-1,1):
+        with moved(sz=q):
+            cz(0,8.04,10.14,7.41,'metal',n=16,be=.34,sm=False)
+            cz(0,9.41,11.19,9.21,'trim',n=12,be=.31,sm=False)
+            cz(0,10.84,12.04,9.77,'furn',n=16,be=.19,sm=False)
+            ring((0,0,8.41),Z,7.58,.24,'light',24,7)
+    lathe((0,0,0),Z,[(-8.71,6.31),(-6.59,5.84),(-1.16,4.96),
+         (1.16,4.96),(6.59,5.84),(8.71,6.31)],'lens',18,True)
+    for j in range(10):
+        with moved(rz=36*j):
+            cz(5.29,-8.86,8.86,.63,'light',n=9)
+            cz(6.41,-8.24,8.24,.24,'chrome',n=8)
+    for j in (-1,0,1):ring((0,0,4.57*j),Z,6.76,.21,'line',32,6)
+    part('侧翼支架')
+    for j in range(4):
+        with moved(rz=90*j+45):
+            slab([(7.51,-12.61),(13.48,-12.61),(13.81,-6.46),(12.39,-3.21),
+                  (12.39,5.77),(11.26,8.58),(11.16,13.84),(8.54,15.37),
+                  (7.73,12.04),(8.29,7.61),(9.64,5.01),(9.64,-6.27),(7.71,-8.31)],
+                  3.24,'body',b=.43,rim='plate')
+            mark([(11.67,-10.4),(10.62,-6.61),(10.64,5.32),(9.33,9.24)],.36,1.67,'teal',.21)
+            box(12.4,.43,.73,7.68,2.03,'plate',b=.15,cut=.34)
+            box(12.78,.44,.26,6.83,.74,'light',b=.082,cut=.11)
+            gem(10.16,-10.16,1.74,1.34,'trim','metal',8)
+    part('任务指示器')
+    cz(0,11.67,13.91,9.84,'body',n=16,be=.34,sm=False)
+    cz(0,13.68,14.54,8.3,'plate',n=16,be=.18,sm=False)
+    cz(0,14.26,14.59,6.31,'well',n=16,be=.12)
+    ring((0,0,14.59),Z,5.37,.24,'line',32,7)
+    cz(0,14.49,14.76,3.82,'light',n=20)
+    for j in range(12):
+        with moved(rz=j*30):box(6.99,14.56,1.14,.34,.81,'trim',b=.083,cut=.113)
+    for j in (0,1):
+        with moved(z=17.63+j*2.9):
+            panel([(-4.27,1.46),(0,-1.24),(4.27,1.46),(4.27,-.12),(0,-2.88),(-4.27,-.12)],
+                  .39,.22,'light' if j else 'teal',.097,'trim')
+    part('下缘铭牌')
+    seal(0,-14.76,14.91,1.48)
 

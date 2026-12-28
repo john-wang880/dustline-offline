@@ -18,7 +18,7 @@ def readout(x,z,y,s=1,m='line',text='16'):
 
 def equipment():
     s=shape()
-    if s in ('fielddrop','meleecrate','recharge','fieldtin','ward'):return pickup()
+    if s in ('fielddrop','meleecrate','recharge','fieldtin','ward','nova_lens','aegis','station'):return pickup()
     if s in ('case','kit'):return supplies()
     if s in ('launcher','pod','cannon'):return heavy()
     if s in ('scanner','bonus','cell'):return instruments()
