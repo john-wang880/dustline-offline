@@ -2,6 +2,14 @@
 
 本分支保存已构建的原生桌面游戏。[主分支](https://github.com/john-wang880/dustline-offline)包含 Godot 源码、截图和操作说明。
 
+## 1.8.0
+
+- [下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Windows-x64.zip)
+- [下载 Linux 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Linux-x64.zip)
+- [12 人终极变异实机片段](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Outbreak.mp4) · [潮锋短刀转台展示](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Shore.mp4) · [Blender 模型与导出脚本](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Shore-Blender.zip)
+- [右键重刀实机对比与半速回放](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Impact.mp4) · [四种近战音效](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Blades.wav) · [源码包](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.8.0/Dustline-1.8-Source.zip)
+- [SHA-256 校验值](v1.8.0/SHA256SUMS.txt)
+
 ## 1.7.0
 
 - [下载 Windows 64 位版](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v1.7.0/Dustline-1.7-Windows-x64.zip)
