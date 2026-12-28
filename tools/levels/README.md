@@ -1,6 +1,6 @@
 # 在 Blender 中编辑白砾关城和雾岭矿场
 
-[下载两份可编辑场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.0/Dustline-2.6-Blender.zip) 后解压。使用 Blender 4.3 打开 `Dustline-pass.blend` 或 `Dustline-quarry.blend`。工程已打包地图所需的 CC0 贴图。运行游戏只需要桌面版。
+[下载两份可编辑场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Blender.zip) 后解压。使用 Blender 4.3 打开 `Dustline-pass.blend` 或 `Dustline-quarry.blend`。工程已打包地图所需的 CC0 贴图。运行游戏只需要桌面版。
 
 每个场景有四台相机。在大纲视图展开 **Viewpoints and lighting**，选择一台相机，再在 3D 视图按 **Ctrl + 小键盘 0** 设为活动相机。按 **F12** 可渲染单帧。源文件使用 Cycles，游戏内的天空、雾、粒子和动态照明由 Godot 渲染。关城的日光和矿场的工作灯分别保存在场景中。可在 **Practical lights** 集合切换灯具。
 

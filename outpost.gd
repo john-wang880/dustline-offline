@@ -19,6 +19,20 @@ const DEPOT=[
 var active=false
 var alternate=false
 var station=[]
+var route_slot=2
+var route_step=-1
+
+# Keep only the selected slot and the optional practice jump. Neither the
+# actor, the demo inputs nor a running clock can cross into the next drill.
+func remember(g,route:int,slot:int):
+	if g.practice:
+		route_slot=slot
+		route_step=g.trial.practice_from
+	elif not active:
+		route_slot=2
+		route_step=-1
+	elif route!=g.drill:
+		route_step=-1
 
 func at(g,index:int):
 	return g.frontier.STATIONS[index] if g.frontier else (CITY if g.city else DEPOT)[index]

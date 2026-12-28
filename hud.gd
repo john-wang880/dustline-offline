@@ -534,7 +534,7 @@ func _drill_hud():
 		txt("M + 8",35,233,15,GOLD)
 		txt("城顶环线",101,233,15,WHITE)
 	txt(lap.hint(g),cx,end-34,17,GOLD if done else (RED if lap.failed else WHITE),.5)
-	var keys="J   退出示范       T   回到起点       Y   换路线" if g.coach.running else "J   看示范      T   重来      Y   换路线      C   守点对练"
+	var keys="J   退出示范     T   回到起点     Y   换路线     C   守点对练" if g.coach.running else "J   看示范      T   重来      Y   换路线      C   守点对练"
 	if lap.can_retry(g):
 		keys="K   重练第 %d 跳      T   从头跑      J   看示范      Y   换路线"%(lap.retry_index+1)
 		if g.frontier and lap.practice_from>=0: keys=keys.replace("看示范","单跳示范")
@@ -640,7 +640,7 @@ func _lap_hud():
 	cut(cx-212,end-46,424,58,PLATE,8)
 	txt(hint,cx,end-30,16,WHITE,.5)
 	var controls="J   看示范     C   开启追逐     T   重来"
-	if g.coach.running: controls="J   退出示范     T   重来"
+	if g.coach.running: controls="J   退出示范     C   开启追逐     T   重来"
 	elif not practice: controls="C   单人练习     Y   换刀     T   重来"
 	txt(controls,cx,end-7,15,CYAN,.5)
 	if practice:

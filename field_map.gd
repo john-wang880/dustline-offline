@@ -290,7 +290,7 @@ func _training_key(h,g,x,y):
 			h.txt("%.2f 秒"%g.trial.splits[i] if i<g.trial.splits.size() else "%.2f m"%g.circuit.COURSE.heights[i],x+205,at,15,color,1.)
 		h.line(x,y+446,x+205,y+446,h.SOFT)
 		var mode="C    返回单人计圈" if g.duel else "C    加入变异体追逐"
-		h.txt("J    退出示范" if g.coach.running else mode,x,y+471,16,h.CYAN)
+		h.txt(mode,x,y+471,16,h.CYAN)
 		h.txt("滚轮换层    松开 M 继续",x,y+516,15,h.WHITE)
 		return
 	if g.practice:
@@ -306,7 +306,7 @@ func _training_key(h,g,x,y):
 			h.txt("%.2f m"%routes[g.drill].heights[i],x+110,at,16,color,1.)
 			var split=i-maxi(0,g.trial.practice_from)
 			h.txt("%.2f 秒"%elapsed[split] if split>=0 and split<elapsed.size() else "—",x+205,at,16,color,1.)
-		h.txt("C    转到"+post.at(g,g.drill)[0]+"守点" if not g.coach.running else "J    退出示范",x,y+453,17,h.CYAN)
+		h.txt("C    转到"+post.at(g,g.drill)[0]+"守点",x,y+453,17,h.CYAN)
 	else:
 		h.txt("变异体出发位置",x,y+274,16,LIGHT)
 		for side in 2:
@@ -316,7 +316,8 @@ func _training_key(h,g,x,y):
 			h.txt(post.station[2+side*2],x+36,at,17,h.WHITE)
 			if current: h.txt("当前来路",x+205,at,15,h.RED,1.)
 		h.txt("V    换进攻方向",x,y+389,16,h.WHITE)
-		h.txt("C    返回"+routes[g.drill].title,x,y+453,17,h.CYAN)
+		var place="第 %d 跳"%(post.route_step+1) if post.route_step>=0 else routes[g.drill].title
+		h.txt("C    返回"+place,x,y+453,17,h.CYAN)
 	h.line(x,y+425,x+205,y+425,h.SOFT)
 	h.txt("滚轮切换地图层",x,y+489,16,LIGHT)
 	h.txt("松开 M 继续练习",x,y+523,17,h.WHITE)

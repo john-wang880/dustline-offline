@@ -475,8 +475,11 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	lean=0.
 	lift=0.
 	saved_ammo.clear()
+	var keep_chart=_viewing_route() and (training or holding)
 	var training_weapon=weapon if practice and weapon<=2 else 2
 	if coach.running: training_weapon=coach.prior_weapon
+	if training and outpost.active: training_weapon=outpost.route_slot
+	if holding: outpost.remember(self,route,training_weapon)
 	practice=training
 	drill=route
 	progress=0
@@ -551,6 +554,9 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	if intercept.active: intercept.begin(self)
 	_input_mode(true)
 	if not practice and not retry: sfx.play("start")
+	if keep_chart:
+		map_open=true
+		sfx.pause_match(true)
 	_camera(0.)
 
 func _input_mode(capture):
@@ -670,7 +676,6 @@ func _input(event):
 			if event.pressed and not event.echo and index<courses().size() and index!=drill:
 				if practice: start(true,index)
 				else: start(false,index,true,true,true)
-				map_open=true
 			return
 	if map_open and event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if event.pressed: map_upper=event.button_index==MOUSE_BUTTON_WHEEL_UP
@@ -720,7 +725,7 @@ func _input(event):
 			trial.restart(self,section)
 			if not watching: coach.begin(self,section)
 			return
-		if coach.running and not (event is InputEventKey and event.physical_keycode in [KEY_T,KEY_Y]): return
+		if coach.running and not (event is InputEventKey and event.physical_keycode in [KEY_T,KEY_Y,KEY_C]): return
 	if event is InputEventMouseMotion:
 		if Engine.get_process_frames()-mouse_capture_frame<=2: return
 		var f=.0022*sensitivity*(1.-ads*(.744 if Kit.is_scope(weapon_id()) else .4))
@@ -751,7 +756,7 @@ func _input(event):
 		match event.physical_keycode:
 			KEY_C:
 				if practice: start(false,drill,true,false,true)
-				elif outpost.active: start(true,drill)
+				elif outpost.active: trial.restart(self,outpost.route_step)
 			KEY_K:
 				if practice: trial.retry(self)
 			KEY_T:
