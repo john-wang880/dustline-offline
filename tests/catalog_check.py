@@ -67,6 +67,20 @@ def check():
         assert (r['evidence']=='形态')==(src['evidence']=='形态资料')
         assert date(2013,1,1)<=date.fromisoformat(src['date'])<=date(2016,12,31)
         assert urlparse(src['url']).scheme=='https' and urlparse(src['url']).hostname
+    # A second, frozen 40-link selection includes equipment and one character.
+    from_secondary=read('secondary.csv')
+    assert len({r['url'] for r in from_secondary})==len(from_secondary)
+    assert len({r['id'] for r in from_secondary if r['id']})==sum(bool(r['id']) for r in from_secondary)
+    for r in from_secondary:
+        uid=r['id']
+        assert re.fullmatch('https://news[.]7k7k[.]com/content/20160119/[0-9]+[.]html',r['url'])
+        if not uid:
+            assert (r['term'],r['scope'],r['name'])==('鬼雾','不计入','角色卡')
+            continue
+        ref=(proof if uid in proof else supp)[uid]
+        assert r['name']==ref['name']
+        assert r['term'] in [r['name'],*ref['aliases'].split('|')]
+        assert r['scope']==('常规武器' if uid in proof else '随身道具')
     stages=defaultdict(set)
     for r in records:
         if r['evidence']=='形态':
@@ -84,6 +98,7 @@ def check():
                         '名称位置':dict(Counter(d['evidence'] for d in dated))},
             '附录的截止日前资料':{'条目':len(appendix),'独立链接':len(set(r['url'] for r in appendix)),
                          '记录类型':dict(Counter(a['evidence'] for a in appendix))},
+            '7k7k首屏辅助对照':dict(Counter(r['scope'] for r in from_secondary)),
             '全部日期来源去重数':len(set(r['url'] for r in dated+appendix)),
             '核对范围':'仅检查本项目索引内部的编号、名称、栏位及出处对应关系。范围外未收录的历史物品无法凭本测试排除。'}
     return report

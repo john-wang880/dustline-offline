@@ -4,7 +4,7 @@ import argparse, csv, hashlib, os, subprocess, tempfile, zipfile
 from ledger import ROOT, read_rows, chap, table
 
 INDEX_FILES=['README.md','armory.csv','period_sources.csv','appendix_sources.csv',
-             'boundary.md','coverage.json','index.csv','source_check.csv','distinct.csv']
+             'boundary.md','coverage.json','index.csv','source_check.csv','distinct.csv','secondary.csv','directory.csv']
 
 
 def digest(file):
@@ -46,7 +46,7 @@ def guide(fmt,n):
     return first+info[fmt]+'\n编号与范围\n\n' + (
         'A 主武器，B 副武器，C 近战武器，D 投掷武器。\n'
         'E 模式装备，F 随身道具，H 附加形态。附录与常规武器分开统计。\n'
-        '检索 catalog/armory.csv 可找到全部编号，日期记录见 period_sources.csv 和 appendix_sources.csv。\n'
+        '先打开 catalog/directory.csv 查看对应分册、场景、文件与页码，日期记录见 period_sources.csv 和 appendix_sources.csv。\n'
         '武器名称用于检索早期页游资料。外观、网格与材质独立创作，美术比例未按实物尺寸校准。\n'
         '历史资料统计至 2016 年 12 月 31 日，无法排除未公开或已下架的活动条目。\n')
 
