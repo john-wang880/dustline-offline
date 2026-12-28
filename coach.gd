@@ -1,0 +1,130 @@
+extends RefCounted
+
+# The instructor supplies movement inputs to the same 60 Hz controller as the
+# player. No position writes, temporary platforms or altered jump impulses.
+var running=false
+var prior_weapon=2
+var elapsed=0
+var stage=0
+var age=0
+var rest=0
+var forward=0.
+var jump=false
+var crouch=false
+var turn=0
+var tap=0
+
+func begin(g):
+	running=true
+	prior_weapon=g.weapon
+	g.select_weapon(2)
+	g.pitch=-.24 if g.drill>=3 else -.17
+	stage=0
+	age=0
+	elapsed=0
+	rest=0
+	forward=0.
+	jump=false
+	crouch=false
+	turn=0
+	tap=0
+
+func _advance():
+	stage+=1
+	age=0
+
+func _takeoff():
+	jump=true
+	tap=9
+	_advance()
+
+func _turn(g,from:float,to:float,frames:int):
+	g.yaw=lerpf(from,to,smoothstep(1.,frames,float(age)))
+	if age<frames: turn=1 if to>from else -1
+
+func drive(g):
+	elapsed+=1
+	age+=1
+	tap=maxi(0,tap-1)
+	turn=0
+	jump=false
+	crouch=false
+	forward=0.
+	if g.progress==g.courses()[g.drill].heights.size() or g.trial.failed or elapsed>720:
+		rest+=1
+		return
+	# Give the player a moment to read the takeoff lane before moving.
+	if elapsed<43: return
+	var n=elapsed-43
+	if g.drill<3:
+		forward=-1.
+		jump=n>=27
+		crouch=g.drill==2 and n>=33
+	elif g.drill==3: _rooftops(g)
+	else: _diagonal(g,n)
+
+func _rooftops(g):
+	var p=g.player
+	match stage:
+		0:
+			forward=-1.
+			if p.position.x>=18.92: _takeoff()
+		1,5,9:
+			if age>15 and p.has_footing(): _advance()
+			else: forward=-1.
+		2:
+			if age>=10:
+				_advance()
+				forward=-1.
+		3:
+			if p.position.x>=24.204: _advance()
+			else: forward=-1.
+		4:
+			_turn(g,-PI/2,0.,25)
+			if age>=29: forward=-1.
+			if p.position.z<=-4.577: _takeoff()
+		6:
+			if age>=10:
+				_advance()
+				forward=1.
+		7:
+			if p.position.z>=-9.705: _advance()
+			else: forward=1.
+		8:
+			_turn(g,0.,PI/2,27)
+			if age>=31: forward=-1.
+			if p.position.x<=19.241: _takeoff()
+
+func _diagonal(g,n):
+	var p=g.player
+	match stage:
+		0:
+			forward=-1.
+			if n==9: _takeoff()
+		1,3,5:
+			if age>15 and p.has_footing(): _advance()
+			else: forward=-1.
+		2:
+			_turn(g,-1.,0.,23)
+			if age>=27: forward=-1.
+			if p.position.z<=-2.55: _takeoff()
+		4:
+			_turn(g,0.,-PI/2,28)
+			if age>=33: forward=-1.
+			if p.position.x>=-16.184: _takeoff()
+
+func overlay(h):
+	var x=h.center.x
+	var y=h.height-125
+	h.cut(x-226,y-23,452,46,h.PLATE,7)
+	h.txt("路线示范",x-206,y,17,h.GOLD)
+	var active=[forward<0.,forward>0.,jump or tap>0,crouch]
+	for i in 4:
+		var left=x-106+i*56
+		h.rect(left,y-16,51,32,h.CYAN if active[i] else Color("22394a"))
+		h.txt(["W","S","空格","Ctrl"][i],left+25,y-1,16,h.INK if active[i] else h.TEXT,.5)
+	var hint="左转" if turn>0 else ("右转" if turn<0 else ("收腿" if crouch else ("起跳" if jump or tap>0 else "向前")))
+	if elapsed<43: hint="准备"
+	elif rest>0: hint="回起点"
+	elif turn==0 and forward>=0.: hint="后退" if forward else "停步"
+	h.txt(hint,x+170,y,17,h.WHITE,.5)

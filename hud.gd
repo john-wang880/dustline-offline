@@ -473,7 +473,8 @@ func _drill_hud():
 	cut(cx-226,end-52,452,64,PLATE,8)
 	var lap=g.trial
 	txt(lap.hint(g),cx,end-34,17,GOLD if done else (RED if lap.failed else WHITE),.5)
-	txt("T   回到起点          Y   换路线          Esc   暂停",cx,end-8,15,TEXT,.5)
+	txt("J   退出示范       T   回到起点       Y   换路线" if g.coach.running else "J   看示范      T   重来      Y   换路线      Esc   暂停",cx,end-8,15,TEXT,.5)
+	if g.coach.running: g.coach.overlay(self)
 	cut(29,end-49,195,60,PLATE,8)
 	txt("落脚高度",49,end-32,15,TEXT)
 	txt("%.2f m"%g.landed,199,end-33,18,CYAN,1)

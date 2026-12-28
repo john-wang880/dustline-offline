@@ -103,6 +103,10 @@ func step(g):
 	if not done:
 		_goal(route,g.progress)
 		return
+	if g.coach.running:
+		message="示范完成   轮到你了"
+		delta=0.
+		return
 	faster=not record or seconds<record.back()
 	if faster:
 		record=splits.duplicate()
@@ -112,6 +116,7 @@ func step(g):
 func hint(g):
 	var route=g.courses()[g.drill]
 	if failed: return message
+	if g.coach.running and g.progress==route.heights.size(): return "示范不计入个人纪录"
 	if g.progress==route.heights.size(): return "个人新纪录   按 Y 前往下一条路线" if faster else "完成！按 Y 练习下一条路线"
 	if "directions" in route: return route.directions[g.progress]
 	return route.hint

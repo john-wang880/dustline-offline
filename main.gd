@@ -75,6 +75,7 @@ var city=true
 var daylight=true
 var practice=false
 var trial=preload("res://traversal.gd").new()
+var coach=preload("res://coach.gd").new()
 var drill=0
 var progress=0
 var landed=0.
@@ -335,6 +336,7 @@ func reset_hero_kit():
 	blade=bags[bag][2]
 
 func locker():
+	if coach.running: return
 	if panel=="locker":
 		close_locker(true)
 		return
@@ -363,6 +365,7 @@ func close_locker(accept:bool):
 	if state=="paused": resume()
 
 func cleanup():
+	coach.running=false
 	cache.reset(self)
 	steps.cooldown=0.
 	reset_hero_kit()
@@ -440,6 +443,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 	lift=0.
 	saved_ammo.clear()
 	var training_weapon=weapon if practice and weapon<=2 else 2
+	if coach.running: training_weapon=coach.prior_weapon
 	practice=training
 	drill=route
 	progress=0
@@ -630,6 +634,13 @@ func _input(event):
 	if state!="active":
 		hud.menu_input(event)
 		return
+	if practice:
+		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_J:
+			var watching=coach.running
+			start(true,drill)
+			if not watching: coach.begin(self)
+			return
+		if coach.running and not (event is InputEventKey and event.physical_keycode in [KEY_T,KEY_Y]): return
 	if event is InputEventMouseMotion:
 		if Engine.get_process_frames()-mouse_capture_frame<=2: return
 		var f=.0022*sensitivity*(1.-ads*(.744 if Kit.is_scope(weapon_id()) else .4))
@@ -847,6 +858,11 @@ func _physics_process(dt):
 		_update_items(dt)
 		return
 	if practice:
+		if coach.running:
+			coach.drive(self)
+			if coach.rest>=83:
+				start(true,drill)
+				return
 		player.tick(dt)
 		_local(dt)
 		_update_items(dt)
@@ -911,10 +927,16 @@ func _local(dt):
 			sfx.play("heal")
 	var sideways=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 	var forward=float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
-	var dir=Vector3(sideways,0,forward).normalized().rotated(UP,yaw)
+	var jump_held=jumping or Input.is_physical_key_pressed(KEY_SPACE)
 	var tuck=Input.is_physical_key_pressed(KEY_CTRL)
-	var low=player.has_footing() and (tuck or player.tuck_ratio>.2) and not (jumping or Input.is_physical_key_pressed(KEY_SPACE))
-	var running=not low and Input.is_key_pressed(KEY_SHIFT) and dir.length_squared()>0 and not fire and not zoom and aux.stab<=0. and not aux.trigger
+	if coach.running:
+		sideways=0.
+		forward=coach.forward
+		jump_held=coach.jump
+		tuck=coach.crouch
+	var dir=Vector3(sideways,0,forward).normalized().rotated(UP,yaw)
+	var low=player.has_footing() and (tuck or player.tuck_ratio>.2) and not jump_held
+	var running=not coach.running and not low and Input.is_key_pressed(KEY_SHIFT) and dir.length_squared()>0 and not fire and not zoom and aux.stab<=0. and not aux.trigger
 	sprint=move_toward(sprint,1. if running else 0.,dt*5.)
 	ads=move_toward(ads,1. if zoom and weapon<2 and not ballistics.split(self) and reload_time<=0 else 0.,dt*6.)
 	var speed=[4.92,5.55,6.28,6.4,5.86,5.75][weapon]*(1.+sprint*.38)*(1.-ads*.4)
@@ -923,7 +945,7 @@ func _local(dt):
 	if player.run_time>0: speed*=1.55
 	if cure_time>0: speed*=.35
 	var grounded=player.has_footing()
-	player.simulate(dt,dir,speed,jumping or Input.is_physical_key_pressed(KEY_SPACE),tuck)
+	player.simulate(dt,dir,speed,jump_held,tuck)
 	if not grounded and player.has_footing() and player.landing_impact>.05:
 		player.step_time=.19
 		steps.local(self,.26+player.landing_impact*.58)
