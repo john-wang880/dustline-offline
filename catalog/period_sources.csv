@@ -1,5 +1,5 @@
 ﻿id,name,aliases,date,evidence,term,title,url
-A001,95式,QBZ95式|QBZ95,2013-07-26,正文,95式,4399生死狙击 7-23版本更新内容(已完成),https://news.4399.com/gonglue/ssjj/xinwen/284347.html
+A001,95式,QBZ95式|QBZ95|九五式|95式步枪,2013-07-26,正文,95式,4399生死狙击 7-23版本更新内容(已完成),https://news.4399.com/gonglue/ssjj/xinwen/284347.html
 A002,AK47,AK-47,2013-08-07,正文,AK47,4399生死狙击8-7版本更新内容,https://news.4399.com/gonglue/ssjj/xinwen/287753.html
 A003,AK47-A,刺刀AK|军刺AK,2013-08-07,正文,AK47-A,4399生死狙击8-7版本更新内容,https://news.4399.com/gonglue/ssjj/xinwen/287753.html
 A004,AK47-战魂,AK47战魂|AK-47战魂,2013-09-26,正文,AK47-战魂,4399生死狙击26日版本更新 生化模式来袭,https://news.4399.com/gonglue/ssjj/xinwen/303705.html
@@ -12,7 +12,7 @@ A010,AWM-S,,2013-09-26,正文,AWM-S,4399生死狙击26日版本更新 生化模�
 A011,FAMAS,,2013-12-06,正文,FAMAS,血腥战场死神降临《4399生死狙击》步枪突击,https://news.4399.com/gonglue/ssjj/xinwen/328262.html
 A012,M4A1,M4,2013-12-06,正文,M4A1,血腥战场死神降临《4399生死狙击》步枪突击,https://news.4399.com/gonglue/ssjj/xinwen/328262.html
 A013,M4A1-A,M4A1A,2013-12-06,正文,M4A1-A,血腥战场死神降临《4399生死狙击》步枪突击,https://news.4399.com/gonglue/ssjj/xinwen/328262.html
-A014,M4A1-S,,2013-09-26,正文,M4A1-S,4399生死狙击26日版本更新 生化模式来袭,https://news.4399.com/gonglue/ssjj/xinwen/303705.html
+A014,M4A1-S,迷彩M4|迷彩M4A1,2013-09-26,正文,M4A1-S,4399生死狙击26日版本更新 生化模式来袭,https://news.4399.com/gonglue/ssjj/xinwen/303705.html
 A015,M249,M-249,2016-05-31,正文,M249,生死狙击MP40冲锋枪解析,https://news.4399.com/gonglue/ssjj/yxgl/wq/636913.html
 A016,MP5,MP-5,2016-05-31,正文,MP5,生死狙击MP40冲锋枪解析,https://news.4399.com/gonglue/ssjj/yxgl/wq/636913.html
 A017,SCAR,,2013-08-07,正文,SCAR,4399生死狙击8-7版本更新内容,https://news.4399.com/gonglue/ssjj/xinwen/287753.html
@@ -21,7 +21,7 @@ A019,FAMAS-R,,2013-10-25,正文,FAMAS-R,枪与火之歌《4399生死狙击》 �
 A020,RPK,,2013-10-25,正文,RPK,枪与火之歌《4399生死狙击》 全新版本火热预告,https://news.4399.com/gonglue/ssjj/xinwen/308554.html
 A021,SCAR-S,,2013-10-25,正文,SCAR-S,枪与火之歌《4399生死狙击》 全新版本火热预告,https://news.4399.com/gonglue/ssjj/xinwen/308554.html
 A022,巴雷特M107,巴雷特|Barrett M107,2013-10-25,正文,巴雷特M107,枪与火之歌《4399生死狙击》 全新版本火热预告,https://news.4399.com/gonglue/ssjj/xinwen/308554.html
-A023,加特林,M134,2013-10-25,正文,加特林,枪与火之歌《4399生死狙击》 全新版本火热预告,https://news.4399.com/gonglue/ssjj/xinwen/308554.html
+A023,加特林,M134|加特林机枪,2013-10-25,正文,加特林,枪与火之歌《4399生死狙击》 全新版本火热预告,https://news.4399.com/gonglue/ssjj/xinwen/308554.html
 A024,AK12,,2013-12-17,正文,AK12,【4399生死狙击】12月18日“双线一区”更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/332198.html
 A025,RPK-S,RPKS,2013-12-30,正文,RPK-S,绝对狙杀《4399生死狙击》新武器出击,https://news.4399.com/gonglue/ssjj/xinwen/337106.html
 A026,雷明顿MSR,MSR,2013-12-17,正文,雷明顿MSR,【4399生死狙击】12月18日“双线一区”更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/332198.html
@@ -33,9 +33,9 @@ A031,黄金加特林,,2014-01-16,正文,黄金加特林,4399生死狙击1月16�
 A032,白银M249,,2016-04-21,正文,白银M249,生死狙击绝地突袭通关攻略,https://news.4399.com/gonglue/ssjj/yxgl/wf/623818.html
 A033,AK47炎煌,,2014-01-26,正文,AK47炎煌,4399生死狙击新春回馈 多款特惠礼包限时登场,https://news.4399.com/gonglue/ssjj/huodong/348931.html
 A034,M4A1冰锋,,2014-03-17,正文,M4A1冰锋,【4399生死狙击】全新军备礼包登场 超值任你选购,https://news.4399.com/gonglue/ssjj/huodong/366200.html
-A035,白银AK47,,2014-06-19,正文,白银AK47,晋升准土豪《4399生死狙击》白银武器系列,https://news.4399.com/gonglue/ssjj/xinwen/396211.html
-A036,10式狙击,,2014-03-07,正文,10式狙击,惊声尖叫《4399生死狙击》新版武器出击,https://news.4399.com/gonglue/ssjj/xinwen/362670.html
-A037,白银M4A1,,2014-03-07,正文,白银M4A1,惊声尖叫《4399生死狙击》新版武器出击,https://news.4399.com/gonglue/ssjj/xinwen/362670.html
+A035,白银AK47,白银AK,2014-06-19,正文,白银AK47,晋升准土豪《4399生死狙击》白银武器系列,https://news.4399.com/gonglue/ssjj/xinwen/396211.html
+A036,10式狙击,10式狙击枪,2014-03-07,正文,10式狙击,惊声尖叫《4399生死狙击》新版武器出击,https://news.4399.com/gonglue/ssjj/xinwen/362670.html
+A037,白银M4A1,白银M4,2014-03-07,正文,白银M4A1,惊声尖叫《4399生死狙击》新版武器出击,https://news.4399.com/gonglue/ssjj/xinwen/362670.html
 A038,纪念版AK47,AK47纪念版,2015-12-14,正文,纪念版AK47,没有宫斗戏 4399生死狙击最强王者用实力说话,https://news.4399.com/gonglue/ssjj/xinwen/582704.html
 A039,白银RPK,,2014-06-19,正文,白银RPK,晋升准土豪《4399生死狙击》白银武器系列,https://news.4399.com/gonglue/ssjj/xinwen/396211.html
 A040,双持蓝魔,,2014-04-04,正文,双持蓝魔,精工之作《4399生死狙击》双持武器出击,https://news.4399.com/gonglue/ssjj/xinwen/373280.html
@@ -48,7 +48,7 @@ A046,MG3炼狱,炼狱MG3,2016-11-18,正文,MG3炼狱,4399生死狙击错过双11
 A047,Galil,,2014-07-02,标题,Galil,4399生死狙击新武器 幻影弩箭马来剑白银高爆Galil,https://m.juxia.com/news/2014-7-2/121940.html
 A048,幻影弩箭,幻影箭弩,2014-07-03,正文,幻影弩箭,枪驭天下《4399生死狙击》新武器横扫战场,https://news.4399.com/gonglue/ssjj/xinwen/400440.html
 A049,白银加特林,,2016-03-03,标题,白银加特林,生死狙击高端大气神器 白银加特林解析,https://news.4399.com/gonglue/ssjj/yxgl/wq/607928.html
-A050,AK47玫瑰,,2014-08-13,正文,AK47玫瑰,4399生死狙击8月13日新版本全新军备礼包超值登场,https://news.4399.com/gonglue/ssjj/huodong/415955.html
+A050,AK47玫瑰,玫瑰AK47|玫瑰AK,2014-08-13,正文,AK47玫瑰,4399生死狙击8月13日新版本全新军备礼包超值登场,https://news.4399.com/gonglue/ssjj/huodong/415955.html
 A051,AUGA3,AUG A3,2016-09-10,标题,AUGA3,生死狙击AUGA3武器解析,https://news.4399.com/gonglue/ssjj/yxgl/wq/674145.html
 A052,特种LR4,,2014-07-29,正文,特种LR4,火拼升级《4399生死狙击》新武器燃爆战场,https://news.4399.com/gonglue/ssjj/xinwen/410058.html
 A053,M4A4镭射,,2014-09-02,正文,M4A4镭射,4399生死狙击“枪王之王”新版本超值礼包登场,https://news.4399.com/gonglue/ssjj/huodong/423510.html
@@ -62,8 +62,8 @@ A060,56式步枪,,2015-11-12,正文,56式步枪,冷门神器 4399生死狙击三
 A061,双持MAUL,,2015-05-21,正文,双持MAUL,4399生死狙击战场上的猎人 霰弹枪新成员加盟,https://news.4399.com/gonglue/ssjj/xinwen/516951.html
 A062,P90,,2014-10-30,正文,P90,为战而生《4399生死狙击》武器库又添新神器,https://news.4399.com/gonglue/ssjj/xinwen/444263.html
 A063,AN94鹰眼,,2014-10-30,正文,AN94鹰眼,为战而生《4399生死狙击》武器库又添新神器,https://news.4399.com/gonglue/ssjj/xinwen/444263.html
-A064,AK47荣耀,,2014-11-12,正文,AK47荣耀,4399生死狙击周年典藏神器登场,https://news.4399.com/gonglue/ssjj/bbzq/449002.html
-A065,M4A1荣耀,,2014-11-12,正文,M4A1荣耀,4399生死狙击周年典藏神器登场,https://news.4399.com/gonglue/ssjj/bbzq/449002.html
+A064,AK47荣耀,荣耀AK47|荣耀AK,2014-11-12,正文,AK47荣耀,4399生死狙击周年典藏神器登场,https://news.4399.com/gonglue/ssjj/bbzq/449002.html
+A065,M4A1荣耀,荣耀M4A1|荣耀M4,2014-11-12,正文,M4A1荣耀,4399生死狙击周年典藏神器登场,https://news.4399.com/gonglue/ssjj/bbzq/449002.html
 A066,M14EBR,,2014-11-27,正文,M14EBR,极限冲锋《4399生死狙击》新版推出超火力新武器,https://news.4399.com/gonglue/ssjj/xinwen/455073.html
 A067,汤姆逊冲锋,汤姆逊冲锋枪|Tommy Gun,2014-12-02,正文,汤姆逊冲锋,4399生死狙击12月2日新版本武器介绍,https://news.4399.com/gonglue/ssjj/bbzq/456569.html
 A068,圣诞加特林,圣诞版加特林,2014-12-17,正文,圣诞加特林,4399生死狙击圣诞版加特林来袭 超强火力横扫变异战,https://news.4399.com/gonglue/ssjj/bbzq/462408.html
@@ -79,7 +79,7 @@ A077,毁灭者,,2015-05-27,标题,毁灭者,4399生死狙击霰弹家族新成�
 A078,炎魔咆哮,,2016-02-29,标题,炎魔咆哮,生死狙击炎魔咆哮全面解析,https://news.4399.com/gonglue/ssjj/yxgl/wq/606679.html
 A079,XM8,,2015-07-30,标题,XM8,生死狙击XM8怎样获得,https://news.4399.com/gonglue/ssjj/wenda/540079.html
 A080,M4A4军魂,M4A4-军魂,2015-07-30,标题,M4A4军魂,生死狙击M4A4军魂怎样获得,https://news.4399.com/gonglue/ssjj/wenda/540082.html
-A081,SCAR七夕,,2015-08-12,标题,SCAR七夕,4399生死狙击SCAR七夕、近战指虎全新登场！,https://news.4399.com/gonglue/ssjj/bbzq/544321.html
+A081,SCAR七夕,SCAR甜蜜版|SCAR步枪七夕特别版,2015-08-12,标题,SCAR七夕,4399生死狙击SCAR七夕、近战指虎全新登场！,https://news.4399.com/gonglue/ssjj/bbzq/544321.html
 A082,黄金M14EBR,,2015-08-20,标题,黄金M14EBR,生死狙击黄金M14EBR怎样获得,https://news.4399.com/gonglue/ssjj/wenda/547383.html
 A083,M249狂蟒,,2015-09-01,标题,M249狂蟒,生死狙击M249狂蟒怎么得,https://news.4399.com/gonglue/ssjj/wenda/550917.html
 A084,终结者,,2015-09-16,标题,终结者,生死狙击终结者怎么得,https://news.4399.com/gonglue/ssjj/wenda/554960.html
@@ -92,7 +92,7 @@ A090,UMP45,,2015-11-25,正文,UMP45,4399生死狙击11月全新版本 多款杀�
 A091,M200影袭,,2015-11-25,正文,M200影袭,4399生死狙击11月全新版本 多款杀器登场,https://news.4399.com/gonglue/ssjj/bbzq/576711.html
 A092,M4A1冥王星,,2015-11-25,正文,M4A1冥王星,4399生死狙击11月全新版本 多款杀器登场,https://news.4399.com/gonglue/ssjj/bbzq/576711.html
 A093,FN2K暴君,,2015-11-25,正文,FN2K暴君,4399生死狙击11月全新版本 多款杀器登场,https://news.4399.com/gonglue/ssjj/bbzq/576711.html
-A094,黄金95式,,2015-12-23,正文,黄金95式,生死狙击叱咤风云陆战风暴黄金95测评,https://news.4399.com/gonglue/ssjj/yxgl/wq/585772.html
+A094,黄金95式,黄金九五式|黄金九五|黄金95,2015-12-23,正文,黄金95式,生死狙击叱咤风云陆战风暴黄金95测评,https://news.4399.com/gonglue/ssjj/yxgl/wq/585772.html
 A095,G11门神,,2015-12-29,标题,G11门神,4399生死狙击首款无需换弹机枪 G11门神登场,https://news.4399.com/gonglue/ssjj/bbzq/587770.html
 A096,AK47战损,,2016-01-25,正文,AK47战损,4399生死狙击泰坦实验室奖励 专属永久武器掉落,https://news.4399.com/gonglue/ssjj/xinwen/596711.html
 A097,末日审判,,2016-02-02,正文,末日审判,4399生死狙击萌趣无边 躲猫猫模式全新登场,https://news.4399.com/gonglue/ssjj/bbzq/599820.html
@@ -111,27 +111,27 @@ A109,MP40,,2016-05-31,标题,MP40,生死狙击MP40冲锋枪解析,https://news.4
 A110,寒霜,,2016-06-15,标题,寒霜,生死狙击寒霜测评解析,https://news.4399.com/gonglue/ssjj/yxgl/wq/642095.html
 A111,绿魂,,2016-07-13,标题,绿魂,生死狙击绿魂解析 公测礼包免费送,https://news.4399.com/gonglue/ssjj/yxgl/wq/651542.html
 A112,脉动SCAR,,2016-07-19,标题,脉动SCAR,生死狙击脉动SCAR测评,https://news.4399.com/gonglue/ssjj/yxgl/wq/653798.html
-A113,魔龙骑士,,2016-06-23,标题,魔龙骑士,4399生死狙击英雄级AK-魔龙骑士来袭 6月24日迎公测打折预售开启,https://news.4399.com/gonglue/ssjj/xinwen/644830.html
+A113,魔龙骑士,AK47魔龙骑士,2016-06-23,标题,魔龙骑士,4399生死狙击英雄级AK-魔龙骑士来袭 6月24日迎公测打折预售开启,https://news.4399.com/gonglue/ssjj/xinwen/644830.html
 A114,M4A1战意,,2016-07-27,正文,M4A1战意,4399生死狙击全新武器上线 随着机甲战士战个痛快,https://news.4399.com/gonglue/ssjj/xinwen/657496.html
 A115,MK路霸,,2016-07-27,正文,MK路霸,4399生死狙击全新武器上线 随着机甲战士战个痛快,https://news.4399.com/gonglue/ssjj/xinwen/657496.html
 A116,03式,,2016-08-31,标题,03式,生死狙击03式步枪评测,https://news.4399.com/gonglue/ssjj/yxgl/wq/670466.html
 A117,M96影刺,M96-影刺,2016-09-13,正文,M96影刺,4399生死狙击9月13日电信一区、双线一区更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/674905.html
 A118,MP5风行者,,2016-09-29,标题,MP5风行者,生死狙击卓越级冲锋枪MP5风行者登场 多重特性助战,https://news.4399.com/gonglue/ssjj/xinwen/680556.html
 A119,M1887秘银,,2016-10-13,正文,M1887秘银,4399生死狙击新的战利品 失落之城专属武器掉落,https://news.4399.com/gonglue/ssjj/xinwen/684585.html
-A120,圣光骑士,,2016-11-16,标题,圣光骑士,4399生死狙击周年庆版本2 圣光骑士荣耀登场,https://news.4399.com/gonglue/ssjj/bbzq/698282.html
+A120,圣光骑士,M4A1圣光骑士,2016-11-16,标题,圣光骑士,4399生死狙击周年庆版本2 圣光骑士荣耀登场,https://news.4399.com/gonglue/ssjj/bbzq/698282.html
 A121,暴怒者,,2016-11-01,标题,暴怒者,4399生死狙击卓越级霰弹枪 暴怒者来袭,https://news.4399.com/gonglue/ssjj/xinwen/692049.html
 A122,SSG08,,2016-11-05,标题,SSG08,生死狙击SSG08解析,https://news.4399.com/gonglue/ssjj/yxgl/wq/693814.html
 A123,巴雷特荣耀,荣耀巴雷特,2016-11-29,正文,荣耀巴雷特,生死狙击荣耀家族再添两员 创新模式小鸡快跑登场,https://news.4399.com/gonglue/ssjj/bbzq/703256.html
 A124,暗月双鱼,,2016-12-14,正文,暗月双鱼,4399生死狙击全新系统 神器工厂火爆来袭,https://news.4399.com/gonglue/ssjj/bbzq/708824.html
 A125,皓月神弓,,2016-12-14,正文,皓月神弓,4399生死狙击全新系统 神器工厂火爆来袭,https://news.4399.com/gonglue/ssjj/bbzq/708824.html
 A126,RPK暗星,,2016-12-27,正文,RPK暗星,4399生死狙击最新挑战 地下墓穴火热来袭,https://news.4399.com/gonglue/ssjj/bbzq/713724.html
-A127,黄金AK47,黄金军刺AK|黄金刺刀AK|黄金AK,2014-01-16,正文,黄金AK47,4399生死狙击1月16日双线一区更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
-A128,黄金M4A1,黄金M4,2014-01-16,正文,黄金M4A1,4399生死狙击1月16日双线一区更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
-A129,AK12悟空,,2016-01-21,标题,AK12悟空,大圣归来 4399生死狙击“AK12悟空”猴年必备,https://news.4399.com/gonglue/ssjj/xinwen/595752.html
+A127,黄金AK47,黄金军刺AK|黄金刺刀AK|黄金AK|黄金刺刀AK47,2014-01-16,正文,黄金AK47,4399生死狙击1月16日双线一区更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
+A128,黄金M4A1,黄金M4|黄金消音M4A1,2014-01-16,正文,黄金M4A1,4399生死狙击1月16日双线一区更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
+A129,AK12悟空,AK12大圣,2016-01-21,标题,AK12悟空,大圣归来 4399生死狙击“AK12悟空”猴年必备,https://news.4399.com/gonglue/ssjj/xinwen/595752.html
 A130,M14EBR悟空,,2016-04-01,标题,M14EBR悟空,萌猴附体助力战场 4399生死狙击M14EBR悟空登场,https://news.4399.com/gonglue/ssjj/xinwen/617790.html
 A131,AR15炫彩,,2016-04-11,标题,AR15炫彩,极致性价比 4399生死狙击AR15炫彩永久典藏,https://news.4399.com/gonglue/ssjj/xinwen/620322.html
 A132,97式铁血,,2016-08-18,正文,97式铁血,4399生死狙击8月新版本 挑战极限致敬KZ,https://news.4399.com/gonglue/ssjj/xinwen/665591.html
-A133,纪念版M4A1,M4A1纪念版,2014-05-22,正文,纪念版M4A1,《4399生死狙击》季后赛 道具加实物奖双丰收,https://news.4399.com/gonglue/ssjj/xinwen/388252.html
+A133,纪念版M4A1,M4A1纪念版|纪念M4A1,2014-05-22,正文,纪念版M4A1,《4399生死狙击》季后赛 道具加实物奖双丰收,https://news.4399.com/gonglue/ssjj/xinwen/388252.html
 A134,黄金双持MAUL,黄金MAUL,2016-09-28,标题,黄金双持MAUL,生死狙击黄金双持MAUL全面测评,https://news.4399.com/gonglue/ssjj/yxgl/wq/679877.html
 A135,黄金终结者,,2016-10-17,正文,黄金终结者,生死狙击新副武器蝰蛇登场 每日在线领神器,https://news.4399.com/gonglue/ssjj/gonggao/685764.html
 A136,白银AWM,,2016-12-14,正文,白银AWM,4399生死狙击全新系统 神器工厂火爆来袭,https://news.4399.com/gonglue/ssjj/bbzq/708824.html
@@ -144,7 +144,7 @@ A142,纪念版巴雷特,巴雷特纪念版|G003,2015-09-07,正文,纪念版巴�
 B001,GLOCK,GLOCK18|格洛克,2013-12-05,正文,GLOCK,掌心死亡之舞《4399生死狙击》手枪炫斗,https://news.4399.com/gonglue/ssjj/xinwen/327601.html
 B002,USP,USP45,2013-12-05,正文,USP,掌心死亡之舞《4399生死狙击》手枪炫斗,https://news.4399.com/gonglue/ssjj/xinwen/327601.html
 B003,沙漠之鹰,沙鹰|Desert Eagle|Deagle,2013-12-05,正文,沙漠之鹰,掌心死亡之舞《4399生死狙击》手枪炫斗,https://news.4399.com/gonglue/ssjj/xinwen/327601.html
-B004,DEAGLE-A,迷彩沙鹰,2013-10-25,正文,DEAGLE-A,枪与火之歌《4399生死狙击》 全新版本火热预告,https://news.4399.com/gonglue/ssjj/xinwen/308554.html
+B004,DEAGLE-A,迷彩沙鹰|沙漠之鹰A,2013-10-25,正文,DEAGLE-A,枪与火之歌《4399生死狙击》 全新版本火热预告,https://news.4399.com/gonglue/ssjj/xinwen/308554.html
 B005,M500,,2013-12-17,正文,M500,【4399生死狙击】12月18日“双线一区”更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/332198.html
 B006,黄金沙漠之鹰,黄金沙鹰,2014-01-16,正文,黄金沙鹰,4399生死狙击1月16日双线一区更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
 B007,白银沙漠之鹰,白银沙鹰,2014-01-16,正文,白银沙鹰,4399生死狙击1月16日双线一区更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
@@ -181,7 +181,7 @@ B037,暗月双鹰,,2016-12-14,正文,暗月双鹰,4399生死狙击全新系统 �
 B038,铁管左轮,铁管左轮手枪,2016-12-27,正文,铁管左轮,4399生死狙击最新挑战 地下墓穴火热来袭,https://news.4399.com/gonglue/ssjj/bbzq/713724.html
 B039,毛瑟M1932,毛瑟 M1932,2015-10-31,正文,毛瑟M1932,生死狙击11月游戏盒礼包火爆来袭 PP19地狱犬大放送！,https://news.4399.com/gonglue/ssjj/huodong/568267.html
 C001,军用手斧,,2013-09-26,正文,军用手斧,4399生死狙击26日版本更新 生化模式来袭,https://news.4399.com/gonglue/ssjj/xinwen/303705.html
-C002,尼泊尔军刀,,2013-12-17,正文,尼泊尔军刀,【4399生死狙击】12月18日“双线一区”更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/332198.html
+C002,尼泊尔军刀,尼泊尔弯刀,2013-12-17,正文,尼泊尔军刀,【4399生死狙击】12月18日“双线一区”更新维护公告,https://news.4399.com/gonglue/ssjj/gonggao/332198.html
 C003,黄金尼泊尔军刀,黄金尼泊尔,2014-01-16,正文,黄金尼泊尔军刀,战场绝杀《4399生死狙击》黄金系列武器登场,https://news.4399.com/gonglue/ssjj/xinwen/344076.html
 C004,丛林砍刀,,2014-03-07,正文,丛林砍刀,惊声尖叫《4399生死狙击》新版武器出击,https://news.4399.com/gonglue/ssjj/xinwen/362670.html
 C005,双持警棍,,2014-04-04,正文,双持警棍,精工之作《4399生死狙击》双持武器出击,https://news.4399.com/gonglue/ssjj/xinwen/373280.html
@@ -234,7 +234,7 @@ D011,双响炮,,2015-02-11,正文,双响炮,4399生死狙击春节版本装备�
 D012,愚人高爆,,2016-10-28,正文,愚人高爆,生死狙击南瓜高爆测评,https://news.4399.com/gonglue/ssjj/yxgl/wq/690586.html
 D013,月饼高爆,,2015-09-16,标题,月饼高爆,生死狙击月饼高爆怎么得,https://news.4399.com/gonglue/ssjj/wenda/554965.html
 D014,脉动高爆,,2016-06-06,标题,脉动高爆,能量超乎想象 4399生死狙击脉动高爆,https://news.4399.com/gonglue/ssjj/xinwen/638952.html
-D015,巴西足球高爆,,2016-08-18,正文,巴西足球高爆,4399生死狙击8月新版本 挑战极限致敬KZ,https://news.4399.com/gonglue/ssjj/xinwen/665591.html
+D015,巴西足球高爆,足球高爆,2016-08-18,正文,巴西足球高爆,4399生死狙击8月新版本 挑战极限致敬KZ,https://news.4399.com/gonglue/ssjj/xinwen/665591.html
 D016,冰霜手雷,,2016-10-13,正文,冰霜手雷,4399生死狙击新的战利品 失落之城专属武器掉落,https://news.4399.com/gonglue/ssjj/xinwen/684585.html
 D017,荣耀高爆,,2016-11-29,正文,荣耀高爆,生死狙击荣耀家族再添两员 创新模式小鸡快跑登场,https://news.4399.com/gonglue/ssjj/bbzq/703256.html
 D018,暗月流星,,2016-12-14,正文,暗月流星,4399生死狙击全新系统 神器工厂火爆来袭,https://news.4399.com/gonglue/ssjj/bbzq/708824.html

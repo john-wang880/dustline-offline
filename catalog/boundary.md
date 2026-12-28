@@ -12,6 +12,20 @@
 - A137 和 A138 同时出现在[10 月 17 日上新通知](https://news.4399.com/gonglue/ssjj/gonggao/685764.html)与[10 月 18 日维护公告](https://news.4399.com/gonglue/ssjj/gonggao/686353.html)。当时的限时条目可能在后来的对比表中缺席。
 - A047 Galil 在[2014 年 7 月 2 日的更新报道](https://m.juxia.com/news/2014-7-2/121940.html)中与幻影弩箭、马来剑、白银高爆同列。
 
+## 活动标题、评测与道具栏的异名
+
+| 当时使用的词语 | 对应条目 | 依据 |
+| --- | --- | --- |
+| 迷彩 M4、沙鹰 | A014 M4A1-S、B004 DEAGLE-A | [2014 年 2 月胜场活动](https://news.4399.com/gonglue/ssjj/gonggao/356459.html)在正文列明这两个奖励。此处按当次活动对应。 |
+| 黄金刺刀 AK47、黄金消音 M4A1 | A127、A128 | [2014 年初军火箱介绍](https://news.4399.com/gonglue/ssjj/xinwen/345804.html) |
+| SCAR 甜蜜版、SCAR 步枪七夕特别版 | A081 SCAR七夕 | [七夕活动周报道](https://news.4399.com/gonglue/ssjj/xinwen/546694.html) |
+| 黄金九五式、黄金九五 | A094 黄金95式 | [2015 年 12 月评测](https://news.4399.com/gonglue/ssjj/yxgl/wq/585772.html) |
+| AK12 大圣 | A129 AK12悟空 | [2016 年 1 月新年活动](https://news.4399.com/gonglue/ssjj/huodong/592324.html)的标题和活动说明 |
+| 玫瑰 AK47、荣耀 AK47 | A050、A064 | [白银 AK47 比较文](https://news.4399.com/gonglue/ssjj/yxgl/wq/606753.html) |
+| 荣耀 M4A1 | A065 M4A1荣耀 | [黄金 AK47 对比文](https://news.4399.com/gonglue/ssjj/yxgl/wq/660816.html) |
+| 纪念 M4A1 | A133 纪念版M4A1 | [2016 年 9 月评测](https://news.4399.com/gonglue/ssjj/yxgl/wq/673299.html) |
+| AK47 魔龙骑士 | A113 魔龙骑士 | [三周年版本更新](https://news.4399.com/gonglue/ssjj/bbzq/698282.html) |
+
 ## 分散在赛事奖励里的八款纪念武器
 
 | 资料日期 | 可查名称与本库编号 | 资料 |

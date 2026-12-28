@@ -4,7 +4,7 @@ import argparse, csv, hashlib, os, subprocess, tempfile, zipfile
 from ledger import ROOT, read_rows, chap, table
 
 INDEX_FILES=['README.md','armory.csv','period_sources.csv','appendix_sources.csv',
-             'boundary.md','coverage.json','index.csv']
+             'boundary.md','coverage.json','index.csv','source_check.csv','distinct.csv']
 
 
 def digest(file):
