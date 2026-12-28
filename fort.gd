@@ -53,6 +53,7 @@ var ladders := []
 var rng := RandomNumberGenerator.new()
 var body := StaticBody3D.new()
 var region := NavigationRegion3D.new()
+var _region_live=false
 var footprints := []
 var sun := DirectionalLight3D.new()
 var sky:Sky
@@ -130,6 +131,15 @@ func _finish():
 	mesh.mesh=result
 	add_child(mesh)
 	batches.clear()
+
+# The physics world can still expose the preceding level's navigation
+# map for a few ticks. Each instance owns one immutable region.
+func navigation_ready(point:Vector3)->bool:
+	if _region_live:return true
+	var nav=get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(nav)==0:return false
+	_region_live=NavigationServer3D.map_get_closest_point_owner(nav,point)==region.get_rid()
+	return _region_live
 
 func _nav():
 	var nav := NavigationMesh.new()

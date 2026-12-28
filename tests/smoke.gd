@@ -1,27 +1,9 @@
-extends SceneTree
-
-var failures := 0
-var checks := 0
-var game
-
-func check(value:bool,why:String):
-	checks+=1
-	if not value:
-		failures+=1
-		printerr("FAIL ",why)
-	else:
-		print("OK ",why)
-
-func _initialize():
-	game=load("res://main.gd").new()
-	game.prefs_path=""
-	root.add_child.call_deferred(game)
-	test.call_deferred()
+extends "res://tests/astral.gd"
 
 func frames(n):
 	for i in n: await physics_frame
 
-func hp_snapshot(g,target):
+func hp_snapshot(target):
 	var before=target.hp
 	target.push=Vector3.ZERO
 	g.strike(g.player,target,100.,false)
@@ -32,14 +14,12 @@ func hp_snapshot(g,target):
 	target.tick(.1)
 	check(target.shield>0.,"shield regenerates out of combat")
 
-func test():
+func run():
 	await frames(4)
-	seed(173)
-	var g=game
 	seed(173)
 	g.ballistics.rng.seed=173
 	g.change_map(false)
-	await frames(3)
+	await _sync_navigation()
 	check(g.state=="menu","title screen")
 	g.initial_team=0
 	g.bags=g.Kit.BASES.duplicate(true)
@@ -86,7 +66,7 @@ func test():
 	check(target.hp<target.max_hp and not g.hit_crit and g.mag[0]==35,"rifle damage to torso")
 	check(target.push.length()>4.,"unshielded mutant receives knockback")
 	target.shield=180.
-	hp_snapshot(g,target)
+	hp_snapshot(target)
 	# The regeneration tick advances the target's pursuit by a tenth of
 	# a second. Return it to the firing line before the critical hit.
 	target.position=g.player.position+Vector3.FORWARD*6

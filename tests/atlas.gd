@@ -60,6 +60,27 @@ func _picker():
 		check(g.trial.record.is_empty() and g.trial.key==key+"_1","distinct practice record "+key)
 		g.go_menu()
 
+# A player can pick a map and start a full round on the same frame.
+# Keep the player's clock live. No guard should plan on the retired map.
+func _instant_round():
+	g.select_arena("city")
+	await _sync_navigation()
+	for key in g.MAPS:
+		g.select_arena(key)
+		g.start()
+		step()
+		var old_paths=0
+		for f in g.fighters:
+			if not f.path.is_empty():old_paths+=1
+		check(old_paths==0 and g.clock==DT,"same-frame start %s, %d stale paths"%[key,old_paths])
+		await _sync_navigation()
+		step()
+		var paths=0
+		for f in g.fighters:
+			if not f.path.is_empty(): paths+=1
+		check(paths>0 and g.clock==2.*DT,"first planning tick on new region "+key)
+		g.go_menu()
+
 func _art():
 	for key in g.FIELDS:
 		g.select_arena(key)
@@ -103,6 +124,7 @@ func run():
 	g.set_physics_process(false)
 	await _sync_navigation()
 	await _picker()
+	await _instant_round()
 	_art()
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

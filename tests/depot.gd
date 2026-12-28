@@ -1,24 +1,10 @@
-extends SceneTree
+extends "res://tests/astral.gd"
 
 const Yard=preload("res://depot.gd")
-var g
-var checks=0
-var failures=0
-
-func check(ok:bool,msg:String):
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL ",msg)
-	else: print("OK ",msg)
-
-func _initialize():
-	g=load("res://main.gd").new()
-	root.add_child.call_deferred(g)
-	run.call_deferred()
 
 func run():
 	g.change_map(true)
+	await _sync_navigation()
 	seed(20)
 	g.initial_team=0
 	g.ultimate=true
@@ -136,11 +122,3 @@ func send_key(code):
 	event.physical_keycode=code
 	event.keycode=code
 	g._input(event)
-
-func hold(code,down):
-	var event=InputEventKey.new()
-	event.pressed=down
-	event.physical_keycode=code
-	event.keycode=code
-	Input.parse_input_event(event)
-	Input.flush_buffered_events()

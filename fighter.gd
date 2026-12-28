@@ -451,7 +451,6 @@ func _climb(direction:Vector3,jump_pressed:bool) -> bool:
 	return false
 
 func _plan():
-	think=randf_range(.18,.32)
 	var best=INF
 	var screen_dist=INF
 	var search=guard
@@ -497,6 +496,17 @@ func _plan():
 			_seen_time=time_alive
 	else:
 		destination=search
+	# Direct targeting is valid immediately. A path through a retired
+	# arena is not. Retry on the next tick instead of reserving a path
+	# for a full steering interval.
+	if not game.map.navigation_ready(position):
+		think=0.
+		path.clear()
+		path_index=0
+		approach={}
+		pursuit.clear()
+		return
+	think=randf_range(.18,.32)
 	# Some attackers take a direct ladder shortcut while the rest flank via ramps.
 	if not climbing:
 		approach={}

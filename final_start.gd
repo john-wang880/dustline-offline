@@ -111,11 +111,9 @@ func entries(g,team:Array,at:int=-1)->Array:
 # Keep the first tick (and the entire 45 s clock) intact during that swap.
 func ready(g,dt:float)->bool:
 	if not active or waiting<=0.: return true
-	var nav=g.get_world_3d().navigation_map
-	if NavigationServer3D.map_get_iteration_id(nav)>0:
-		if NavigationServer3D.map_get_closest_point_owner(nav,g.player.position)==g.map.region.get_rid():
-			waiting=0.
-			return true
+	if g.map.navigation_ready(g.player.position):
+		waiting=0.
+		return true
 	# A damaged navigation resource must never leave the controls frozen.
 	waiting=maxf(0.,waiting-dt)
 	return waiting<=0.
