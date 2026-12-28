@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.blend[0-9]*
+.local/
+.cache/
+*.log
+.DS_Store
