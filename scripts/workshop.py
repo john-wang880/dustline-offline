@@ -11,6 +11,8 @@ import geometry as g
 from hardware import *
 from rifles import *
 from longarms import *
+from compact import *
+from archery import *
 
 def read_rows():
     return list(csv.DictReader((ROOT/'catalog'/'armory.csv').open(encoding='utf-8-sig')))
@@ -23,6 +25,10 @@ def draw(row):
     elif sh in 'scar m14 sg551 fal xm8'.split():service()
     elif sh in 'awm svd msr m200 m96 scout ssg lr4 barrett q10 inferno dsr'.split():precise()
     elif sh in 'rotary mg3 m249 mk kac'.split():support()
+    elif sh in 'mp5 uzi p90 tommy pp19 fmg ump sterling mp40'.split():compact()
+    elif sh in 'm3 maul lever jack judge rage xm'.split():smoothbore()
+    elif sh in 'cross'.split():crossbow()
+    elif sh in 'compound'.split():bow()
     else:raise NotImplementedError((row['name'],sh))
 
 def build(row):

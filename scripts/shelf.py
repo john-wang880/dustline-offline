@@ -9,8 +9,8 @@ from finishes import srgb
 import finishes
 import numpy as np
 
-CHAPTERS=['步枪','狙击枪','机枪','冲锋枪','霰弹枪','弓弩','副武器','近战武器','投掷武器','模式装备','随身道具','待核年份']
-SLUGS=['Rifles','Marksman','Support','SMG','Shotguns','Archery','Sidearms','Melee','Throwables','Mode','Gear','Undated']
+CHAPTERS=['步枪','狙击枪','机枪','冲锋枪','霰弹枪','弓弩','副武器','近战武器','投掷武器','模式装备','随身道具','待核年份','附加形态']
+SLUGS=['Rifles','Marksman','Support','SMG','Shotguns','Archery','Sidearms','Melee','Throwables','Mode','Gear','Undated','Variants']
 CATALOGS={group:str(uuid5(NAMESPACE_URL,'urn:dustline:archive-16:'+s)) for group,s in zip(CHAPTERS,SLUGS)}
 def chap(group):
     i=CHAPTERS.index(group)
