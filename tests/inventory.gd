@@ -59,7 +59,10 @@ func run():
 			seen[id]=true
 			count+=1
 			expect(not Kit.LABELS[id].is_empty() and not Kit.PERKS[id].is_empty(),"label and perk "+id)
-			expect(g.hud.locker._stats(id).size()==4,"four stats "+id)
+			var readout=g.hud.locker._stats(id)
+			expect(readout.size()==4,"four stats "+id)
+			expect(readout[0][1]==str(Kit.ENTRIES[id].impact.base[0]),"base stat matches volley "+id)
+			if slot==2: expect(readout[1][1]==str(Kit.ENTRIES[id].impact.heavy[0]),"melee stat matches front heavy "+id)
 			click("gear"+str(n))
 			expect(g.draft[0][slot]==id,"equip index "+str(n))
 			g.hud.locker.refresh(g,true)

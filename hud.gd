@@ -1,4 +1,5 @@
 extends Control
+const Optics=preload("res://optics.gd")
 const Combat=preload("res://combat_hud.gd")
 const Front=preload("res://front.gd")
 const Slash=preload("res://slash.gd")
@@ -641,7 +642,10 @@ func _game():
 	var low=p.hp<=p.max_hp*.33
 	draw_texture_rect(shade,Rect2(Vector2.ZERO,size),false,Color(1.,.06,.01,.78*g.harm_time+(.32 if low else 0.)))
 	var scoped=Kit.is_scope(g.weapon_id()) and g.ads>.83 and p.respawn<=0.
-	if scoped: _scope(smoothstep(.83,.964,g.ads))
+	if scoped:
+		var opacity=smoothstep(.83,.964,g.ads)
+		if g.weapon_id()=="A106": Optics.wide(self,g,opacity)
+		else: _scope(opacity)
 	var stamp_age=g.stamp_age()
 	Slash.draw(self,center,stamp_age,g.blade_streak,g.sfx.personal.picture(stamp_age,Slash.DURATION))
 	if g.harm_time>0 and p.respawn<=0:
@@ -658,7 +662,7 @@ func _game():
 			if g.cam.position.distance_to(pos)>28: continue
 			var pix=g.cam.unproject_position(pos)
 			if not Rect2(Vector2.ZERO,size).has_point(pix): continue
-			if scoped and pix.distance_to(center)>height*.408: continue
+			if scoped and (absf(pix.y-center.y)>height*.315 or absf(pix.x-center.x)>width*.348 if g.weapon_id()=="A106" else pix.distance_to(center)>height*.408): continue
 			var x=pix.x
 			var y=pix.y
 			var c=RED if f.infected else CYAN
@@ -819,8 +823,12 @@ func _crosshair():
 			var d=Vector2.from_angle(n*PI*.5)
 			draw_line(center+d*gap,center+d*(gap+9),INK,3.7,true)
 			draw_line(center+d*gap,center+d*(gap+9),color,1.8,true)
-	draw_circle(center,2.35,INK,true,-1,true)
-	draw_circle(center,1.5,color,true,-1,true)
+	var item=g.weapon_id()
+	if item=="A108": Optics.mark(self,g)
+	var illuminated=item in Optics.LASERS and Optics.laser(self,g,item)
+	if not illuminated and (g.ads<.83 or not Kit.is_scope(item)):
+		draw_circle(center,2.35,INK,true,-1,true)
+		draw_circle(center,1.5,color,true,-1,true)
 	if g.hit_time>0:
 		var c=RED if g.hit_fatal else (GOLD if g.hit_crit else WHITE)
 		for n in 4:

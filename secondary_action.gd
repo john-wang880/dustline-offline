@@ -86,7 +86,7 @@ func pointer(g,down):
 			trigger=false
 			released=true
 		return true
-	if g.player.respawn>0. or g.cure_time>0. or g.reload_time>0.: return true
+	if g.player.respawn>0. or g.cure_time>0. or (g.reload_time>0. and id!="A035"): return true
 	if mode in ["rush","rage","arrowhead"]:
 		g.skills.right(g,mode)
 	elif mode=="cock":
@@ -98,7 +98,8 @@ func pointer(g,down):
 		if g.ballistics.burst>0: return true
 		selected[id]=not selected.get(id,false)
 		g.sfx.play("select",.58,.14,1.23 if selected[id] else .95)
-		g.tell(("三连发" if selected[id] else "连续射击")+"    "+Kit.LABELS[id],.75)
+		var label="三连发" if selected[id] else "单发" if Kit.GUNS[id].get("single",false) else "连续射击"
+		g.tell(label+"    "+Kit.LABELS[id],.75)
 	elif mode=="draw":
 		if g.mag[g.weapon]<=0:
 			g.reload_gun()
@@ -120,8 +121,9 @@ func tick(g,dt):
 			connected=true
 			_contact(g)
 		return true
-	if g.weapon>=2 or g.reload_time>0.: return false
+	if g.weapon>=2: return false
 	var id=g.weapon_id()
+	if g.reload_time>0. and id!="A035": return false
 	var mode=Kit.ALT.get(id,"")
 	if mode=="warm":
 		if warm or g.fire or g.ballistics.buffered>0.:

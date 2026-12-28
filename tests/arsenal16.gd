@@ -288,6 +288,50 @@ func blades():
 				g.skills.joined=false
 				g.skills.focus=0.
 
+func under_pressure():
+	for id in ["A035","A033"]:
+		ready_for(id)
+		var reserve=g.reserve[0]
+		reset(primary,1.76)
+		g.mag[0]=4
+		g.reload_gun()
+		advance(35)
+		var before=g.reload_time
+		tap(R)
+		advance(12)
+		if id=="A035":
+			check(primary.hp==9000.-Kit.ENTRIES[id].impact.heavy[0],"silver AK bayonet contact during reload")
+			check(g.aux.stab>0. and g.reload_time==before,"bayonet pauses the magazine change")
+		else:
+			check(primary.hp==9000. and g.aux.stab==0. and g.reload_time<before,"standard bayonet still waits for magazine")
+		check(g.mag[0]==4 and g.reserve[0]==reserve,"no phantom rounds "+id)
+		advance(31+ceili(before/DT))
+		check(g.mag[0]==g.stock[0] and g.reserve[0]==reserve-(g.stock[0]-4),"resume and move ammo only once "+id)
+	ready_for("B032")
+	for burst in [false,true,false]:
+		if burst!=g.aux.selected.get("B032",false): tap(R)
+		g.mag[1]-=2
+		g.reload_gun()
+		check(is_equal_approx(g.reload_max,2. if burst else 2.2),"93R reload time matches selector")
+		tap(R)
+		check(g.aux.selected.get("B032",false)==burst,"selector locked while loading")
+		advance(140)
+		check(g.mag[1]==g.stock[1],"93R reload complete")
+	ready_for("A053")
+	var view=g.sight_pose()
+	var range_m=g.hud.Optics.sample(g,view)
+	check(range_m>2.4 and range_m<3.4,"range to nearest visible capsule %s"%range_m)
+	g.ordnance.clouds.append({"kind":"smoke","pos":home+Vector3.FORWARD*1.4,"r":2.})
+	check(g.hud.Optics.sample(g,view)<0.,"no reading through dense smoke")
+	g.ordnance.clouds.clear()
+	var downward=Transform3D(Basis(Vector3.RIGHT,-PI*.5),view.origin)
+	var floor_m=g.hud.Optics.sample(g,downward)
+	check(floor_m>1.2 and floor_m<1.95,"measures the first solid surface")
+	var buried=primary.position
+	primary.position=view.origin-Vector3.UP*5.
+	check(is_equal_approx(floor_m,g.hud.Optics.sample(g,downward)),"cannot see a target below the floor")
+	primary.position=buried
+
 func recoil():
 	ready_for("A033")
 	var rest=g.sight_pose().basis
@@ -334,6 +378,7 @@ func run():
 	await process_frame
 	abilities()
 	blades()
+	under_pressure()
 	recoil()
 	g.fighters=all
 	g.go_menu()

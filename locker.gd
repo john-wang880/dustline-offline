@@ -178,11 +178,12 @@ func _fit(h,s,n,w):
 func _stats(id):
 	if id in Kit.GUNS:
 		var gun=Kit.GUNS[id]
-		var dmg="%d × %d"%[gun.damage,gun.pellets] if gun.pellets>1 else str(roundi(gun.damage))
-		return [["单发伤害",dmg,gun.damage*gun.pellets/1020.],["射速 / 分",str(roundi(60./gun.period)),.043/gun.period],["弹匣容量",str(gun.stock),gun.stock/100.],["供弹","整盘",1.] if gun.effect=="cell" else ["换弹 / 秒","%.2f"%gun.reload,1.-gun.reload/3.7]]
+		var raw=Kit.ENTRIES[id].impact.base[0] if id in Kit.ENTRIES else roundi(gun.damage*gun.pellets)
+		return [["全弹伤害" if gun.pellets>1 else "单发伤害",str(raw),raw/1020.],["射速 / 分",str(roundi(60./gun.period)),.043/gun.period],["弹匣容量",str(gun.stock),gun.stock/100.],["供弹","整盘",1.] if gun.effect=="cell" else ["换弹 / 秒","%.2f"%gun.reload,1.-gun.reload/3.7]]
 	if id in Kit.EDGES:
 		var edge=Kit.EDGES[id]
-		return [["轻击伤害",str(roundi(edge.damage)),edge.damage/680.],["重击伤害",str(roundi(edge.damage*2.05)),edge.damage*2.05/1380.],["重击 / 米","%.2f"%edge.reach,edge.reach/3.5],["前摇 / 秒","%.3f"%edge.wind,1.-edge.wind/.495]]
+		var heavy=edge.get("strong",roundi(edge.damage*2.05))
+		return [["轻击伤害",str(roundi(edge.damage)),edge.damage/680.],["重击伤害",str(roundi(heavy)),heavy/1380.],["重击 / 米","%.2f"%edge.reach,edge.reach/3.5],["前摇 / 秒","%.3f"%edge.wind,1.-edge.wind/.495]]
 	var shell=Kit.UTILITY[id]
 	return [["中心伤害",str(int(shell.damage)),shell.damage/1460.],["半径 / 米","%.1f"%shell.radius,shell.radius/9.],["引信 / 秒","%.2f"%shell.fuse,1.-shell.fuse/2.45],["初始携带","1",1.]]
 
@@ -248,10 +249,11 @@ func _show(h,g,id,x,y):
 	h.draw_arc(Vector2(x+244,y+177),118,0,TAU,96,Color(paint,.21),1.,true)
 	h.corner(x,y,1,1,paint)
 	h.corner(x+489,y+437,-1,-1,paint)
-	h.txt(Kit.LABELS[id],x+20,y+27,25,h.WHITE)
+	h.txt(Kit.LABELS[id],x+20,y+27,_fit(h,Kit.LABELS[id],25,300),h.WHITE)
 	var sub=Kit.TYPES[id]
 	if id in Kit.META and not Kit.META[id].base.is_empty(): sub+="   /   "+Kit.LABELS[Kit.META[id].base]+" 改型"
-	h.txt(sub,x+21,y+56,15,DIM)
+	h.txt(sub,x+21,y+56,_fit(h,sub,15,374),DIM)
+	h.txt(id,x+467,y+56,15,DIM,1.)
 	var favorite=h.button("star",x+328,y+9,42,42)
 	h.txt("★",x+349,y+27,23,h.GOLD if id in index.favorites else (h.WHITE if favorite else Color("506a7e")),.5)
 	if id in Kit.HERO:

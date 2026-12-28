@@ -972,7 +972,7 @@ func reload_gun():
 	if weapon>1 or aux.stab>0. or reload_time>0 or mag[weapon]>=stock[weapon] or reserve[weapon]==0: return
 	ballistics.interrupt(self)
 	var spec=Kit.GUNS[weapon_id()]
-	reload_max=spec.reload
+	reload_max=2. if weapon_id()=="B032" and aux.selected.get("B032",false) else spec.reload
 	if spec.get("shell",false): reload_max=clampf(spec.reload/spec.stock,.34,.83)+.12
 	if player.hero or boost>0: reload_max*=.65
 	reload_time=reload_max
@@ -1092,7 +1092,11 @@ func _camera(dt:float):
 	arms.attachment=aux.report>0. and weapon_id()==aux.last_id
 	arms.injecting=1.-cure_time/INJECTION_TIME if cure_time>0. else 0.
 	arms.cast_amount=clampf(1.-windup/missiles.CHARGE,0.,1.) if weapon==5 and windup>0. else 0.
-	arms.update_view(clock,dt,weapon_id(),movement,ads,1.-reload_time/reload_max if reload_time>0 else 0.,recoil,phase,sprint,heavy)
+	var load_phase=1.-reload_time/reload_max if reload_time>0. else 0.
+	if aux.stab>0. and load_phase>0.:
+		var end_distance=minf(aux.stab,aux.THRUST-aux.stab)
+		load_phase*=1.-smoothstep(0.,.089,end_distance)
+	arms.update_view(clock,dt,weapon_id(),movement,ads,load_phase,recoil,phase,sprint,heavy)
 	for fx in FX:
 		if fx.has("trace"): Tracer.paint(self,fx)
 
@@ -1266,6 +1270,9 @@ func _local(dt):
 		return
 	if reload_time>0. and mag[weapon]>0 and Kit.GUNS[weapon_id()].get("shell",false) and (fire or ballistics.buffered>0.):
 		reload_time=0.
+	# The silver rifle can thrust mid-reload. The magazine stays out for
+	# exactly the duration of the thrust. The refill still happens once.
+	if reload_time>0. and aux.stab>0.: return
 	if reload_time>0:
 		reload_time=maxf(0,reload_time-dt)
 		if reload_time==0:
