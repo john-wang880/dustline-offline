@@ -37,10 +37,16 @@ func jump_lane(p:Vector3,goal:Vector3) -> Vector3:
 		if p.z>route.start.z+1.8 or p.z<route.centers.back()+.4: continue
 		if goal.z>route.centers.front()+1.15 or goal.z>p.z-.4: continue
 		if goal.z<route.centers.back()-3.: continue
-		if p.y>=goal.y-.24 and p.z<goal.z+2.7: continue
+		if p.y>=goal.y-.24 and p.z<goal.z+2.7 and route!=DRILLS[1]: continue
 		var dx=clampf(lane-p.x,-.92,.92)
 		return Vector3(dx,0,-1.).normalized()
 	return V
+
+# Walk into takeoff range before trying to reach the first shelf. Starting
+# behind the drill mark used to waste a jump against the face of the board.
+func in_jump_range(p:Vector3):
+	var west=DRILLS[1]
+	return absf(p.x-west.start.x)>1.48 or p.y>.38 or p.z-west.centers[0]<=3.46
 
 # A higher leap spends longer in the air. Set run-up speed at takeoff so
 # each 1.54 m board is still under the feet on the descending arc.

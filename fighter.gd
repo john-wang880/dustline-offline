@@ -781,6 +781,7 @@ func _bot(dt:float):
 			dir=lane
 			face=lane
 			jump=has_footing() and foe.position.y>position.y+.35
+			if jump and game.depot: jump=game.map.in_jump_range(position)
 			bounding=true
 	if _claw_target!=null:
 		# Keep closing the gap but don't steer the swipe after a sidestep.
