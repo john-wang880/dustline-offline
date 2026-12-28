@@ -158,7 +158,7 @@ func activate(key):
 		"train": g.start(true)
 		"duel": g.start(false,0,true)
 		"map":
-			g.change_map(not g.depot)
+			g.next_map()
 			g.apply_options()
 		"resume": g.resume()
 		"menu": g.go_menu()
@@ -258,11 +258,11 @@ func _menu():
 		var label_text=["人类","母体","随机"][g.initial_team] if j==0 else Kit.LABELS[g.primary]
 		txt(label_text,left+77,yy+18,17,GOLD if over else WHITE)
 		icon("next",left+182,yy+20,TEXT,.58)
-	var play_w=216 if g.depot else 278
+	var play_w=216 if (g.depot or g.night) else 278
 	action("play","开始战斗",x-5,by+173,play_w,70)
 	var left_play=x+play_w+3
-	var sub_w=103 if g.depot else 146
-	for id in (["train","duel"] if g.depot else ["duel"]):
+	var sub_w=103 if (g.depot or g.night) else 146
+	for id in (["train","duel"] if (g.depot or g.night) else ["duel"]):
 		var hot=button(id,left_play,by+173,sub_w,70)
 		cut(left_play,by+173,sub_w,70,Color("3e5363") if hot else Color("1c3143"),8)
 		txt("跳箱练习" if id=="train" else "刀战特训",left_play+sub_w*.5,by+206,20,WHITE,.5)
@@ -391,7 +391,7 @@ func _radar():
 		if pos.z>16.: loc="南墙栈道"
 		elif abs(pos.x)<8 and pos.z< -5: loc="北木桥"
 		elif pos.y>4.3 and abs(pos.x)<10: loc="拱门顶"
-	if g.depot: loc=g.map.location(pos)
+	if g.depot or g.night: loc=g.map.location(pos)
 	txt(loc,p.x,197,15,WHITE,.5,true)
 
 func _scoreboard():
@@ -407,7 +407,7 @@ func _scoreboard():
 		for k in 3: txt(f.stats[k],p.x+[403,501,615][k],yy,17,WHITE,.5)
 
 func _drill_hud():
-	var data=g.Depot.DRILLS[g.drill]
+	var data=g.courses()[g.drill]
 	var total=data.heights.size()
 	var done=g.progress==total
 	var cx=center.x

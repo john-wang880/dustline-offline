@@ -1,0 +1,736 @@
+extends "res://fort.gd"
+
+# Three open courtyards around a working observatory. A wooden skywalk runs
+# north above the market lane. Its east side is a ground-level flanking route.
+const START=[
+	Vector3(.3,.04,20.84),Vector3(-4.16,0,20.84),Vector3(-17.6,0,15.1),Vector3(17.22,0,21.46),
+	Vector3(19.2,0,-8.6),Vector3(-9.1,0,-20.76),Vector3(7.7,0,13.98),Vector3(-21.14,0,-15.31),
+	Vector3(9.51,0,18.26),Vector3(7.492,0,-18.59),Vector3(.9,0,-4.86),Vector3(-9.32,0,.39)]
+const POSTS=[
+	Vector3(.3,0,20.84),Vector3(-5.72,3.65,10.96),Vector3(-8.68,3.65,10.41),Vector3(14.37,4.85,10.23),
+	Vector3(16.23,4.85,5.5),Vector3(-9.73,3.65,-8.34),Vector3(5.78,3.65,-7.3),Vector3(-21.28,2.41,-.08),
+	Vector3(4.41,0,9.48),Vector3(10.09,3.65,-8.46),Vector3(1.,0,-4.76),Vector3(-14.6,0,-4.39)]
+const RESERVES=[
+	Vector3(-22.6,0,-18.61),Vector3(22.46,0,-11.6),Vector3(1.7,0,-18.49),Vector3(-12.24,0,21.3),
+	Vector3(-3.87,0,2.8),Vector3(-16.2,0,-6.71),Vector3(21.4,0,19.78),Vector3(10.3,0,-1.97)]
+const AMMO=[
+	Vector3(-7.25,3.65,8.62),Vector3(17.,4.85,6.05),Vector3(.6,3.65,-7.72),Vector3(9.,0,4.5),
+	Vector3(-20.413,2.41,-.783),Vector3(-3.34,0,-17.87),Vector3(5.18,0,17.35)]
+const DRILLS=[
+	{"title":"织坊货梯","start":Vector3(-6.4,.04,22.03),"heights":[1.22,2.44,3.65],"centers":[17.63,14.78,10.44],
+	 "hint":"沿橙色布帘方向，连续跳上织坊和长桥"},
+	{"title":"西风窄箱","start":Vector3(-21.46,.04,11.61),"heights":[1.19,2.41,3.56],"centers":[7.31,4.55,1.62],
+	 "hint":"向前接连跳三次，落在蓝色木箱上松开方向键"},
+	{"title":"钟楼高箱","start":Vector3(15.,.04,21.26),"heights":[1.72,3.44,4.85],"centers":[16.61,13.7,10.59],
+	 "hint":"起跳后按住 Ctrl 收腿，越过两层高箱到钟楼"}]
+const INDIGO=0x283e63
+const TEAL=0x19747c
+const TURQUOISE=0x2b9597
+const AZURE=0x356b97
+const CERAMIC=0x8dc9c0
+const RUSSET=0x9d362e
+const ORANGE=0xd95733
+const BRASS=0xe4a54c
+const COPPER=0xa95a32
+const INK=0x30202b
+const SHADE=0x1b1928
+const TILE=0xe7c98f
+const INLAY=0x81503d
+const LANTERN=0xffdf99
+const OBSIDIAN=0x384354
+const SAPPHIRE=0x4377a0
+var gold_glass=SurfaceTool.new()
+
+func location(p:Vector3):
+	if p.x < -17: return "西风台" if p.y>1.2 else "染坊外街"
+	if p.z < -12: return "天文院"
+	if p.z < -5: return "星廊" if p.y>3.2 else "月门暗道"
+	if p.x>12.: return "东钟楼" if p.z<12.3 and p.z>4.2 else "铜匠巷"
+	if p.x < -2.4 and p.z>6 and p.z<13.46: return "织坊"
+	if p.x < -4. and p.x> -8.1 and p.y>3.2: return "凌空栈桥"
+	if p.z>12.: return "南市集"
+	return "星井广场"
+
+func jump_lane(p:Vector3,goal:Vector3) -> Vector3:
+	if goal.y<1.1: return V
+	for route in DRILLS:
+		var dx=route.start.x-p.x
+		if absf(dx)>1.51 or absf(goal.x-route.start.x)>3.01: continue
+		if p.z>route.start.z+1.7 or p.z<route.centers.back()+.26: continue
+		if goal.z>route.centers.front()+1.2 or goal.z>p.z-.41: continue
+		if goal.z<route.centers.back()-3.4: continue
+		if p.y>=goal.y-.24 and p.z<goal.z+2.65: continue
+		return Vector3(clampf(dx,-.9,.9),0,-1.).normalized()
+	return V
+
+const MOON_SHADER="""
+shader_type sky;
+float hash(vec2 p) {
+	vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
+	p3+=dot(p3,p3.yzx+19.19);
+	return fract((p3.x+p3.y)*p3.z);
+}
+float value_noise(vec2 p) {
+	vec2 f=fract(p);
+	vec2 a=f*f*(3.-2.*f);
+	vec2 cell=floor(p);
+	return mix(mix(hash(cell),hash(cell+vec2(1,0)),a.x),
+		mix(hash(cell+vec2(0,1)),hash(cell+1.),a.x),a.y);
+}
+void sky() {
+	vec3 d=normalize(EYEDIR);
+	float h=clamp(d.y,0.,1.);
+	vec3 sun=normalize(vec3(.557,.59,-1.));
+	float dist=length(sun-d);
+	vec3 horizon=vec3(.641,.449,.438);
+	vec3 zenith=vec3(.035,.067,.162);
+	vec3 blue=vec3(.156,.306,.495);
+	vec3 col=mix(horizon,blue,smoothstep(.0,.345,h));
+	col=mix(col,zenith,smoothstep(.23,.91,h));
+	vec2 p=vec2(atan(d.z,d.x),asin(h))*159.;
+	float stars=hash(floor(p));
+	float glint=1.-smoothstep(.015,.183,length(fract(p)-.5));
+	col+=glint*step(.974,stars)*.88*smoothstep(.12,.537,h);
+	col+=vec3(.26,.47,.614)*exp(-dist*4.55);
+	col+=vec3(.419,.462,.482)*exp(-dist*15.);
+	float disc=1.-smoothstep(.067,.0687,dist);
+	float powder=value_noise(d.xy*74.)*.083+value_noise(d.xy*167.)*.061;
+	col=mix(col,vec3(1.03,1.03,1.012)-powder*vec3(.93,.88,.79),disc);
+	vec2 uv=d.xz/max(.17,d.y)*vec2(2.,3.42);
+	float bank=value_noise(uv)*.526+value_noise(uv*2.08)*.269+value_noise(uv*4.13)*.141+value_noise(uv*8.27)*.064;
+	float vapour=smoothstep(.479,.81,bank)*(.13+.45*(1.-h));
+	col=mix(col,mix(vec3(.773,.627,.596),vec3(.265,.362,.52),h*1.644),vapour);
+	COLOR=col;
+}
+"""
+
+func _light():
+	gold_glass.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var env=super._light()
+	var sh=Shader.new()
+	sh.code=MOON_SHADER
+	var material=ShaderMaterial.new()
+	material.shader=sh
+	env.sky.sky_material=material
+	sun.position=Vector3(25.,38.,-38.)
+	sun.look_at(V,Y)
+	sun.light_color=Color("a6ceff")
+	sun.light_energy=.875
+	sun.shadow_bias=.097
+	sun.directional_shadow_max_distance=68.
+	env.ambient_light_color=Color("a9bff6")
+	env.ambient_light_energy=.565
+	env.fog_light_color=Color("868bbc")
+	env.fog_density=.00543
+	env.fog_sky_affect=.0
+
+func _ground():
+	slab(0,0,58.,53.,.43,FIELD,-.43)
+	# Alternating bands define running lanes without changing the collision plane.
+	for x in [-18.1,-2.76,5.15,18.2]:
+		for j in 30:
+			box(Vector3(x,.003,-23.93+j*1.644),Vector3(.212,.014,1.613),CLAY)
+	for z in [-13.4,12.05]:
+		for j in 25:
+			box(Vector3(-23.79+1.982*j,.004,z),Vector3(1.962,.014,.187),CLAY)
+	for j in 6:
+		var p=[Vector3(1,.013,15),Vector3(-19,.013,-7),Vector3(13,.013,-14),Vector3(6,.013,4),Vector3(-3,.013,-16),Vector3(-10,.013,19)][j]
+		for k in 8:
+			var b=Basis(Y,TAU*k/8.)
+			box(p+b.z*.607,Vector3(.496,.019,.151),DARK,b)
+		ring(p,.573,.562,.012,IRON,8)
+		for k in 7: box(p+X*(k-3)*.112+Y*.016,Vector3(.056,.018,.736),INK)
+	for i in 256:
+		var point=Vector3(rng.randf_range(-26.,26.),.002,rng.randf_range(-24.,24.))
+		if absf(point.x)<12. and absf(point.z)<14.: continue
+		var r=rng.randf_range(.013,.079)
+		ring(point,r,r*.55,r*.49,[0x977D62,0xe4be98,0xceb296][i%3],5)
+
+func _tile(x,z,w,d,h,shade=PLASTER,base=0.):
+	slab(x,z,w,d,h,shade,base)
+	box(Vector3(x,base+h-.148,z),Vector3(w+.104,.268,d+.104),TRIM)
+	box(Vector3(x,base+h-.329,z),Vector3(w+.036,.089,d+.036),0x977d62)
+	if h>1.77:
+		box(Vector3(x,base+.339,z),Vector3(w+.075,.666,d+.073),CLAY)
+		box(Vector3(x,base+.674,z),Vector3(w+.091,.102,d+.091),TRIM)
+
+const PLASTER=0xEDD4B3
+
+func _stack(x,z,w,d,h,count=1,style=0,base=0.):
+	for i in count: Cargo.build(self,x,z,w,d,h,base+h*i,(style+i*2)%3)
+
+func _courtyard():
+	_weavers()
+	_bell()
+	_west()
+	_aqueduct()
+	_astrolabe()
+	_stack(4.89,11.44,2.44,2.03,1.43,1,2)
+	_stack(7.31,11.44,2.34,2.04,1.37,2,0)
+	_stack(6.3,9.441,2.,1.87,1.09,1,1)
+	_stack(-11.52,-.63,2.83,2.31,1.56,2,1)
+	_stack(-13.829,-.586,1.76,2.35,1.27,1)
+	_stack(-2.62,-13.061,2.58,2.29,1.39,2,0)
+	_stack(-4.77,-12.93,1.66,2.,1.28,1,2)
+	_stack(19.95,-16.23,2.22,2.5,1.417,2,1)
+	_stack(-24.,16.612,2.668,2.461,1.56,2)
+	_stack(20.871,15.,2.824,2.61,1.38,1,2)
+	_stack(-17.921,-11.168,2.616,2.68,1.396,1,2)
+	_stack(-16.,-13.883,2.344,2.52,1.497,2)
+	_tile(24.681,-1.17,5.401,9.1,6.842,PALE)
+	_tile(-24.544,-10.863,5.798,7.34,7.272,LIME)
+	_tile(-16.013,18.998,6.59,4.19,6.827,PLASTER)
+	_tile(11.451,21.977,2.492,5.717,3.81,LIME)
+	_tile(4.717,-20.418,3.589,8.801,6.521,PLASTER)
+
+func _weavers():
+	# Three-storey ascent. The top can be attacked from a stair, ladder, the
+	# opposing arch and the same stack the player uses.
+	_tile(-6.4,9.84,8.22,7.096,3.65,LIME)
+	_stack(-6.4,17.63,2.92,2.854,1.22)
+	_stack(-6.4,14.78,2.92,2.833,1.22,2,1)
+	ramp(-14.443,9.941,3.426,7.921,3.65,-PI*.5)
+	ladder(-2.166,9.267,3.65,PI*.5)
+	bridge(Vector3(-6.53,3.65,6.381),Vector3(-6.53,3.65,-5.446),2.71)
+	for i in [-1.,1.]:
+		bar(Vector3(-6.53+i*1.243,3.361,6.424),Vector3(-6.53+i*1.243,3.361,-5.452),.189,DARK,.39)
+	for z in [4.716,-3.606]:
+		for s in [-1.,1.]:
+			var pos=Vector3(-6.53+s*1.088,0,z)
+			slab(pos.x,z,.277,.34,3.52,DARK)
+			box(pos+Y*.343,Vector3(.411,.686,.471),CLAY)
+			for i in [-1.,1.]: bar(pos+Y*2.039,pos+Y*3.383+Z*i*1.185,.175,DARK)
+			for h in [.72,2.611,3.163]: box(pos+Y*h,Vector3(.296,.143,.359),METAL)
+	_stack(-9.281,7.642,1.925,1.842,1.165,1,2,3.65)
+	_stack(-3.64,12.125,1.859,1.823,1.34,1,0,3.65)
+	_canopy(Vector3(-6.532,6.951,10.61),7.525,4.593,ORANGE,RUSSET)
+	_emblem(Vector3(-6.41,2.276,13.425),0,1.,ORANGE)
+	_emblem(Vector3(-2.236,2.037,7.52),PI/2.,.71,ORANGE)
+
+func _bell():
+	_tile(15.42,8.425,8.31,7.751,4.85,PLASTER)
+	_stack(15.,16.61,2.692,2.832,1.72)
+	_stack(15.,13.7,2.693,2.791,1.72,2,1)
+	ramp(16.43,-.49,3.693,10.182,4.85,PI)
+	ladder(11.139,9.819,4.85,-PI*.5)
+	bridge(Vector3(11.434,4.85,7.414),Vector3(7.895,4.85,7.414),2.21)
+	for s in [-1.,1.]:
+		bar(Vector3(11.369,2.407,7.414+s*.796),Vector3(8.285,4.657,7.414+s*.796),.214,DARK)
+	_stack(18.241,10.886,1.836,2.127,1.326,1,2,4.85)
+	_stack(12.852,5.951,1.978,1.985,1.321,1,1,4.85)
+	_canopy(Vector3(15.475,8.591,7.272),7.789,4.583,TEAL,INDIGO)
+	_emblem(Vector3(13.338,3.341,12.381),0,.966,TEAL)
+	_emblem(Vector3(11.174,3.475,7.379),-PI*.5,.892,TEAL)
+
+func _west():
+	_tile(-21.46,.821,5.39,4.713,2.41,PALE)
+	_stack(-21.46,7.31,1.482,2.751,1.19,1,1)
+	_stack(-21.46,4.55,1.462,2.742,1.205,2,0)
+	_stack(-21.46,1.62,1.452,2.651,1.15,1,1,2.41)
+	ladder(-18.645,1.028,2.41,PI*.5)
+	ramp(-21.46,-4.067,3.446,5.147,2.41,PI)
+
+func _aqueduct():
+	# An arcade with three full-height routes. The narrow arch leaves
+	# enough clearance along its centre for a defender to counterattack.
+	_tile(-9.125,-8.157,8.61,5.827,3.65,PALE)
+	_tile(10.993,-7.637,4.14,4.78,3.65,PALE)
+	var left=-4.82
+	for span in [3.221,4.8,4.106]:
+		_vault(left+span*.5,-7.636,span,4.787,3.65)
+		left+=span
+		if left>=8.91: break
+		_tile(left+.404,-7.636,.808,4.787,3.65,CLAY)
+		left+=.808
+	ramp(-10.287,-15.039,3.482,8.08,3.65,PI)
+	ramp(10.054,-14.028,3.328,8.106,3.65,PI)
+	ladder(11.703,-5.11,3.65,0.)
+	ladder(-11.752,-5.124,3.65,0.)
+	_stack(3.381,-8.394,1.96,1.767,1.32,1,1,3.65)
+	_stack(-3.597,-6.517,1.966,1.91,1.29,1,2,3.65)
+	_stack(-12.064,-9.801,1.957,1.952,1.429,1,0,3.65)
+	_stack(1.48,-14.907,1.785,1.961,1.34,1,1)
+	for j in 8:
+		var x=-8.71+j*2.582
+		box(Vector3(x,3.527,-5.199),Vector3(2.562,.19,.164),TRIM)
+		box(Vector3(x,3.293,-5.182),Vector3(2.576,.156,.167),TEAL)
+
+func _vault(x,z,w,d,h):
+	var radius=w*.5
+	var shoulder=2.081
+	var rise=h-shoulder-.46
+	var steps=16
+	for j in steps:
+		var a=PI*j/steps
+		var b=PI*(j+1)/steps
+		var p=Vector3(x+radius*cos(a),shoulder+rise*sin(a),z)
+		var q=Vector3(x+radius*cos(b),shoulder+rise*sin(b),z)
+		var o=p+Vector3(.211*cos(a),.251*sin(a),0)
+		var u=q+Vector3(.211*cos(b),.251*sin(b),0)
+		var blocktop=Vector3(p.x,h,z)
+		var neighbor=Vector3(q.x,h,z)
+		var depth=Z*d*.5
+		var tint=0xE0C5A0 if j%2 else TRIM
+		quad(p-depth,q-depth,q+depth,p+depth,tint)
+		quad(blocktop-depth,blocktop+depth,neighbor+depth,neighbor-depth,PALE)
+		for s in [-1.,1.]:
+			var face=depth*s
+			var offset=face+Z*s*.061
+			quad(p+face,blocktop+face,neighbor+face,q+face,PLASTER)
+			quad(p+offset,o+offset,u+offset,q+offset,tint)
+			quad(p+face,p+offset,q+offset,q+face,tint)
+			quad(o+face,u+face,u+offset,o+offset,tint)
+		var height=h-minf(p.y,q.y)
+		collider(Vector3((p.x+q.x)*.5,h-height*.5,z),Vector3(absf(q.x-p.x)+.002,height,d))
+
+# An astronomical instrument catches moonlight above a tiled cistern.
+# Its pedestal has a broad horizontal ledge, and a slim core blocks shooting.
+func _astrolabe():
+	var p=Vector3(5.866,0,.352)
+	for j in 16:
+		var b=Basis(Y,TAU*j/16)
+		var a=b.z*2.437
+		box(p+a+Y*.022,Vector3(.959,.039,.427),TEAL if j%2 else 0x977D62,b)
+		box(p+a*1.113+Y*.027,Vector3(1.088,.039,.109),TILE,b)
+		box(p+a*.867+Y*1.17,Vector3(.854,.196,.311),TRIM,b)
+		box(p+a*.795+Y*.731,Vector3(.744,.276,.144),TURQUOISE if j%2 else AZURE,b)
+		box(p+a*.805+Y*.736,Vector3(.193,.196,.21),TILE,b*Basis(Z,PI*.25))
+	ring(p,2.1,2.14,.24,CLAY,16)
+	ring(p+Y*.24,1.926,1.926,.776,LIME,16)
+	ring(p+Y*.98,1.933,2.154,.173,CLAY,16)
+	ring(p+Y*1.15,2.155,2.154,.052,TURQUOISE,16)
+	ring(p+Y*1.214,1.897,1.897,.025,TEAL,32)
+	_cylinder_hit(p,2.16,1.235)
+	ring(p+Y*1.222,.697,.396,.328,TRIM,12)
+	ring(p+Y*1.55,.39,.29,.82,COPPER,12)
+	ring(p+Y*2.21,.423,.43,.155,BRASS,12)
+	_cylinder_hit(p+Y*1.235,.465,2.841)
+	var center=p+Y*3.095
+	for j in 4:
+		var basis=Basis(Y,-.37+j*.749)*Basis(Z,.217*j-.26)
+		var r=1.097-j*.138
+		for i in 36:
+			var a=basis.y.rotated(basis.z,i*TAU/36.)
+			var b=basis.y.rotated(basis.z,(i+1)*TAU/36.)
+			bar(center+a*r,center+b*r,.053 if j>0 else .079,BRASS if j%2==0 else TILE,.067)
+			if j==0:
+				var tick=.199 if i%3==0 else .078
+				bar(center+a*(r-.019),center+a*(r+tick),.032,TILE)
+				if i%9==0: box(center+a*(r+.229),Vector3.ONE*.141,TURQUOISE,basis)
+	_orb(center,.217,Color("81ffff"),1.54)
+	_halo(center,1.986,Color(.19,1.,.954,.668))
+	_lamp(p+Y*2.814,Color("4bfff4"),4.923,2.288)
+
+func _cylinder_hit(p,r,h):
+	var shape=CollisionShape3D.new()
+	shape.shape=CylinderShape3D.new()
+	shape.shape.radius=r
+	shape.shape.height=h
+	shape.position=p+Y*h*.5
+	body.add_child(shape)
+	if p.y<.41: footprints.append(Rect2(p.x-r,p.z-r,r*2.,r*2.))
+
+func _emblem(p:Vector3,rot:float,scale:float,color:int):
+	var b=Basis(Y,rot)
+	var d=b.z*.015
+	box(p,Vector3(1.436,1.436,.018)*scale,color,b*Basis(Z,PI*.25))
+	for n in 4:
+		var q=b*Basis(Z,n*PI/2+PI*.25)
+		box(p+q.x*.647*scale+d,Vector3(.048,1.319,.018)*scale,TILE,q)
+	for j in 8:
+		var q=b*Basis(Z,j*PI/4)
+		box(p+q.y*.365*scale+d,Vector3(.09,.194,.019)*scale,IVORY,q)
+	box(p+d,Vector3(.319,.319,.022)*scale,BRASS,b*Basis(Z,PI*.25))
+
+func _canopy(center:Vector3,w,d,a,b):
+	for side in [-1.,1.]:
+		bar(center+X*side*w*.5-Z*d*.55,center+X*side*w*.5+Z*d*.55,.138,DARK)
+		for s in [-1.,1.]:
+			var p=center+X*side*w*.5+Z*d*.486*s
+			var floor_height=3.65 if center.x<0 else 4.85
+			bar(Vector3(p.x,floor_height,p.z),p+Y*.395,.139,WOOD)
+			box(Vector3(p.x,floor_height+.152,p.z),Vector3(.24,.322,.238),COPPER)
+			bar(p-Y*.793,p-X*side*.725,.095,DARK)
+			for h in [-.221,.161]: box(p+Y*h,Vector3(.169,.092,.167),BRASS)
+		bar(center+Z*side*d*.5-X*w*.518,center+Z*side*d*.5+X*w*.518,.126,DARK)
+	# Striped awning with a taut ridge, sagging side fabric and pennants.
+	var n=17
+	for i in n:
+		var rx=w*(float(i)/n-.5)
+		var lx=w*(float(i+1)/n-.5)
+		var color=TILE if i%8==0 else (a if i%2 else b)
+		for j in 12:
+			var t=float(j)/12.
+			var u=float(j+1)/12.
+			var p=center+Z*d*(t-.5)+Y*(.319*absf(t-.5)*2.+.194*sin(t*PI*2.))
+			var q=center+Z*d*(u-.5)+Y*(.319*absf(u-.5)*2.+.194*sin(u*PI*2.))
+			quad(p+X*rx,p+X*lx,q+X*lx,q+X*rx,color)
+			if j==0 or j==11:
+				var f=p if j==0 else q
+				quad(f+X*rx,f+X*lx,f+X*lx-Y*.494,f+X*rx-Y*.494,color)
+				quad(f+X*rx-Y*.49,f+X*lx-Y*.49,f+X*(lx-.12)-Y*.654,f+X*(rx+.12)-Y*.654,color)
+				box(f+X*(rx+lx)*.5-Y*.46,Vector3(lx-rx,.046,.029),TILE)
+	for j in 5:
+		var p=center+X*w*(.249*j-.497)+Z*(d*.516)
+		bar(p+Y*.337,p-Y*.517,.035,DARK)
+		box(p-Y*.52,Vector3(.113,.132,.107),BRASS)
+
+func _outskirts():
+	# Offset streets and distinct landmarks keep all four exits readable.
+	for side in [-1.,1.]:
+		_tile(side*28.176,0,2.55,53.,7.68,PLASTER)
+		_tile(0,side*25.619,56.1,2.476,7.27,PLASTER)
+		for j in 11:
+			var x=(j-5)*4.763
+			var z=(j-5)*4.411
+			var pos=Vector3(x,0,24.328*side)
+			var wall=Vector3(26.793*side,0,z)
+			if j%2==0:
+				_pillar(pos,7.19,0.)
+				_pillar(wall,7.72,PI*.5)
+			if side>0 or absf(x)>6.:
+				if j in [2,5,9]: _door(pos,PI if side>0 else 0.,2.089)
+				_window(pos+Y*4.83,PI if side>0 else 0.,j%3!=0)
+			if j in [1,5,9]: _door(wall,-PI*side*.5,1.85)
+			_window(wall+Y*4.96,-PI*side*.5,j%4!=1)
+		for j in 9:
+			var x=(j-4)*7.362
+			var z=(j-4)*6.691
+			var w=rng.randf_range(6.,9.264)
+			var h=rng.randf_range(7.09,13.198)
+			if side>0 or absf(x)>8.:
+				_house(Vector3(x,0,side*29.23),w,4.46,h,PI if side>0 else 0.)
+			_house(Vector3(side*31.279,0,z),w,5.21,rng.randf_range(7.6,13.2),-side*PI*.5)
+		for j in 28:
+			var px=Vector3((j-13.5)*1.921,7.367,side*24.921)
+			var pz=Vector3(side*27.451,7.882,(j-13.5)*1.804)
+			_merlon(px,0.)
+			_merlon(pz,PI*.5)
+	for signx in [-1.,1.]:
+		for signz in [-1.,1.]:
+			var p=Vector3(26.822*signx,0.,24.851*signz)
+			_minaret(p,13.51+signx*signz*1.48,1.813)
+	_palace()
+	_minaret(Vector3(18.44,0,27.54),17.,1.69)
+	_minaret(Vector3(-27.21,0,-2.448),16.83,1.618)
+	_minaret(Vector3(28.94,0,-8.393),15.03,1.51)
+	for n in 33:
+		var angle=TAU*n/33.
+		var p=Vector3(cos(angle),0,sin(angle))*(65.+rng.randf_range(-8.,9.))
+		var h=rng.randf_range(9.,23.)
+		var r=rng.randf_range(9.6,15.)
+		ring(p-Y*1.3,r*1.348,r*.689,h*.814,ROCK,8)
+		ring(p+Y*(h*.814-1.4),r*.719,r*.46,h*.25,ROCK,8)
+
+func _merlon(p:Vector3,yaw):
+	var b=Basis(Y,yaw)
+	box(p,Vector3(1.123,.48,1.27),CLAY,b)
+	box(p+Y*.315,Vector3(.85,.24,1.143),TRIM,b)
+
+func _pillar(p,h,yaw):
+	var b=Basis(Y,yaw)
+	box(p+Y*h*.5,Vector3(.736,h,.425),LIME,b)
+	for extent in [[.36,.71,1.074],[.832,.177,.965],[h-.775,.15,.959],[h-.439,.537,1.098],[h-.11,.248,1.269]]:
+		box(p+Y*extent[0],Vector3(extent[2],extent[1],.53),CLAY if extent[1]>.36 else TRIM,b)
+
+func _house(p,w,d,h,yaw):
+	var b=Basis(Y,yaw)
+	box(p+Y*h*.5,Vector3(w,h,d),PLASTER if rng.randf()<.5 else WALL,b)
+	for j in 2:
+		box(p+Y*(h-.16-j*.293),Vector3(w+.387-j*.197,.181,d+.36-j*.135),TRIM if not j else CLAY,b)
+	for k in 3:
+		_window(p+b.x*(k-1)*w*.32+b.z*(d*.5+.024)+Y*(h-1.756),yaw,rng.randf()<.54)
+	if h>10.2 and rng.randf()<.512:
+		var peak=p+Y*h+X*.61
+		_dome(peak,minf(w,d)*.388,TEAL if rng.randf()<.49 else INDIGO)
+	else:
+		for k in 3: _merlon(p+Y*(h+.177)+b.z*(d*.5-.64)+b.x*(k-1)*w*.342,yaw)
+
+func _dome(p,r,tint):
+	ring(p,r,r,.43,CLAY,28)
+	ring(p+Y*.37,r*1.01,r*1.011,.13,BRASS,28)
+	var center=p+Y*.49
+	for j in 11:
+		var t=PI*.5*j/11.
+		var u=PI*.5*(j+1)/11.
+		for k in 32:
+			var v=X.rotated(Y,k*TAU/32.)
+			var w=X.rotated(Y,(k+1)*TAU/32.)
+			var a=center+(v*cos(t)+Y*sin(t)*1.051)*r
+			var b=center+(w*cos(t)+Y*sin(t)*1.051)*r
+			var c=center+(w*cos(u)+Y*sin(u)*1.051)*r
+			var d=center+(v*cos(u)+Y*sin(u)*1.051)*r
+			var col=tint if k%2==0 else (TURQUOISE if tint==TEAL else AZURE)
+			quad(a,d,c,b,col)
+			if k%4==0: bar(a,d,.042 if r<2. else .076,BRASS)
+	ring(center+Y*r, .091,.048,r*.438,BRASS,8)
+	ring(center+Y*r*1.086,.187,.104,.271,BRASS,8)
+
+func _minaret(p,h,r):
+	if absf(p.x)-r<26.91 and absf(p.z)-r<24.38: _cylinder_hit(p,r,h*.78)
+	ring(p,r,r*.827,h*.78,PALE,12)
+	for k in 12:
+		var b=Basis(Y,TAU*k/12.)
+		box(p+b.z*r*.843+Y*h*.593,Vector3(r*.271,h*.161,.095),INK,b)
+		box(p+b.z*r*.885+Y*h*.593,Vector3(r*.167,h*.136,.064),BRASS if k%3 else INK,b)
+	ring(p+Y*h*.725,r*.822,r*1.222,.676,CLAY,12)
+	ring(p+Y*(h*.725+.586),r*1.29,r*1.29,.218,TRIM,12)
+	ring(p+Y*h*.78,r*.691,r*.673,h*.223,PLASTER,12)
+	for k in 12:
+		var b=Basis(Y,TAU*k/12.)
+		box(p+b.z*r*.658+Y*h*.883,Vector3(r*.181,h*.115,.133),INK,b)
+		box(p+b.z*r*.717+Y*h*.883,Vector3(r*.11,h*.099,.064),LANTERN,b)
+		box(p+b.z*r*1.143+Y*(h*.725+1.),Vector3(r*.286,.67,.25),TRIM,b)
+	_dome(p+Y*h,r*.801,INDIGO)
+
+func _palace():
+	# A monumental northern skyline helps orientation even from the roofs.
+	for i in [-1.,1.]:
+		_minaret(Vector3(8.865*i,0,-26.352),17.382,1.534)
+	var p=Vector3(.96,0,-26.42)
+	box(p+Y*5.893,Vector3(13.266,11.786,6.102),LIME)
+	collider(p+Y*5.893,Vector3(13.266,11.786,6.102))
+	for h in [6.99,10.873,11.56]:
+		box(p+Y*h,Vector3(13.589,.299,6.647),TRIM)
+		box(p+Y*(h-.267),Vector3(13.278,.176,6.412),TEAL)
+	for k in 5:
+		var q=p+X*(k-2)*2.173+Z*3.097+Y*8.879
+		_window(q,0,true)
+		_window(q-Y*4.583,0,false)
+	_dome(p+Y*11.714,4.311,TEAL)
+	_door(p+Z*3.162,0,3.32)
+	for k in [-1.,1.]:
+		_pillar(p+X*k*5.919+Z*3.119,11.668,0)
+	_emblem(p+Z*3.186+Y*5.219,0.,.865,INDIGO)
+
+func _window(p,yaw,lit=false):
+	var b=Basis(Y,yaw)
+	var face=b.z
+	var pane=LANTERN if lit else SHADE
+	box(p,Vector3(1.119,1.736,.114),CLAY,b)
+	box(p+face*.076,Vector3(.875,1.468,.071),INK,b)
+	box(p+face*.123,Vector3(.754,1.312,.033),pane,b)
+	for k in 3:
+		box(p+face*.161+b.x*(k-1)*.204,Vector3(.036,1.371,.042),DARK,b)
+		box(p+face*.162+Y*(k-1)*.362,Vector3(.839,.039,.049),DARK,b)
+	for side in [-1.,1.]:
+		box(p+face*.118+b.x*.641*side,Vector3(.217,1.488,.14),TEAL if lit else DARK,b)
+
+	box(p+face*.162+Y*.685,Vector3(.867,.093,.109),DARK,b)
+	for j in 12:
+		var theta=PI*j/12.
+		var u=PI*(j+1)/12.
+		var origin=p+face*.14+Y*.669
+		var s=b.x*cos(theta)+Y*sin(theta)
+		var e=b.x*cos(u)+Y*sin(u)
+		quad(origin,origin+s*.438,origin+e*.438,origin,pane)
+		quad(origin+s*.438,origin+s*.632,origin+e*.632,origin+e*.438,TRIM if j%2 else CLAY)
+	box(p+face*.144-Y*.833,Vector3(1.697,.164,.617),TRIM,b)
+
+func _door(p,yaw,w):
+	var b=Basis(Y,yaw)
+	var d=b.z
+	var h=w*1.406
+	box(p+Y*h*.5,Vector3(w+.514,h+.414,.118),CLAY,b)
+	box(p+Y*h*.5+d*.076,Vector3(w+.108,h+.142,.083),INK,b)
+	for j in 12:
+		var point=p+Y*h*.5+d*.131+b.x*(j-5.5)*w/12.
+		box(point,Vector3(w/12.-.012,h,.074),DARK if j%4 else 0xCEAA86,b)
+	for m in [-1.,1.]:
+		for k in 3:
+			var line=p+d*.161+b.x*m*w*.251+Y*h*(.196+k*.326)
+			box(line,Vector3(w*.466,.145,.124),METAL,b)
+			for j in 4: box(line+d*.068+b.x*(j-1.5)*w*.121,Vector3(.044,.044,.053),COPPER,b)
+		box(p+Y*h*.5+d*.252+b.x*m*w*.091,Vector3(.086,.346,.113),BRASS,b)
+	box(p+Y*(h+.28)+d*.14,Vector3(w+.812,.204,.72),TRIM,b)
+
+func _orb(p:Vector3,r:float,color:Color,power:float):
+	var node=MeshInstance3D.new()
+	var mesh=SphereMesh.new()
+	mesh.radius=r
+	mesh.height=r*2.
+	mesh.radial_segments=12
+	mesh.rings=6
+	node.mesh=mesh
+	node.position=p
+	var mat=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color=color
+	mat.emission_enabled=true
+	mat.emission=color
+	mat.emission_energy_multiplier=power
+	node.material_override=mat
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+var haze:GradientTexture2D
+func _halo(p:Vector3,r:float,color:Color):
+	if not haze:
+		var g=Gradient.new()
+		g.offsets=PackedFloat32Array([0.,.196,.55,1.])
+		g.colors=PackedColorArray([Color.WHITE,Color(1,1,1,.42),Color(1,1,1,.119),Color(1,1,1,0.)])
+		haze=GradientTexture2D.new()
+		haze.width=96
+		haze.height=96
+		haze.gradient=g
+		haze.fill=GradientTexture2D.FILL_RADIAL
+		haze.fill_from=Vector2(.5,.5)
+		haze.fill_to=Vector2(1.,.5)
+	var sprite=Sprite3D.new()
+	sprite.texture=haze
+	sprite.position=p
+	sprite.pixel_size=r/96.
+	sprite.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.shaded=false
+	sprite.modulate=color
+	sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sprite)
+
+func _lamp(p:Vector3,color:Color,reach:float,energy:float):
+	var light=OmniLight3D.new()
+	light.position=p
+	light.omni_range=reach
+	light.omni_attenuation=.83
+	light.light_color=color
+	light.light_energy=energy
+	light.light_specular=.217
+	add_child(light)
+
+
+func _lantern(p:Vector3,drop:float,bright=false):
+	var at=p-Y*drop
+	bar(at+Y*.131,p,.021,INK)
+	ring(at+Y*.211,.209,.09,.197,COPPER,8)
+	ring(at-Y*.29,.139,.204,.071,INK,8)
+	ring(at-Y*.213,.152,.151,.421,LANTERN,8)
+	for i in 6:
+		var axis=X.rotated(Y,i*TAU/6)
+		bar(at+axis*.158-Y*.231,at+axis*.159+Y*.239,.028,INK)
+	_orb(at,.177,Color("ffca76"),1.38)
+	_halo(at,2.146,Color(1.,.471,.134,.543))
+	if bright: _lamp(at-Y*.397,Color("ffb265"),8.369,1.845)
+
+func _bunting(a:Vector3,b:Vector3,sag:float,lit=false):
+	var n=ceili(a.distance_to(b)/.414)
+	var prior=a
+	for i in range(1,n+1):
+		var t=float(i)/n
+		var p=a.lerp(b,t)-Y*sag*4.*t*(1.-t)
+		bar(prior,p,.027,INK)
+		if i%2==0:
+			var offset=Vector3(sin(i*2.7),.0,cos(i*1.581))*.141
+			var point=(p+prior)*.5-Y*(.377+.275*absf(sin(i*6.14)))+offset
+			quad(prior,p,point+X*.018,point,[RUSSET,TILE,TURQUOISE,ORANGE,BRASS][i%5])
+		elif lit and i%4==1:
+			_orb(p-Y*.068,.069,Color("ffd299"),1.337)
+			_halo(p-Y*.074,.669,Color(1.,.577,.181,.42))
+		prior=p
+
+# Luminous glass shares one static draw call, independent of the light budget.
+func quad(a:Vector3,b:Vector3,c:Vector3,d:Vector3,col:int):
+	if col!=LANTERN:
+		super.quad(a,b,c,d,col)
+		return
+	for v in [a,b,c,c,d,a]:
+		gold_glass.add_vertex(v)
+
+func _finish():
+	super._finish()
+	var mat=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color=Color("f9b866")
+	gold_glass.set_material(mat)
+	gold_glass.index()
+	var mesh=MeshInstance3D.new()
+	mesh.mesh=gold_glass.commit()
+	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh)
+	gold_glass=null
+
+# Cloth rolled over each lip makes jumps readable from the bottom of the stack.
+func _stripe(x:float,z:float,top:float,w:float,d:float,col:int):
+	for sign_x in [-1.,1.]:
+		var edge=Vector3(x+sign_x*(w*.5-.258),top+.005,z+d*.5+.01)
+		box(edge-Z*(d*.5),Vector3(.15,.008,d-.014),col)
+		box(edge-Y*.14,Vector3(.15,.28,.008),col)
+		for h in [.165,.204]:
+			box(edge-Y*h+Z*.01,Vector3(.155,.02,.01),TILE)
+
+func _rug(p:Vector3,w:float,d:float,a:int,b:int):
+	# Centre stripe, alternating diamonds, bound sides and woven fringe.
+	box(p+Y*.008,Vector3(w,.014,d),a)
+	for side in [-1.,1.]:
+		box(p+X*side*(w*.5-.128)+Y*.016,Vector3(.145,.006,d),b)
+		box(p+X*side*(w*.5-.172)+Y*.019,Vector3(.027,.004,d),TILE)
+		box(p+Z*side*(d*.5-.136)+Y*.016,Vector3(w-.38,.006,.128),b)
+		for j in 26:
+			box(p+Z*side*(d*.5+.059)+X*(j-12.5)*w/26.+Y*.011,Vector3(w/39.,.015,.119),TILE)
+	for j in 3:
+		var center=p+Y*.017+Z*(j-1)*d*.293
+		var axis=Basis(Y,PI*.25)
+		var r=d*.148
+		box(center,Vector3(r,.007,r),b,axis)
+		box(center+Y*.005,Vector3(.752*r,.005,.752*r),TILE,axis)
+		box(center+Y*.009,Vector3(.54*r,.005,.54*r),b,axis)
+		box(center+Y*.014,Vector3(.31*r,.004,.31*r),a)
+
+func _mast(p:Vector3,base:float):
+	var q=Vector3(p.x,base,p.z)
+	bar(q,p+Y*.269,.154,DARK)
+	for h in [-.27,.191]: box(p+Y*h,Vector3(.18,.094,.18),BRASS)
+	box(q+Y*.29,Vector3(.28,.585,.28),DARK)
+	return p
+
+func _chime(p:Vector3):
+	bar(p+Y*.25,p-Y*.739,.069,INK)
+	ring(p-Y*.601,.22,.217,.144,BRASS,16)
+	ring(p-Y*.924,.31,.19,.339,COPPER,16)
+	ring(p-Y*1.167,.43,.31,.25,BRASS,16)
+	ring(p-Y*1.183,.482,.474,.088,BRASS,16)
+	ring(p-Y*1.29,.072,.06,.118,INK,8)
+	ring(p-Y*1.399,.113,.124,.118,COPPER,10)
+
+func _decor():
+	_stripe(-6.4,17.63,1.22,2.92,2.854,ORANGE)
+	_stripe(-6.4,14.78,2.44,2.92,2.833,ORANGE)
+	_stripe(-21.46,7.31,1.19,1.482,2.751,TURQUOISE)
+	_stripe(-21.46,4.55,2.41,1.462,2.742,TURQUOISE)
+	_stripe(-21.46,1.62,3.56,1.452,2.651,TURQUOISE)
+	_stripe(15.,16.61,1.72,2.692,2.832,BRASS)
+	_stripe(15.,13.7,3.44,2.693,2.791,BRASS)
+	_rug(Vector3(-6.473,3.65,10.237),2.791,4.529,RUSSET,ORANGE)
+	_rug(Vector3(15.263,4.85,7.81),2.46,4.99,INDIGO,TEAL)
+	_bunting(_mast(Vector3(-13.184,8.376,-10.866),3.65),_mast(Vector3(12.822,9.845,-9.711),3.65),2.348,true)
+	_bunting(_mast(Vector3(-27.194,9.627,5.498),7.62),Vector3(-10.294,7.196,8.378),1.535)
+	_bunting(Vector3(-2.77,7.233,12.842),Vector3(11.58,8.916,9.499),1.45,true)
+	_bunting(Vector3(8.696,11.133,-25.265),_mast(Vector3(27.26,9.592,-17.2),7.62),2.839)
+	_bunting(_mast(Vector3(-27.182,9.63,14.116),7.62),_mast(Vector3(-4.851,8.719,24.783),7.21),2.053,true)
+	_bunting(Vector3(19.37,8.867,9.499),_mast(Vector3(27.28,8.739,16.24),7.62),1.417)
+	_bunting(_mast(Vector3(-16.961,8.379,-24.7),7.26),_mast(Vector3(-22.521,7.824,-7.968),7.26),1.761,true)
+	# Pool lights sit well above a standing player. Arches retain silhouettes
+	# through the warm side illumination and a cool moonlit key.
+	_lantern(Vector3(-6.443,7.34,9.493),.968,true)
+	_lantern(Vector3(15.296,8.82,6.772),1.142,true)
+	_lantern(Vector3(1.574,3.185,-7.617),.471,true)
+	_lantern(Vector3(6.764,3.176,-7.738),.421)
+	_lantern(Vector3(-3.131,3.212,-7.513),.411)
+	_lantern(Vector3(-6.44,3.491,1.106),.634,true)
+	bar(Vector3(-22.87,5.898,-7.376),Vector3(-22.87,5.898,-3.251),.153,DARK)
+	bar(Vector3(-22.87,4.168,-7.376),Vector3(-22.87,5.866,-4.376),.156,DARK)
+	_lantern(Vector3(-22.87,5.895,-3.491),1.19,true)
+	_chime(Vector3(15.74,8.593,9.459))
+	_lantern(Vector3(-8.599,6.956,12.893),.843)
+	_lamp(Vector3(3.418,3.693,15.671),Color("ffb368"),9.58,2.123)
+	_lamp(Vector3(2.229,4.1,-18.882),Color("f5a563"),10.741,1.915)
+	for j in 3:
+		_window(Vector3(-14.1-j*1.951,4.518,16.78),PI,j!=1)
+		_window(Vector3(-21.61,4.889,-13.356+2.315*j),PI/2.,j%2==0)
+		_window(Vector3(21.913,4.362,-3.9+j*2.568),-PI/2.,j==1)
+	_door(Vector3(-12.658,0,18.932),PI/2.,1.831)
+	_door(Vector3(-16.,0,16.816),PI,1.918)
+	_door(Vector3(-21.559,0,-10.5),PI/2.,1.79)
+	_door(Vector3(21.94,0,-1.824),-PI*.5,2.28)
+	_door(Vector3(4.77,0,-15.95),0.,2.041)
+	_emblem(Vector3(-14.561,2.481,16.799),PI,.619,TEAL)
+	_emblem(Vector3(11.58,2.218,19.079),PI,.811,ORANGE)

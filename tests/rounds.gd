@@ -19,7 +19,8 @@ func _initialize():
 
 func setup():
 	g.set_process(false)
-	g.change_map(true)
+	var flags=OS.get_cmdline_user_args()
+	g.change_map(not ("night" in flags or "fort" in flags),"night" in flags)
 	g.initial_team=0
 	g.bags=g.Kit.BASES.duplicate(true)
 	g.equip(0)

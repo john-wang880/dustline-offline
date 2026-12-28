@@ -1,5 +1,6 @@
 extends Node3D
 
+const Astral=preload("res://astral.gd")
 const Depot=preload("res://depot.gd")
 const Fort=preload("res://fort.gd")
 const Fighter=preload("res://fighter.gd")
@@ -57,13 +58,14 @@ const FINAL_WINDOW=45.
 const SERUM_TIME=15.
 const respawn_delay=4.
 var map
-var depot=true
+var depot=false
+var night=true
 var practice=false
 var drill=0
 var progress=0
 var landed=0.
 var map_title:String:
-	get: return "沙港货场" if depot else "日灼要塞"
+	get: return "星井古城" if night else ("沙港货场" if depot else "日灼要塞")
 var cam=Camera3D.new()
 var arms=Equipment.new()
 var sfx=preload("res://sfx.gd").new()
@@ -164,8 +166,9 @@ func _ready():
 		bag=clampi(int(options.get_value("gear","bag",0)),0,2)
 		initial_team=options.get_value("game","team",0)
 		depot=options.get_value("game","depot",true)
+		night=options.get_value("game","night",true)
 	equip(bag)
-	change_map(depot)
+	change_map(depot,night)
 	apply_options()
 	for i in 3:
 		var actor=Character.new()
@@ -175,13 +178,22 @@ func _ready():
 		gallery.append(actor)
 	go_menu()
 
-func change_map(use_depot:bool):
-	if map and depot==use_depot: return
+func courses():
+	return Astral.DRILLS if night else Depot.DRILLS
+
+func next_map():
+	if night: change_map(true)
+	elif depot: change_map(false)
+	else: change_map(false,true)
+
+func change_map(use_depot:bool,use_night:bool=false):
+	if map and night==use_night and depot==(use_depot and not use_night): return
 	if map:
 		remove_child(map)
 		map.queue_free()
-	depot=use_depot
-	map=Depot.new() if depot else Fort.new()
+	night=use_night
+	depot=use_depot and not night
+	map=Astral.new() if night else (Depot.new() if depot else Fort.new())
 	add_child(map)
 	map.sun.shadow_enabled=quality
 	if not gallery.is_empty(): go_menu()
@@ -204,6 +216,7 @@ func apply_options():
 	options.set_value("gear","bag",bag)
 	options.set_value("game","team",initial_team)
 	options.set_value("game","depot",depot)
+	options.set_value("game","night",night)
 	if prefs_path!="": options.save(prefs_path)
 
 func weapon_id():
@@ -297,8 +310,10 @@ func go_menu():
 	arms.rotation=Vector3.ZERO
 	var poses=[Vector3(-.74,0,9.66),Vector3(5.68,0,-2.95),Vector3(7.14,1.75,5.10)]
 	if depot: poses=[Vector3(-2.39,0,17.5),Vector3(3.54,0,11.8),Vector3(.24,2.44,14.75)]
+	if night: poses=[Vector3(-.412,0,17.581),Vector3(7.848,0,14.1),Vector3(14.09,4.85,8.193)]
 	for i in gallery.size(): gallery[i].position=poses[i]
 	cam.position=Vector3(-2.3,1.15,21.24) if depot else Vector3(-.65,1.15,13.4)
+	if night: cam.position=Vector3(-.487,1.144,21.496)
 	cam.rotation=Vector3(.143,0,0)
 	cam.fov=61
 	arms.visible=true
@@ -315,7 +330,7 @@ func _trial_blade():
 	drill_until=clock+1.4
 
 func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false):
-	if (training or sparring) and not depot: change_map(true)
+	if (training or sparring) and not (night or depot): change_map(true)
 	# T replaces both actors without rebuilding the training map. Keep
 	# their scorecards and the trial weapon outside the persistent loadout.
 	var trial=blade
@@ -363,16 +378,16 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false)
 	harm_time=0.
 	hit_time=0.
 	arms.visible=true
-	var starts=Depot.START if depot else START
-	var posts=Depot.POSTS if depot else POSTS
+	var starts=Astral.START if night else (Depot.START if depot else START)
+	var posts=Astral.POSTS if night else (Depot.POSTS if depot else POSTS)
 	for i in range(1 if practice else (2 if duel else NAMES.size())):
 		var f=Fighter.new()
 		add_child(f)
 		fighters.append(f)
 		if i==0: player=f
-		var spawn=Depot.DRILLS[drill].start if practice else starts[i]
+		var spawn=courses()[drill].start if practice else starts[i]
 		f.init(self,i,NAMES[i],DUEL_POS[i] if duel else spawn,posts[i])
-	var ammo=Depot.AMMO if depot else [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]
+	var ammo=Astral.AMMO if night else Depot.AMMO if depot else [Vector3(1,0,7),Vector3(-9.45,3.25,6.3),Vector3(2.15,4.65,-3.12),Vector3(-2,2.35,-16),Vector3(-17,0,-2),Vector3(18.7,0,3.3)]
 	if not practice:
 		for pos in ammo: spawn_ammo(pos)
 	else:
@@ -527,7 +542,7 @@ func _input(event):
 				if practice: start(true,drill)
 				elif duel: start(false,0,true,true)
 			KEY_Y:
-				if practice: start(true,(drill+1)%Depot.DRILLS.size())
+				if practice: start(true,(drill+1)%courses().size())
 				elif duel: _trial_blade()
 			KEY_R: reload_gun()
 			KEY_1: select_weapon(0)
@@ -731,7 +746,7 @@ func _check_drill():
 	if not player.has_footing(): return
 	var pos=player.position
 	landed=maxf(0.,pos.y)
-	var route=Depot.DRILLS[drill]
+	var route=courses()[drill]
 	if progress==route.heights.size(): return
 	if landed<.1:
 		progress=0
@@ -837,7 +852,7 @@ func spawn_for(f):
 		if player.position.distance_to(DUEL_POS[0])>=5: return DUEL_POS[0]
 		return Vector3(1,.04,-7.6)
 	var best=-INF
-	var points=Depot.RESERVES if depot else RESERVES
+	var points=Astral.RESERVES if night else (Depot.RESERVES if depot else RESERVES)
 	var choice=points.front()
 	for p in points:
 		var score=32.
