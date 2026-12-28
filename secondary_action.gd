@@ -108,20 +108,21 @@ func tick(g,dt):
 			counts[id]=amount(id)-1
 			report=.38
 			g.shoot_time=.817 if mode=="launcher" else .647
+			var sight=g.sight_pose()
 			g.kick=1.37
 			g.recoil=1.
 			g.arms.shot_age=0.
 			g.arms.shot_step+=1
 			var factor=g.attack_multiplier()*(1.42 if g.player.hero else 1.)
 			if mode=="launcher":
-				var ray=Vector3.FORWARD.rotated(Vector3.RIGHT,g.pitch+.024).rotated(UP,g.yaw)
-				g.missiles.launch_human(g,id,g._eye(),ray,677.*factor,-1.,true)
+				var ray=sight.basis*Vector3.FORWARD.rotated(Vector3.RIGHT,.024)
+				g.missiles.launch_human(g,id,sight.origin,ray,677.*factor,-1.,true)
 				g.sfx.play("cannon",.82,.07,.819)
 				g.sfx.play("clink",.57,.19,.776)
 			else:
 				g.sfx.play("buck",.827,.07,.92)
 				var shell={"effect":"scatter","tune":"","sight":"hip","pellets":11,"jitter":.034}
-				g.ballistics.group(g,id,shell,83.*factor,Vector3.FORWARD)
+				g.ballistics.group(g,id,shell,83.*factor,Vector3.FORWARD,sight)
 		"bayonet":
 			stab=THRUST
 			connected=false

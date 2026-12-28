@@ -258,6 +258,14 @@ func run():
 		g.shoot()
 		advance(19)
 		check(primary.hp==9000.,"wall occlusion "+id)
+		if id=="solar":
+			for step in 17:
+				g.pitch=-.22+.023*step
+				g.yaw=-.45+.058*step
+				g.kick=0.
+				g.mag[0]=1
+				g.shoot()
+				check(primary.hp==9000.,"blast stays in front of thin wall "+str(step))
 		for kind in Kit.OPTIONS[3]:
 			g.ordnance.detonate(g,home+Vector3(0,.57,-.516),kind)
 			g.ordnance.tick(g,.5)

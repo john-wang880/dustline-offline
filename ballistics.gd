@@ -139,22 +139,22 @@ func shoot(g,charge:float=-1.):
 	timing_error=0.
 	g.recoil=1.
 	_report(g,id,spec,surge,linked,hand)
-	var from=g.cam.position
+	var sight=g.sight_pose()
 	var power=spec.damage*g.attack_multiplier()*(1.78 if g.player.hero else 1.)*(2. if surge else 1.)
 	var jitter=(.001+g.kick*spec.jitter+g.sprint*.009)*(1.-.87*g.ads)
 	if spec.sight=="scope": jitter+=.017*pow(1.-g.ads,2.)
 	var dir=Vector3(rng.randf_range(-jitter,jitter),rng.randf_range(-jitter,jitter),-1.)
 	g.kick=minf(1.42,g.kick+spec.kick)
 	if kind in ["stone","snow","arrow"]:
-		g.missiles.launch_human(g,id,from,(g.cam.global_basis*dir).normalized(),power,charge)
+		g.missiles.launch_human(g,id,sight.origin,(sight.basis*dir).normalized(),power,charge)
 		return
 	if ripple:
 		g.sfx.play("jump_arc",.44,.12,1.194)
 		power*=1.45
-	group(g,id,spec,power,dir,rounds,hand,surge,linked,ripple)
+	group(g,id,spec,power,dir,sight,rounds,hand,surge,linked,ripple)
 
-func group(g,id,spec,power,dir,rounds=1,hand=1,surge=false,linked=false,ripple=false):
-	var from=g.cam.position
+func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ripple=false):
+	var from=sight.origin
 	var double=spec.sight=="dual"
 	var kind=spec.effect
 	var pellets=spec.pellets*rounds
@@ -173,7 +173,7 @@ func group(g,id,spec,power,dir,rounds=1,hand=1,surge=false,linked=false,ripple=f
 			spread=Vector2.from_angle(angle+n*2.39996)*radius
 		elif pellets==2:
 			spread.x=(-.004 if n==0 else .004)
-		var ray=(g.cam.global_basis*(dir+Vector3(spread.x,spread.y,0))).normalized()
+		var ray=(sight.basis*(dir+Vector3(spread.x,spread.y,0))).normalized()
 		var end=from+ray*84.
 		var wall=g.ray(from,end)
 		if wall: end=wall.position
@@ -190,12 +190,14 @@ func group(g,id,spec,power,dir,rounds=1,hand=1,surge=false,linked=false,ripple=f
 			item.amount+=power*scale*(2.3 if crit else 1.)
 			item.crit=item.crit or crit
 		if hits.is_empty() and wall and (n==0 or n==pellets-1):
-			impacts.append(end)
+			# Starting an occlusion ray exactly on the surface may put it
+			# inside a thin wall. Keep the blast on the side it struck.
+			impacts.append(end+wall.normal*.041)
 			g.sparks(end,Color("ffd68e"))
 		if visible and (n<3 or n==pellets-1):
 			var side=(1 if n==0 else -1) if hand==0 else hand
 			var offset=Vector3((.226 if double else .123)*side,-.12,-.83)
-			var start=from+g.cam.global_basis*offset
+			var start=from+sight.basis*offset
 			if not g.clear(from,start): start=from
 			g.trail(start,end,tint,.034 if surge else .012)
 	var best=0

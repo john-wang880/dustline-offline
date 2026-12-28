@@ -672,9 +672,22 @@ func _process(dt):
 func _eye() -> Vector3:
 	return player.position+UP*((1.64 if player.infected else 1.59)-player.tuck_ratio*Fighter.TUCK_HEIGHT)
 
-func _camera(dt:float):
-	var movement=clampf((player.velocity*Vector3(1,0,1)).length()*.21,0.,1.)
+# Read input and eye position when the shot leaves, even if the renderer
+# has not caught up. Recoil from this shot is applied after sampling.
+func sight_pose() -> Transform3D:
+	var movement=clampf(Vector2(player.velocity.x,player.velocity.z).length()*.21,0.,1.)
+	var weight=1. if motion else 0.
+	var anim=weight*(1.-ads)
 	var target=_eye()
+	target.y-=player.landing_impact*.053*weight
+	target.y+=sin(bob)*.025*movement*anim
+	var shake=kick*(.016 if weapon==0 and primary=="carbine" else .010)*(.45 if ads>.5 else 1.)
+	shake+=sin(clock*71)*blast_kick*.026*weight
+	var roll=(sin(clock*54)*blast_kick*.022-.018*player.hurt)*weight+(sin(bob*.5)*.006*movement+lean)*anim
+	return Transform3D(Basis.from_euler(Vector3(pitch+shake,yaw,roll)),target)
+
+func _camera(dt:float):
+	var movement=clampf(Vector2(player.velocity.x,player.velocity.z).length()*.21,0.,1.)
 	# Only the weapon lags behind a mouse turn. The aiming ray stays centred.
 	var weight=1. if motion else 0.
 	var anim=weight*(1.-ads)
@@ -682,15 +695,12 @@ func _camera(dt:float):
 	lean=lerpf(lean,clampf(-lateral*.0018,-.013,.013),1.-exp(-dt*12.))
 	lift=lerpf(lift,clampf(player.velocity.y*.0009,-.009,.008),1.-exp(-dt*13.))
 	sway*=exp(-dt*12.)
-	target.y-=player.landing_impact*.053*weight
 	arms.position=Vector3(-sway.x*.09,-.012*player.landing_impact-.009*player.tuck_ratio-lift+sway.y*.09,0.)*anim
 	arms.rotation=Vector3(sway.y*.49,sway.x*.65,lean*1.6+sway.x*.44)*anim
 	arms.visible=player.respawn<=0
-	if player.respawn>0: target.y-=.97
-	if not is_zero_approx(dt):
-		if player.has_footing(): bob+=movement*dt*(10.+sprint*3.)
-		target.y+=sin(bob)*.025*movement*anim
-	var shake=kick*(.016 if weapon==0 and primary=="carbine" else .010)*(.45 if ads>.5 else 1.)
+	if player.has_footing(): bob+=movement*dt*(10.+sprint*3.)
+	var sight=sight_pose()
+	if player.respawn>0: sight.origin.y-=.97
 	var phase=1.-melee/melee_length if melee>0 else 0.
 	var cut=Vector2.ZERO
 	if weapon==2:
@@ -701,10 +711,9 @@ func _camera(dt:float):
 		arms.rotation*=sway_weight
 		if motion:
 			cut=edge.camera(clock,phase,heavy,Kit.gesture(blade))
-			target+=Vector3.FORWARD.rotated(Vector3.RIGHT,pitch).rotated(UP,yaw)*cut.y
-	shake+=sin(clock*71)*blast_kick*.026*weight
-	cam.position=target
-	cam.rotation=Vector3(pitch+shake,yaw,cut.x+(sin(clock*54)*blast_kick*.022-.018*player.hurt)*weight+(sin(bob*.5)*.006*movement+lean)*anim)
+			sight.origin+=Vector3.FORWARD.rotated(Vector3.RIGHT,pitch).rotated(UP,yaw)*cut.y
+			sight.basis*=Basis(Vector3.BACK,cut.x)
+	cam.transform=sight
 	cam.fov=lerpf(67.,ballistics.zoom_fov(weapon_id()),ads)+sprint*4.0*weight+(3.6*weight if player.run_time>0 else 0.)
 	arms.charge=aux.tension
 	arms.stab=aux.stab/aux.THRUST

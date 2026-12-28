@@ -18,10 +18,10 @@ func clear():
 	echoes.clear()
 
 func launch(g,short_throw:bool):
-	var forward=-g.cam.global_basis.z
-	var center=g.cam.position+g.cam.global_basis*Vector3(.09,-.13,-.11)
-	var direction=g.ray(g.cam.position,center)
-	if direction: center=g.cam.position
+	var sight=g.sight_pose()
+	var forward=-sight.basis.z
+	var center=sight*Vector3(.09,-.13,-.11)
+	if g.ray(sight.origin,center): center=sight.origin
 	var id=g.payload
 	var data=Kit.UTILITY[id]
 	var shell=MeshInstance3D.new()

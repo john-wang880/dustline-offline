@@ -96,9 +96,13 @@ func test():
 	check(g.hit_crit and g.last_damage>160,"headshot critical")
 	target.position=Vector3(-4.86,0,4.5)
 	g.cam.look_at(target.position+Vector3.UP,Vector3.UP)
+	g.yaw=g.cam.rotation.y
+	g.pitch=g.cam.rotation.x
 	var hp=target.hp
 	g.shoot()
 	check(is_equal_approx(target.hp,hp),"cargo blocks bullets")
+	g.yaw=0.
+	g.pitch=-.08
 	g.reload_gun()
 	await frames(95)
 	check(g.mag[0]==36 and g.reserve[0]==249,"reload moves ammunition")
