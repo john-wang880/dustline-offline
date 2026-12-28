@@ -1,0 +1,45 @@
+# 星井古城的路线和变异战规则
+
+![星井是区分东西方向的地标](fountain.jpg)
+
+从南市集出发，面向星井时右侧是钟楼和铜匠铺，左侧是西风台和染坊。想上高台防守，可以从织坊一路连跳上去。想抓守在北侧星廊的人，可以从染坊绕西端，也可以走铜匠铺上方的折线路线。进攻时听木板和梯子的声音，防守时用双层地图看另一条路。
+
+## 规则的取舍
+
+赤砂防线使用原创场景和装备。设计时查阅了不同时期的公开玩法说明。不同版本的规则并不完全一致，下表列出在本作中的具体选择。
+
+| 公开记录 | 在赤砂防线里的玩法 |
+|---|---|
+| [2013 年 11 月的变异体介绍](https://news.4399.com/gonglue/ssjj/xinwen/317219.html) | 人类追踪母体，母体追踪人类。普通变异体可通过感染积累进化条件。 |
+| [2014 年 6 月的感染说明](https://news.4399.com/gonglue/ssjj/xinwen/398408.html) | 主菜单可选「一爪感染」或「常规」。前者适合练侧移，后者给近战留下更多容错。 |
+| [2014 年 7 月的补给与刀杀规则](https://news.4399.com/gonglue/ssjj/xinwen/402053.html) | 金色武器箱提供临时枪械。持刀斩杀额外得 30 分。为了让追击持续，被斩的变异体也能在 4 秒后复活。 |
+| [2015 年 3 月的终极变异说明](https://news.4399.com/gonglue/ssjj/xinwen/492350.html) | 终局时间为最后 45 秒，血清有 15 秒使用窗口。母体可用远程攻击。终局金甲需要连续 12 秒未受伤，受击后保持 2.5 秒。 |
+| [2015 年 3 月的地图玩法介绍](https://news.4399.com/gonglue/ssjj/xinwen/497844.html) | 星井古城把高台、巷道、窄板和低门串在一起。每处主要守点都留有其他攻入方式。 |
+
+![在主菜单选择常规或一爪感染](rule.jpg)
+
+[2016 年 9 月片段](https://v.4399pk.com/ssjj/video_303192.htm)约 41.6 秒和[2017 年 5 月片段](https://v.4399pk.com/ssjj/video_320198.htm)约 57.5 秒可以观察持刀起手、接触和击杀提示的先后。仅凭画面不能确认玩家按了哪个鼠标键，也不能证明音轨是纯游戏原声。赤砂防线的音效独立合成，右键重击使用各自的前摇、范围和动作。想测试某一把刀，可以进刀战特训用 **Y** 和 **Shift + Y** 换刀，用 **Z** 切换迎击母体的练习。
+
+## 复现测试
+
+从项目目录运行。引擎版本为 Godot 4.7.2，物理步长为 1/60 秒。
+
+```bash
+set -e
+godot --headless --path . --import
+godot --headless --path . --script res://tools/write_catalog.gd -- check
+for file in tests/*.gd; do
+  case "$file" in
+    tests/rounds.gd|tests/pursuit_matrix.gd) continue ;;
+  esac
+  godot --headless --path . --fixed-fps 60 --script "res://$file"
+done
+godot --headless --path . --fixed-fps 60 --script res://tests/pursuit_matrix.gd
+for scene in city night depot fort; do
+  godot --headless --path . --fixed-fps 60 --script res://tests/rounds.gd -- "$scene"
+done
+```
+
+- `tests/coach.gd` 运行八条路线，检查落点、暂停、取消、返回起点和个人纪录隔离。跳箱测试还涵盖收腿、提前起跳和边缘补跳。
+- `tests/pursuit_matrix.gd` 在古城选择 24 个防守位置。两个电脑角色各自从 20 处出发，逐一追击一名不还手、只有一点生命的静止人类，限定 18 秒首次命中。这 960 次检查衡量通路是否可达。
+- `tests/rounds.gd` 在四种场景各模拟十场 12 人对局，检查角色数量、越界、复活、终局与胜负。玩家原地不动，进入终局时触发变身。统计结果不能预测真人对战的胜率。
