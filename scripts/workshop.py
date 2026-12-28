@@ -10,6 +10,7 @@ sys.path.insert(0,str(ROOT/'scripts'))
 import geometry as g
 from hardware import *
 from rifles import *
+from longarms import *
 
 def read_rows():
     return list(csv.DictReader((ROOT/'catalog'/'armory.csv').open(encoding='utf-8-sig')))
@@ -20,6 +21,8 @@ def draw(row):
     elif sh in ('m4','m4a4','ar15','hk416','energy','ad16'):ar_family()
     elif sh in 'q95 q97 q88 famas aug auga3 ots tavor caseless fn2k g11'.split():bullpup()
     elif sh in 'scar m14 sg551 fal xm8'.split():service()
+    elif sh in 'awm svd msr m200 m96 scout ssg lr4 barrett q10 inferno dsr'.split():precise()
+    elif sh in 'rotary mg3 m249 mk kac'.split():support()
     else:raise NotImplementedError((row['name'],sh))
 
 def build(row):
