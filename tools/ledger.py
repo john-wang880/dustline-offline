@@ -19,6 +19,7 @@ BADGES = {
     'cock':'按住右键待击，单击左键开火', 'fang':'右键蛇牙近战刀',
 }
 HINT = {
+    'A048':'单发，按住右键开镜，落点爆破', 'A056':'单发，按住右键开镜，落点爆破',
     'A035':'右键刺刀，装填中也能出刀，收刀后继续换弹', 'A053':'红色镭射辅助瞄准', 'A078':'右键开镜，击杀回填 5 发',
     'A106':'单击右键开关全景狙击镜', 'A108':'辅助准星，右键刺刀突刺', 'A069':'变异战额外增加一个备用弹匣', 'A095':'300 发连续供弹，拾取补给回填',
     'A097':'右键刺刀，命中蓄能，F 觉醒一击', 'A113':'右键刺刀，F 龙威，8 秒内射击不耗弹',
@@ -79,7 +80,7 @@ def firearm(key,m,rule,source,family):
     elif m['换弹方式']=='连续弹池': effect='cell'
     elif 'can' in source['features'].split(): effect='quiet'
     reserve=int(m['备弹'])+(stock if key=='A069' else 0)
-    return dict(damage=round(float(m['变异身伤'])/pellets,6),period=round(1/float(m['每秒次数']),7),
+    return dict(damage=float(m['变异身伤'])/pellets,period=round(1/float(m['每秒次数']),7),
                 stock=stock,reserve=reserve,reload=float(m['换弹秒'] or '0.0'),
                 push=shove,kick=round(kick*(1.55-float(m['稳定'])*.008),3),
                 jitter=round(spread*(1.5-float(m['精准'])*.008),6),
@@ -116,7 +117,7 @@ def describe(key,s,rule,stat,alt,damage):
     if stat['effect']=='split': return '左右键分别开火，同时按下齐射'
     if stat['sight']=='dual': return '双持交替开火，共用弹量'
     if stat['sight']=='scope': return '右键切换开镜，开镜后可移动射击'
-    if stat['sight']=='optic': return '右键开关光学瞄具'
+    if stat['sight']=='optic': return '按住右键使用光学瞄具'
     if stat['shell']: return '逐发装填，左键打断换弹并开火'
     if stat['effect']=='quiet': return '消声器，低焰射击'
     return ('左键单发' if stat['single'] else '按住左键连发')+'   ·   右键瞄准'

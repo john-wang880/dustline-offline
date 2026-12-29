@@ -194,22 +194,23 @@ func tick(g,dt:float):
 			hit_point=contact[0]
 			crit=head
 		if victim or wall or shot.time<=0:
+			var volley=g.Impact.Volley.new(g)
 			var explosive=shot.effect=="explosive"
 			if victim and not explosive:
 				var area=g.Impact.zone((hit_point.y-victim.position.y)/(1.13 if victim.alpha else 1.),crit)
 				var amount=shot.damage*g.Impact.multiplier(shot.kind,area,shot.charge)
 				if shot.ice and shot.charge>=.98 and shot.kind=="A125": amount*=1.58
-				g.strike(shot.source,victim,amount,crit,shot.kind)
+				g.strike(shot.source,victim,amount,crit,shot.kind,Vector3.ZERO,"",volley)
 			if victim or wall:
 				var cold=shot.effect=="snow" or shot.ice
 				var center=hit_point+(wall.normal*.041 if wall and not victim else Vector3.ZERO)
 				if explosive:
-					g.ballistics.splash(g,center,shot.damage,5.75,shot.kind,null,false,shot.source)
+					g.ballistics.splash(g,center,shot.damage,5.75,shot.kind,null,false,shot.source,volley)
 					var distance=center.distance_to(g.player.position)
 					g.sfx.play("blast",.71*clampf(1.-distance/36.,.13,1.))
 					g.blast_kick=maxf(g.blast_kick,.71*clampf(1.-distance/17.,0.,1.))
 				elif cold or shot.kind not in ["A110","A125"]:
-					g.ballistics.splash(g,center,shot.damage*(.91 if cold else .59),4.21 if cold else 3.34,shot.kind,victim,cold,shot.source)
+					g.ballistics.splash(g,center,shot.damage*(.91 if cold else .59),4.21 if cold else 3.34,shot.kind,victim,cold,shot.source,volley)
 					if cold and victim and victim.protection<=0.:
 						victim.chill=maxf(victim.chill,2.4)
 						if shot.ice and shot.charge>=.98: victim.interrupt(.66)

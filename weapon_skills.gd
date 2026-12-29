@@ -102,11 +102,14 @@ func charge(g,id,gain):
 		g.sfx.play("clink",.44,.07,1.43)
 		if id in ["A113","A097","A120"]: g.tell(Kit.ENTRIES[id].ability+"已充满   按 F 释放",1.4)
 
-func landed(g,id,_damage,head,dead):
-	var contacted=last_contact.get(id,-10.)
-	if id in CHARGE or id=="A121": last_contact[id]=g.clock
-	if id in HIT and shot_fx=="" and contacted!=g.clock:
-		charge(g,id,HIT[id])
+func landed(g,id,_damage,head,dead,direct=true):
+	# The last burn retains its owner's form credit but cannot charge
+	# another burst or refresh the direct-hit timer.
+	if direct:
+		var contacted=last_contact.get(id,-10.)
+		if id in CHARGE or id=="A121": last_contact[id]=g.clock
+		if id in HIT and shot_fx=="" and contacted!=g.clock:
+			charge(g,id,HIT[id])
 	if not dead: return
 	if id in FORMS:
 		kills[id]=kills.get(id,0)+1
@@ -119,10 +122,10 @@ func landed(g,id,_damage,head,dead):
 		g.sfx.play("heal",.32,.07,1.32)
 
 func tick(g,dt):
-	ward=maxf(0.,ward-dt)
-	dragon=maxf(0.,dragon-dt)
-	fast=maxf(0.,fast-dt)
-	ash=maxf(0.,ash-dt)
+	ward=g.after_tick(ward,dt)
+	dragon=g.after_tick(dragon,dt)
+	fast=g.after_tick(fast,dt)
+	ash=g.after_tick(ash,dt)
 	if g.player.infected or g.player.hero or g.player.respawn>0.: return
 	# Charge only the carried weapon. The right-hand sprint recharges faster
 	# for a brief window after a successful hit.
@@ -132,7 +135,9 @@ func tick(g,dt):
 		charge(g,id,dt/period)
 	dragon_wait=(1.-energy.get("A113",0.))*25.
 	fast_wait=(1.-energy.get("A118",0.))*10.
-	if g.blade=="C035": whirlwind=minf(1.,whirlwind+dt/24.)
+	if g.blade=="C035":
+		whirlwind=minf(1.,whirlwind+dt/24.)
+		if whirlwind>1.-1.e-7: whirlwind=1.
 	if g.primary=="A117" and g.weapon==0:
 		var was=focus>=1.
 		if g.zoom and g.ads>.73 and g.reload_time<=0. and g.shoot_time<=0.:
@@ -147,11 +152,20 @@ func alert(g,msg):
 	g.tell(msg,1.03)
 	toast_at=g.clock
 
+func blocker(g,id):
+	if g.aux.stab>0.: return "收招中"
+	if g.reload_time>0.: return "换弹中"
+	if id=="A120" and g.shoot_time>0.: return "收招中"
+	return ""
+
 func activate(g):
 	if g.weapon!=0 or g.player.hero or g.player.infected: return false
 	var id=g.primary
 	if id not in ["A097","A113","A120"]: return false
-	if g.aux.stab>0. or g.reload_time>0.: return true
+	var wait=blocker(g,id)
+	if wait!="":
+		alert(g,wait+"   稍后再释放"+Kit.ENTRIES[id].ability)
+		return true
 	if id=="A113":
 		if not ready(id) or dragon>0.:
 			alert(g,"龙威生效中" if dragon>0. else "龙威充能   %d%%"%floori(100.*energy.get(id,0.)))
@@ -167,9 +181,6 @@ func activate(g):
 		return true
 	if not ready(id):
 		alert(g,"命中变异体充能   %d%%"%floori(100.*energy.get(id,0.)))
-		return true
-	if g.shoot_time>0. and id=="A120":
-		alert(g,"松开扳机再释放风暴")
 		return true
 	energy[id]=0.
 	if id=="A097":
@@ -212,7 +223,9 @@ func link(g):
 	g.tell("组合长镰   横扫" if joined else "拆分双镰   速击",.9)
 	return true
 
-func storm(g,reaper:bool):
+func storm(g,reaper:bool,volley=null):
+	if volley==null: volley=g.Impact.Volley.new(g)
+	var damage=(1320. if reaper else 1100.)*volley.power
 	var id="C035" if reaper else "A120"
 	var view=g.sight_pose()
 	var from=view.origin
@@ -229,11 +242,12 @@ func storm(g,reaper:bool):
 		var depth=delta.dot(dir)
 		if depth<0. or depth>length or delta.cross(dir).length()>(1.86 if reaper else 1.26): continue
 		if not g.clear(from,from+delta): continue
-		g.strike(g.player,f,(1320. if reaper else 1100.)*g.attack_multiplier(),false,id)
+		g.strike(g.player,f,damage,false,"cyclone" if reaper else id,Vector3.ZERO,id,volley)
 		if not f.anchored:
 			f.push+=dir*4.8
 			if reaper: f.velocity.y=6.28
 		g.sparks(f.upper(),tone)
+	volley.display(g)
 	for arm in 3:
 		var start=from+view.basis*Vector3(.12,-.13,-.52)
 		for step in 15:

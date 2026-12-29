@@ -927,7 +927,7 @@ func select_weapon(slot:int,redraw:bool=false):
 		heavy=false
 		melee=0.
 		windup=0.
-		shoot_time=.13
+		shoot_time=maxf(.13,ballistics.reserve_time.get(weapon_id(),0.))
 		recoil=0.
 		fire=false
 		zoom=false
@@ -961,7 +961,7 @@ func select_weapon(slot:int,redraw:bool=false):
 	melee=0.
 	windup=0.
 	edge.reset()
-	shoot_time=Blade.READY if weapon==2 else maxf(.165,ballistics.reserve_time.get(weapon_id(),0.))
+	shoot_time=maxf(Blade.READY if weapon==2 else .165,ballistics.reserve_time.get(weapon_id(),0.))
 	if weapon==2:
 		edge.drawn=clock
 		sfx.blade("draw",blade)
@@ -982,6 +982,9 @@ func power():
 	if player.respawn>0 or cure_time>0 or skills.activate(self): return
 	if player.special>0: return
 	if player.infected:
+		if player.stunned>0.:
+			tell("眩晕中   恢复后再用技能",.68)
+			return
 		player.rush()
 		sfx.play("dash")
 		if not intercept.active: tell("母体护盾   加速并抵抗伤害" if player.alpha else "疾袭   移速提升",1.25)
@@ -1187,10 +1190,10 @@ func _local(dt):
 	announce_time=maxf(0.,announce_time-dt)
 	hit_time=maxf(0.,hit_time-dt)
 	harm_time=maxf(0.,harm_time-dt)
-	serum=maxf(0.,serum-dt)
-	boost=maxf(0.,boost-dt)
+	serum=after_tick(serum,dt)
+	boost=after_tick(boost,dt)
 	bot_audio-=dt
-	missiles.cooldown=maxf(0.,missiles.cooldown-dt)
+	missiles.cooldown=after_tick(missiles.cooldown,dt)
 	kickback.tick(dt)
 	skills.tick(self,dt)
 	ballistics.tick(self,dt)
@@ -1363,6 +1366,10 @@ func swipe(strong:bool=false):
 		if blade=="C035" and skills.joined:
 			shoot_time*=1.22
 			melee_length*=1.22
+	# Allow switching to cancel a swing, but keep its recovery on the same
+	# item. Start at wind-up so a parry cannot be refreshed with Q twice.
+	if not practice and not duel:
+		ballistics.reserve_time[weapon_id()]=shoot_time
 	melee=melee_length
 	if player.infected:
 		sfx.play("heavy" if heavy else "claw")
@@ -1373,12 +1380,13 @@ func swipe(strong:bool=false):
 		sfx.blade("swing" if heavy else "flick",blade)
 
 func _contact():
+	var volley=Impact.Volley.new(self)
 	var reach=(2.78 if heavy else 2.38)+(.47 if player.ascended else 0.)
 	var damage=(150. if player.alpha else 104.) if player.infected else (895. if player.hero else 430.)
 	var profile=Kit.EDGES[blade]
 	if not player.infected:
 		reach=profile.reach-(0. if heavy else .4)+(.47 if player.ascended else 0.)
-		damage*=profile.damage/430.*attack_multiplier()
+		damage*=profile.damage/430.*volley.power
 	if player.infected and player.ascended: damage*=1.4
 	if heavy: damage*=2.05
 	var joined=blade=="C035" and not player.infected and skills.joined
@@ -1387,11 +1395,10 @@ func _contact():
 	var spin_cut=not player.infected and blade=="C038" and heavy
 	if not player.infected and blade=="C035" and heavy and skills.whirlwind>=1.:
 		skills.whirlwind=0.
-		skills.storm(self,true)
+		skills.storm(self,true,volley)
 	var eye=_eye()
 	var facing=Vector3.FORWARD.rotated(Vector3.RIGHT,pitch).rotated(UP,yaw)
 	var result=Blade.MISS
-	var shown_damage=0
 	var arc=.41 if sweep else (.72 if heavy else .47)
 	# A thrust can graze a shoulder but cannot cut a second body far
 	# to the side. Measure lateral offset in metres, independent of pitch.
@@ -1432,7 +1439,7 @@ func _contact():
 		if not duel and player.infected and f.hero: impact=player.claw_damage(heavy)
 		if not player.infected and blade in Kit.ENTRIES:
 			var wound=Impact.blade(blade,eye,facing,f,heavy)
-			impact=wound.x*attack_multiplier()
+			impact=wound.x*volley.power
 			crit=wound.y>0.
 			if skills.riposte: impact*=2.5
 			if joined: impact*=1.48
@@ -1442,21 +1449,20 @@ func _contact():
 		if duel and not player.infected and blade in Kit.ENTRIES and heavy:
 			impact=maxf(impact,f.max_hp+f.shield)
 		if player.hero and not duel:
-			impact=Valor.hero_damage(attack_multiplier(),blade=="claymore",heavy)
-		strike(player,f,impact,crit,weapon_id())
+			impact=Valor.hero_damage(volley.power,blade=="claymore",heavy)
+		strike(player,f,impact,crit,weapon_id(),Vector3.ZERO,"",volley)
 		if player.infected:
 			sparks(f.upper(1.22),Color("ff6138"))
 		else:
 			var outcome=Blade.FINISH if f.hp<=0 else (Blade.GUARD if shielded else Blade.HIT)
-			if outcome>result or (outcome==result and last_damage>shown_damage):
-				shown_damage=last_damage
-				result=outcome
+			result=maxi(outcome,result)
 			if duel and player.hero and blade=="hero_knife": player.hp=minf(player.hp+24.,player.max_hp)
 			var mark=f.upper(1.29)
 			var depth=maxf(.32,(mark-eye).dot(facing)-.38)
 			mark.y=clampf(eye.y+facing.y*depth,mark.y-.46,mark.y+.41)
 			_edge_sparks(mark,outcome)
 			if Kit.is_gold(blade): Gilding.accent(self,mark+Vector3.BACK.rotated(UP,yaw)*.37,outcome==Blade.FINISH,1.15)
+	volley.display(self)
 	skills.riposte=false
 	if not player.infected and heavy and profile.effect=="sun" and targets.size()>=2:
 		player.hp=minf(player.max_hp,player.hp+36.)
@@ -1464,8 +1470,6 @@ func _contact():
 	# A sweep may hit several targets. Give it one accent, not stacked audio.
 	if result!=Blade.MISS:
 		edge.land(clock,result)
-		last_damage=shown_damage
-		hit_fatal=result==Blade.FINISH
 		sfx.blade(["","guard","bite","finish"][result],blade,heavy)
 
 # A short bloom in world space follows the point of impact, not the HUD.
@@ -1548,7 +1552,7 @@ func _lost_post(attacker):
 	_camera(0.)
 	tell("失守   注意重击前摇",1.05)
 
-func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.ZERO,item_id:String=""):
+func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.ZERO,item_id:String="",volley=null):
 	if b.protection>0 or b.respawn>0 or b.infected==a.infected: return
 	if b==player and skills.ward>0. and source=="claws" and weapon==2 and blade in skills.DEFLECT:
 		skills.ward=0.
@@ -1564,8 +1568,10 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		amount=maxf(amount,b.hp)
 	# An explosive retains the thrown kit ID. Keep the damage category
 	# separate so a grenade can trigger its set without granting gun skills.
-	var credit=item_id if source=="grenade" and item_id!="" else aux.last_id if source=="mounted" else source
-	if a==player and not player.infected and skills.ash>0. and credit in skills.MOON: amount*=1.12
+	var credit=item_id if item_id!="" else aux.last_id if source=="mounted" else source
+	if a==player and not player.infected and credit in skills.MOON:
+		var ash_active=volley.ash if volley!=null else skills.ash>0.
+		if ash_active: amount*=1.12
 	var is_blade=a==player and source in Kit.EDGES
 	# A drawn weapon's heavy cut can stop the mother's rush. Bayonets,
 	# projectiles and quick cuts do not cancel her charge.
@@ -1579,19 +1585,20 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			b.parry()
 			sfx.play("shield",.55)
 		else: amount*=Fighter.RUSH_FACTOR if duel else Fighter.WARD_RATIO
+	amount=Impact.snapped_damage(amount)
 	b.struck()
 	if b.infected and (source=="bot_round" or source in Kit.GUNS): b.tagged(amount,crit)
 	var technique=Kit.EDGES[source].effect if is_blade and heavy else ""
 	var absorbed=minf(b.shield,amount*(.12 if technique=="bypass" else 1.))
 	if absorbed>0:
-		b.shield-=absorbed
-		amount-=absorbed
+		b.shield=Impact.snapped_damage(b.shield-absorbed)
+		amount=Impact.snapped_damage(amount-absorbed)
 		if b.shield<=0:
 			sparks(b.position+UP*1.31,Color("88c8ff"))
 			if (a==player and not is_blade) or b==player: sfx.play("shield",.65)
-	var dealt=ceili(absorbed+minf(amount,b.hp))
+	var dealt=ceili(Impact.snapped_damage(absorbed+minf(amount,b.hp)))
 	a.stats[2]+=dealt
-	b.hp=maxf(0.,b.hp-amount)
+	b.hp=maxf(0.,Impact.snapped_damage(b.hp-amount))
 	b.hurt=1.
 	Valor.award(self,a,b,dealt,is_blade or source=="hero_cut",(heavy and is_blade) or source=="hero_cut",source=="hero_knife")
 	if b.infected and b.shield<=0. and not b.anchored:
@@ -1627,8 +1634,9 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		hit_crit=crit
 		hit_fatal=b.hp<=0
 		last_damage=dealt
+		if volley!=null: volley.record(dealt,hit_fatal,crit)
 		if b.infected:
-			skills.landed(self,credit,dealt,crit,b.hp<=0)
+			skills.landed(self,credit,dealt,crit,b.hp<=0,source!="heat")
 		if not is_blade and not hit_fatal: sfx.play("headshot" if crit else "hit",.61)
 	if b.hp>0: return
 	if b.infected:
@@ -1652,6 +1660,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 				if source=="thunder": player.hp=minf(player.hp+25.,player.max_hp)
 			var label="斩杀" if is_blade else "爆头" if crit else "爆破" if source=="grenade" else "击杀"
 			var via=item_id if item_id!="" else credit
+			if source=="cyclone": label="烈风"
 			if source=="mounted": label=Kit.ENTRIES[via].action if via in Kit.ENTRIES else "近战"
 			reward(label,via if via in Kit.LABELS else weapon_id(),crit,is_blade)
 	else:

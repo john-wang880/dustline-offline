@@ -160,12 +160,18 @@ static func ability(h,g,y):
 		wait=0.
 		on=0.
 		charge=a.energy.get(id,0.)
-	var note="%.1f 秒"%on if on>.0 else "%d 秒"%ceili(wait) if wait>0. else "就绪"
+	var note="%.1f 秒"%maxf(.1,on) if on>.0 else "%d 秒"%ceili(wait) if wait>0. else "就绪"
 	if charge>=0. and charge<1.: note="%d%%"%floori(charge*100.)
+	if charge>=1. and id in ["A113","A120","A097"]:
+		var block=a.blocker(g,id)
+		if block!="": note=block
 	if id=="A097" and a.awoken: note="已装填"
+	if p.respawn>0.: note="复活中"
+	elif g.cure_time>0.: note="注射中"
+	elif p.infected and p.stunned>0.: note="眩晕中"
 	var x=h.center.x-102
 	ramp(h,x,y-30,204,44,10,TOP,DARK)
-	var active=note=="就绪" or on>0. or note=="已装填"
+	var active=note=="就绪" or note=="已装填" or (on>0. and note.ends_with(" 秒"))
 	h.cut(x+14,y-22,29,27,tint if active else DIM,4)
 	h.txt("F",x+28,y-9,17,DARK,.5)
 	h.txt(label,x+53,y-10,16,WHITE)

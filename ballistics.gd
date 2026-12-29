@@ -302,9 +302,7 @@ func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ri
 			if not g.clear(from,start): start=from
 			g.trail(start,end,tint,.046 if enhanced else .024 if Kit.is_gold(id) else .034 if surge else .012)
 			if enhanced or Kit.is_gold(id): g.trail(start,end,Color("fff8c8"),.011,.078)
-	var best=0
-	var critical=false
-	var fatal=false
+	var volley=g.Impact.Volley.new(g)
 	var conduct=null
 	for f in victims:
 		var hit=victims[f]
@@ -313,15 +311,11 @@ func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ri
 			continue
 		var detonate=id=="B038" and rng.randf()<.24
 		if detonate: hit.amount*=1.6
-		g.strike(g.player,f,hit.amount,hit.crit,id)
+		g.strike(g.player,f,hit.amount,hit.crit,id,Vector3.ZERO,"",volley)
 		if detonate:
-			splash(g,hit.point,hit.amount*.58,3.52,id,f,false)
+			splash(g,hit.point,hit.amount*.58,3.52,id,f,false,g.player,volley)
 			g.sfx.play("blast",.58)
 		var dead=f.respawn>0.
-		if best==0 or (dead and not fatal) or (dead==fatal and g.last_damage>best):
-			best=g.last_damage
-			critical=hit.crit
-			fatal=dead
 		if id=="frost" or spec.tune=="ice": f.chill=maxf(f.chill,.56 if id=="frost" else .352)
 		if (ripple or kind=="scatter") and not f.anchored and f.shield<=0. and not dead:
 			var planar=(f.position-g.player.position)*Vector3(1,0,1)
@@ -333,14 +327,11 @@ func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ri
 		g.sparks(hit.point,Color("91ceff") if f.shield>0 or id=="frost" else Color("ff5636"))
 		if Kit.is_gold(id): g.Gilding.accent(g,hit.point,dead,1.42 if dead else 1.)
 		elif surge or enhanced: g.sparks(hit.point,tint)
-		if kind=="nova": splash(g,hit.point,power*.43,3.41,id,f,false)
+		if kind=="nova": splash(g,hit.point,power*.43,3.41,id,f,false,g.player,volley)
 		if linked and conduct==null: conduct=f
-	if kind=="nova" and victims.is_empty() and not impacts.is_empty(): splash(g,impacts[0],power*.43,3.41,id,null,false)
-	if conduct: _arc(g,conduct,power,tint)
-	if best>0:
-		g.last_damage=best
-		g.hit_crit=critical
-		g.hit_fatal=fatal
+	if kind=="nova" and victims.is_empty() and not impacts.is_empty(): splash(g,impacts[0],power*.43,3.41,id,null,false,g.player,volley)
+	if conduct: _arc(g,conduct,power,tint,volley)
+	volley.display(g)
 
 func _contacts(g,from,end):
 	var hits=[]
@@ -356,7 +347,7 @@ func _contacts(g,from,end):
 	hits.sort_custom(func(a,b):return a.distance<b.distance)
 	return hits
 
-func _arc(g,initial,damage,tint):
+func _arc(g,initial,damage,tint,volley):
 	var point=initial.position+UP
 	var nearest=null
 	var distance=5.44
@@ -375,11 +366,12 @@ func _arc(g,initial,damage,tint):
 		g.trail(last,tip,tint,.044)
 		g.trail(last,tip,Color.WHITE,.024)
 		last=tip
-	g.strike(g.player,nearest,damage*1.82,false,"arc_hit")
+	g.strike(g.player,nearest,damage*1.82,false,"arc_hit",Vector3.ZERO,"",volley)
 
-func splash(g,center,damage,radius,id,skip,cold,source=null):
+func splash(g,center,damage,radius,id,skip,cold,source=null,volley=null):
 	if source==null: source=g.player
 	if source.infected: return
+	if volley==null: volley=g.Impact.Volley.new(g)
 	var color=Color("87f7ff") if cold else Color("ffb147")
 	for j in 12:
 		var from=Vector3(cos(j*TAU/12),.27,sin(j*TAU/12))
@@ -394,7 +386,8 @@ func splash(g,center,damage,radius,id,skip,cold,source=null):
 		var dist=point.distance_to(center)
 		if dist>=radius or not g.clear(center,point): continue
 		if cold: f.chill=maxf(f.chill,2.3)
-		if f!=skip: g.strike(source,f,damage*(1.-dist/radius),false,id)
+		if f!=skip: g.strike(source,f,damage*(1.-dist/radius),false,id,center,"",volley)
+	volley.display(g)
 
 func _report(g,id,spec,surge,linked,hand):
 	if id not in Kit.META:

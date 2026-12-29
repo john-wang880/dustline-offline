@@ -323,17 +323,17 @@ func _recover(dt:float):
 
 func tick(dt:float):
 	cooldown=maxf(cooldown-dt,0)
-	protection=maxf(protection-dt,0)
+	protection=game.after_tick(protection,dt)
 	attack=maxf(attack-dt,0)
 	hurt=maxf(hurt-dt*4,0)
 	chill=maxf(0.,chill-dt)
 	stagger=maxf(0.,stagger-dt)
 	if stagger<=0.: slow=0.
-	special=maxf(special-dt,0)
-	run_time=maxf(run_time-dt,0)
-	guard_time=maxf(guard_time-dt,0.)
+	special=game.after_tick(special,dt)
+	run_time=game.after_tick(run_time,dt)
+	guard_time=game.after_tick(guard_time,dt)
 	if respawn>0:
-		respawn=maxf(0,respawn-dt)
+		respawn=game.after_tick(respawn,dt)
 		if is_zero_approx(respawn):
 			position=game.spawn_for(self)
 			velocity=Vector3.ZERO
@@ -358,9 +358,11 @@ func tick(dt:float):
 	elif game.finale and id!=0 and not ascended and game.remain<game.FINAL_WINDOW-float(id%5)*.62:
 		evolve()
 	if infected: _recover(dt)
-	if id!=0:
+	if id==0:
+		stunned=game.after_tick(stunned,dt)
+	else:
 		if stunned>0.:
-			stunned=maxf(0.,stunned-dt)
+			stunned=game.after_tick(stunned,dt)
 			simulate(dt,Vector3.ZERO,0.,false)
 			return
 		_bot(dt)

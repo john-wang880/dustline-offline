@@ -179,7 +179,8 @@ func _stats(id):
 	if id in Kit.GUNS:
 		var gun=Kit.GUNS[id]
 		var raw=Kit.ENTRIES[id].impact.base[0] if id in Kit.ENTRIES else roundi(gun.damage*gun.pellets)
-		return [["全弹伤害" if gun.pellets>1 else "单发伤害",str(raw),raw/1020.],["射速 / 分",str(roundi(60./gun.period)),.043/gun.period],["弹匣容量",str(gun.stock),gun.stock/100.],["供弹","整盘",1.] if gun.effect=="cell" else ["换弹 / 秒","%.2f"%gun.reload,1.-gun.reload/3.7]]
+		var seconds=.12+gun.stock*clampf(gun.reload/gun.stock,.34,.83) if gun.get("shell",false) else gun.reload
+		return [["全弹伤害" if gun.pellets>1 else "单发伤害",str(raw),raw/1020.],["射速 / 分",str(roundi(60./gun.period)),.043/gun.period],["弹匣容量",str(gun.stock),gun.stock/100.],["供弹","整盘",1.] if gun.effect=="cell" else ["换弹 / 秒","%.2f"%seconds,1.-seconds/3.7]]
 	if id in Kit.EDGES:
 		var edge=Kit.EDGES[id]
 		var heavy=edge.get("strong",roundi(edge.damage*2.05))

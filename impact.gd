@@ -3,6 +3,40 @@ extends RefCounted
 # that order. One projectile of a shotgun contributes only its own share.
 const Kit=preload("res://loadouts.gd")
 
+# An exact full group can be slightly off after pellet and hit-zone
+# arithmetic. A fixed tolerance preserves real falloff even at high HP.
+static func snapped_damage(amount:float)->float:
+	var closest=roundf(amount)
+	return closest if absf(amount-closest)<.0001 else amount
+
+# All hits made by one trigger, swing or blast use the same starting
+# bonuses. A fatal contact takes priority in the reticle even when the
+# last enemy in the roster only takes glancing damage.
+class Volley:
+	var power:float
+	var ash:bool
+	var damage:=0
+	var fatal:=false
+	var critical:=false
+
+	func _init(g):
+		power=g.attack_multiplier()
+		ash=g.skills.ash>0.
+
+	func record(amount:int,kill:bool,head:bool):
+		if kill!=fatal:
+			if not kill: return
+		elif amount<damage or (amount==damage and not head): return
+		damage=amount
+		fatal=kill
+		critical=head
+
+	func display(g):
+		if damage<=0: return
+		g.last_damage=damage
+		g.hit_fatal=fatal
+		g.hit_crit=critical
+
 static func zone(height:float,head:bool):
 	if head: return 1
 	if height<.79: return 2

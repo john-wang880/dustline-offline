@@ -124,6 +124,7 @@ func detonate(g,center:Vector3,id="grenade",echo=false):
 		var vel=u*(randf_range(2.,6.) if i<14 else randf_range(9.,21.))
 		g.FX.append({"node":node,"vel":vel,"end":g.clock+randf_range(.13,.33)})
 	if g.player.infected: return
+	var volley=g.Impact.Volley.new(g)
 	for f in g.fighters:
 		if f.respawn>0: continue
 		var point=f.position+UP*.98
@@ -147,8 +148,9 @@ func detonate(g,center:Vector3,id="grenade",echo=false):
 		if kind=="ice": f.chill=maxf(f.chill,4.)
 		var falloff=1.-pow(d/data.radius,1.3)
 		var old_life=f.hp
-		g.strike(g.player,f,data.damage*falloff*g.attack_multiplier(),false,"grenade",center,id)
+		g.strike(g.player,f,data.damage*falloff*volley.power,false,"grenade",center,id,volley)
 		if id=="D017" and old_life>f.hp: f.interrupt(.83)
+	volley.display(g)
 
 func _mist():
 	if _haze: return _haze
@@ -265,9 +267,11 @@ func _areas(g,dt):
 		field.next-=dt
 		if field.next>0.: continue
 		field.next+=.433
+		var volley=g.Impact.Volley.new(g)
 		for f in g.fighters:
 			if not f.infected or f.respawn>0. or f.protection>0.: continue
 			var point=f.position+UP*.731
 			if point.distance_to(field.pos)>field.r or not g.clear(field.pos,point): continue
-			if fire: g.strike(g.player,f,66.*g.attack_multiplier(),false,"heat")
+			if fire: g.strike(g.player,f,66.*volley.power,false,"heat",field.pos,"",volley)
 			else: f.chill=maxf(f.chill,.814)
+		volley.display(g)
