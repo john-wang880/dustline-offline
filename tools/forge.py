@@ -90,8 +90,9 @@ def pack_mesh(segments, rigged=False):
     return len(data), triangles.size, body
 
 
-def assemble(entry, glb):
+def assemble(entry, glb, sections=None):
     groups = defaultdict(list)
+    offsets = defaultdict(int)
     mounts = {}
     def visit(i, offset):
         n = glb.src['nodes'][i]
@@ -117,11 +118,17 @@ def assemble(entry, glb):
             elif '主箭' in name or '弓弦' in name:
                 label = 'arrow'
         ls, rs = [], []
+        key = side+'_'+label
+        begin = offsets[key]
         for p, normal, color, idx, _ in glb.surfaces(n):
             xyz = p+offset
-            groups[side+'_'+label].append((xyz, normal, color, idx))
+            groups[key].append((xyz, normal, color, idx))
+            offsets[key] += idx.size
             ls.append(xyz.min(0))
             rs.append(xyz.max(0))
+        if sections is not None:
+            assert part not in sections
+            sections[part] = (key, begin, offsets[key]-begin)
         limits = np.stack([np.min(ls, axis=0), np.max(rs, axis=0)])
         mounts[part] = limits.astype(float).round(5).ravel().tolist()
 

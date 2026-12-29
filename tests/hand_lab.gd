@@ -116,7 +116,7 @@ func gallery():
 				check(v.frame==item.end and v.eye.fov>1. and v.eye.fov<170. and v.eye.near>0.,id+" end")
 			for cue in demo._cues: check(cue[1] in g.sfx._bank,id+" has foley "+cue[1])
 			if count%8==0: await process_frame
-	check(count==248 and frames==33677 and takes==1317,"complete archive motion coverage")
+	check(count==248 and frames==33663 and takes==1317,"complete archive motion coverage")
 	check(ads==185 and roles.size()==39,"all camera and soldier profiles")
 	check(not Player.has("V001") and not Player.has("missing"),"no rejected creature previews")
 	print("Loaded ",count," models, ",takes," clips, ",frames," frames, ",ads," second views.")

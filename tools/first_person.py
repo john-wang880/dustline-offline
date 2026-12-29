@@ -285,9 +285,9 @@ class Takes:
         self.detail = Pack()
         self.known = {}
 
-    def bake(self, src, row):
+    def bake(self, src, row, *, placement=None, marker=None, styles=None, named=False):
         arm_ranges = self.lib.skin(src)
-        mounts, used = self.lib.mount(src)
+        mounts, used = placement if placement is not None else self.lib.mount(src)
         nodes, tracks, blocks, offsets = [], {}, [], {}
         values = 0
         def save(arr, grid):
@@ -347,16 +347,28 @@ class Takes:
             cams.append([add(i),save(src.fov(ci),1024),cam['perspective']['znear']])
         mounts = [[part,add(parent),start,ix] for part,parent,start,ix in mounts]
         details, extra_names = [], []
+        if marker is not None:
+            # The decorative rings and shards have independent, multi-frame
+            # timing. Keep a short light at the actual muzzle for the tracer.
+            carrier, flash, tip, pulses = marker
+            parent = add(carrier)
+            assert parent == 49
+            scale = np.zeros((src.frames,3),float)
+            scale[np.asarray(pulses)-1] = 1.
+            details.append([flash,len(nodes),1])
+            nodes.append([parent,save(np.array([tip]),65536),
+                          save(np.array([[0,0,0,1]]),32768),save(scale,32768)])
         for i,node in enumerate(src.nodes):
             if 'mesh' not in node or 'skin' in node or i in used: continue
             raw, shape = detail_mesh(src, node)
             digest = hashlib.sha256(raw).digest()
             if digest not in self.known:
-                name = str(len(self.known))
+                name = 'v'+digest.hex()[:24] if named else str(len(self.known))
                 self.known[digest] = name
                 self.detail.add(name,shape,raw)
             label = node['name'][5:]
             effect = 1 if label.startswith('Shot') else 2 if label.startswith('Sweep') else 0
+            if styles: effect = styles.get(i,effect)
             details.append([self.known[digest],add(i),effect])
             extra_names.append(label)
         ads = nodes[cams[0][0]]!=nodes[cams[1][0]] or cams[0][1]!=cams[1][1]
@@ -365,6 +377,7 @@ class Takes:
         data = struct.pack('<I', len(blob))+blob+b''.join(blocks)
         size = self.motion.add(src.key, meta, data)
         print(src.key, src.rig, src.frames, size, len(used), len(mounts), extra_names, flush=True)
+        return {label:len(mounts)+len(details)-len(extra_names)+i for i,label in enumerate(extra_names)}
 
     def save(self, output):
         output.mkdir(parents=True,exist_ok=True)

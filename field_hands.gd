@@ -58,7 +58,22 @@ func show_asset(key:String) -> Error:
 
 func sample_frame(at:float,aim:float=0.,camera_fov:float=0.,scale_z:float=1.):
 	super.sample_frame(at,aim,camera_fov,scale_z)
+	if form=="H003" and entry.has("primed"): _hold_open()
 	face_blades(self,presentation)
+
+# The revised shotgun opens five moving panels on activation. Keep only
+# those mounts at their deployed local offsets until the charged round is
+# fired. The arms, cam, loading action and hit flash continue to run live.
+func _hold_open():
+	var ready=entry.primed
+	var frame_index=int(ready.frame)-1
+	if frame>=span("skill")[0] and frame<ready.frame: return
+	for n in ready.mounts:
+		var mount=_mounts[int(n)]
+		var track=_graph.joints[int(mount[1])]
+		var position_at=_read_v(int(track[1]),frame_index,frame_index,0.)
+		var rotation_at=_read_q(int(track[2]),frame_index,frame_index,0.)
+		mount[0].transform=_world[int(track[0])]*Transform3D(Basis(rotation_at),position_at)
 
 # The boxing glove and paw meshes were authored down local -Y. Seat their
 # wrist openings on the moving forearm and turn the padded faces forward.
@@ -90,6 +105,9 @@ static func fit_gloves(figure) -> void:
 # Its magazine split remains fixed. A joined scythe uses its own two-hand rig.
 func wear(key:String) -> bool:
 	if key==form: return true
+	if entry.has("primed") and key in [code,"H003"]:
+		form=key
+		return true
 	if not form and key==code:
 		form=code
 		return true

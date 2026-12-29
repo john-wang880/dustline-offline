@@ -192,6 +192,7 @@ func shoot(g,charge:float=-1.):
 	g.player.concealed=false
 	if not special.magazine_free(id): g.mag[g.weapon]-=rounds
 	if id=="A097" and special.awoken:
+		if g.announcement==special.ARMED: g.announce_time=0.
 		special.awoken=false
 		special.shot_fx="awakening"
 		special.shape(g,id)

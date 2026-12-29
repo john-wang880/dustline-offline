@@ -10,6 +10,7 @@ const MOON=["A124","B037","C036","D018"]
 const DEFLECT=["C025","C026","C028","C029"]
 const MELEE=["bayonet","butt","fang","saber"]
 const FOCUS=1.32
+const ARMED="觉醒已装填   左键发射"
 const CHARGE={"A097":20.,"A113":25.,"A118":10.,"A120":22.}
 const HIT={"A097":.13,"A113":.08,"A120":.08,"A121":.34}
 var last_contact={}
@@ -184,7 +185,7 @@ func activate(g):
 		g.sfx.play("roar",.48,.03,1.32)
 		return true
 	if id=="A097" and awoken:
-		alert(g,"觉醒已装填，按左键发射")
+		alert(g,ARMED)
 		return true
 	if not ready(id):
 		alert(g,"命中变异体充能   %d%%"%floori(100.*energy.get(id,0.)))
@@ -195,7 +196,7 @@ func activate(g):
 		awoken=true
 		shape(g,id)
 		g.sfx.play("prime",.81,.11,.82)
-		g.tell("觉醒已装填   左键发射")
+		g.tell(ARMED)
 	else: storm(g,false)
 	return true
 

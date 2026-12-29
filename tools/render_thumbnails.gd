@@ -21,11 +21,31 @@ func run():
 	var count=0
 	for group in Kit.OPTIONS: count+=group.size()
 	var sheet=Image.create(ACROSS*CELL.x,ceili(float(count)/ACROSS)*CELL.y,false,Image.FORMAT_RGBA8)
+	var selection=OS.get_cmdline_user_args()
+	var previous={}
+	if not selection.is_empty():
+		previous=load("res://locker_assets/index.gd").CELLS
+		for item in selection:
+			if not previous.has(item):
+				printerr("Unknown item ",item)
+				quit(3)
+				return
+		var atlas=Image.new()
+		var data=FileAccess.get_file_as_bytes("res://locker_assets/atlas.png")
+		if atlas.load_png_from_buffer(data)!=OK or atlas.get_size()!=sheet.get_size():
+			printerr("Rebuild the entire atlas first")
+			quit(4)
+			return
+		sheet=atlas
+	sheet.convert(Image.FORMAT_RGBA8)
 	var row=0
 	var index={}
 	for group in Kit.OPTIONS:
 		for id in group:
 			index[id]=row
+			if not selection.is_empty() and id not in selection:
+				row+=1
+				continue
 			var time=.276
 			var turn=-.491 if id in ["sling","sling_gilt","crossbow","bow_gilt"] else 0.
 			viewer.view(id,arms._opaque,time,turn)
@@ -43,9 +63,19 @@ func run():
 			sheet.blit_rect(cell,Rect2i(Vector2i.ZERO,CELL),Vector2i((row%ACROSS)*CELL.x,floori(float(row)/ACROSS)*CELL.y))
 			row+=1
 			if row%12==0: print("Rendered ",row," of ",count)
-	sheet.fix_alpha_edges()
-	if sheet.save_png("res://locker_assets/atlas.png")!=OK:
+	if selection.is_empty(): sheet.fix_alpha_edges()
+	elif previous!=index:
+		printerr("The item order changed. Run a full rebuild.")
+		quit(5)
+		return
+	var path=ProjectSettings.globalize_path("res://locker_assets/atlas.png")
+	var stage=path+".partial"
+	if sheet.save_png(stage)!=OK or DirAccess.rename_absolute(stage,path)!=OK:
 		quit(2)
+		return
+	if not selection.is_empty():
+		print("Updated ",selection)
+		quit()
 		return
 	var file=FileAccess.open("res://locker_assets/index.gd",FileAccess.WRITE)
 	file.store_line("extends RefCounted")
