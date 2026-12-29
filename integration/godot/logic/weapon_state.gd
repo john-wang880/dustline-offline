@@ -17,6 +17,17 @@ var data: Dictionary
 var w: Dictionary
 var timing: Dictionary
 var values: Dictionary
+var features: Dictionary
+var reserve_limit := 0
+var series_count := 0
+var series_mode := "auto"
+var last_shot_at := -10.0
+var held_at := 0.0
+var right_at := 0.0
+var metres := 0.0
+var saw_start := -1.0
+var saw_energy := 1.0
+var first_empty_used := false
 var options: Dictionary
 var id: String
 var mode: String
@@ -71,7 +82,7 @@ var vital := 65
 var attack_at := -1.0
 var last_strike := -10.0
 var kills_base := 0
-var stats := {"shots":0,"spent":0,"returned":0,"magSpent":0,"hits":0,"damage":0,
+var stats := {"shots":0,"spent":0,"returned":0,"picked":0,"subshots":0,"magSpent":0,"hits":0,"damage":0,
     "kills":0,"head":0,"blade":0,"instant":0,"reloads":0,"skills":0}
 var basic_hp := 1
 var mutant := ""
@@ -142,6 +153,20 @@ var visual: String:
         return id
 var score: Dictionary:
     get: return w.changed if w.get("changed") and (combined or charge >= 0.9999) else w.score
+var pattern: int:
+    get:
+        if not w.get("cluster") or clock-last_shot_at > 0.32+EPS:
+            return 0
+        var best := 0
+        var exact := 0
+        for entry: Dictionary in w.cluster:
+            if not (int(entry.band) & (1<<distance)) or (entry.scope>=0 and int(entry.scope)!=int(zoom>0)):
+                continue
+            if entry.mode == series_mode:
+                exact = maxi(exact,int(entry.count))
+            if entry.mode == "auto" and series_mode != "burst":
+                best = maxi(best,int(entry.count))
+        return exact if exact else best
 var aim: Dictionary:
     get:
         var focus := float(score.get("accuracy",65))/100.0
@@ -150,8 +175,10 @@ var aim: Dictionary:
         var scale := (0.22 if sniper else 0.55) if zoom > 0 else (4.9 if sniper else 1.0)
         var factor := (0.55 if id == "A019" else 0.72) if burst_mode else 1.0
         var base := (0.85+22*pow(1.0-focus,1.35))*scale*factor
-        var scatter := clampf(base*(1.85 if moving else 1.0)*(1.0+0.25*distance)+heat*(1.0-steady)*3.2,1,65)
-        return {"scatter":scatter, "drift":kick, "scope":zoom}
+        var spread := base*(1.85 if moving else 1.0)*(1.0+0.25*distance)+heat*(1.0-steady)*3.2
+        var grouped := series_count>0 and series_count<=pattern
+        var tight := (0.68 if moving else 0.34) if grouped else 1.0
+        return {"scatter":clampf(spread*tight,1,65), "drift":kick*tight, "scope":zoom}
 var rate: float:
     get:
         if burst_mode and burst == 0:
@@ -160,7 +187,16 @@ var rate: float:
             return timing.rate*score.speed/w.score.speed
         return timing.aimRate if zoom else timing.rate
 var load_time: float:
-    get: return values.get("burstReload",timing.reload) if burst_mode else timing.reload
+    get:
+        if loading.get("first",false):
+            return loading.span
+        if features.has("firstEmptyFactor") and not first_empty_used and ammo == 0:
+            return _round(timing.reload*features.firstEmptyFactor)
+        return values.get("burstReload",timing.reload) if burst_mode else timing.reload
+var range_metres: float:
+    get: return metres if metres>0 else [1.5,20.0,40.0][distance]
+var saw_running: bool:
+    get: return saw_start>=0 and clock+EPS>=saw_start+values.sawWarm
 var can_use: bool:
     get: return energy_seconds > 0
 var disarmed: bool:
@@ -187,7 +223,12 @@ static func energy_for(code: String, match_mode: String) -> float:
 
 static func stock(item: Dictionary, match_mode: String, params: Dictionary = {}) -> Dictionary:
     var load_type: String = item.timing.load
-    var mag := int(item.mag)
+    var v: Dictionary = item["values"]
+    var flags: Dictionary = item.get("features",{})
+    var old: bool = params.get("goldProfile") == "2016"
+    var mag := int(flags.get("classicMag",item.mag) if old else item.mag)
+    var items: Array = params.bag.duplicate() if params.get("bag") is Array else []
+    items.append(item.id)
     var is_bio := match_mode == "bio"
     var is_challenge := match_mode == "challenge"
     var suit := clampi(int(params.get("set",1)),1,4)
@@ -195,14 +236,33 @@ static func stock(item: Dictionary, match_mode: String, params: Dictionary = {})
     var normal := int(bool(params.get("magazine",false)))
     var special_pack := int(is_bio and params.get("bioMag",false))
     var add := (normal+special_pack)*(100 if load_type == "pool" else mag)
-    if item.id == "A060":
-        add = normal*40 + special_pack*20
     var total := mag
-    var res := int(item.reserve)
+    var res := int(flags.get("classicReserve",item.reserve) if old else item.reserve)
     if load_type == "pool":
         total += add + thunder*50
     elif load_type not in ["none","single"]:
-        res += add + thunder*50
+        if item.id=="A086" and is_bio:
+            var one := int(v.bioReservePerHand)
+            if normal:
+                one = int(v.bioBothPerHand if special_pack else v.bioMagPerHand)
+            elif special_pack:
+                one += int(v.bioBothPerHand-v.bioMagPerHand)
+            res = 2*one
+        elif normal and special_pack and v.has("withBoth"):
+            res = int(v.withBoth)
+        elif normal and v.has("withMag"):
+            res = int(v.withMag)+(mag if special_pack else 0)
+        elif special_pack and v.has("withBio"):
+            res = int(v.withBio)
+        else:
+            res += add
+        if item.kind=="rifle":
+            res += int(v.get("personalReserve",0))+(5 if "A113" in items else 0)+(5 if "A120" in items else 0)
+        if item.kind=="sniper" and "A078" in items:
+            res += 5
+        if item.kind=="shotgun" and "A097" in items:
+            res += clampi(int(params.get("shotgunBonus",0)),0,999)
+        res += thunder*50
         if is_bio and item.id == "A069":
             res += mag
         if is_challenge and item.id == "A097":
@@ -210,8 +270,12 @@ static func stock(item: Dictionary, match_mode: String, params: Dictionary = {})
         if item.moon and suit >= 2:
             res += mag
     var special := 0
-    if item.secondary == "grenade":
-        special = (4 if is_challenge or is_bio else 2) if item.id == "A093" else (5 if is_bio else 1)
+    if item.secondary in ["grenade","underbarrel"]:
+        special = int(v.get("secondary",1))
+        if is_bio:
+            special = int(v.get("bioSecondary",5))
+        elif is_challenge:
+            special = int(v.get("challengeSecondary",special))
     return {"total":total,"res":res,"set":suit,"special":special}
 
 func _init(book: Dictionary, code: String, match_mode: String = "match", params: Dictionary = {}) -> void:
@@ -224,6 +288,7 @@ func _init(book: Dictionary, code: String, match_mode: String = "match", params:
     w = book.weapons[id]
     timing = w.timing
     values = w["values"]
+    features = w.get("features",{})
     options = params.duplicate(true)
     bio = mode == "bio"
     challenge = mode == "challenge"
@@ -254,6 +319,7 @@ func _init(book: Dictionary, code: String, match_mode: String = "match", params:
     arms = [ceili(max_ammo*0.5),floori(max_ammo*0.5)]
     capacity = arms.duplicate()
     total_start = max_ammo + reserve
+    reserve_limit = reserve
     target(params)
     if params.get("charged",false):
         prime()
@@ -361,6 +427,7 @@ func target(params: Dictionary = {}) -> bool:
     is_boss = params.get("boss",is_boss)
     part = clampi(int(params.get("part",part)),0,3)
     distance = clampi(int(params.get("distance",distance)),0,2)
+    metres = clampf(float(params.get("metres",metres)),0.0,5000.0)
     targets = clampi(int(params.get("targets",targets)),1,7)
     ideal = params.get("ideal",ideal)
     clear_target()
@@ -400,7 +467,7 @@ func _dispatch(item: Dictionary) -> void:
         "second":
             impact(args.points,"第二响",{"count":args.count})
         "secondary":
-            impact(610 if bio else 118,"榴弹爆炸",{"count":targets})
+            impact(args.points,"榴弹爆炸",{"count":targets})
         "dot":
             if args.target == target_id:
                 impact(values.dot,"撕裂",{"count":args.count})
@@ -485,7 +552,7 @@ func _kill(hit: Dictionary) -> void:
     if hit.get("blade"):
         stats.blade += 1
     if id == "A078":
-        _earn(5 if bio else 1)
+        _earn(int(values.get("killBio",5) if bio else values.get("killNormal",1)))
         if zoom and clock-aim_at < 0.32:
             stats.instant += 1
             _record("honour","瞬狙记录 +1")
@@ -533,7 +600,7 @@ func impact(amount: float, caption: String, info: Dictionary = {}) -> int:
 func hit_value(alt: bool = false, power: float = 0.0) -> int:
     var key := "alt" if alt else "h"
     if bio:
-        key = "altM" if alt else "m"
+        key = "altM" if alt else ("ma" if armor and w.dmg.has("ma") else "m")
     elif armor:
         key = "altA" if alt else "a"
     if not alt and not bio and wall and not melee and not thrown:
@@ -543,17 +610,32 @@ func hit_value(alt: bool = false, power: float = 0.0) -> int:
     var d: Dictionary = w.dmg
     var index := 0 if thrown else part
     var value := float(d.get(key,d.h)[index])
-    if wall and bio and not melee and not thrown and not alt:
-        value *= d.wall[index]/maxf(1,d.h[index])
-    if power > 0.0 and d.has("full"):
-        var full: float = d["fullM" if bio else "full"][index]
-        var src: float = d["m" if bio else "h"][index]
-        var endpoint := full*value/maxf(src,1)
+    if id=="A110" and not alt:
+        var base: float = d["m" if bio else "h"][index]
+        var charged: float = d["fullM" if bio else "full"][index]
+        value = base*lerpf(features.challengeBase,features.challengeMax,power) if challenge else lerpf(base,charged,power)
         if wall:
-            endpoint = minf(full,endpoint*1.7)
-        value = lerpf(value,endpoint,power)
-    if challenge and w.modes.challenge:
-        value *= 1.52
+            if power+EPS < features.wallAt:
+                return 0
+            var ratio := lerpf(features.wallStart,features.wallEnd,(power-features.wallAt)/(1.0-features.wallAt))
+            value *= ratio
+            if not challenge and not bio and index==2:
+                if absf(power-features.wallAt)<EPS:
+                    value = 26
+                if absf(power-1)<EPS:
+                    value = 78
+    else:
+        if wall and bio and not melee and not thrown and not alt:
+            value *= d.wall[index]/maxf(1,d.h[index])
+        if power > 0.0 and d.has("full"):
+            var full: float = d["fullM" if bio else "full"][index]
+            var src: float = d["m" if bio else "h"][index]
+            var endpoint := full*value/maxf(src,1)
+            if wall:
+                endpoint = minf(full,endpoint*1.7)
+            value = lerpf(value,endpoint,power)
+        if challenge and w.modes.challenge:
+            value *= 1.52
     if bio and w.modes.bio and not values.get("m") and not alt:
         value *= 1.33
     if id == "A124" and bio and pieces >= 4:
@@ -565,6 +647,8 @@ func hit_value(alt: bool = false, power: float = 0.0) -> int:
             value *= gold.effect.get("damage",1.0)
         var k := 0.025 if w.kind == "sniper" else 0.26 if w.pellets>1 else 0.16 if w.kind=="smg" else 0.09
         value *= 1.0 - k*distance
+        if features.has("helmetRange") and mode=="match" and armor and not wall and index==1 and range_metres<=features.helmetRange:
+            value = maxf(value,features.helmetFloor)
     return roundi(value)
 
 func _mark(projectiles: int, scale: float = 1.0) -> int:
@@ -574,8 +658,8 @@ func _mark(projectiles: int, scale: float = 1.0) -> int:
     for i in projectiles:
         var a := TAU*_rand()
         var r: float = sqrt(_rand())*aim_info.scatter
-        var x := r*cos(a)*spread+sin(heat*1.4)*kick*0.25
-        var y := r*sin(a)*spread-kick
+        var x: float = r*cos(a)*spread+sin(heat*1.4)*aim_info.drift*0.25
+        var y: float = r*sin(a)*spread-aim_info.drift
         var hit: bool = ideal or sqrt(x*x+y*y)<(8 if part == 1 else 16)
         markers.append({"x":x,"y":y,"hit":hit,"t":clock,"serial":stats.shots})
         if hit:
@@ -595,6 +679,17 @@ func _spend(hand: int = 0) -> bool:
         arms[hand] -= 1
     return true
 
+func pickup() -> bool:
+    if mode!="chicken" or not id.begins_with("A") or timing.load=="pool":
+        return false
+    var amount := mini(5,maxi(0,reserve_limit-reserve))
+    if amount<=0:
+        return false
+    reserve += amount
+    stats.picked += amount
+    _record("supply","拾取补给 · 备弹 +%d" % amount,{"amount":amount})
+    return true
+
 func reload(automatic: bool = false) -> bool:
     if id == "C035":
         if clock+EPS < ready_at:
@@ -606,6 +701,8 @@ func reload(automatic: bool = false) -> bool:
         return true
     if loading or clock+EPS < ready_at or pending or burst:
         return false
+    if timing.load=="stream":
+        return false if automatic else _wait("连续发射，无需手动换弹")
     if melee or thrown or timing.load == "pool":
         return false if automatic else _wait("连续弹池，无需换弹" if timing.load=="pool" else "无换弹动作")
     if ammo >= max_ammo:
@@ -619,9 +716,15 @@ func reload(automatic: bool = false) -> bool:
     var by_one: bool = timing.load == "shell"
     var count := mini(max_ammo-ammo,reserve)
     var span := 0.38 + count*0.4 if by_one else load_time
-    loading = {"at":clock,"until":clock+span,"byOne":by_one}
+    if timing.load=="singleCycle" and not ammo:
+        span = maxf(0.0,primary_ready-clock)
+    var first := features.has("firstEmptyFactor") and not first_empty_used and not ammo
+    loading = {"at":clock,"until":clock+span,"byOne":by_one,"first":first,"span":span}
     _record("reload","换弹开始 · %.2f 秒" % span,{"span":span})
-    _schedule(0.78 if by_one else span,"load")
+    if span<=EPS:
+        _feed()
+    else:
+        _schedule(0.78 if by_one else span,"load")
     return true
 
 func _feed() -> void:
@@ -638,6 +741,8 @@ func _feed() -> void:
         _record("feed","装入 1 发")
         _schedule(0.4,"load")
     else:
+        if loading.first:
+            first_empty_used = true
         loading.clear()
         stats.reloads += 1
         _record("supply","换弹完成 · %d／%d" % [ammo,reserve])
@@ -650,6 +755,7 @@ func cancel_load() -> void:
 
 func swap() -> void:
     cancel_load()
+    saw_start = -1.0
     held = false
     right_held = false
     spool = 0
@@ -670,16 +776,24 @@ func _swing(alt: bool = false) -> bool:
     var gale := alt and secondary == "gale" and challenge and energy >= 100.0
     var swirl := alt and secondary == "spinKick" and (challenge or mode == "head") and clock+EPS >= secondary_ready
     var saw := not alt and id == "C032"
+    if saw and (not saw_running or saw_energy<=EPS):
+        return false
+    if alt and id=="C032":
+        saw_start = -1.0
     var reach := parry or gale or distance == 0 or (combined and distance == 1)
+    if alt and features.has("altReach"):
+        reach = range_metres <= features.altReach
     var fast: bool = values.get("lightFirst",0.0) and combo == 1 and clock-last_strike < 1.42
-    var wind: float = values.get("wind",0.51) if alt else (values.lightNext if fast else values.get("lightFirst",0.14))
+    var wind: float = values.get("wind",0.51) if alt else (values.lightNext if fast else values.get("lightWind",values.get("lightFirst",0.14)))
     var lag := 0.01 if parry else 0.08 if gale else 0.1 if swirl else 0.05 if saw else wind
     combo = 0 if fast or alt else 1
     last_strike = clock
     pending = true
-    var until: float = lag+(values.get("recover",0.41) if alt else values.lightEnd if fast else 0.0)
-    var span := maxf(until,0.4 if alt else 1.0/rate)
-    primary_ready = clock+(0.13 if saw else 1.4 if swirl else 0.68 if gale else 0.43 if parry else span)
+    var until: float = lag+(values.get("recover",0.41) if alt else values.lightEnd if fast else values.get("lightRecover",0.0))
+    var span := maxf(until,values.get("bladeCycle",0.4) if alt else 1.0/rate)
+    if not alt and values.has("lightWind"):
+        span = until
+    primary_ready = clock+(1.0/rate if saw else 1.4 if swirl else 0.68 if gale else 0.43 if parry else span)
     if parry:
         attack_at = -1.0
         _cancel("incoming")
@@ -738,6 +852,12 @@ func _throw() -> bool:
     return true
 
 func _auto_load() -> void:
+    if not ammo and reserve>0 and timing.load=="stream":
+        var count := mini(max_ammo,reserve)
+        ammo += count
+        reserve -= count
+        _record("supply","连续补入 %d 发" % count,{"amount":count})
+        return
     if not ammo and not free_ammo and reserve > 0 and auto_reload and not burst and not rage_mode and not thrown and not pending:
         reload(true)
 
@@ -773,10 +893,16 @@ func _fire(hand: int = 0, burst_shot: bool = false, power: float = -1.0) -> bool
             rage_mode = false
     if not burst_shot:
         var span: float = values.get("burstInterval",0.29 if id=="A019" else 0.38) if burst_mode else 1.0/rate
+        if power>0 and not burst_mode:
+            span = maxf(span,features.get("chargedGap",0.0))
         if secondary:
             secondary_ready = clock+span
         else:
             primary_ready = clock+span
+    series_count = 1 if clock-last_shot_at>0.32+EPS or (burst_mode and not burst_shot) else series_count+1
+    var tap_start := right_at if hand and independent_hands else held_at
+    series_mode = "burst" if burst_mode else "tap" if absf(clock-tap_start)<EPS else "auto"
+    last_shot_at = clock
     var awakening := awake > 0
     if awakening:
         awake -= 1
@@ -826,6 +952,16 @@ func _projectile_hit(power: float, hits: int, pellets: int, tag: String, use_rag
         points *= 1.85
         count = targets
         caption = "觉醒冲击"
+    elif ice and id=="A110":
+        var frozen: bool = _rand()<features.iceEnd*power
+        var area: bool = _rand()<features.areaChance
+        if area:
+            points *= 1.52
+            count = targets
+            caption = "冰霜暴击"
+        status = {"减速":2.5}
+        if frozen:
+            status["冻结"] = float(features.iceSeconds)
     elif ice:
         var guaranteed := id == "A125" and power >= 0.9999
         var critical := guaranteed or _rand() < 0.12+0.58*power
@@ -964,16 +1100,36 @@ func _alt() -> bool:
                 return _wait("只有挑战模式能切换箭头")
             ice = not ice
             _record("form","冰霜箭" if ice else "穿透箭")
+        "underbarrel":
+            if not extra:
+                return _wait("下挂霰弹已用尽")
+            if clock+EPS<secondary_ready:
+                return _wait("下挂霰弹冷却")
+            var pellets := int(values.secondaryPellets)
+            extra -= 1
+            secondary_ready = clock+1.45
+            stats.skills += 1
+            stats.subshots += 1
+            var hits := _mark(pellets,1.0)
+            _record("skill","下挂霰弹 · %d/%d · 余 %d" % [hits,pellets,extra],{"hits":hits,"bulletCount":pellets})
+            if not hits:
+                _record("miss","散布超出目标")
+                return true
+            var ref: float = values.shellBioNearMax if distance==0 else values.shellBioMidMax if distance==1 else values.shellBioMidMin
+            var full: float = ref if bio else hit_value()*4
+            impact(full*hits/pellets,"下挂霰弹",{"head":part==1})
         "grenade":
             if not extra:
                 return _wait("榴弹已用尽")
             if clock+EPS < secondary_ready:
                 return _wait("榴弹冷却")
             extra -= 1
-            secondary_ready = clock+1.45
+            secondary_ready = clock+(60.0/values.grenadeRpm if values.has("grenadeRpm") else 1.45)
             stats.skills += 1
+            stats.subshots += 1
             _record("skill","榴弹余量 %d" % extra)
-            _schedule(0.29,"secondary")
+            var direct: float = values.get("grenadeBio",610) if bio else values.get("grenadeArmor" if armor else "grenadeHuman",118)
+            _schedule(0.29,"secondary",{"points":direct})
         "dash":
             if not can_use:
                 return _wait("当前模式不能开启狂热")
@@ -1010,7 +1166,10 @@ func down(key: String = LEFT) -> bool:
             if right_held:
                 return false
             right_held = true
+            right_at = clock
             return _alt()
+        "p":
+            return pickup()
         "r":
             return reload()
         "f":
@@ -1027,7 +1186,15 @@ func down(key: String = LEFT) -> bool:
         cancel_load()
     if loading or clock+EPS < ready_at:
         return _wait()
+    if id=="C032" and (saw_energy+EPS<features.sawRestart or pending or clock+EPS<primary_ready):
+        return _wait("待锯击能量恢复至 20% 或动作结束")
     held = true
+    held_at = clock
+    if id=="C032":
+        saw_start = clock
+        primary_ready = clock+values.sawWarm
+        _record("hold","轻锯预热")
+        return true
     if thrown:
         if not ammo:
             return _wait("已投出，可重置后再试")
@@ -1054,6 +1221,7 @@ func up(key: String = LEFT) -> bool:
     if key != LEFT or not held:
         return false
     held = false
+    saw_start = -1.0
     if thrown and ammo:
         return _throw()
     if timing.charge and id != "A117" and charge_start >= 0.0:
@@ -1068,6 +1236,7 @@ func tap(key: String = LEFT) -> bool:
     return success
 
 func stop() -> void:
+    saw_start = -1.0
     held = false
     right_held = false
     if id != "A117":
@@ -1075,6 +1244,16 @@ func stop() -> void:
 
 func _tick(dt: float) -> void:
     var end := clock+dt
+    if id=="C032":
+        if saw_running and held:
+            saw_energy = maxf(0.0,saw_energy-dt/values.sawDuration)
+            if saw_energy<EPS:
+                saw_energy = 0.0
+                saw_start = -1.0
+                held = false
+                _record("hold","轻锯耗尽 · 等待恢复")
+        elif saw_start<0:
+            saw_energy = minf(1.0,saw_energy+dt/values.sawRecharge)
     if gold and (gold.cooldown > 0 or gold.active > 0 or gold.pack > 0):
         gold.advance(dt)
     if timing.spin:
@@ -1121,6 +1300,9 @@ func snapshot() -> Dictionary:
         "status":effects.duplicate(), "stats":stats.duplicate(), "hp":hp, "zoom":zoom,
         "stage":stage, "ice":ice, "loading":_round(loading.until-clock) if loading else 0.0
     }
+    if id=="C032":
+        state["saw"] = _round(saw_energy)
+        state["sawActive"] = saw_running
     if enemy:
         var opponent := enemy.snapshot()
         opponent["id"] = enemy.id

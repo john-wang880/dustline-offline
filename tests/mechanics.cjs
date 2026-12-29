@@ -22,7 +22,7 @@ const check=b=>{
     eq(b.arms[0]+b.arms[1],b.ammo);
     assert(b.arms.every((a,i)=>a>=0&&a<=b.capacity[i]));
   }
-  eq(b.totalStart+b.stats.returned,b.ammo+b.reserve+b.stats.spent,b.id+' accounting');
+  eq(b.totalStart+b.stats.returned+b.stats.picked,b.ammo+b.reserve+b.stats.spent,b.id+' accounting');
   if(w.kind==='melee')eq(b.ammo,0);
 };
 let cases=0;
@@ -90,7 +90,7 @@ test('under-barrel quota is separate',()=>{
    for(const [mode,n] of [['match',normal],['bio',mutant],['challenge',challenge]]){
      const b=gun(id,mode,{targets:3});eq(b.extra,n);
      for(let i=0;i<n;i++){assert(right(b));b.advance(1.6)}
-     assert(!right(b));eq(b.ammo,b.max);eq(b.extra,0);eq(last(b,'impact').targets,3);check(b);
+     assert(!right(b));eq(b.ammo,b.max);eq(b.extra,0);eq(last(b,'impact').targets,id==='A093'?1:3);check(b);
    }
  }
 });
@@ -123,7 +123,7 @@ test('counter, launch, split, backstab, whirlwind',()=>{
  eq(b.visual,'H005');b.reload();b.advance(.31);eq(b.visual,'H008');eq(b.score.range,75);right(b);b.advance(.2);eq(last(b,'impact').targets,5);eq(b.energy<10,true);eq(b.effects['击飞']>b.clock,true);
  const c=gun('C035','match',{behind:true});eq(c.hitValue(),135);eq(c.hitValue(true),253);
  const d=gun('C038','head',{targets:5});right(d);d.advance(.2);eq(last(d,'impact').targets,5);
- const f=gun('C032','challenge',{hp:5000});right(f);f.advance(.6);assert(f.effects['击飞']>0);
+ const f=gun('C032','challenge',{hp:5000});right(f);f.advance(.67);assert(f.effects['击飞']>0);
 });
 test('moon set and grenades',()=>{
  const b=gun('A124','bio',{set:4,hp:1});eq(b.reserve,210);assert(b.hitValue()>gun('A124','bio').hitValue());
@@ -139,6 +139,95 @@ test('deterministic timing',()=>{
   const a=gun(id),b=gun(id);
   a.down();b.down();a.advance(3.61);for(let j=0;j<361;j++)b.advance(.01);
   eq(a.stats.shots,b.stats.shots,id);
+ }
+});
+test('evidence and distinct bonus sources',()=>{
+ const ak=gun('A002');eq(ak.hitValue(),35);eq(ak.rate,8.6);
+ eq(gun('A002','bio').hitValue(),105);eq(gun('A064','bio').hitValue(),193);
+ eq(gun('A002','match',{armor:true}).hitValue(),28);
+ eq(gun('A113').reserve,87);eq(gun('A120').reserve,77);eq(gun('A078').reserve,35);
+ const bag=['A113','A120','A078','A113','A097'];
+ eq(gun('A113','match',{bag}).reserve,92);eq(gun('A002','match',{bag}).reserve,70);
+ eq(gun('A009','match',{bag}).reserve,gun('A009').reserve+5);
+ eq(gun('A097','challenge',{bag}).reserve,60);eq(gun('A097','challenge',{bag,shotgunBonus:7}).reserve,67);
+ eq(gun('A077','bio',{magazine:true,bioMag:true}).reserve,49);eq(gun('A041').w.pellets,6);
+ eq(gun('A086','bio').reserve,210);
+ eq(gun('A086','bio',{magazine:true}).reserve,350);
+ eq(gun('A086','bio',{bioMag:true}).reserve,280);
+ eq(gun('A086','bio',{magazine:true,bioMag:true}).reserve,420);
+ eq(gun('B039').w.ammoSource,'同期记录');
+ eq(gun('A093').max,36);eq(gun('A093','match',{goldProfile:'2016'}).max,35);
+});
+test('M4 helmet threshold is local to armour, position, range and mode',()=>{
+ const list=Object.values(data.weapons).filter(w=>w.features.helmetRange);
+ eq(list.length,14);
+ for(const w of list){
+   const b=gun(w.id,'match',{armor:true,metres:35,part:1,distance:2});
+   assert(b.hitValue()>=100,w.id);b.metres=35.001;
+   eq(b.hitValue(),Math.round(w.dmg.a[1]*.82),w.id);
+   b.metres=8;b.wall=true;
+   eq(b.hitValue(),Math.round(w.dmg.wa[1]*.82),w.id);
+ }
+});
+test('underbarrel pellets, direct grenade samples and safe misses',()=>{
+ const a=gun('A093','bio',{hp:1e6,targets:5});assert(right(a));
+ eq(last(a,'skill').bulletCount,5);eq(a.stats.damage,1000);
+ assert(!right(a));a.advance(1.5);a.distance=1;a.mark=()=>2;assert(right(a));
+ eq(a.stats.damage,1280);a.advance(1.5);a.mark=()=>0;right(a);eq(a.stats.damage,1280);
+ eq(a.stats.subshots,3);eq(a.ammo,a.max);check(a);
+ for(const [mode,armor,want] of [['match',false,102],['match',true,56],['bio',false,391]]){
+   const b=gun('A083',mode,{armor,hp:1e4});
+   assert(right(b));near(b.side,1);b.advance(.3);eq(b.stats.damage,want);
+   if(b.bio){b.advance(.69);assert(!right(b));b.advance(.01);assert(right(b))}
+ }
+});
+test('melee swing pairs and reach',()=>{
+ const a=gun('A064','match',{distance:1,metres:2.2});right(a);near(a.next,1.4);
+ a.advance(1.39);eq(a.stats.hits,1);assert(!right(a));a.advance(.01);
+ a.metres=2.21;assert(right(a));a.advance(1.4);eq(a.stats.hits,1);
+ for(const [id,t0,t1] of [['C006',.35,.2],['C022',.44,.48],['C023',.43,.1]]){
+   const b=gun(id);assert(b.tap());near(b.next,t0+t1);b.advance(t0-.001);eq(shots(b),0);
+   b.advance(.001);eq(shots(b),1);b.advance(t1);assert(b.tap());near(b.next,2*(t0+t1));
+ }
+ for(const uid of ['A077','A108'])eq(gun(uid).w.secondary,'butt');
+});
+test('charging, crate samples and independent ice conditions',()=>{
+ const b=gun('A110','match',{part:2,wall:true});
+ eq(b.hitValue(false,.12),0);eq(b.hitValue(false,.125),26);eq(b.hitValue(false,1),78);
+ press(b,.58);near(b.next,.98);b.advance(.37);b.tap();eq(b.stats.shots,1);
+ const c=gun('A110','challenge',{hp:100000,targets:7});right(c);
+ let values=[.3,.5,.1,.9];c.rand=()=>values.shift();
+ press(c,1.31);eq(last(c,'impact').targets,1);near(c.effects['冻结']-c.clock,5);
+ eq(c.stats.damage,c.w.dmg.h[0]*12);
+ const d=gun('A110','challenge',{hp:100000,targets:7});right(d);
+ values=[.1,.4,.93,.1];d.rand=()=>values.shift();
+ press(d,1.31);eq(last(d,'impact').targets,7);eq(d.effects['冻结'],undefined);
+});
+test('saw warmup, fuel duration, release and charging threshold',()=>{
+ const b=gun('C032','match',{hp:1e7});assert(b.down());
+ b.advance(.59);eq(shots(b),0);b.advance(.07);eq(shots(b),1);
+ b.advance(15.94);eq(shots(b),128);near(b.sawEnergy,0);assert(!b.down());
+ b.advance(.99);assert(!b.down());b.advance(.01);assert(b.down());b.advance(.66);
+ eq(shots(b),129);b.up();b.advance(5);eq(b.sawEnergy,1);
+});
+test('automatic feed, per-shot cycle, and first empty magazine',()=>{
+ const b=gun('B028','match',{autoReload:false});
+ for(let i=0;i<18;i++){b.tap();b.advance(1.4);check(b)}
+ eq(b.ammo,0);eq(b.reserve,0);eq(b.stats.reloads,0);eq(b.stats.shots,18);
+ const a=gun('B019');
+ for(let i=0;i<15;i++){assert(a.tap());a.advance(1.999);eq(a.tap(),false);a.advance(.001);check(a)}
+ eq(a.stats.shots,15);eq(a.ammo,0);eq(a.reserve,0);
+ const c=gun('B022','match',{autoReload:false});c.tap();c.advance(.2);assert(c.reload());c.advance(3);
+ eq(c.firstEmptyUsed,false);press(c,5);eq(c.ammo,0);
+ assert(c.loadTime<c.tm.reload);c.reload();c.advance(.1);c.swap();c.advance(1);assert(!c.firstEmptyUsed);
+ c.reload();c.advance(3);eq(c.firstEmptyUsed,true);eq(c.loadTime,c.tm.reload);check(c);
+});
+test('chicken pickup and dated triple modes',()=>{
+ const b=gun('A002','chicken');assert(!b.pickup());press(b,.8);b.reload();b.advance(3);
+ const r=b.reserve;assert(b.pickup());eq(b.reserve,r+5);assert(b.tap('p'));eq(b.reserve,60);
+ eq(b.pickup(),false);check(b);assert(!gun('B019','chicken').pickup());
+ for(const id of ['A132','B039']){
+   const a=gun(id);assert(right(a));a.tap();a.advance(.17);eq(a.stats.shots,3);check(a);
  }
 });
 let tried=0,events=0;

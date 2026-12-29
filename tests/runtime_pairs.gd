@@ -75,8 +75,8 @@ func sample_state(unit: RefCounted) -> Dictionary:
     out["events"] = []
     for ev in b.trace:
         out.events.append([ev.type,ev.time,ev.get("amount"),ev.get("bulletCount"),ev.get("hits")])
-    if b.ammo+b.reserve+b.stats.spent!=b.total_start+b.stats.returned:
-        mismatch("conservation",b.total_start+b.stats.returned,b.ammo+b.reserve+b.stats.spent)
+    if b.ammo+b.reserve+b.stats.spent!=b.total_start+b.stats.returned+b.stats.picked:
+        mismatch("conservation",b.total_start+b.stats.returned+b.stats.picked,b.ammo+b.reserve+b.stats.spent)
     if b.independent_hands and b.arms[0]+b.arms[1]!=b.ammo:
         mismatch("capacity",b.ammo,b.arms)
     return out

@@ -32,6 +32,7 @@
     <div class="lab-aux">
      <button id="labPrime">预充能量</button>
      <button id="labWarn">模拟怪物来袭</button>
+     <button id="labPickup" hidden>P 拾取补给</button>
      <button id="labQ">Q 切回</button>
      <button id="labV">V 战绩</button>
      <button id="labTarget">重置目标</button>
@@ -42,6 +43,11 @@
     <div id="labDetails">
       <h3>功能</h3><p id="labDesc"></p>
       <div id="labTuning"></div>
+      <details id="labEvidence" hidden>
+       <summary>弹量、散布与技能记录 <span id="labEvidenceCount"></span></summary>
+       <div id="labFindings"></div>
+       <p class="quiet">射击距离、姿态和靶面大小会影响记录。单次测得的命中率只作对照。</p>
+      </details>
       <div class="lab-source"><span id="labPolicy"></span><div id="labSources"></div></div>
     </div>
    </section>
@@ -93,6 +99,12 @@
     <details id="labGear">
      <summary>背包和形态 <span>变更后重新装载</span></summary>
      <div class="lab-checks">
+      <label id="altDistanceBox">距离判定 <select id="labMetres"></select></label>
+      <label id="rifleOneBox"><input type="checkbox" id="labDrake">魔龙骑士 +5</label>
+      <label id="rifleTwoBox"><input type="checkbox" id="labHalo">圣光骑士 +5</label>
+      <label id="sniperBox"><input type="checkbox" id="labFlame">炎魔 +5</label>
+      <label id="shotgunBox">末日额外备弹（假设）<input type="number" id="labShotgun" min="0" max="999" step="1" value="0"></label>
+      <label id="tyrantBox">主匣 <select id="labTyrant"><option value="strong">增强 36 / 72</option><option value="2016">同期 35 / 70</option></select></label>
       <label id="magBox"><input type="checkbox" id="labMag">对应弹匣</label>
       <label id="bioBox"><input type="checkbox" id="labBio">变异弹匣</label>
       <label id="roadBox"><input type="checkbox" id="labRoad">背包带 MK 路霸</label>

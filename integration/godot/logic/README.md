@@ -47,6 +47,9 @@ func _on_event(item: Dictionary) -> void:
 |模式|match 竞技、bio 变异、challenge 挑战、mech 机甲、head 大头刀战、chicken 小鸡快跑|
 |part|0 躯干、1 头部、2 腿部、3 腹部|
 |distance|0 近、1 中、2 远。相对距离档位用于伤害与散布试算|
+|metres|米数仅用于荣耀刺刀和部分 M4 头盔的距离门槛。未填时由 distance 档位取 1.5、20、40 米|
+|bag|额外持有的武器编号数组。魔龙骑士和圣光骑士各为步枪加 5 发备弹，炎魔咆哮为狙击枪加 5 发。当前持有的武器自动计入一次|
+|shotgunBonus|末日审判的背包霰弹加成未给出确切数量，默认 0，可传入演示值|
 |targets、hp|范围影响 1 到 7 人，基础靶生命可调|
 |armor、wall、behind、moving|护甲、隔墙、背身、移动|
 |ideal、seed|默认理想命中。传 false 使散布参与判定，用整数 seed 复现同一序列|
@@ -54,6 +57,14 @@ func _on_event(item: Dictionary) -> void:
 |autoReload、combined、kills|自动换弹、组合形态、已有击破数|
 |mutant、facing、late|变异模式指定 V001 至 V008 目标，方向 front、side、back、above 或 below，是否进入终极时刻|
 |charged|演示时预充技能能量。正常试算按命中和时间积累|
+
+## 特殊武器
+
+- FN2K暴君（A093）的主弹匣默认 36 / 72，传入 `{"goldProfile":"2016"}` 取同期 35 / 70。右键发射一发下挂霰弹，独立记录 5 颗弹丸的命中数。普通模式下挂 2 发，变异或挑战 4 发。
+- 小鸡快跑中捡到一只鸡时调用 `weapon.pickup()` 或 `weapon.tap("p")`。普通主武器补回最多 5 发备弹，已到上限时返回 false。
+- 鬼绞（C032）需要按住左键。预热 0.6 秒后连续结算。用 `saw_energy` 读取剩余能量，`saw_running` 读取锯击状态。松手后 5 秒能从 0 恢复到 1，重新启动至少需要 0.2。
+- 如意火铳（B019）每发复位 2 秒。雪球炮（B028）蓄力后松开，自动补入下一组。迅猛龙（B022）首次空匣换弹用时暂按普通时长的 65% 估计，装填成功后消耗机会。
+- 试算数值、触发限制和出处见规则包里的 `catalog/ammunition.csv`、`catalog/mechanical_sources.csv` 和 `catalog/accuracy.csv`。
 
 ## 变异角色
 
@@ -89,4 +100,4 @@ gun.gold_revive()
 
 独立规则包的根目录含 project.godot，进入该目录后执行 `godot --headless --path . --script res://logic/example.gd`。示例使用 AK47 验证换弹到点扣备弹、魔龙骑士验证免耗弹、铁甲体验证盾的正反面、终极母体验证掩体。
 
-配套测试对 3,571 组输入的 14,036 个状态检查点进行数值和事件比较。基准来自同一项目的网页试算。相同输入得到一致结果，原作隐藏公式仍无法独立确认。请在规则包的 catalog 下查看 godot_logic.csv、gameplay.csv、functions.csv、damage.csv 和 mutants.csv。
+配套测试对 3,669 组输入的 14,497 个状态检查点进行数值和事件比较。基准来自同一项目的网页试算。相同输入得到一致结果，原作隐藏公式仍无法独立确认。请在规则包的 catalog 下查看 godot_logic.csv、gameplay.csv、functions.csv、damage.csv 和 mutants.csv。

@@ -2,23 +2,24 @@
 import argparse,csv,io,json,re,math,collections
 from pathlib import Path
 from ledger import ROOT,table,read_rows,parents,CHAPTERS
+from ballistics import upgrade,audit
 CAT=ROOT/'catalog'
 FIELDS='威力 穿透 射速 精准 携带 稳定 范围'.split()
 SCORES='power penetrate speed accuracy mobility stability range'.split()
 KINDS='rifle sniper machine smg shotgun bow sidearm melee thrown'.split()
 DMG=set('h a m wall wa alt altA altM full fullM back backAlt backM backAltM'.split())
-LOW=set('reload swap interval cycleSwap burstReload burstInterval burstSwap lightFirst lightNext lightEnd wind recover charge spin empty energy surge challengeEnergy'.split())
+LOW=set('reload swap interval cycleSwap burstReload burstInterval burstSwap lightFirst lightNext lightEnd wind recover charge spin empty energy surge challengeEnergy lightWind lightRecover bladeCycle sawWarm sawRecharge'.split())
 DURABLE=set('A069 A078 A097 A113 A120 A125'.split())
 MOON=set('A124 B037 C036 D018'.split())
 TIER_START={'C035':4,'A117':10,'A118':16,'B036':19,'A121':22,'C038':25}
 SCOPE=set('A008 A048 A056 A063 A070 A084 A104 A105 A135 B030 B033'.split())
-BURST=set('A011 A019 A076 B001 B032'.split())
+BURST=set('A011 A019 A076 A132 B001 B032 B039'.split())
 SPIN=set('A023 A031 A049 A068'.split())
-GRENADE=set('A051 A083 A093'.split())
+GRENADE=set('A051 A083'.split())
 TWIN=set('A086 A101 A124'.split())
 PAIRED=set('A040 A058 A061 A134 B009 B010 B013 B025 B037'.split())
-BLADE=set('A003 A004 A033 A035 A038 A050 A060 A064 A096 A097 A102 A108 A113 A116 A120 A127 B006 B036'.split())
-STOCK=set('A080 A100 A128'.split())
+BLADE=set('A003 A004 A033 A035 A038 A050 A060 A064 A096 A097 A102 A113 A116 A120 A127 B006 B036'.split())
+STOCK=set('A077 A080 A100 A108 A128'.split())
 COUNTER=set('C025 C026 C028 C029'.split())
 ALT=set('A110 A125 B014 B020 B028'.split())
 FAST=set('A064 A065 A080 A108 A113 A115 A118 A120 A121 A123 A127 A128 B006 B026 B036'.split())
@@ -36,38 +37,42 @@ ADDITIONS={
  'A053':'激光辅助瞄准。',
  'A056':'爆炸弩箭。换弹约 1.2 秒。',
  'A060':'常规备弹 80。演示支持步枪弹匣和变异弹匣的独立加成。',
- 'A064':'快速切换与换弹，右键刀击。',
+ 'A064':'快速切换与换弹。右键刺刀距离 2.2 米，出刀至再次可用共 1.4 秒。',
+ 'A077':'每发 6 颗，逐发装填。右键使用枪托近战。',
  'A069':'增加机枪备弹。初始 180／230 已计本枪加成，变异再加一个备用弹匣。个人经验与 GP 加 100%，同房间加 30%。',
- 'A078':'击杀时补入当前弹匣。变异每次 5 发，其余每次 1 发，补至上限。瞬狙另记。',
- 'A083':'榴弹独立计数，变异 5 发，其他模式 1 发。',
- 'A086':'左右键各控制一支，按住两键齐射。单手每秒 11 发。',
- 'A093':'变异和挑战各有 4 发榴弹，其他模式 2 发。',
+ 'A078':'背包中的狙击枪各增加 5 发备弹。击杀时补入当前弹匣，变异每次 5 发，其余每次 1 发，补至上限。瞬狙另记。',
+ 'A083':'榴弹独立计数，每次间隔 1 秒。变异 5 发，其他模式 1 发。正中无甲 102、有甲 56、变异 391。',
+ 'A086':'左右键各控制一支，按住两键齐射。单手每秒 11 发。变异双手合计 70／210，带冲锋枪弹匣 70／350，再加变异弹匣 70／420。',
+ 'A093':'右键下挂霰弹，每发 5 颗。变异、挑战各 4 发，其余 2 发。主匣同期 35／70，增强档取年份未核的图鉴 36／72。',
  'A095':'整条弹量连续使用。机枪弹匣与变异弹匣各追加 100 发，雷霆之怒额外增加 50 发。',
- 'A097':'挑战和变异可积攒能量。变异觉醒打 1 次，挑战可连续打多次，挑战另加两个备用弹匣。右键刺刀。',
+ 'A097':'挑战和变异可积攒能量。变异觉醒打 1 次，挑战可连续打多次，挑战另加两个备用弹匣。右键刺刀。全背包霰弹备弹增量未核，默认不计。',
  'A101':'左右手可独立开火或齐射。',
  'A106':'全景瞄具。开镜时减少散布。',
- 'A108':'辅助准星、快速切换、近战攻击。',
- 'A110':'按住左键蓄力增加伤害与穿透。挑战右键切换冰霜箭，减速且有机会触发范围暴击。蓄力提高暴击率。',
- 'A113':'挑战龙威持续 12 秒，移速增加 50%，射击不耗弹。范围内队友受益 6 秒。变异、机甲和小鸡快跑自身免耗弹 8 秒。V 查看战绩。',
+ 'A108':'辅助准星、快速切换、右键枪托近战。',
+ 'A110':'蓄力至 1/8 后可穿箱，蓄力发射后至少间隔 0.4 秒。挑战右键切换冰霜箭，满蓄冻结约 85%，持续约 5 秒。范围伤害另按 25% 试算。',
+ 'A113':'本枪备弹加 10，背包所有步枪各加 5。挑战龙威持续 12 秒，移速增加 50%，射击不耗弹。范围内队友受益 6 秒。变异、机甲和小鸡快跑自身免耗弹 8 秒。V 查看战绩。',
  'A115':'机甲模式飞行时间翻倍，飞行速度提高 30%。在背包里也生效。',
  'A117':'开镜自动蓄力，满蓄提高威力与穿透。变异和挑战增加穿透。多目标命中可触发连杀记录。',
  'A118':'变异、挑战和机甲右键开启狂热，持续 2.5 秒，移速增加 40%。挑战还会恢复生命。',
- 'A120':'爆头击杀向当前弹匣补 2 发。右键能量刃。挑战、变异和机甲能量充满可释放贯穿一列目标的风暴。',
+ 'A120':'背包所有步枪各加 5 发备弹。爆头击杀向当前弹匣补 2 发。右键能量刃。挑战、变异和机甲能量充满可释放贯穿一列目标的风暴。',
  'A121':'攻击充能，最多储存 3 发暴怒弹。右键切换后用左键发射。机甲模式撕裂首次 132，后续每秒 100，共 4 秒。',
  'A124':'左右独立开火，齐射同时消耗两发。',
  'A125':'蓄力提高伤害与穿透。挑战可切换冰霜箭，满蓄必定触发范围暴击和冻结。阵亡不掉落。',
  'A127':'刺刀，挑战可用战场急救。增强档加入 2017 年的快速切枪、快速换弹。',
  'A128':'枪托近战与快速换弹，挑战可用战场急救。',
+ 'A132':'支持三连发。2016 年有三连发记录，切换按键按 2017 年说明。',
  'B014':'蓄力后松开发射，弹丸有爆破范围。',
  'B016':'激光瞄具辅助。',
- 'B019':'单发后有重新装填的停顿。',
+ 'B019':'每发约 2 秒复位。最后一发同时装入下一组，不再重复等待。',
+ 'B022':'第一次空匣装填加速。实际加速量未知，演示按常规用时的 65% 估计。',
  'B020':'蓄力后松开发射爆破弹丸。',
- 'B028':'按住蓄力，松开发射雪球。',
+ 'B028':'按住蓄力，松开发射雪球。面板 6／12，按同期连续发射记录自动补入。',
  'B032':'右键在单发与三连发间切换。三连发约每 0.5 秒一组，换弹缩短至 2 秒。',
  'B034':'先按住右键，再按左键。每次按下只发射一发。',
  'B036':'左键射击，右键使用随附的近战刀。',
  'B038':'命中概率爆炸，另有炸膛风险。试算概率单列为估计。',
- 'C032':'按住左键持续攻击，右键重击附带击飞。',
+ 'B039':'单匣 20 发，备弹 40 发。三连发按键和组间隔采用演示设定。',
+ 'C032':'左键预热 0.6 秒后每秒锯击 8 次，连续 16 秒。5 秒回满，至少恢复至 20% 后再启动。右键重击击飞。',
  'C035':'R 切换拆分与组合。背身命中有加成。挑战通过时间和击杀积攒烈风，右键发送直线旋风并击飞。',
  'C038':'背刺有额外伤害。挑战和大头刀战右键触发近身群攻。',
  'D002':'对面向爆点的模拟目标遮蔽视野，不造成伤害。',
@@ -111,10 +116,11 @@ def asnum(r):
     return {e:float(r[k]) for k,e in zip(FIELDS,SCORES) if r[k]}
 def clamp(v,lo,hi):return min(hi,max(lo,v))
 def uidset(items):return set(items.split())
-def labels(k):return {'blade':'刺刀','butt':'枪托','bladeFX':'能量刃','viper':'近战刀','sight':'开关瞄具','zoom':'切换瞄准倍率','scopeCharge':'开镜蓄力','burst':'三连发切换','spin':'按住预热','hold':'按住待击','grenade':'下挂榴弹','dual':'右手开火','tip':'切换箭头','dash':'狂热','rage':'暴怒模式','heavy':'重击','parry':'重击／一闪','lift':'重击击飞','gale':'重击／烈风','spinKick':'重击／龙卷风','none':'无独立副动作'}[k]
+def labels(k):return {'blade':'刺刀','butt':'枪托','bladeFX':'能量刃','viper':'近战刀','sight':'开关瞄具','zoom':'切换瞄准倍率','scopeCharge':'开镜蓄力','burst':'三连发切换','spin':'按住预热','hold':'按住待击','grenade':'下挂榴弹','underbarrel':'下挂霰弹','dual':'右手开火','tip':'切换箭头','dash':'狂热','rage':'暴怒模式','heavy':'重击','parry':'重击／一闪','lift':'重击击飞','gale':'重击／烈风','spinKick':'重击／龙卷风','none':'无独立副动作'}[k]
 def special(uid,kind):
     if uid in SPIN:return 'spin'
     if uid in GRENADE:return 'grenade'
+    if uid=='A093':return 'underbarrel'
     if uid in TWIN:return 'dual'
     if uid in BURST:return 'burst'
     if uid in SCOPE:return 'sight'
@@ -162,7 +168,8 @@ def timing(uid,kind,score,obs,mag):
         mode='cylinder';re=2.68
     if uid in ALT:mode='quiver';re=1.36
     if uid=='A095':re=0;mode='pool'
-    if uid=='B019':mode='singleCycle'
+    if uid=='B019':mode='singleCycle';re=obs['singleReload']
+    if uid=='B028':mode='stream';re=0
     # Prefer the fastest *like-for-like* measured rate. Cycles with a weapon
     # switch are separate from continuous shooting, as are scoped shots.
     rates=[]
@@ -170,6 +177,7 @@ def timing(uid,kind,score,obs,mag):
     if 'rpm' in obs:rates.append(obs['rpm']/60)
     if 'interval' in obs:rates.append(1/obs['interval'])
     if 'empty' in obs:rates.append(mag/obs['empty'])
+    if 'lightWind' in obs and 'lightRecover' in obs:rates.append(1/(obs['lightWind']+obs['lightRecover']))
     rate=max(rates) if rates else guess_rate(kind,score.get('speed',42.8),uid)
     result={'reload':round(obs.get('reload',re),3),'swap':round(obs.get('swap',sw),3),
         'rate':round(rate,5),'rateReported':bool(rates),'load':mode,
@@ -181,6 +189,7 @@ def timing(uid,kind,score,obs,mag):
 
 def estimate_hit(uid,kind,score):
     p=score.get('power',0)
+    if uid=='A002':return 35
     if kind=='thrown':return round(p*1.06) if uid!='D002' else 0
     if kind=='melee':return 45 if uid=='C039' else int(clamp(round(72+(p-86)*1.36),30,90))
     if kind=='sniper':return round(114+(p-93.97)*(16.38 if p>93.97 else 3.5))
@@ -207,6 +216,7 @@ def damage(uid,kind,score,o,alt):
     ar=1 if kind in ('melee','bow','thrown') else .965 if hard else .68 if kind=='smg' else .787
     wall=clamp(score.get('penetrate',15)/100-.15,.08,.88)
     a=scale('a',h,ar)
+    if uid=='A002' and not o.get('a'):a[0]=28
     m=scale('m',h,3.7 if hard else 3)
     scale('wall',h,wall);scale('wa',a,wall)
     if alt in ('blade','bladeFX','viper','butt','heavy','lift','gale','parry','spinKick'):
@@ -236,7 +246,7 @@ def main_label(uid,kind,auto):
     return '按住连发' if auto else '单发'
 def load_label(t):
     return {'none':'不换弹','mag':'整匣换弹','shell':'逐发补入','single':'投出后耗尽','cylinder':'整组补弹',
-            'pool':'连续弹池','quiver':'补充弹药','singleCycle':'逐次复位'}[t]
+            'pool':'连续弹池','stream':'连续补入','quiver':'补充弹药','singleCycle':'逐次复位'}[t]
 def build():
     report,sites=obs()
     rows=read_rows()
@@ -285,7 +295,8 @@ def build():
         if 'reload' in origin:counters['reload']+=1
         if uid in FALLBACK:counters['fallback']+=1
         if tm['rateReported']:counters['rate']+=1
-        if source in ['同期评测','同期评测取高值','图鉴']:counters['ammo']+=1
+        if uid in audit() and audit()[uid]['依据'] in ('同期双数','同期弹池'):counters['datedAmmo']+=1
+        if uid in audit() and audit()[uid]['依据']!='全估值':counters['ammo']+=1
         if pn['弹药数']:counters['panelAmmo']+=1
         if report[uid]:counters['reviewed']+=1
         if alt!='none':counters['alternate']+=1
@@ -300,6 +311,9 @@ def build():
             'description':' '.join(skills),'known':info,'values':o,'origin':origin,'refs':[n['key'] for n in report[uid]],
             'panelUrl':pn['属性出处'],'refUrl':r['source']}
         if uid in ('C035','A117'):attr['changed']=asnum(panels['H001' if uid=='C035' else 'H002'])
+        upgrade(attr)
+        if attr['spreadNotes']:counters['spread']+=1
+        if attr['cluster']:counters['spreadModel']+=1
         rules[uid]=attr
     assert len(rules)==240 and set(report)<=rules.keys()
     data={'version':1,'modes':MODES,'intro':'同条件下优先取较强的公开数值。图鉴评分和试算伤害分开。无实测的时长、倍率、散布与技能细节使用演示估计。',
@@ -330,9 +344,9 @@ def documents(data):
              tm['swap'],round(tm['rate'],3) if kind!='thrown' else '',w['pellets'] if isgun else '',
              s.get('accuracy',''),s.get('stability',''),s.get('penetrate',''),s.get('range',''),
              w['scoreId'] if w['scoreId']!=uid else '本款',dmg['h'][0],dmg['h'][1],dmg['a'][0],dmg['m'][0],
-             dmg['alt'][0] if 'alt' in dmg else '',w['known'] or '无直接实测',primary,w['altName'],skill,
+             dmg['alt'][0] if 'alt' in dmg else '',w['known'] or '无直接读数',primary,w['altName'],skill,
              w['description'],w['panelUrl'] or w['refUrl'],' | '.join(srcs)])
-        for key,label in [('h','竞技'),('a','有甲'),('wall','穿透'),('wa','穿透有甲'),('m','变异'),('alt','近战副击'),('altA','近战副击有甲'),('altM','近战副击变异'),('full','满蓄'),('fullM','满蓄变异'),('back','背后'),('backAlt','背后重击'),('backM','变异背后'),('backAltM','变异背后重击')]:
+        for key,label in [('h','竞技'),('a','有甲'),('wall','穿透'),('wa','穿透有甲'),('m','变异'),('ma','有甲变异'),('alt','近战副击'),('altA','近战副击有甲'),('altM','近战副击变异'),('full','满蓄'),('fullM','满蓄变异'),('back','背后'),('backAlt','背后重击'),('backM','变异背后'),('backAltM','变异背后重击')]:
             if key not in dmg:continue
             if kind in ('melee','thrown') and key in ('wall','wa'):continue
             if kind=='thrown' and key=='a':continue

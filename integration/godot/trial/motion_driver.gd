@@ -230,7 +230,7 @@ func _on_weapon(e: Dictionary) -> void:
             # take can be a melee hit, unrelated to placing a medical pack.
             if weapon.gold and weapon.gold.skill and weapon.challenge and not weapon.w.fSkill and e.message.begins_with(weapon.gold.book.skills[weapon.gold.skill].label):
                 return
-            if weapon.w.secondary == "grenade":
+            if weapon.w.secondary in ["grenade","underbarrel"]:
                 _motion("alt",0.58)
             else:
                 _motion("skill" if hero.record.clips.has("skill") else "alt")
@@ -241,13 +241,22 @@ func _on_weapon(e: Dictionary) -> void:
         "revive":
             _motion("draw",maxf(0.04,weapon.timing.swap))
         "swing":
+            if weapon.id=="C032" and not e.alt:
+                # Eight damage pulses per second share a single braced grip.
+                _motion("slash",0.36,0.46,1.0)
+                return
             var key := "power" if e.alt and weapon.melee else "alt" if e.alt else "slash"
             _motion(key,maxf(0.18,weapon.primary_ready-weapon.clock))
             delay = minf(e.lag,duration*0.9)
         "throw":
             _motion("throw",0.55,0.49,1.0)
         "hold":
-            if hero.record.clips.has("spin"):
+            if weapon.id=="C032":
+                if weapon.saw_start>=0:
+                    _motion("slash",weapon.values.sawWarm,0.0,0.46)
+                else:
+                    _motion("slash",0.31,0.46,1.0)
+            elif hero.record.clips.has("spin"):
                 _motion("spin",weapon.timing.spin)
         "impact":
             if enemy and weapon.hp == 0:
@@ -290,6 +299,10 @@ func _refresh_hero() -> void:
         return
     if now<tail_until and tail_shot>0:
         _pose(hero,"shoot",tail_shot)
+        return
+    if weapon.id=="C032" and weapon.saw_running and weapon.held:
+        var phase: float = (now-weapon.saw_start-weapon.values.sawWarm)*weapon.rate
+        _at(hero,"slash",0.46+0.037*sin(phase*TAU))
         return
     if weapon.thrown and weapon.held and weapon.ammo > 0:
         _at(hero,"throw",minf(0.44,0.44*(now-_advance_time)/0.45))
@@ -385,7 +398,15 @@ func down(key: String) -> bool:
 func up(key: String) -> bool:
     if not weapon:
         return false
+    var saw := key=="left" and weapon.id=="C032" and weapon.saw_start>=0
+    var warming := saw and not weapon.saw_running
     var ok := weapon.up(key)
+    if ok and saw:
+        if warming:
+            var amount := clampf((weapon.clock-_advance_time)/maxf(duration,0.01),0,1)
+            _motion("slash",0.15,0.46*amount,0.0)
+        else:
+            _motion("slash",0.31,0.46,1.0)
     _refresh()
     return ok
 

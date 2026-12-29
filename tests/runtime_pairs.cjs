@@ -100,5 +100,34 @@ for(const goldProfile of ['2016','strong'])for(const id of ['A127','A031','A057'
   }
 }
 run('A127','challenge',{goldIds:['A127','B009','C011','D009'],temporary:['B009']},['tap f',['goldPickup',true],.2,'goldDown','goldRevive','goldDown','goldRevive','goldDown','goldRevive']);
+const bag=['A078','A113','A097','A120','A113'];
+for(const id of ['A002','A009','A064','A077','A078','A086','A097','A113','A120']){
+ for(const mode of ['match','bio']){
+  run(id,mode,{bag,magazine:true,bioMag:true,shotgunBonus:7,metres:2.2},
+      ['tap right',.65,null,1.3,'tap left',1.1,'tap r',2.7,null,'tap right',1.2]);
+ }
+}
+for(const w of Object.values(data.weapons)){
+ if(w.features.helmetRange)run(w.id,'match',{armor:true,part:1,distance:2,metres:35},
+  ['tap left',.2,null,['target',{metres:35.01}],'tap left',.16,null,['target',{metres:8,wall:true}],'tap left',.21]);
+ if(w.cluster.length)run(w.id,'match',{ideal:false,hp:8000,seed:537},
+  ['down left',.14,null,.35,null,.71,'up left',.48,null,'tap left',.19,'tap left',.2]);
+}
+for(const id of ['A093','A083','A051'])for(const mode of ['bio','match','challenge']){
+ for(const goldProfile of ['2016','strong'])run(id,mode,{armor:true,targets:3,hp:9000,ideal:false,seed:2,goldProfile},
+    ['tap right',.29,null,.7,'tap right',.02,'tap right',.6,null,['target',{distance:1}],'tap right',1.51,'tap right',1.7]);
+}
+for(const id of ['C006','C022','C023'])run(id,'bio',{hp:1e6},
+ ['down left',.4,null,1.6,'up left',.88,'tap right',.9,null,.94]);
+for(const id of ['A132','B039'])run(id,'match',{},['tap right','tap left',.11,null,.07,null,.49,'tap left',.1,'tap q',1.3]);
+for(const power of [0,.124,.125,.45,.99,1])for(const mode of ['challenge','bio','match']){
+ run('A110',mode,{hp:1e5,seed:10,wall:true,part:2,armor:true,targets:7},
+   ['tap right','down left',1.3*power,null,'up left',.36,null,'tap left',.5,['target',{wall:false}],'down left',1.31,'up left',.1]);
+}
+run('A002','chicken',{},['pickup','down left',.77,'up left','tap r',2.45,null,'pickup',null,'tap p','pickup']);
+run('C032','match',{hp:1e6},['down left',.58,null,.08,null,15.94,null,.98,'down left',.02,'down left',.66,null,'up left',5.01]);
+run('B028','match',{autoReload:false},Array.from({length:19},()=>['tap left',1.4,null]).flat());
+run('B019','match',{},Array.from({length:15},()=>['tap left',1.99,null,'tap left',.01,null]).flat());
+run('B022','match',{autoReload:false},['tap left',.71,'tap r',3,'down left',3.1,'up left',null,'tap r',.2,'tap q',1,'tap r',.71,null,1.49,null,'down left',2.84,'up left','tap r',.3,null,2.1]);
 assert(cases>=(sample?200:3360));
 to.end(()=>console.log('PAIRS',cases,'operations',steps,'checkpoints',checkpoint));

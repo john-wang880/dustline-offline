@@ -72,7 +72,9 @@ def page(rows, mode, source,partial=False):
     from rules import build
     from atlas import FX_HIGHLIGHTS
     from profiles import get as mutation_data
+    from ballistics import annotations
     game=build()
+    game['references']=annotations()
     game['mutation']=mutation_data()
     game['gold']=json.loads((ROOT/'catalog/gold.json').read_text())
     game['opponents']={k:'data:image/webp;base64,'+enc((ROOT/'portraits'/(k+'.webp')).read_bytes())

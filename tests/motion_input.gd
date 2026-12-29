@@ -68,6 +68,16 @@ func weapon_sample(key: String) -> void:
     elif w.timing.charge>0 and w.id!="A117":
         driver.advance(w.timing.charge+0.06)
         proof(w.stats.shots==0 and body._field(9)<0.01 and w.charge==1.0,"hold to charge")
+    elif w.id=="C032":
+        proof(body.selected=="slash" and w.stats.shots==0,"saw warm up")
+        driver.advance(0.58)
+        proof(w.stats.shots==0 and not w.saw_running,"no early contact")
+        driver.advance(0.13)
+        proof(w.stats.shots==1 and w.saw_running,"first saw contact")
+        var braced := body.frame_number()
+        driver.advance(0.54)
+        proof(w.stats.shots==5 and w.pending and absi(body.frame_number()-braced)<=2,"held saw grip")
+        proof(w.saw_energy<1.0,"saw energy starts after warm up")
     elif w.melee:
         proof(body.selected=="slash","swing")
     else:
@@ -83,6 +93,9 @@ func weapon_sample(key: String) -> void:
     frame()
     driver.advance(1.7)
     proof(w.stats.shots>=1,"strike")
+    if w.id=="C032":
+        # Sixth pulse began just before release. Its pending contact must resolve exactly once.
+        proof(w.stats.shots==6 and not w.pending and body.selected=="aim" and w.saw_energy==1,"saw release")
     if w.thrown:
         proof(w.ammo==0 and body.selected=="recover","no return to full hand")
     frame()
@@ -134,7 +147,7 @@ func mutation_sample(key: String) -> void:
     if key=="V005":
         proof(model.selected=="block","shield with hold")
         driver.tap("left")
-        proof(w.stats.damage==34,"mitigation")
+        proof(w.stats.damage==18,"mitigation")
         driver.advance(3.8)
         proof(not w.enemy.shield,"energy depleted")
         driver.advance(0.68)
@@ -169,7 +182,7 @@ func main() -> void:
         quit(1)
         return
     var sample := "sample" in args
-    var picks := "A002 A097 A035 A023 A113 A117 A120 A125 B028 B036 C025 C035 D010 D016".split(" ")
+    var picks := "A002 A097 A035 A023 A113 A117 A120 A125 B028 B036 C025 C032 C035 D010 D016".split(" ")
     var n := 0
     for key in rules.weapon_ids():
         if sample and key not in picks:
