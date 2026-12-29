@@ -1,0 +1,165 @@
+{
+  "id": "A117",
+  "name": "M96影刺",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/wq/675113.html",
+  "static": {
+    "meshes": 16,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 15806,
+    "triangles": 30284,
+    "work": "暮影 · 红宝石光阑"
+  },
+  "fx": {
+    "meshes": 16,
+    "moving": 7,
+    "effects": 4,
+    "vertices": 15806,
+    "triangles": 30284,
+    "work": "暮影 · 红宝石光阑"
+  },
+  "held": {
+    "id": "A117",
+    "operator": "P019",
+    "name": "M96影刺",
+    "actor": "泊湾",
+    "frames": 204,
+    "preview": 35,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 25,
+        "seconds": 1.0
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 26,
+        "end": 41,
+        "seconds": 0.625
+      },
+      {
+        "key": "zoom",
+        "title": "开镜蓄力",
+        "start": 42,
+        "end": 69,
+        "seconds": 1.14
+      },
+      {
+        "key": "shoot",
+        "title": "射击",
+        "start": 70,
+        "end": 114,
+        "seconds": 1.84
+      },
+      {
+        "key": "reload",
+        "title": "整匣换弹",
+        "start": 115,
+        "end": 187,
+        "seconds": 3.0
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 188,
+        "end": 204,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 3,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 17,
+    "vertices": 30647,
+    "seconds": 8.89,
+    "translation_error": 1.6408e-05,
+    "axis_error": 4.3076e-05,
+    "prop_error": 3.0531e-05,
+    "arm_step": 15.657,
+    "wrist_step": 0.035848,
+    "edition_meshes": 20,
+    "edition_motion": 11,
+    "clips": 7,
+    "nodes": 96,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 408,
+    "error": 4.837981560727523e-07
+  },
+  "foreglb": {
+    "id": "A117",
+    "name": "M96影刺",
+    "rig": "P019",
+    "frames": 204,
+    "takes": 6,
+    "joints": 55,
+    "meshes": 24,
+    "triangles": 58192,
+    "camera_frames": 408,
+    "camera_error": "4.99860988e-07",
+    "pose_delta": 0,
+    "path": "foreglb/A117.glb",
+    "bytes": 5749864,
+    "sha256": "b257561a71489cd3be887fc584b85e8605a09f3bc38691961559b64548fc480e",
+    "source_bytes": 8695028,
+    "source_sha256": "9e969f938022377612604e932cc06e35098154b0974a229a8b430f9f3d0b7dd7"
+  },
+  "files": {
+    "studio": {
+      "path": "studio/A117.blend",
+      "bytes": 1301426,
+      "sha256": "c984dc850465b31ee5f50ebee4f50a0924ef89df4b40507c6da43df077087669"
+    },
+    "glb": {
+      "path": "glb/A117.glb",
+      "bytes": 3328320,
+      "sha256": "109653de23c923726228dd8f5dc7746acb34c9b0e5119df40de695499f732516"
+    },
+    "stills": {
+      "path": "stills/A117.png",
+      "bytes": 1292197,
+      "sha256": "bdf707ed0390bf8179c864f76dcb3ea9e5c488ab11db3d4508a03a292b4152ec"
+    },
+    "action": {
+      "path": "action/A117.blend",
+      "bytes": 1379819,
+      "sha256": "5c7d93517313c7024c4fe1a50e0d2bc8a34f9ec06d957722501237da99d0dc8c"
+    },
+    "actionglb": {
+      "path": "actionglb/A117.glb",
+      "bytes": 3577916,
+      "sha256": "4f3e0a903a8790e1b85b299cbe08dbecf704251419743fc446ba8f9a45a46636"
+    },
+    "effects": {
+      "path": "effects/A117.png",
+      "bytes": 1433931,
+      "sha256": "1047ef86817a528f59d1c844709ac2d95430beee82cb4a1fa22f7727744ed7ad"
+    },
+    "equipped": {
+      "path": "equipped/A117.blend",
+      "bytes": 2705346,
+      "sha256": "6108685c2b546d96343fa20be1220224bc813dca64af0903aec7810d891cf550"
+    },
+    "playback": {
+      "path": "playback/A117.glb",
+      "bytes": 8695028,
+      "sha256": "9e969f938022377612604e932cc06e35098154b0974a229a8b430f9f3d0b7dd7"
+    },
+    "foreground": {
+      "path": "foreground/A117.blend",
+      "bytes": 2688171,
+      "sha256": "b548cd103c70be84526a75d3f1a268a77ffa04a64a7d15cb80e46489ea792782"
+    },
+    "foreglb": {
+      "path": "foreglb/A117.glb",
+      "bytes": 5749864,
+      "sha256": "b257561a71489cd3be887fc584b85e8605a09f3bc38691961559b64548fc480e"
+    }
+  }
+}

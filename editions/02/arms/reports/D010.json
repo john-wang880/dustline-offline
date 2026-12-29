@@ -1,0 +1,158 @@
+{
+  "id": "D010",
+  "name": "南瓜高爆",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/tzwq/443771.html",
+  "static": {
+    "meshes": 6,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 9104,
+    "triangles": 17936,
+    "work": "金秋 · 星灯"
+  },
+  "fx": {
+    "meshes": 6,
+    "moving": 3,
+    "effects": 3,
+    "vertices": 9104,
+    "triangles": 17936,
+    "work": "金秋 · 星灯"
+  },
+  "held": {
+    "id": "D010",
+    "operator": "P028",
+    "name": "南瓜高爆",
+    "actor": "燕尾",
+    "frames": 101,
+    "preview": 24,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 14,
+        "seconds": 0.55
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 15,
+        "end": 30,
+        "seconds": 0.625
+      },
+      {
+        "key": "throw",
+        "title": "蓄势与投出",
+        "start": 31,
+        "end": 68,
+        "seconds": 1.54
+      },
+      {
+        "key": "recover",
+        "title": "收手",
+        "start": 69,
+        "end": 84,
+        "seconds": 0.61
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 85,
+        "end": 101,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 6,
+    "meshes": 17,
+    "vertices": 28683,
+    "seconds": 6.09,
+    "translation_error": 3.918e-06,
+    "axis_error": 1.3828e-05,
+    "prop_error": 6.1e-07,
+    "arm_step": 46.838,
+    "wrist_step": 0.186915,
+    "edition_meshes": 9,
+    "edition_motion": 6,
+    "clips": 6,
+    "nodes": 84,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 202,
+    "error": 1.8082695520269226e-07
+  },
+  "foreglb": {
+    "id": "D010",
+    "name": "南瓜高爆",
+    "rig": "P028",
+    "frames": 101,
+    "takes": 5,
+    "joints": 55,
+    "meshes": 13,
+    "triangles": 48820,
+    "camera_frames": 202,
+    "camera_error": "1.36210734e-07",
+    "pose_delta": 0,
+    "path": "foreglb/D010.glb",
+    "bytes": 4455316,
+    "sha256": "1ff40924af0efd83e11ff20fe6dd43be5ef2f0b29434e3cedc9257562ae7ad45",
+    "source_bytes": 7062644,
+    "source_sha256": "831aec41926034deaa0ccb90e4cc13774a98bff2a19dd77baf5b8dbc39777388"
+  },
+  "files": {
+    "studio": {
+      "path": "studio/D010.blend",
+      "bytes": 1047541,
+      "sha256": "b5b74ca3a00c1c0c85ca3be91cf48e161b3f831bfc03a0fb27db42e3d13c9412"
+    },
+    "glb": {
+      "path": "glb/D010.glb",
+      "bytes": 2115732,
+      "sha256": "8d0598813aa9dd7f79344d6dde1674cb5e9214d4c487eff273003e363688bb12"
+    },
+    "stills": {
+      "path": "stills/D010.png",
+      "bytes": 4763775,
+      "sha256": "4204a78a47370ace47c2d6f588a3d862df2ef246fb42a4956ee2b57238ad24b3"
+    },
+    "action": {
+      "path": "action/D010.blend",
+      "bytes": 1154471,
+      "sha256": "21c2a6c956f66d15a59782a99dde20befa6f7140d36859f79ab778ffc529786c"
+    },
+    "actionglb": {
+      "path": "actionglb/D010.glb",
+      "bytes": 2586740,
+      "sha256": "89839f0ff233c81f738bc9e4722e5daf19a21d8d440a5d892c4081d55353bd51"
+    },
+    "effects": {
+      "path": "effects/D010.png",
+      "bytes": 1890038,
+      "sha256": "9864ae70054c4c529f123837fd108f76b50b82886e7d787004e1a906ab12dade"
+    },
+    "equipped": {
+      "path": "equipped/D010.blend",
+      "bytes": 2381196,
+      "sha256": "49ae7f072475e2d176f4117ffff3787eaa7483b3c8996fda1c992ddae75602bd"
+    },
+    "playback": {
+      "path": "playback/D010.glb",
+      "bytes": 7062644,
+      "sha256": "831aec41926034deaa0ccb90e4cc13774a98bff2a19dd77baf5b8dbc39777388"
+    },
+    "foreground": {
+      "path": "foreground/D010.blend",
+      "bytes": 2362139,
+      "sha256": "ed7389ed7a78c6ea97e43fc2991eeac9f843b027b9d2361eb249a043e0a33139"
+    },
+    "foreglb": {
+      "path": "foreglb/D010.glb",
+      "bytes": 4455316,
+      "sha256": "1ff40924af0efd83e11ff20fe6dd43be5ef2f0b29434e3cedc9257562ae7ad45"
+    }
+  }
+}
