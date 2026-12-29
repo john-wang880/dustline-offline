@@ -1,6 +1,6 @@
 extends "res://tests/combat_hands.gd"
 
-const REVISED=["A002","A009","A012","A034","A069","A093","A097","A113","A120","C002","C035","D001"]
+const REVISED=["A002","A009","A012","A034","A069","A093","A097","A113","A120","B036","C002","C021","C025","C035","D001"]
 
 func inspect():
 	var frames=0
@@ -39,7 +39,7 @@ func inspect():
 		check(last==p.entry.frames and seen.size()==lamps.size(),"all emitters active "+id)
 		if id=="A113":
 			check(p.span("shoot")==[24,43] and p.span("reload")==[109,144],"shorter draw and reload %s %s"%[p.span("shoot"),p.span("reload")])
-	check(tracks==60 and effects==60 and frames==1772 and count==69,"twelve updated timelines")
+	check(tracks==77 and effects==77 and frames==2087 and count==85,"fifteen updated timelines")
 
 func deployed():
 	place("A097")

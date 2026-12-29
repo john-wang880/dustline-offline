@@ -31,8 +31,9 @@ PULSES = {
     'A097': [3, 9],
     'A113': [3, 6, 8, 11],
     'A120': [3, 5, 8, 10, 12],
+    'B036': [3, 8, 13],
 }
-ITEMS = sorted([*PULSES, 'C002', 'C035', 'D001'])
+ITEMS = sorted([*PULSES, 'C002', 'C021', 'C025', 'C035', 'D001'])
 
 
 def rows(path):
@@ -80,13 +81,13 @@ def static_placements(src, model, sections, grip):
         offset += 48*count + 4*ni
     assert offset == len(raw)
     fixed, used, styles, checked = [], set(), {}, set()
-    carrier = next(i for i, n in enumerate(src.nodes) if n['name'].endswith(('主手 · Weapon','右 · Weapon')))
+    carrier = next(i for i, n in enumerate(src.nodes) if n['name'].endswith(('主手 · Weapon','右 · Weapon','手枪 · Weapon')))
     for i, node in enumerate(src.nodes):
         if 'mesh' not in node or 'skin' in node:
             continue
         label = node['name'][5:]
         if label not in sections:
-            styles[i] = 2 if src.key.startswith('C') else 3
+            styles[i] = 2 if src.key.startswith('C') or label.startswith('配刃 ') else 3
             continue
         checked.add(label)
         part, begin, size = sections[label]
@@ -150,13 +151,20 @@ def bake(data, base, output, ids, forms=None):
         raw = checked_file(data,key,'foreglb',files).read_bytes()
         src = GLB(raw,row)
         geometry = Geometry(checked_file(data,key,'glb',files))
+        if key=='B036':
+            # The paired still spreads the pistol and fang an extra
+            # 10.37 mm vertically. Each live hand already has a grip.
+            for node in geometry.src['nodes']:
+                if node['name'][5:] in ('· 手枪','· 配刃'):
+                    node.pop('translation',None)
         sections = {}
         model = assemble(dict(id=key, shape=kit[key]['shape']), geometry, sections)
         statics['a.dlm' if key[0]=='A' else 'bcd.dlm'].add(key,*model)
-        if key=='C035':
-            from sickle_forms import refit
-            upgrades = statics['efh.dlm'] = Pack()
-            refit(forms or data.parents[2], geometry, model, upgrades)
+        if key in ('C035','B036'):
+            from paired_forms import refit, viper
+            upgrades = statics.setdefault('efh.dlm',Pack())
+            fit = refit if key=='C035' else viper
+            fit(forms or data.parents[2], geometry, model, upgrades)
         grip = bake.lib.frames[key]
         fixed, styles, carrier = static_placements(src,model,sections,grip)
         marker = None

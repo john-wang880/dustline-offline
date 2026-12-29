@@ -1,4 +1,4 @@
-"""Re-fit the paired edition mesh to its seven unlocked forms.
+"""Fit edition II models to the unlocked forms of paired weapons.
 
 Keep animated parts in their original index ranges. Only the rune, hub
 and flame layers come from the old upgrades. For joined weapons recover
@@ -47,11 +47,18 @@ def hinge(first, second):
     return np.round(turn,7), np.round(shift,7)
 
 
-def compose(layers, paired):
+def compose(layers, paired, pistol=False):
     groups = defaultdict(list)
     bounds = {}
     for label,chunks in layers.items():
         tag = 'l_body' if paired and label.startswith('左 ') else 'r_body'
+        if pistol:
+            if label.startswith('配刃 '):
+                tag = 'l_body'
+            elif '匣底饰盖' in label:
+                tag = 'r_mag'
+            elif '套筒' in label:
+                tag = 'r_bolt'
         groups[tag].extend(chunks)
         points = np.vstack([p[0] for p in chunks])
         box = np.stack((points.min(0),points.max(0)))
@@ -90,3 +97,15 @@ def refit(root, modern, base, output):
             assert len(additions)==rank*2, (code,additions.keys())
             info,body = compose({**(connected if linked else fresh),**additions},not linked)
             output.add(code,info,body)
+
+
+def viper(root, modern, base, output):
+    """A moving feed, slide and separate fang share the new grip tracks."""
+    fresh = pieces(modern)
+    assert compose(fresh,True,True)==base
+    for code,num in [('H019',1),('H020',2),('H021',4)]:
+        source = pieces(Geometry(root/'glb'/(code+'.glb')))
+        layers = {k:v for k,v in source.items() if '特效 · ' in k or '潜能 · ' in k}
+        assert len(layers)==num, code
+        info,body = compose({**fresh,**layers},True,True)
+        output.add(code,info,body)

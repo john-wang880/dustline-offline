@@ -8,7 +8,7 @@ const BY_SHAPE = {
 	"fang":-40., "scythe":48., "sabre":46., "pick":45., "pry":43.,
 	"point":38., "sword":42., "antler":-40., "sickle":-42., "knife":42.
 }
-const SPECIAL = {"C038":Vector2(43,0), "B036":Vector2(0,38), "E007":Vector2(34,0), "E008":Vector2(34,0)}
+const SPECIAL = {"C002":Vector2(-56.,0.), "C038":Vector2(43,0), "B036":Vector2(0,38), "E007":Vector2(34,0), "E008":Vector2(34,0)}
 var presentation = 1.
 var form=""
 
