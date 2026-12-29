@@ -18,7 +18,7 @@ func clear():
 	index=0
 	gap=10.
 
-func fire(g,id,hand:int=1,force:float=1.):
+func fire(g,id,hand:int=1,force:float=1.,grouping:float=1.):
 	if not id in Kit.ENTRIES: return
 	var spec=Kit.GUNS[id]
 	if id!=last or gap>maxf(.29,spec.period*1.42): index=0
@@ -41,7 +41,10 @@ func fire(g,id,hand:int=1,force:float=1.):
 	if spec.sight=="dual":
 		lateral+=.56*hand
 		if hand==0: size*=1.31
-	var impulse=Vector2(size*(1.-clampf(peak.x/.145,0.,1.)*.74),lateral*size*.67)
+	# Even the most accurate opening shots still lift the sight. Preserve
+	# the impulse in the hands while damping sideways drift more than climb.
+	var climb=size*(1.-clampf(peak.x/.145,0.,1.)*.74)
+	var impulse=Vector2(climb*lerpf(.55,1.,grouping),lateral*size*.67*grouping)
 	var before=peak
 	peak.x=minf(.159,peak.x+impulse.x)
 	peak.y=clampf(peak.y+impulse.y,-.052,.052)

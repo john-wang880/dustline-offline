@@ -2,6 +2,7 @@ extends RefCounted
 
 const Kit=preload("res://loadouts.gd")
 const UP=Vector3.UP
+var opening=preload("res://shot_series.gd").new()
 var burst=0
 var buffered=0.
 var right_buffer=0.
@@ -32,6 +33,7 @@ func reset(g):
 func interrupt(g):
 	g.aux.interrupt()
 	g.skills.interrupt(g)
+	opening.clear()
 	burst=0
 	buffered=0.
 	right_buffer=0.
@@ -156,6 +158,8 @@ func shoot(g,charge:float=-1.):
 	var kind=spec.effect
 	var special=g.skills
 	if id=="B034" and not g.aux.cocked: return
+	var clicked=buffered>0.
+	var starts=burst<=0
 	var rounds=1
 	var double=spec.sight=="dual"
 	var hand=next_hand if double else 1
@@ -243,9 +247,13 @@ func shoot(g,charge:float=-1.):
 	var jitter=(.001+g.kick*spec.jitter+g.sprint*.009)*(1.-.87*g.ads)
 	if g.aux.selected.get(id,false): jitter*=.59
 	if spec.sight=="scope": jitter+=.017*pow(1.-g.ads,2.)
+	var grouping=1.
+	if spec.has("cluster"):
+		grouping=opening.sample(g,id,spec,sight,clicked,g.aux.selected.get(id,false),starts)
+		jitter*=grouping
 	var dir=Vector3(rng.randf_range(-jitter,jitter),rng.randf_range(-jitter,jitter),-1.)
 	g.kick=minf(1.42,g.kick+spec.kick)
-	g.kickback.fire(g,id,hand,1.39 if special.shot_fx!="" else 1.)
+	g.kickback.fire(g,id,hand,1.39 if special.shot_fx!="" else 1.,grouping)
 	if id=="B038" and rng.randf()<.06:
 		g.shoot_time=.92
 		reserve_time[id]=.92
