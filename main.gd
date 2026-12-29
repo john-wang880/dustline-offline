@@ -1236,10 +1236,7 @@ func _local(dt):
 		if cure_time<=0:
 			cured=true
 			player.redeploy()
-			# Face the arena, not the perimeter, at a fresh spawn.
-			yaw=atan2(player.position.x,player.position.z)
-			pitch=0.
-			sway=Vector2.ZERO
+			face_exit()
 			full_ammo()
 			tell("解药生效   已恢复人类身份，弹药补满")
 			sfx.play("heal")
@@ -1348,6 +1345,12 @@ func clear(a:Vector3,b:Vector3):
 
 func sightline(a:Vector3,b:Vector3) -> bool:
 	return clear(a,b) and not ordnance.obscured(a,b)
+
+func face_exit():
+	yaw=outbreak.departure(self,_eye())
+	pitch=0.
+	sway=Vector2.ZERO
+	lean=0.
 
 func spawn_for(f,as_human=false):
 	if intercept.active: return intercept.spawn(self,f)

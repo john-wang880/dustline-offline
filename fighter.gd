@@ -369,7 +369,9 @@ func tick(dt:float):
 			position=game.spawn_for(self)
 			velocity=Vector3.ZERO
 			change(true,alpha,ascended)
-			if id==0: game.tell("已复活   短暂免疫伤害",1.2)
+			if id==0:
+				if not game.duel: game.face_exit()
+				game.tell("已复活   短暂免疫伤害",1.2)
 			else: game.outbreak.reform(game,self)
 		return
 	time_alive+=dt

@@ -90,6 +90,34 @@ func ground_pads(g,base):
 	region=map_rid
 	return pads
 
+# Camera direction after a random return. Only inspect solid scenery.
+# A thin gap can see a long way without admitting a player, so score
+# clearance at walking height and across both shoulders as well.
+const SECTORS=24
+const STEP=TAU/SECTORS
+static func departure(g,eye:Vector3)->float:
+	var inward=atan2(eye.x,eye.z)
+	var knee=eye-Vector3.UP*.96
+	var paths=PackedFloat32Array()
+	var views=PackedFloat32Array()
+	for i in SECTORS:
+		var d=Vector3.FORWARD.rotated(Vector3.UP,inward+STEP*i)
+		var view=g.ray(eye,eye+d*16.)
+		var foot=g.ray(knee,knee+d*7.)
+		views.append(eye.distance_to(view.position) if view else 16.)
+		paths.append(minf(views[i],knee.distance_to(foot.position) if foot else 7.))
+	var best=-INF
+	var result=inward
+	for i in SECTORS:
+		var turn=STEP*i
+		var width=minf(paths[i-1],paths[(i+1)%SECTORS])
+		var score=paths[i]+.47*views[i]+1.45*minf(3.8,width)+2.95*cos(turn)
+		if views[i]<4. or paths[i]<2.35: score-=11.
+		if score>best:
+			best=score
+			result=inward+turn
+	return wrapf(result,-PI,PI)
+
 func spawn(g,actor,points,as_human=false):
 	# Draw within the safest band with extra weight for cover. Avoid the previous
 	# two spawn pads when possible, including on resurrection by serum.
