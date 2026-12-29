@@ -137,6 +137,7 @@ var _charging_handle: MeshInstance3D
 const SURFACE_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
+#include "res://surfaces/detail.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform float display_lamp = 0.;
 uniform vec2 blade_glint = vec2(0.0);
@@ -194,15 +195,17 @@ void fragment() {
 		paint *= .92+.20*worn;
 		variation += .26*(fine-.5);
 		shine = .52; rough = .61;
-	} else if (id == 4) {
-		vec2 threads = uv*vec2(53.,72.);
-		float twill = sin((threads.x+threads.y)*3.14159);
-		variation = .71*(patina-.5)+.27*(grit-.5)+.095*twill*clamp(1.-length(fwidth(threads)),0.,1.);
-		paint *= 1.41; shine = .17; rough = .97; relief = .091;
-	} else if (id == 5) {
-		shine = .29; rough = .79;
-		paint *= 1.06+.4*worn;
-		variation += .36*(grit-.5); relief=.093;
+	} else if (id == 4 || id == 5) {
+		// Glove and sleeve coordinates are in rig units, about 12.5 per metre.
+		bool fabric = id == 4;
+		vec3 slope;
+		vec4 tile = surface_detail(p/(12.5*(fabric ? .124 : .154)),normalize(face),fabric ? 3. : 2.,slope);
+		n = normalize(mat3(VIEW_MATRIX)*MODEL_NORMAL_MATRIX*(face+slope*(fabric ? .79 : 1.24)));
+		variation = .42*(patina-.5)+(tile.g-(fabric ? .825 : .795))*1.96;
+		paint *= fabric ? 1.32 : 1.23;
+		rough = tile.a*(fabric ? 1. : .82);
+		shine = fabric ? .24 : .47;
+		relief = 0.;
 	} else if (id == 6) {
 		vec2 fibres = vec2(p.z*2.+p.y*1.1,p.x*12.+p.y*7.2)+1.33*worn;
 		float sinew = noise(fibres);
@@ -289,6 +292,7 @@ func _ready() -> void:
 	var shader := Shader.new()
 	shader.code = SURFACE_SHADER
 	_opaque.shader = shader
+	Issue.Bank.apply_detail(_opaque)
 	var random := RandomNumberGenerator.new()
 	random.seed = 738842
 	var grain := PackedByteArray()
@@ -598,22 +602,81 @@ func _optic() -> void:
 		_box(CYAN,-0.33+i*0.139,0.943,0.541,0.088,0.054,0.02,0.009)
 	_box(METAL,0.273,0.952,0.541,0.287,0.035,0.018,0.009)
 
+# Round off glove panels and fingertips without adding draw calls. Expand
+# a single unit sphere into the same triangle buffer as the rest of the hand.
+static var _padding := PackedVector3Array()
+
+func _pad(rgb:int, center:Vector3, radii:Vector3, turn:=Basis.IDENTITY) -> void:
+	if _padding.is_empty():
+		var sphere := SphereMesh.new()
+		sphere.height=2.
+		sphere.radius=1.
+		sphere.radial_segments=10
+		sphere.rings=5
+		var mesh := sphere.get_mesh_arrays()
+		var vertices:PackedVector3Array=mesh[Mesh.ARRAY_VERTEX]
+		var indices:PackedInt32Array=mesh[Mesh.ARRAY_INDEX]
+		# SphereMesh duplicates the two poles for its UV seams.
+		for i in range(0,indices.size(),3):
+			var a:=vertices[indices[i]]
+			var b:=vertices[indices[i+1]]
+			var c:=vertices[indices[i+2]]
+			if (b-a).cross(c-a).is_zero_approx(): continue
+			_padding.append(a)
+			_padding.append(b)
+			_padding.append(c)
+	var paint := PackedColorArray()
+	paint.resize(_padding.size())
+	paint.fill(_shade(rgb,Y))
+	_colors.append_array(paint)
+	_vertices.append_array(Transform3D(turn*Basis.from_scale(radii),center)*_padding)
+	var normals := Transform3D(turn*Basis.from_scale(radii.inverse()),O)*_padding
+	for i in normals.size(): normals[i]=normals[i].normalized()
+	_normals.append_array(normals)
+
+# A single open strip between successive cross-sections, with smooth
+# circumference normals. A change in radius can still make a distinct crease.
+func _strip(rgb:int, a:PackedVector3Array, b:PackedVector3Array) -> void:
+	var normals:=PackedVector3Array()
+	for i in a.size():
+		var across:=a[(i+1)%a.size()]-a[i-1]+b[(i+1)%a.size()]-b[i-1]
+		normals.append(across.cross(b[i]-a[i]).normalized())
+	for i in a.size():
+		_tri(a[i-1],a[i],b[i],_shade(rgb,normals[i-1]))
+		_normals[-2]=normals[i]
+		_normals[-1]=normals[i]
+		if b[i]!=b[i-1]:
+			_tri(a[i-1],b[i],b[i-1],_shade(rgb,normals[i-1]))
+			_normals[-2]=normals[i]
+
+func _finger(origin:Vector3, path:Array, widths:Array, panels:Array) -> void:
+	var ring:=PackedVector3Array()
+	var u:=Y
+	for i in path.size():
+		var axis:Vector3=(path[mini(i+1,path.size()-1)]-path[maxi(0,i-1)]).normalized()
+		u=(u-axis*axis.dot(u)).normalized()
+		var v:=axis.cross(u)
+		var next:=PackedVector3Array()
+		for j in 10:
+			var angle:=TAU*j/10.
+			next.append(origin+path[i]+(u*cos(angle)+v*sin(angle))*float(widths[i]))
+		if i>0: _strip(panels[i-1],ring,next)
+		ring=next
+
 func _grip() -> void:
 	var wrist := Vector3(-1.24,-1.07,-3.34)
 	_sleeve(wrist,Vector3(-3.25,-2.42,0.095))
 	_tube(RUBBER,wrist,Vector3(-0.49,-0.663,-4.151),0.473,0.552)
 	_panel(LEATHER,0.44,[-4.514,-0.861,-4.429,-0.298,-3.824,-0.125,-3.489,-0.346,-3.39,-0.668,-3.832,-1.012],0.103,-0.76)
 	_panel(SUEDE,0.073,[-4.326,-0.753,-4.246,-0.344,-3.865,-0.29,-3.675,-0.531,-3.774,-0.755,-4.091,-0.838],0.035,-0.978)
-	_tube(RUBBER,Vector3(-0.924,-0.599,-3.52),Vector3(-0.698,-0.162,-3.654),0.196,0.202)
-	_tube(LEATHER,Vector3(-0.698,-0.162,-3.654),Vector3(-0.676,0.003,-4.165),0.214,0.196)
-	_tube(SUEDE,Vector3(-0.676,0.003,-4.162),Vector3(-0.624,0.045,-4.345),0.196,0.167)
-	_tube(RUBBER,Vector3(-0.624,0.045,-4.345),Vector3(-0.559,0.016,-4.486),0.166,0.117)
-	_joint(LEATHER,Vector3(-.697,-.162,-3.654),.204)
-	_joint(SUEDE,Vector3(-.671,-.017,-4.139),.186)
-	_tube(LEATHER,Vector3(-.808,-.478,-3.392),Vector3(-.837,-.224,-3.627),.196,.167)
-	_tube(SUEDE,Vector3(-.891,-.101,-3.733),Vector3(-.836,-.037,-4.144),.014,.011)
-	for k in 4:
-		_tube(RUBBER,Vector3(-.871,-.101,-3.724-k*.045),Vector3(-.771,.027,-3.724-k*.045),.023,-1,8)
+	_finger(O,[Vector3(-1.05,-.94,-3.602),Vector3(-.972,-.581,-3.542),Vector3(-.874,-.35,-3.548),
+		Vector3(-.772,-.122,-3.711),Vector3(-.703,-.022,-3.994),Vector3(-.676,.003,-4.165),
+		Vector3(-.624,.045,-4.345),Vector3(-.559,.016,-4.486),Vector3(-.498,-.021,-4.55)],
+		[.201,.33,.265,.232,.204,.182,.18,.121,0.],
+		[SUEDE,SUEDE,LEATHER,LEATHER,SUEDE,LEATHER,RUBBER,RUBBER])
+	for j in 3:
+		var at:=Vector3(-.914+j*.028,-.466+j*.068,-3.231-j*.019)
+		_tube(LEATHER,at-X*.118-Y*.03-Z*.036,at+X*.104+Y*.032-Z*.036,.018,.017,7)
 	for i in 4:
 		var z := -4.593+i*0.304
 		_tube(RUBBER,Vector3(-0.779,-0.764,z),Vector3(0.464,-0.651,z),0.193,0.167)
@@ -623,8 +686,8 @@ func _sleeve(wrist: Vector3, elbow: Vector3) -> void:
 	var d := elbow-wrist
 	var u := d.normalized().cross(X).normalized()
 	var v := d.normalized().cross(u)
-	_tube(LEATHER,wrist,elbow,.45,.742,17)
-	_tube(SUEDE,wrist+d*.032,wrist+d*.223,.509,.572,17)
+	_pad(RUBBER,wrist,Vector3.ONE*.486)
+	_tube(SUEDE,wrist+d*.021,wrist+d*.223,.493,.572,17)
 	_tube(RUBBER,wrist+d*.066,wrist+d*.137,.558,.591,16)
 	_tube(STRAP,wrist+d*.123,wrist+d*.204,.611,.598,18)
 	for fraction in [.138,.186]:
@@ -642,14 +705,24 @@ func _sleeve(wrist: Vector3, elbow: Vector3) -> void:
 	_tube(BLUED,wrist+d*.151+u*.681,wrist+d*.151+u*.742,.059,.051,12)
 	var stations := [.215,.253,.291,.316,.358,.433,.471,.544,.602,.669,.716,1.]
 	var radii := [.602,.694,.719,.661,.714,.684,.738,.803,.748,.824,.786,.829]
-	for i in range(1,stations.size()):
-		var a := wrist+d*float(stations[i-1])+v*(.035*sin(i-1.))
-		var b := wrist+d*float(stations[i])+v*(.035*sin(i))
-		_tube(CLOTH,a,b,radii[i-1],radii[i],18)
-	for i in 3:
-		var phi := .328+i*1.92
-		var n := u*cos(phi)+v*sin(phi)
-		_tube(STRAP,wrist+d*.338+n*.69,wrist+d*.704+n*.772,.024,.022,8)
+	# Connected, slightly raked folds. Internal tube caps would cut through
+	# the next fold each time its centreline turned.
+	var ring := PackedVector3Array()
+	var sides := 18
+	for i in stations.size():
+		var next := PackedVector3Array()
+		for j in sides:
+			var angle := TAU*j/sides
+			var n := u*cos(angle)+v*sin(angle)
+			var inset := .027*sin(3.*angle+i*.41)
+			var skew := (.073+.013*i)*cos(angle+i*.48) if i>0 else 0.
+			next.append(wrist+d*float(stations[i])+n*(float(radii[i])+inset)+d.normalized()*skew)
+		if i>0:
+			_strip(CLOTH,ring,next)
+			for j in [1,7,13]:
+				var n:=(u*cos(TAU*j/sides)+v*sin(TAU*j/sides))*.008
+				_tube(STRAP,ring[j]+n,next[j]+n,.017,.017,6)
+		ring=next
 
 func _flash(id: String, rig: Node3D, p: Vector3) -> void:
 	var glow: int = {"ember":Relics.LAVA,"frost":Relics.CYAN,"comet":Relics.PLASMA,"jade":Relics.MINT}.get(id,Kit.PAINT.get(id,0xffcd71))
@@ -931,18 +1004,25 @@ func _fist(y: float, z: float) -> void:
 	if z != 0:
 		_sleeve(wrist,wrist+Vector3(0.833,-1.315,2.1))
 	_tube(RUBBER,wrist,Vector3(0.255,y,z-0.09),0.45,0.551,9)
+	var grip:=Vector3(0,y,z)
 	for i in 4:
-		var dy := y+0.358-i*0.239
-		var reach := 0.396-i*0.021
-		_tube(LEATHER,Vector3(0.362,dy,z-0.118),Vector3(0,dy,z-0.452),0.166,0.161,8)
-		_tube(SUEDE,Vector3(0,dy,z-0.452),Vector3(-reach,dy,z-0.294),0.164,0.157,8)
-		_tube(RUBBER,Vector3(-reach,dy,z-0.294),Vector3(-reach,dy-0.069,z+0.181),0.158,0.143,8)
-	_tube(LEATHER,Vector3(0.016,y-0.067,z+0.734),Vector3(-0.415,y+0.393,z+0.282),0.344,0.223)
-	_tube(SUEDE,Vector3(-0.419,y+0.373,z+0.293),Vector3(-0.474,y+0.439,z-0.06),0.234,0.184)
-	_tube(RUBBER,Vector3(-0.474,y+0.439,z-0.061),Vector3(-0.427,y+0.334,z-0.269),0.192,0.129)
-	_joint(SUEDE,Vector3(-.413,y+.389,z+.291),.223)
-	_joint(RUBBER,Vector3(-.448,y+.416,z-.072),.186)
-	_joint(RUBBER,Vector3(.016,y-.067,z+.714),.342)
+		var dy:=y+.358-i*.239
+		var reach:=.392-i*.021
+		if i==0 and z!=0.:
+			_finger(grip,[Vector3(.34,.36,-.136),Vector3(.314,.427,-.553),Vector3(.192,.446,-.813),
+				Vector3(-.061,.437,-.95),Vector3(-.143,.41,-.838),Vector3(-.143,.407,-.768)],
+				[.165,.15,.15,.131,.107,0.],[LEATHER,SUEDE,LEATHER,RUBBER,RUBBER])
+		else:
+			_finger(Vector3(0,dy,z),[Vector3(.362,0,-.118),Vector3(.086,0,-.45),Vector3(-.145,0,-.448),
+				Vector3(-reach,0,-.294),Vector3(-reach-.018,-.04,-.092),Vector3(-reach,-.069,.151),
+				Vector3(-reach+.049,-.071,.247),Vector3(-reach+.086,-.074,.279)],
+				[.167,.161,.15,.167,.144,.147,.11,0.],[LEATHER,SUEDE,LEATHER,RUBBER,RUBBER,RUBBER,RUBBER])
+	_finger(grip,[Vector3(.362,-.443,.633),Vector3(.114,-.18,.682),Vector3(-.134,.087,.62),
+		Vector3(-.241,.21,.522),Vector3(-.262,.235,.5),Vector3(-.282,.256,.478),
+		Vector3(-.339,.324,.408),Vector3(-.419,.389,.282),Vector3(-.474,.439,-.06),
+		Vector3(-.427,.334,-.269),Vector3(-.39,.288,-.314)],
+		[.431,.417,.326,.291,.277,.284,.262,.238,.201,.129,0.],
+		[RUBBER,LEATHER,LEATHER,RUBBER,RUBBER,SUEDE,SUEDE,LEATHER,RUBBER,RUBBER])
 
 func _pistol(rig: Node3D) -> void:
 	_panel(CARBON,0.63,[-2.81,0.038,-2.81,-0.376,-2.593,-0.574,-1.562,-0.574,-1.354,-0.343,0.431,-0.343,0.566,0.056],0.044)
@@ -1008,15 +1088,23 @@ func _free_hand() -> void:
 	# Free hand held forward for balance.
 	var wrist := Vector3(-2.954,-2.516,-1.555)
 	_sleeve(wrist,wrist+Vector3(-1.338,-0.952,2.097))
-	_tube(RUBBER,wrist,wrist+Vector3(0.411,0.47,-0.887),0.473,0.588)
-	_tube(SUEDE,wrist+Vector3(0.016,0.174,-0.099),wrist+Vector3(0.334,0.556,-0.754),0.448,0.542)
+	var roll := Basis.from_euler(Vector3(.47,-.38,.23))
+	_pad(RUBBER,wrist+Vector3(.249,.315,-.551),Vector3(.592,.434,.802),roll)
+	_pad(SUEDE,wrist+Vector3(.153,.598,-.402),Vector3(.46,.243,.568),roll)
+	_pad(LEATHER,wrist+Vector3(.129,.684,-.345),Vector3(.382,.163,.412),roll)
 	for i in 4:
-		var knuckle := wrist+Vector3(-0.047+i*0.228,0.417+i*0.063,-0.698)
-		var joint := knuckle+Vector3(0.047+i*0.057,0.202,-0.712+i*0.051)
-		_tube(LEATHER,knuckle,joint,0.188,0.154)
-		_tube(RUBBER,joint,joint+Vector3(0.127,-0.124,-0.467),0.157,0.12)
-	_tube(SUEDE,wrist+Vector3(0.414,0.249,-0.282),wrist+Vector3(0.97,0.365,-0.552),0.225,0.189)
-	_tube(RUBBER,wrist+Vector3(0.97,0.365,-0.552),wrist+Vector3(1.247,0.631,-0.971),0.192,0.148)
+		var knuckle := wrist+Vector3(-.073+i*.258,.679+i*.014,-.734)
+		var joint := knuckle+Vector3(-.023+i*.072,.228,-.594-.17*sin(PI*i/3))
+		var tip := joint+Vector3(.128,-.207,-.381-i*.024)
+		_finger(O,[knuckle-Vector3(.07,.197,-.241),knuckle,knuckle.lerp(joint,.75),joint,joint.lerp(tip,.71),tip,tip+.081*(tip-joint).normalized()],
+			[.188,.174,.13,.142,.129,.107,0.],[SUEDE,LEATHER,SUEDE,RUBBER,RUBBER,RUBBER])
+		_pad(RUBBER,knuckle+Y*.092,Vector3(.118,.138,.188),roll)
+	var thumb := wrist+Vector3(.902,.31,-.634)
+	var end := wrist+Vector3(1.146,.608,-1.064)
+	_pad(SUEDE,wrist+Vector3(.692,.272,-.465),Vector3(.406,.266,.243),Basis(Y,.51))
+	_pad(LEATHER,thumb,Vector3.ONE*.183)
+	_tube(RUBBER,thumb,end,.181,.142)
+	_pad(RUBBER,end,Vector3.ONE*.143)
 
 
 func _anatomy(rgb: int, a: Vector3, b: Vector3, r: float, r2: float, sides: int) -> void:

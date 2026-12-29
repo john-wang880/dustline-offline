@@ -10,6 +10,12 @@ static var recent=[]
 static var soldier_cache={}
 static var lamp=preload("res://armory_metal.gdshader")
 static var materials={}
+const GRAIN=preload("res://surfaces/grain.png")
+const RELIEF=preload("res://surfaces/relief.png")
+
+static func apply_detail(material:ShaderMaterial):
+	material.set_shader_parameter("grain_layers",GRAIN)
+	material.set_shader_parameter("relief_layers",RELIEF)
 
 static func has(id:String):
 	return id.length()==4 and id[0] in GROUPS and id.substr(1).is_valid_int()
@@ -101,6 +107,7 @@ static func finish(display:int,gold:bool=false,accent=Color("ffa65a"),energy=fal
 	if key not in materials:
 		var mat=ShaderMaterial.new()
 		mat.shader=lamp
+		apply_detail(mat)
 		mat.set_shader_parameter("booth",float(display==1))
 		mat.set_shader_parameter("resupply",display==2)
 		mat.set_shader_parameter("gilded",float(gold))

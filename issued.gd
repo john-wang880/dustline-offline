@@ -139,6 +139,7 @@ static func _gun(m,rig,id,key,side):
 		"small":small,"pull":pulling,"handle":palm,"magazine":clip,"size":size,"rotation":0.,"speed":0.}
 	m._fist(-.92,-.173)
 	data.hand=m._commit(frame_node)
+	if side=="l": data.hand.scale.x=-1.
 	if not small and not dual and not pulling:
 		m._grip()
 		data.support=m._commit(frame_node)
@@ -200,6 +201,9 @@ static func pose(m,data,id,time,dt,wide,ads,reload,recoil,sprint):
 		var u=1.-m.stab
 		var drive=smoothstep(.1,.37,u)*(1.-smoothstep(.4,.86,u))
 		var hand=data.fang.hand
-		hand.position=Vector3(-5.43*wide,-.069,.44)+Vector3(2.21,1.17,-2.38)*drive
-		hand.rotation=Vector3(-.88-.54*drive,-.31,-.19-.51*drive)
+		# The off-hand sits below the pistol's rotating frame. Compensate for
+		# its lateral offset at contact so the curved tip crosses the sight.
+		var thrust=Vector3(.392,.499,-2.923)+Vector3(3.49,-.54,.374)*(wide-1.)
+		hand.position=Vector3(-4.65*wide,.03,-.32)+thrust*drive
+		hand.basis=Basis.from_euler(Vector3(-.88-.54*drive,-.31,-.19-.51*drive)).scaled_local(Vector3(-1,1,1))
 		m._anchor(data.fang.arm,hand.transform*HAND,Vector3(-6.74*wide,-3.71,1.35))
