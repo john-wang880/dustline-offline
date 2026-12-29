@@ -76,6 +76,18 @@ func tick(g,dt:float):
 			grenade.trace=.046
 			g.trail(obj.position-step*2.,obj.position,Color("ffc678"),.021)
 
+# Front-facing flash. Peripheral exposure shrinks smoothly and turning
+# away in time avoids it. Right under the victim, the flare has no bearing.
+func exposure(g,victim,center:Vector3):
+	var reach=center-victim.upper(1.45)
+	if not g.sightline(victim.upper(1.45),center): return 0.
+	var flat=reach*Vector3(1.,0.,1.)
+	if flat.length_squared()<=.95*.95: return 2.4
+	var look=-victim.basis.z
+	var facing=look.dot(flat.normalized())
+	if facing<=0.: return 0.
+	return lerpf(.36,2.4,smoothstep(.0,.74,facing))
+
 func detonate(g,center:Vector3,id="grenade",echo=false):
 	var data=Kit.UTILITY[id]
 	var kind=data.effect
@@ -124,15 +136,19 @@ func detonate(g,center:Vector3,id="grenade",echo=false):
 			continue
 		if f.protection>0: continue
 		if kind=="flash":
-			f.interrupt(2.4)
-			g.sparks(point,Color.WHITE)
+			var duration=exposure(g,f,center)
+			if duration<=0.: continue
+			f.interrupt(duration)
+			g.sparks(f.upper(1.57),Color.WHITE)
 			continue
 		if kind=="prism": f.interrupt(1.17)
-		if kind=="daze": f.interrupt(.83)
+		if kind=="daze" and id!="D017": f.interrupt(.83)
 		if id=="D016": f.chill=maxf(f.chill,2.18)
 		if kind=="ice": f.chill=maxf(f.chill,4.)
 		var falloff=1.-pow(d/data.radius,1.3)
+		var old_life=f.hp
 		g.strike(g.player,f,data.damage*falloff*g.attack_multiplier(),false,"grenade",center,id)
+		if id=="D017" and old_life>f.hp: f.interrupt(.83)
 
 func _mist():
 	if _haze: return _haze

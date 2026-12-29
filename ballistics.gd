@@ -413,6 +413,10 @@ func _report(g,id,spec,surge,linked,hand):
 	if kind in ["pump","lever","bolt"]:
 		rack_delay=.147 if kind!="bolt" else .173
 		rack_kind="pump" if kind=="pump" else "action"
+	if id=="B019":
+		sound="buck"
+		rack_delay=.414
+		rack_kind="action"
 	if linked: g.sfx.play("jump_arc",.63)
 	var dual=spec.sight=="dual"
 	var pan=.274*hand if dual else .04

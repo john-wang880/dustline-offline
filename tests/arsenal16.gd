@@ -238,6 +238,18 @@ func abilities():
 	check(g.skills.ash==4.,"set kill grants ashes")
 	advance(242)
 	check(g.skills.ash==0.,"ashes expire")
+	reset(primary,2.,80.)
+	reset(rear,15.)
+	var blast=primary.position+Vector3.UP*.98
+	g.ordnance.detonate(g,blast,"D018")
+	check(primary.respawn>0. and g.skills.ash==4. and g.feed[0].id=="D018","moon grenade earns the set bonus after switching to a gun")
+	reset(primary,2.,9000.)
+	g.ordnance.detonate(g,blast,"D018")
+	check(is_equal_approx(9000.-primary.hp,Kit.UTILITY.D018.damage*g.attack_multiplier()*1.12),"moon grenade gains the same ash damage boost")
+	g.skills.ash=0.
+	reset(primary,2.,80.)
+	g.ordnance.detonate(g,blast,"D001")
+	check(primary.respawn>0. and g.skills.ash==0. and g.feed[0].id=="D001","ordinary grenade never borrows the currently held set")
 
 func blades():
 	ready_for("C035")
@@ -287,6 +299,39 @@ func blades():
 				check(g.arms.forms[id]=="H%03d"%(g.skills.FORMS[id]+rank+3),"secondary upgrade "+shape)
 				g.skills.joined=false
 				g.skills.focus=0.
+
+func flash_and_shock():
+	ready_for("D002")
+	reset(primary,4.)
+	var burst=home+Vector3.UP*1.31
+	g.ordnance.detonate(g,burst,"D002")
+	check(primary.stunned==2.4 and primary.hp==9000.,"flash in front at eye level")
+	primary.rotation.y=0.
+	primary.stunned=0.
+	g.ordnance.detonate(g,burst,"D002")
+	check(primary.stunned==0.,"turn away from flash")
+	primary.rotation.y=PI*.62
+	g.ordnance.detonate(g,burst,"D002")
+	check(primary.stunned<2.4 and primary.stunned>.36,"edge of flash has shorter effect")
+	reset(primary,4.)
+	g.ordnance.clouds.append({"kind":"smoke","pos":home+Vector3.FORWARD*1.6,"r":2.})
+	g.ordnance.detonate(g,burst,"D002")
+	check(primary.stunned==0.,"smoke blocks the flash")
+	g.ordnance.clouds.clear()
+	reset(primary,3.)
+	primary.shield=700.
+	g.ordnance.detonate(g,burst,"D017")
+	check(primary.stunned==0. and primary.hp==9000. and primary.shield<700.,"armor absorbs glory blast")
+	primary.shield=0.
+	g.ordnance.detonate(g,burst,"D017")
+	check(primary.stunned>.82 and primary.hp<9000.,"glory stuns after inflicting a wound")
+	ready_for("B019")
+	tap(L)
+	check(g.ballistics.rack_delay>.38 and g.mag[1]==4 and g.shoot_time>1.94,"flintlock needs time to reset")
+	g.select_weapon(2)
+	check(g.ballistics.rack_delay==0.,"switch cancels cocking sound")
+	g.select_weapon(1)
+	check(g.shoot_time>1.92,"switch cannot bypass flintlock reset")
 
 func under_pressure():
 	for id in ["A035","A033"]:
@@ -379,6 +424,7 @@ func run():
 	abilities()
 	blades()
 	under_pressure()
+	flash_and_shock()
 	recoil()
 	g.fighters=all
 	g.go_menu()

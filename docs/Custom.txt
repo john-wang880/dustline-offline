@@ -1,56 +1,60 @@
-本地刀战素材    /    赤砂防线
+赤砂防线    本地刀战素材
 
-所有文件都可省略。将你自己制作或获授权使用的 PNG 和 WAV 放到游戏程序
-旁边的 Custom 文件夹。回到主菜单按 F8 刷新。右上角可以切换是否启用。
-读入过程只在本机进行。游戏不会下载、同步或上传你的文件。
+把自制或获授权使用的文件放进游戏程序旁的 Custom 文件夹。
+只想换一把刀的声音时，放一个 WAV 就够了。游戏只在本机读取素材。
 
-例    Windows
-  Dustline.exe
-  Custom/
-    stamp.png
-    audio/
-      shared/
-        draw.wav
-        heavy.wav
-        hit.wav
-        stamp.wav
-      knife/
-        draw.wav
-        finish.wav
+快速试用
+  1. 将尼泊尔军刀的重击声放到 Custom/audio/C002/heavy.wav。
+  2. 回到主菜单，关闭背包和其他面板，按 F8 重新读取。
+  3. 查看主菜单右上角的「本地素材开」或「本地素材关」。点击即可切换，
+     游戏会保存开关状态。F8 只刷新文件，关闭后需点开才能使用。
+  4. 按 B 打开背包，按 / 搜索 C002，回车选中，按 B 装备。
+     在对局中按 3 切刀，右键重击。
 
-“斩”字图案
-  Custom/stamp.png             一张带透明背景的 PNG
-  Custom/stamp/00.png          也可以用连续编号的动画帧。从 00 开始，最多到 59。
-  Custom/stamp/01.png
-  …
+没有可用文件时，按 F8 后「无本地素材」显示约 3 秒。
+如果提示「1 项未载入」等错误，请检查文件格式、大小和时长，再按 F8。
 
-如果两种文件同时存在，优先读 stamp.png。动画遇到缺号就停止读取。
-印记在斩杀接触约 0.10 秒后出现，整段持续 0.76 秒。建议使用透明背景并将图案居中。
-单张 PNG 不超过 16 MiB，单边最多 4096 像素，总像素不超过 16,777,216。
-例如 512 × 512 的图像可以放 60 帧。
+近战音效
+  请按下列大小写命名。Custom 首字母大写，常规武器编号用大写 C 和三位数字。
+  其他近战编号可在 equipment.md 的「近战」一栏查到。
 
-刀战音效
-  Custom/audio/shared/          适用于所有近战武器
-  Custom/audio/knife/           潮锋短刀，其他武器请查 equipment.md 中的编号
-  Custom/audio/thunder/         赤霆
-  Custom/audio/axe/             裂冬斧
+  Custom/audio/C002/          尼泊尔军刀
+  Custom/audio/hero_knife/    英雄利刃
+  Custom/audio/claymore/      英雄剑
+  Custom/audio/shared/        所有近战武器共用
 
-支持短 WAV，建议 PCM 16 位单声道，每段最多 5 秒、4 MiB。
-  draw.wav       切刀
-  heavy.wav      右键重击挥出
-  light.wav      左键轻击挥出
-  hit.wav        接触目标
-  guard.wav      击中护盾
-  stamp.wav      印记出现
-  finish.wav     将命中和印记合在一起的一段斩杀音，接触时播放
+  draw.wav      切刀
+  light.wav     左键轻击挥出
+  heavy.wav     右键重击挥出
+  hit.wav       命中目标
+  guard.wav     击中护盾
+  stamp.wav     斩杀印记出现
+  finish.wav    从接触时刻开始的完整斩杀音
 
-同名音效优先读武器专用文件。使用 finish.wav 会覆盖斩杀时的 hit.wav 和 stamp.wav 组合。
-如果希望由程序自动对齐印记时刻，请省略 finish.wav，分别提供 hit.wav 和 stamp.wav。
-缺少的音效使用游戏默认值。自定义文件按小写命名。
+  每个音效先找武器专用文件，再找 shared，缺少的音效用内置声音。
+  斩杀优先播放 finish.wav，包括 shared 下的同名文件。
+  如需自动对齐印记，请省略专用和共用的 finish.wav，分开提供 hit.wav
+  与 stamp.wav。游戏会在命中后 0.10 秒叠加印记音。
+
+  建议使用 16 位单声道 PCM WAV，每段不超过 5 秒、4 MiB。
+  切走武器会中断切刀和挥刀声，命中和斩杀音会继续播放。
+
+斩杀印记
+  Custom/stamp.png            单张 PNG，建议使用透明背景，图案居中
+  Custom/stamp/00.png         或用连续编号的 PNG 做动画，从 00 开始
+  Custom/stamp/01.png         最多 60 帧，末帧编号上限为 59
+
+  游戏优先读可用的 stamp.png。动画遇到缺号或无效帧就停止读取。
+  命中后 0.10 秒显示印记，在 0.86 秒内按顺序播完所有帧。
+  每张 PNG 不超过 16 MiB，每边最多 4096 像素，所有帧合计不超过
+  16,777,216 像素。使用 512 × 512 时可以放满 60 帧。
 
 文件位置
-  可执行文件旁有 Custom 就优先使用。也可以将 Custom 放在游戏用户目录。
-  Windows 通常位于 %APPDATA%\Godot\app_userdata\赤砂防线\
-  Linux 通常位于 ~/.local/share/godot/app_userdata/赤砂防线/
+  游戏程序旁只要存在 Custom 文件夹，就以该目录为准。若不存在，
+  游戏会在下列用户目录中查找 Custom 文件夹。
+
+  Windows    %APPDATA%\Godot\app_userdata\赤砂防线\Custom\
+  Linux      ~/.local/share/godot/app_userdata/赤砂防线/Custom/
+
   从源码运行时，优先读 project.godot 所在目录里的 Custom。
-  项目已将 Custom 排除在 Git 备份和程序导出之外。
+  项目的 Git 忽略规则和导出设置均已排除该目录。

@@ -1562,7 +1562,10 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	# its shooter changing sides, and must never inherit a claw's infection.
 	if lethal_claws and (not duel or circuit.active) and not practice and a.infected and source=="claws" and not b.hero:
 		amount=maxf(amount,b.hp)
-	if a==player and not player.infected and skills.ash>0. and source in skills.MOON: amount*=1.12
+	# An explosive retains the thrown kit ID. Keep the damage category
+	# separate so a grenade can trigger its set without granting gun skills.
+	var credit=item_id if source=="grenade" and item_id!="" else aux.last_id if source=="mounted" else source
+	if a==player and not player.infected and skills.ash>0. and credit in skills.MOON: amount*=1.12
 	var is_blade=a==player and source in Kit.EDGES
 	# A drawn weapon's heavy cut can stop the mother's rush. Bayonets,
 	# projectiles and quick cuts do not cancel her charge.
@@ -1625,7 +1628,6 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		hit_fatal=b.hp<=0
 		last_damage=dealt
 		if b.infected:
-			var credit=aux.last_id if source=="mounted" else source
 			skills.landed(self,credit,dealt,crit,b.hp<=0)
 		if not is_blade and not hit_fatal: sfx.play("headshot" if crit else "hit",.61)
 	if b.hp>0: return
@@ -1649,7 +1651,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 				b.react_to_blade(heavy)
 				if source=="thunder": player.hp=minf(player.hp+25.,player.max_hp)
 			var label="斩杀" if is_blade else "爆头" if crit else "爆破" if source=="grenade" else "击杀"
-			var via=item_id if item_id!="" else aux.last_id if source=="mounted" else source
+			var via=item_id if item_id!="" else credit
 			if source=="mounted": label=Kit.ENTRIES[via].action if via in Kit.ENTRIES else "近战"
 			reward(label,via if via in Kit.LABELS else weapon_id(),crit,is_blade)
 	else:
