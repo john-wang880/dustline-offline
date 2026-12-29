@@ -88,7 +88,8 @@ func all_guns():
 		var shot=Events.shot(id)
 		check(g.hands.segment==shot.clip,"recoil clip "+id+" "+g.hands.segment)
 		if not g.hands._dual:
-			check(absf(g.hands.pose.frame-shot.tail)<.001,"single pulse timing "+id)
+			var at=76. if id in ["A023","A031","A049","A068"] else shot.tail
+			check(absf(g.hands.pose.frame-at)<.001,"single pulse timing "+id)
 		var silent=spec.effect in ["snow","stone","arrow"]
 		var n=flashes().size()
 		check(n==int(not silent),"visible muzzle "+id+" "+str(n))

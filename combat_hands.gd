@@ -86,6 +86,9 @@ func _equip(code,clock):
 	current=code
 	var spec=Kit.GUNS.get(code,{})
 	_right=Marks.shot(code)
+	# A three-frame rotary flash spans the rise and fall of one kick.
+	if spec.get("effect","")=="spin" and _right and _right.peaks.size()>=3:
+		_right.tail=_right.peaks[-3]
 	_alt=Marks.shot(code,1,true)
 	_dual=spec.get("sight","")=="dual"
 	_left=Marks.shot(code,-1) if _dual else {}
