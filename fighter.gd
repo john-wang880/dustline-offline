@@ -64,6 +64,11 @@ var stagger := 0.
 var slow := 0.
 const DRAG_END := .16
 var stunned:=0.
+var howled:=0.
+var snared:=0.
+var phase:=0.
+var veiled:=0.
+var support:=0
 var attack := 0.0
 var _form := 0
 var ranged_delay:=0.
@@ -153,7 +158,7 @@ func role():
 	return "强化变异体" if ascended else "变异体"
 
 func merit():
-	return stats[0]*10+stats[1]*15+floori(stats[2]/200.)+(game.knife_kills if id==0 else tactics.slays)*30
+	return support+stats[0]*10+stats[1]*15+floori(stats[2]/200.)+(game.knife_kills if id==0 else tactics.slays)*30
 
 func reset_motion(keep_jump:bool=false):
 	landing_impact=0.
@@ -222,6 +227,10 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	stagger=0.
 	slow=0.
 	stunned=0.
+	howled=0.
+	snared=0.
+	phase=0.
+	veiled=0.
 	attack=0
 	run_time=0
 	guard_time=0.
@@ -329,6 +338,9 @@ func tick(dt:float):
 	chill=maxf(0.,chill-dt)
 	stagger=maxf(0.,stagger-dt)
 	if stagger<=0.: slow=0.
+	if howled>0.: howled=game.after_tick(howled,dt)
+	if snared>0.: snared=game.after_tick(snared,dt)
+	if phase>0.: phase=game.after_tick(phase,dt)
 	special=game.after_tick(special,dt)
 	run_time=game.after_tick(run_time,dt)
 	guard_time=game.after_tick(guard_time,dt)
@@ -436,11 +448,12 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 		_set_tuck(1. if launch else dt,tuck and not launch,true)
 		if not launch: speed*=1.-tuck_ratio*.54
 	if infected: speed*=mobility(not grounded or launch)
+	elif howled>0.: speed*=.53
 	var walk=direction*speed
 	_heading=direction.normalized() if id and infected and speed>1. and grounded and not aimed_jump and not launch and _claw_target==null and pursuit.timer<=0. else Vector3.ZERO
 	var pass_by=Vector3.ZERO
 	for other in game.fighters:
-		if other==self or other.respawn>0 or absf(other.position.y-position.y)>1.35: continue
+		if other==self or other.respawn>0 or phase>0. or other.phase>0. or absf(other.position.y-position.y)>1.35: continue
 		var offset:Vector3=(position-other.position)*MASK_XZ
 		if offset.length_squared()<.81:
 			walk+=offset.normalized()*(.9-offset.length())*(12. if id>0 else 3.)
@@ -529,6 +542,9 @@ func _climb(direction:Vector3,jump_pressed:bool) -> bool:
 		return true
 	return false
 
+func hidden_from(other)->bool:
+	return veiled>0. and position.distance_squared_to(other.position)>game.strain.REVEAL*game.strain.REVEAL
+
 func _plan():
 	var best=INF
 	var screen_dist=INF
@@ -537,7 +553,7 @@ func _plan():
 	foe=null
 	aim=false
 	for other in game.fighters:
-		if other.infected==infected or other.respawn>0: continue
+		if other.infected==infected or other.respawn>0 or other.hidden_from(self): continue
 		var dist=position.distance_to(other.position)
 		if not infected and not hero and dist>31: continue
 		var eyes=upper(1.42)
@@ -698,7 +714,7 @@ func _bot(dt:float):
 	# pull. Reacquire immediately. Claws already in motion stay physical.
 	if aim and foe!=null and game.ordnance.obscured(upper(1.42),foe.upper()):
 		think=0.
-	if think<=0 or (foe!=null and (foe.infected==infected or foe.respawn>0)): _plan()
+	if think<=0 or (foe!=null and (foe.infected==infected or foe.respawn>0 or foe.hidden_from(self))): _plan()
 	var dir=Vector3.ZERO
 	while path_index<path.size() and path_index!=pursuit.index:
 		var offset=(path[path_index]-position)*MASK_XZ
@@ -763,7 +779,7 @@ func _bot(dt:float):
 				if dist>2.87 and (position.y<1.2 or _safe_rush(face,delta)):
 					dir=face*(.74 if dist<4.7 else 1.)
 				elif dist>=1.55: dir=Vector3.ZERO
-			if rifle and cooldown<=0 and game.sightline(upper(1.44),foe.upper(1.31)):
+			if rifle and snared<=0. and cooldown<=0 and game.sightline(upper(1.44),foe.upper(1.31)):
 				game.bot_shot(self,foe,dist)
 	elif not infected and position.distance_to(guard)<1.6 and absf(position.y-guard.y)<.14:
 		dir=Vector3.ZERO

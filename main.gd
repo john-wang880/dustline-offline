@@ -9,6 +9,7 @@ const Blade=preload("res://blade_feedback.gd")
 const Equipment=preload("res://arsenal.gd")
 const UP=Vector3.UP
 const Kit=preload("res://loadouts.gd")
+const Gold=preload("res://gold_set.gd")
 const Ordnance=preload("res://ordnance.gd")
 const DUEL_POS=[Vector3(1,.04,4.65),Vector3(1,.04,-4.7)]
 const NAMES=["你","夜鹰","小北","北风","隼","铁卫","灰狼","赤狐","闪电","岩羊","飞鱼","云雀","斑鸠","流沙","哨兵","孤山"]
@@ -36,6 +37,7 @@ const Gilding=preload("res://gilding.gd")
 const Valor=preload("res://valor.gd")
 const Impact=preload("res://impact.gd")
 var skills=preload("res://weapon_skills.gd").new()
+var strain=preload("res://strain.gd").new()
 var kickback=preload("res://kickback.gd").new()
 var aux=preload("res://secondary_action.gd").new()
 var ballistics=preload("res://ballistics.gd").new()
@@ -205,6 +207,7 @@ func _ready():
 	add_child(layer)
 	layer.add_child(hud)
 	hud.init(self)
+	get_viewport().size_changed.connect(_reframe_menu)
 	var loaded=options.load(prefs_path)==OK
 	if loaded:
 		sensitivity=options.get_value("aim","speed",1.)
@@ -219,6 +222,7 @@ func _ready():
 		bag=clampi(int(options.get_value("gear","bag",0)),0,2)
 		initial_team=options.get_value("game","team",0)
 		series.load_rules(options)
+		strain.load_choice(options)
 		depot=options.get_value("game","depot",true)
 		city=options.get_value("game","city",true)
 		daylight=options.get_value("game","sun",true)
@@ -301,6 +305,7 @@ func apply_options():
 	options.set_value("display","fullscreen",fullscreen)
 	options.set_value("audio","effects",volume)
 	series.save_rules(options)
+	options.set_value("game","strain",strain.choice)
 	options.set_value("game","ultimate",ultimate)
 	options.set_value("game","lethal_claws",lethal_claws)
 	options.set_value("gear","bags",bags)
@@ -334,15 +339,10 @@ func attack_multiplier():
 	return attack_percent*.01
 
 func _remember_ammo():
-	for i in 2: saved_ammo[[primary,sidearm][i]]=[mag[i],reserve[i]]
+	Gold.remember_ammo(self)
 
 func _load_ammo():
-	for i in 2:
-		var id=[primary,sidearm][i]
-		stock[i]=Kit.GUNS[id].stock
-		var counts=saved_ammo.get(id,[stock[i],skills.capacity(self,id)])
-		mag[i]=counts[0]
-		reserve[i]=mini(counts[1],skills.capacity(self,id))
+	Gold.load_ammo(self)
 
 func full_ammo():
 	# Top off the weapons currently carried. Each unequipped weapon keeps
@@ -454,6 +454,7 @@ func cleanup():
 	ordnance.clear()
 	ballistics.reset(self)
 	skills.reset(self)
+	strain.reset(self)
 	kickback.clear()
 	missiles.clear()
 	for f in fighters: f.queue_free()
@@ -493,7 +494,7 @@ func go_menu():
 	if depot: poses=[Vector3(-2.39,0,17.5),Vector3(3.54,0,11.8),Vector3(.24,2.44,14.75)]
 	if city: poses=[Vector3(-.412,0,17.581),Vector3(7.848,0,14.1),Vector3(14.09,4.85,8.193)]
 	if frontier: poses=frontier.GALLERY
-	gallery[0].position=poses[0]+Vector3(-.13,0.,-.45)
+	gallery[0].position=poses[0]+Vector3(.22 if arena=="harbor" else -.13,0.,-.45)
 	gallery[2].position=poses[2]
 	cam.position=Vector3(-2.3,1.15,21.24) if depot else Vector3(-.65,1.15,13.4)
 	if city: cam.position=Vector3(-.487,1.144,21.496)
@@ -501,12 +502,15 @@ func go_menu():
 	cam.rotation=Vector3(.058,0,0)
 	cam.fov=61
 	arms.visible=false
-	if not gallery.is_empty():
-		var ratio=get_viewport().get_visible_rect().size.aspect()
-		var x_offset=1.158*clampf(ratio*9./16.,.89,1.21)
-		gallery[1].position=cam.position+Vector3(x_offset,-cam.position.y,-1.76)
-		_arm_sentry()
+	_reframe_menu()
+	if not gallery.is_empty(): _arm_sentry()
 	for actor in gallery: actor.visible=true
+
+func _reframe_menu():
+	if state!="menu" or gallery.size()<2: return
+	var ratio=get_viewport().get_visible_rect().size.aspect()
+	var x_offset=1.158*clampf(ratio*9./16.,.89,1.21)
+	gallery[1].position=cam.position+Vector3(x_offset,-cam.position.y,-1.76)
 
 func _trial_blade(step:int=1):
 	if weapon==4 and melee>0.: return
@@ -678,6 +682,7 @@ func _viewing_route():
 func on_change():
 	kickback.clear()
 	skills.faction(self)
+	strain.faction(self)
 	ballistics.interrupt(self)
 	missiles.primed=false
 	missiles.cooldown=0.
@@ -721,6 +726,7 @@ func on_change():
 		if player.hero: sfx.blade("draw",blade)
 		elif player.alpha and player.ascended: tell("按 2 切换双束射线，按 3 切回利爪",2.2)
 		elif player.infected and player.ascended: tell("终极强化   生命、攻击、跳跃和移速提升",2.2)
+		elif strain.active>strain.WIND: tell("已变异   F "+strain.NAMES[strain.active]+"    挥爪感染人类",3.)
 		elif player.infected: tell("已变异   靠近人类并挥爪感染",3.)
 
 func tell(msg:String,seconds:float=1.95):
@@ -740,7 +746,13 @@ func _input(event):
 		apply_options()
 		return
 	if state=="menu" and event is InputEventKey and event.pressed and not event.echo:
-		if panel=="atlas":
+		if panel=="strain":
+			hud.strains.shortcut(hud,event)
+			return
+		elif panel=="" and ultimate and (event.physical_keycode==KEY_Z or event.keycode==KEY_Z):
+			hud.activate("strain")
+			return
+		elif panel=="atlas":
 			if hud.atlas.shortcut(hud,self,event): return
 		elif panel=="" and event.physical_keycode==KEY_N:
 			hud.activate("map")
@@ -804,6 +816,7 @@ func _input(event):
 				return
 			KEY_ENTER,KEY_KP_ENTER:
 				if panel!="": panel=""
+				elif state=="end" and strain.trial: strain.try_now(self)
 				elif state=="end" and series.has_next(): next_round()
 				elif state=="menu" or state=="end": start()
 				elif state=="paused": resume()
@@ -832,7 +845,7 @@ func _input(event):
 		yaw-=event.screen_relative.x*f
 		pitch=clampf(pitch-event.screen_relative.y*f,-1.46,1.46)
 	elif event is InputEventMouseButton:
-		if cure_time>0.: return
+		if cure_time>0. or strain.cast>0.: return
 		if weapon==4 and held_throw() in Kit.ENTRIES and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 			var short=event.button_index==MOUSE_BUTTON_RIGHT
 			if event.pressed:
@@ -980,15 +993,16 @@ func reload_gun():
 
 func power():
 	if player.respawn>0 or cure_time>0 or skills.activate(self): return
-	if player.special>0: return
 	if player.infected:
 		if player.stunned>0.:
 			tell("眩晕中   恢复后再用技能",.68)
 			return
+		if strain.activate(self) or player.special>0.: return
 		player.rush()
 		sfx.play("dash")
 		if not intercept.active: tell("母体护盾   加速并抵抗伤害" if player.alpha else "疾袭   移速提升",1.25)
 	else:
+		if player.special>0.: return
 		player.special=22
 		boost=5.5
 		sfx.play("heal")
@@ -1007,6 +1021,7 @@ func use_action():
 		player.evolve()
 		tell("母体狂化    2 双束射线    3 利爪" if player.infected else "英雄觉醒    1 利刃    2 英雄剑    V 切换")
 	elif ultimate and not finale and serum>0 and player.infected and cure_time<=0.:
+		strain.cancel(self)
 		cure_time=INJECTION_TIME
 		serum=0.
 		player.run_time=0.
@@ -1196,6 +1211,7 @@ func _local(dt):
 	missiles.cooldown=after_tick(missiles.cooldown,dt)
 	kickback.tick(dt)
 	skills.tick(self,dt)
+	strain.tick(self,dt)
 	ballistics.tick(self,dt)
 	if player.respawn>0: return
 	if cure_time>0:
@@ -1232,6 +1248,7 @@ func _local(dt):
 	var speed=Fighter.stride(pace,sprint,ads,player.infected and player.ascended,duel and player.run_time>0.)
 	if player.infected and not duel and player.run_time>0.:
 		speed*=(1.55 if player.ascended else 1.36) if player.alpha else lerpf(2.3327,1.8626,player.hp/player.max_hp)
+	if strain.active>=0: speed*=strain.pace(player)
 	if skills.fast>0. and weapon_id()=="A118": speed*=1.4
 	if cure_time>0: speed*=.35
 	var grounded=player.has_footing()
@@ -1295,7 +1312,7 @@ func _local(dt):
 			missiles.primed=false
 			windup=missiles.CHARGE
 			sfx.play("prime",.63)
-	elif not secondary and (toss_requested or (ballistics.wants_fire(self) if weapon<2 else fire) or (zoom and weapon>=2) or (weapon in [2,3] and edge.pending!=0)) and shoot_time<=0 and cure_time<=0:
+	elif not secondary and strain.cast<=0. and (toss_requested or (ballistics.wants_fire(self) if weapon<2 else fire) or (zoom and weapon>=2) or (weapon in [2,3] and edge.pending!=0)) and shoot_time<=0 and cure_time<=0:
 		if weapon==4:
 			if throw_count()>0:
 				heavy=toss_short if toss_requested else zoom
@@ -1347,6 +1364,7 @@ func shoot():
 	ballistics.shoot(self)
 
 func swipe(strong:bool=false):
+	if player.infected: strain.attack(self)
 	edge.pending=0
 	if intercept.active and strong and weapon==2: intercept.strike(self)
 	if duel and rush_drill and strong: launch_gap=player.position.distance_to(fighters[1].position)
@@ -1585,6 +1603,9 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			b.parry()
 			sfx.play("shield",.55)
 		else: amount*=Fighter.RUSH_FACTOR if duel else Fighter.WARD_RATIO
+	if b==player and player.infected:
+		if strain.plate: amount*=strain.ratio(self,a,source,crit,origin)
+		if player.veiled>0.: strain.after_damage(self)
 	amount=Impact.snapped_damage(amount)
 	b.struck()
 	if b.infected and (source=="bot_round" or source in Kit.GUNS): b.tagged(amount,crit)
@@ -1643,6 +1664,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		if intercept.active: intercept.stop(self,b)
 		b.respawn=respawn_delay
 		if b==player:
+			strain.cancel(self)
 			edge.pending=0
 			sfx.cancel_charge()
 			missiles.primed=false
@@ -1741,6 +1763,7 @@ func _update_items(dt):
 		if fx.end<=clock:
 			fx.node.queue_free()
 			FX.remove_at(i)
+		elif fx.has("wave"): strain.wave(fx,clock)
 		elif fx.has("trace"): continue
 		elif fx.has("shine") or fx.has("foil"):
 			Gilding.move(fx,clock,dt)

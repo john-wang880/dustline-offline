@@ -1111,6 +1111,15 @@ func _anatomy(rgb: int, a: Vector3, b: Vector3, r: float, r2: float, sides: int)
 	var proportions := Vector3(1,3.6,1)
 	_tube(rgb,a*proportions,b*proportions,r,r2,sides)
 
+var _ghost:ShaderMaterial
+
+func veil(enabled:bool) -> void:
+	if enabled and not _ghost:
+		_ghost=ShaderMaterial.new()
+		_ghost.shader=preload("res://strain_veil.gdshader")
+	for part in _mutant_arms+_talons:
+		part.material_override=_ghost if enabled else _opaque
+
 func _claws(rig: Node3D) -> void:
 	for side in [-1.0,1.0]:
 		var s := float(side)

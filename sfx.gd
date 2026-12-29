@@ -37,6 +37,7 @@ func _ready() -> void:
 	_save("stamp_only",.74)
 	_surfaces()
 	_reform()
+	preload("res://strain_audio.gd").render(self)
 	for cue in MeleeAudio.loose_sounds(): loose[_bank[cue]]=true
 	_rng.randomize()
 

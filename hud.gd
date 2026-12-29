@@ -6,6 +6,7 @@ const Slash=preload("res://slash.gd")
 const Locker=preload("res://locker.gd")
 const Kit=preload("res://loadouts.gd")
 var locker=Locker.new()
+var strains=preload("res://strain_panel.gd").new()
 var atlas=preload("res://atlas.gd").new()
 var briefing=preload("res://briefing.gd").new()
 var chart=preload("res://field_map.gd").new()
@@ -160,6 +161,9 @@ func menu_input(event):
 
 func activate(key):
 	g.sfx.play("select",.6)
+	if g.panel=="strain":
+		strains.command(g,key)
+		return
 	if g.panel=="atlas":
 		if key.begins_with("pick_"): atlas.choose(g,key.substr(5))
 		elif key=="select_map": atlas.choose(g,g.MAPS[atlas.current])
@@ -193,11 +197,13 @@ func activate(key):
 		"personal":
 			g.sfx.personal.enabled=not g.sfx.personal.enabled
 			g.apply_options()
+		"strain": strains.open(g)
 		"play": g.start()
 		"entry": g.final_start.change_entry(g)
 		"intercept": g.intercept.open(g)
 		"again":
 			if g.state=="end" and g.series.has_next(): g.next_round()
+			elif g.strain.trial: g.strain.try_now(g)
 			elif g.intercept.active: g.intercept.restart(g,true)
 			else: g.start(g.practice,g.drill,g.duel,false,g.outpost.active)
 		"train": g.start(true)
@@ -259,6 +265,7 @@ func _draw():
 		if g.panel=="locker": locker.draw(self,g)
 		elif g.panel=="briefing": briefing.draw(self,g)
 		elif g.panel=="atlas": atlas.draw(self,g)
+		elif g.panel=="strain": strains.draw(self,g)
 		elif g.panel!="": _options()
 		elif g.state=="paused": _paused()
 		else: _result()
@@ -270,6 +277,7 @@ func _draw():
 
 func _menu():
 	Front.room(self,g)
+	if g.ultimate: strains.tag(self,g)
 	var short_round=g.ultimate and g.final_start.selected
 	var px=width-306
 	if short_round: briefing.prompt(self,g,px-144,height-136)
@@ -339,7 +347,7 @@ func _result():
 	var series=g.series
 	var more=series.has_next()
 	var complete=series.limit>1 and not more
-	var label="全场战报" if complete else "第 %d / %d 回合"%[series.number,series.limit] if more else "终局战报"
+	var label="全场战报" if complete else "第 %d / %d 回合"%[series.number,series.limit] if more else "技能试用" if g.strain.trial else "终局战报"
 	var p=pane(label,728,534)
 	var x=p.x
 	var y=p.y
@@ -653,6 +661,7 @@ func _game():
 		draw_arc(center,111,a-.42,a+.42,24,Color(1.,.16,.05,g.harm_time*1.65),7,true)
 		var v=Vector2.from_angle(a)
 		poly([center+v*130,center+v.rotated(.092)*112,center+v.rotated(-.092)*112],RED)
+	var gate_target=strains.locked(g) if g.strain.active==g.strain.GATE and p.special<=0. else null
 	# Teammate and hostile markers stay occluded behind solid cover.
 	if p.respawn<=0:
 		for f in g.fighters:
@@ -667,14 +676,17 @@ func _game():
 			var y=pix.y
 			var c=RED if f.infected else CYAN
 			if f.infected==p.infected:
+				if gate_target==f: continue
 				txt(f.title,x,y-9,14,WHITE,.5,true)
 				poly([Vector2(x-5,y+3),Vector2(x+5,y+3),Vector2(x,y+9)],c)
-			elif f.hurt>0. or f.chill>0. or f.position.distance_to(p.position)<13.:
+			elif f.hurt>0. or f.chill>0. or f.snared>0. or f.howled>0. or f.position.distance_to(p.position)<13.:
 				rect(x-28,y,56,6,INK)
 				rect(x-27,y+1,54*f.hp/f.max_hp,4,c)
 				if f.protection>0. and f.infected:
 					rect(x-27,y+1,54*clampf(f.protection/1.2,0.,1.),4,Color("9ce7ff"))
 					txt("保护",x,y-16,14,Color("b0ecff"),.5,true)
+				elif f.snared>0.: txt("封枪 %.1f"%maxf(f.snared,.1),x,y-16,14,g.strain.COLOR[g.strain.SNARE],.5,true)
+				elif f.howled>0.: txt("迟缓 %.1f"%maxf(f.howled,.1),x,y-16,14,g.strain.COLOR[g.strain.HOWL],.5,true)
 				elif f.stunned>0: txt("眩晕",x,y-16,14,GOLD,.5,true)
 				elif f.guard_time>0.: txt("重刀破防",x,y-16,14,CYAN,.5,true)
 				elif f.anchored: txt("金甲" if f.fracture<=0. else "碎甲 %.1f"%f.fracture,x,y-16,14,GOLD,.5,true)
@@ -726,6 +738,7 @@ func _game():
 	elif g.announce_time>0 and g.clock-g.slash_time>1.1:
 		cut(cx-208,132,416,48,PLATE)
 		txt(g.announcement,cx,154,20,WHITE,.5)
+	if p.infected: strains.battle(self,g)
 	if p.respawn>0:
 		cut(cx-160,cy-38,320,66,PLATE)
 		txt("重生倒计时     %d"%ceili(p.respawn),cx,cy-8,28,RED,.5)

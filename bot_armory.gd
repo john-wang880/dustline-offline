@@ -22,6 +22,7 @@ static func chance(id,dist:float,lateral:float):
 	return clampf(base-minf(.16,lateral*.022),.15,.85)
 
 static func shot(g,a,b,dist:float):
+	if a.snared>0. or b.hidden_from(a): return
 	if a.infected or a.hero or a.respawn>0. or a.reload_time>0. or not b.infected or b.respawn>0.: return
 	var id=a.gun
 	var spec=Kit.GUNS[id]

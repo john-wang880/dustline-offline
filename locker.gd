@@ -253,19 +253,34 @@ func _show(h,g,id,x,y):
 	h.txt(Kit.LABELS[id],x+20,y+27,_fit(h,Kit.LABELS[id],25,300),h.WHITE)
 	var sub=Kit.TYPES[id]
 	if id in Kit.META and not Kit.META[id].base.is_empty(): sub+="   /   "+Kit.LABELS[Kit.META[id].base]+" 改型"
-	h.txt(sub,x+21,y+56,_fit(h,sub,15,374),DIM)
+	var gold=g.Gold.pieces(g.draft[g.pending_bag])
+	var bonus=g.Gold.active(g.draft)
+	var challenge=g.Gold.challenge(id)
+	if challenge!="": sub+="    ·    "+challenge+"（挑战限定）"
+	h.txt(sub,x+21,y+56,_fit(h,sub,15,395),DIM)
 	h.txt(id,x+467,y+56,15,DIM,1.)
 	var favorite=h.button("star",x+328,y+9,42,42)
 	h.txt("★",x+349,y+27,23,h.GOLD if id in index.favorites else (h.WHITE if favorite else Color("506a7e")),.5)
 	if id in Kit.HERO:
 		h.cut(x+383,y+14,90,28,Color(paint,.151),6)
 		h.txt("英雄级",x+428,y+27,16,paint,.5)
+	elif Kit.is_gold(id):
+		h.cut(x+383,y+14,90,28,Color(h.GOLD,.14),6)
+		h.txt("黄金",x+428,y+27,16,h.GOLD,.5)
 	var preview=h.viewer.view(id,g.arms._opaque,g.t,turn)
 	h.draw_texture_rect(preview,Rect2(x+12,y+66,465,223.2),false)
-	h.txt("拖动旋转   ·   右键复位",x+244,y+283,13,h.WHITE if dragging else DIM,.5)
-	h.txt(Kit.PERKS[id],x+244,y+313,_fit(h,Kit.PERKS[id],16,455),paint,.5)
+	if gold>0 or bonus:
+		var note="黄金 %d/4    "%gold+("全背包备弹 +1 匣" if bonus else "同包 3 件增加备弹")
+		h.txt(note,x+19,y+283,14,h.GOLD if bonus else h.TEXT)
+		h.txt("拖动旋转   ·   右键复位",x+469,y+283,13,h.WHITE if dragging else DIM,1.)
+	else:
+		h.txt("拖动旋转   ·   右键复位",x+244,y+283,13,h.WHITE if dragging else DIM,.5)
+	var extra_pool=bonus and id=="A095"
+	var perk=("%d 发连续供弹，拾取补给回填"%(Kit.GUNS[id].stock+g.Gold.POOL_UNIT)) if extra_pool else Kit.PERKS[id]
+	h.txt(perk,x+244,y+313,_fit(h,perk,16,455),paint,.5)
 	h.rect(x,y+336,489,101,Color("162b3c"))
 	var stats=_stats(id)
+	if extra_pool: stats[2][1]=str(Kit.GUNS[id].stock+g.Gold.POOL_UNIT)
 	for i in stats.size():
 		var xx=x+23+116*i
 		var s=stats[i]

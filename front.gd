@@ -175,6 +175,7 @@ static func clock(h,g,cx):
 			order+=1
 	panel(h,cx-70,6,140,63,upper,DIM,rim,11)
 	var stage="第 %d / %d 回合"%[g.series.number,g.series.limit] if g.series.limit>1 else "终局练习"
+	if g.strain.trial: stage="技能试用"
 	h.txt(stage,cx,20,14,COOL,.5)
 	h.txt("%02d:%02d"%[sec/60,sec%60],cx,45,28,Color("ff634a") if sec<=10 else tint,.5)
 	h.rect(cx-51,65,102,2,EDGE)

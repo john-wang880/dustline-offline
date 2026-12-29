@@ -166,12 +166,30 @@ static func ability(h,g,y):
 		var block=a.blocker(g,id)
 		if block!="": note=block
 	if id=="A097" and a.awoken: note="已装填"
+	var kit=g.strain
+	var capable=false
+	if kit.active>kit.WIND:
+		var kind=kit.active
+		label=kit.NAMES[kind]
+		tint=kit.COLOR[kind]
+		var recovering=g.melee>0. or g.windup>0.
+		if kind==kit.PLATE:
+			charge=kit.energy*.01
+			note="防御中" if kit.plate else ("%d%%"%floori(kit.energy) if not recovering else "收招中")
+			capable=kit.plate or (not recovering and kit.energy>=kit.ARMOR_MIN)
+		elif p.veiled>0. or p.phase>0.:
+			on=maxf(p.veiled,p.phase)
+			note="%.1f 秒"%maxf(.1,on)
+		elif kit.cast>0.: note="传送中"
+		elif wait<=0. and recovering: note="收招中"
+		elif kind==kit.GATE and wait<=0. and kit.acquire(g)==null: note="瞄队友"
 	if p.respawn>0.: note="复活中"
 	elif g.cure_time>0.: note="注射中"
 	elif p.infected and p.stunned>0.: note="眩晕中"
 	var x=h.center.x-102
 	ramp(h,x,y-30,204,44,10,TOP,DARK)
-	var active=note=="就绪" or note=="已装填" or (on>0. and note.ends_with(" 秒"))
+	var active=note in ["就绪","已装填","传送中"] or (on>0. and note.ends_with(" 秒"))
+	if capable and p.respawn<=0. and p.stunned<=0. and g.cure_time<=0.: active=true
 	h.cut(x+14,y-22,29,27,tint if active else DIM,4)
 	h.txt("F",x+28,y-9,17,DARK,.5)
 	h.txt(label,x+53,y-10,16,WHITE)

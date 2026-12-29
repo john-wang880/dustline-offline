@@ -3,6 +3,8 @@ extends RefCounted
 # Per-round state of the Archive16 weapons. One instance per item ID, so
 # changing bags can neither refill the meter nor reset the ability timer.
 const Kit=preload("res://loadouts.gd")
+const Gold=preload("res://gold_set.gd")
+var gold=Gold.new()
 const MOON=["A124","B037","C036","D018"]
 const DEFLECT=["C025","C026","C028","C029"]
 const MELEE=["bayonet","butt","fang","saber"]
@@ -31,6 +33,7 @@ var last_fx=-5.
 var toast_at=-5.
 
 func reset(g):
+	gold.reset()
 	for id in FORMS: g.arms.choose_form(id,id)
 	g.arms.choose_form("A097","A097")
 	energy.clear()
@@ -70,8 +73,7 @@ func pieces(g):
 	return n
 
 func capacity(g,id):
-	if id in MOON and pieces(g)>=2: return Kit.reserve_limit(id)+Kit.GUNS[id].stock
-	return Kit.reserve_limit(id)
+	return Gold.capacity(g,id)
 
 func level(id):
 	return mini(kills.get(id,0),3)
