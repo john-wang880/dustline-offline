@@ -237,10 +237,11 @@ func activate(key):
 		"full": g.set_fullscreen(not g.is_fullscreen())
 		"quality": g.quality=not g.quality
 		"motion": g.motion=not g.motion
+		"field_animation": g.field_animation=not g.field_animation
 		"aim": g.reticle=1-g.reticle
 		"vol+","vol-": g.volume=clampf(snappedf(g.volume+(.1 if key=="vol+" else -.1),.1),0.,1.)
 		"sens+","sens-": g.sensitivity=clampf(snappedf(g.sensitivity+(.1 if key=="sens+" else -.1),.1),.2,2.5)
-	if key in ["team","ultimate","classic","claw_rule","sound","full","quality","motion","aim","vol+","vol-","sens+","sens-"]: g.apply_options()
+	if key in ["team","ultimate","classic","claw_rule","sound","full","quality","motion","field_animation","aim","vol+","vol-","sens+","sens-"]: g.apply_options()
 
 func action(id,label,x,y,w,h,primary=true):
 	if primary:
@@ -322,11 +323,11 @@ func _options():
 	if g.panel=="help":
 		preload("res://field_manual.gd").draw(self,g)
 		return
-	var p=pane("游戏设置",746,596)
+	var p=pane("游戏设置",746,662)
 	var x=p.x
 	var y=p.y
 	icon("close",x+692,y+52,RED if button("close",x+670,y+31,44,44) else WHITE)
-	var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["全屏显示    F11","full","开" if g.is_fullscreen() else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["镜头动效","motion","开" if g.motion else "关"],["准星颜色","aim","青色" if g.reticle else "白色"]]
+	var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["全屏显示    F11","full","开" if g.is_fullscreen() else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["镜头动效","motion","开" if g.motion else "关"],["准星颜色","aim","青色" if g.reticle else "白色"],["第一人称动作","field_animation","精细持握" if g.field_animation else "经典持握"]]
 	for i in opts.size():
 		var yy=y+135+i*66
 		txt(opts[i][0],x+48,yy,21)
@@ -341,7 +342,7 @@ func _options():
 			rect(x+469,yy-19,222,42,RED if hover else Color("243644"))
 		txt(opts[i][2],x+580,yy,20,WHITE,.5)
 		line(x+45,yy+33,x+697,yy+33,SOFT)
-	txt("设置自动保存在本机",center.x,y+545,16,TEXT,.5)
+	txt("设置自动保存在本机",center.x,y+611,16,TEXT,.5)
 
 func _paused():
 	var p=pane("游戏暂停",460,502)

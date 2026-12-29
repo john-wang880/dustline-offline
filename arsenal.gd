@@ -1645,6 +1645,15 @@ func _side_action(part,reload,recoil):
 		part.rubber.scale.z=flex
 
 var shot_step=0
+var fired_at=Vector2(-100.,-100.)
+
+func report(clock:float,hand:int):
+	hand_fired=hand
+	shot_age=0.
+	shot_step+=1
+	if hand>=0: fired_at.x=clock
+	if hand<=0: fired_at.y=clock
+
 func _dual_action(part,wide,aim,reload,recoil,sprint,time):
 	for side in [-1.,1.]:
 		var pieces=part if side>0 else part.pair

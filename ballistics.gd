@@ -38,6 +38,7 @@ func interrupt(g):
 	timing_error=0.
 	g.arms.shot_age=10.
 	g.arms.hand_fired=1
+	g.arms.fired_at=Vector2(-100.,-100.)
 
 func split(g):
 	return g.weapon<2 and Kit.GUNS[g.weapon_id()].effect=="split"
@@ -175,9 +176,7 @@ func shoot(g,charge:float=-1.):
 		charge=special.focus
 		special.focus=0.
 		special.shape(g,id)
-	g.arms.hand_fired=hand
-	g.arms.shot_age=0.
-	g.arms.shot_step+=1
+	g.arms.report(g.clock,hand)
 	actions[id]=actions.get(id,0)+1
 	if id=="ember": g.ember_shots+=1
 	if id=="frost" or (kind=="spin" and id not in Kit.ENTRIES):

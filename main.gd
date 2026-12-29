@@ -53,6 +53,7 @@ var belt_active=false
 var grenade_back=0
 var blast_kick=0.
 var motion=true
+var field_animation=true
 var sway=Vector2.ZERO
 var lean=0.
 var lift=0.
@@ -114,6 +115,7 @@ var map_title:String:
 	get: return frontier.TITLE if frontier else "星井古城" if city else ("沙港货场" if depot else "日灼要塞")
 var cam=Camera3D.new()
 var arms=Equipment.new()
+var hands=preload("res://combat_hands.gd").new()
 var sfx=preload("res://sfx.gd").new()
 var hud=preload("res://hud.gd").new()
 var player
@@ -202,6 +204,8 @@ func _ready():
 	cam.near=.025
 	cam.far=165.
 	cam.add_child(arms)
+	cam.add_child(hands)
+	hands.reset()
 	add_child(sfx)
 	var layer=CanvasLayer.new()
 	add_child(layer)
@@ -214,6 +218,7 @@ func _ready():
 		volume=options.get_value("audio","effects",.72)
 		quality=options.get_value("display","shadows",true)
 		motion=options.get_value("display","motion",true)
+		field_animation=options.get_value("display","field_animation",true)
 		fullscreen=options.get_value("display","fullscreen",false)
 		reticle=options.get_value("aim","color",0)
 		ultimate=options.get_value("game","ultimate",true)
@@ -302,6 +307,7 @@ func apply_options():
 	options.set_value("aim","color",reticle)
 	options.set_value("display","shadows",quality)
 	options.set_value("display","motion",motion)
+	options.set_value("display","field_animation",field_animation)
 	options.set_value("display","fullscreen",fullscreen)
 	options.set_value("audio","effects",volume)
 	series.save_rules(options)
@@ -503,6 +509,7 @@ func go_menu():
 	cam.rotation=Vector3(.058,0,0)
 	cam.fov=61
 	arms.visible=false
+	hands.reset()
 	_reframe_menu()
 	if not gallery.is_empty(): _arm_sentry()
 	for actor in gallery: actor.visible=true
@@ -591,6 +598,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	harm_time=0.
 	hit_time=0.
 	arms.visible=true
+	hands.reset()
 	var starts=frontier.START if frontier else Astral.START if city else (Depot.START if depot else START)
 	var posts=frontier.POSTS if frontier else Astral.POSTS if city else (Depot.POSTS if depot else POSTS)
 	if high_routes and not practice and not sparring and not (ultimate and final_start.selected): posts=map.opening()
@@ -1090,7 +1098,6 @@ func _camera(dt:float):
 	sway*=exp(-dt*12.)
 	arms.position=Vector3(-sway.x*.09,-.012*player.landing_impact-.009*player.tuck_ratio-lift+sway.y*.09,0.)*anim
 	arms.rotation=Vector3(sway.y*.49,sway.x*.65,lean*1.6+sway.x*.44)*anim
-	arms.visible=player.respawn<=0
 	if player.has_footing(): bob+=movement*dt*(10.+sprint*3.)
 	var sight=sight_pose()
 	if player.respawn>0: sight.origin.y-=.97
@@ -1120,6 +1127,8 @@ func _camera(dt:float):
 		var end_distance=minf(aux.stab,aux.THRUST-aux.stab)
 		load_phase*=1.-smoothstep(0.,.089,end_distance)
 	arms.update_view(clock,dt,weapon_id(),movement,ads,load_phase,recoil,phase,sprint,heavy)
+	var staged=hands.present(self,dt,movement,load_phase,phase,sprint)
+	arms.visible=not staged and player.respawn<=0
 	for fx in FX:
 		if fx.has("trace"): Tracer.paint(self,fx)
 

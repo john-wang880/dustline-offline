@@ -28,6 +28,9 @@ var _weights = PackedFloat32Array()
 var _world: Array[Transform3D] = []
 var _mounts = []
 var _span = {}
+# An optional second time for independent left and right triggers.
+var _limb=PackedByteArray()
+var _left_frame=0.
 
 static func has(key: String) -> bool:
 	return Bank.directory("fp_motion").keys.has(key)
@@ -169,6 +172,12 @@ func show_asset(key: String) -> Error:
 	_graph = graph
 	_weights = raw.slice(offset).to_float32_array()
 	_world.resize(_graph.joints.size())
+	_limb.resize(_graph.joints.size())
+	var left=_anatomy.names.find("Shoulder.L")
+	var right=_anatomy.names.find("Shoulder.R")
+	for i in _graph.joints.size():
+		var parent=int(_graph.joints[i][0])
+		_limb[i]=2 if i==left else 1 if i==right else _limb[parent] if parent>=0 else 0
 	_skeleton = Skeleton3D.new()
 	add_child(_skeleton)
 	for i in COUNT:
@@ -214,6 +223,14 @@ func sample_take(key:String,progress:float,aim:float=0.,camera_fov:float=0.,scal
 	sample_frame(lerpf(bounds[0],bounds[1],clampf(progress,0.,1.)),aim,camera_fov,scale_z)
 	return true
 
+# Use a steady chest and eye, then sample each shoulder, elbow, wrist, grip
+# and magazine on its own clock. Otherwise the recoil in the right-hand
+# demonstration also moves the idle left pistol by about two centimetres.
+func sample_pair(right_at:float,left_at:float,aim:float,camera_fov:float,scale_z:float):
+	_left_frame=clampf(left_at,1.,float(entry.frames))
+	sample_frame(right_at,aim,camera_fov,scale_z)
+	_left_frame=0.
+
 func sample_frame(at:float,aim:float=0.,camera_fov:float=0.,scale_z:float=1.):
 	if not _skeleton: return
 	frame = clampf(at,1.,float(entry.frames))
@@ -221,16 +238,25 @@ func sample_frame(at:float,aim:float=0.,camera_fov:float=0.,scale_z:float=1.):
 	var a = floori(frame)-1
 	var b = mini(a+1,int(entry.frames)-1)
 	var u = frame-1.-a
+	var alt=floori(_left_frame)-1
+	var alt_next=mini(alt+1,int(entry.frames)-1)
+	var frac=_left_frame-1.-alt
+	var middle=(_span.aim[0]+_span.aim[1])*.5-1. if alt>=0 else 0.
+	var rest=floori(middle)
 	for i in _world.size():
 		var c = _graph.joints[i]
-		var pos = _read_v(int(c[1]),a,b,u)
-		var rot = _read_q(int(c[2]),a,b,u)
+		var limb=_limb[i] if alt>=0 else 1
+		var first=a if limb==1 else alt if limb==2 else rest
+		var second=b if limb==1 else alt_next if limb==2 else rest+1
+		var w=u if limb==1 else frac if limb==2 else middle-rest
+		var pos = _read_v(int(c[1]),first,second,w)
+		var rot = _read_q(int(c[2]),first,second,w)
 		var local = Transform3D(Basis(rot),pos)
 		if i<COUNT:
 			_skeleton.set_bone_pose_position(i,pos)
 			_skeleton.set_bone_pose_rotation(i,rot)
 		else:
-			local.basis = local.basis.scaled_local(_read_v(int(c[3]),a,b,u))
+			local.basis = local.basis.scaled_local(_read_v(int(c[3]),first,second,w))
 		var parent = int(c[0])
 		_world[i] = _world[parent]*local if parent>=0 else local
 	for record in _mounts:

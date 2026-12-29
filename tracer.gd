@@ -6,7 +6,7 @@ extends RefCounted
 static var glow:StandardMaterial3D
 
 static func emit(g,id,side,at,tint,strong):
-	if DisplayServer.get_name()=="headless" and not g.arms.is_visible_in_tree(): return
+	if DisplayServer.get_name()=="headless" and not g.arms.is_visible_in_tree() and not g.hands.is_visible_in_tree(): return
 	if not glow:
 		glow=StandardMaterial3D.new()
 		glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -22,6 +22,7 @@ static func emit(g,id,side,at,tint,strong):
 	g.FX.append({"node":trail,"trace":id,"side":side,"point":at,"color":tint,"boost":strong,"life":life,"end":g.clock+life})
 
 static func barrel(g,id,side):
+	if g.hands.staged: return g.hands.muzzle(id,side)
 	if g.arms._current!=id or not g.arms.families.has(id): return null
 	var rig=g.arms.families[id]
 	if side<0 and rig.has("pair"): rig=rig.pair

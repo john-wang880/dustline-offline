@@ -97,6 +97,7 @@ func pointer(g,down):
 		warm=true
 	elif mode=="selector":
 		if g.ballistics.burst>0: return true
+		g.hands.cue(id,"alt",g.clock,.27)
 		selected[id]=not selected.get(id,false)
 		g.sfx.play("select",.58,.14,1.23 if selected[id] else .95)
 		var label="三连发" if selected[id] else "单发" if Kit.GUNS[id].get("single",false) else "连续射击"
@@ -158,8 +159,7 @@ func tick(g,dt):
 			g.kick=1.37
 			g.kickback.fire(g,id,1,1.92)
 			g.recoil=1.
-			g.arms.shot_age=0.
-			g.arms.shot_step+=1
+			g.arms.report(g.clock,1)
 			var factor=g.attack_multiplier()*(1.42 if g.player.hero else 1.)
 			if mode=="launcher":
 				var ray=sight.basis*Vector3.FORWARD.rotated(Vector3.RIGHT,.024)

@@ -173,6 +173,7 @@ func activate(g):
 			alert(g,"龙威生效中" if dragon>0. else "龙威充能   %d%%"%floori(100.*energy.get(id,0.)))
 			return true
 		dragon=8.
+		g.hands.cue(id,"skill",g.clock,.55)
 		energy[id]=0.
 		dragon_wait=25.
 		g.tell("龙威   8 秒内射击不消耗弹药")
@@ -185,6 +186,7 @@ func activate(g):
 		alert(g,"命中变异体充能   %d%%"%floori(100.*energy.get(id,0.)))
 		return true
 	energy[id]=0.
+	g.hands.cue(id,"skill",g.clock,.54)
 	if id=="A097":
 		awoken=true
 		shape(g,id)
@@ -199,6 +201,7 @@ func right(g,mode):
 			if fast>0. or not ready("A118"):
 				alert(g,"狂热生效中" if fast>0. else "狂热充能   %d%%"%floori(100.*energy.get("A118",0.)))
 				return
+			g.hands.cue("A118","alt",g.clock,.39)
 			fast=2.5
 			energy["A118"]=0.
 			fast_wait=10.
@@ -208,10 +211,12 @@ func right(g,mode):
 			if not rage and not ready("A121"):
 				alert(g,"攻击充能   最多储存 3 发暴怒弹")
 				return
+			g.hands.cue("A121","alt",g.clock,.31)
 			rage=not rage
 			g.tell("暴怒弹   左键发射" if rage else "普通霰弹",.93)
 			g.sfx.play("select",.6,.09,.73)
 		"arrowhead":
+			g.hands.cue(g.weapon_id(),"tip",g.clock,.56)
 			ice=not ice
 			g.tell("冰霜箭   减速" if ice else "锥头箭   穿透",.91)
 			g.sfx.play("clink",.6,.09,1.18 if ice else .82)
@@ -222,6 +227,7 @@ func link(g):
 	joined=not joined
 	shape(g,"C035")
 	g.select_weapon(2,true)
+	g.hands.cue("C035","link",g.clock,.34)
 	g.tell("组合长镰   横扫" if joined else "拆分双镰   速击",.9)
 	return true
 
