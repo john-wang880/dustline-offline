@@ -24,6 +24,12 @@ def sha(path):
 def make(args,folder):
     mode=args.mode
     name,title,kicker,note=PLATES[mode]
+    if args.edition:
+        assert mode!='people' and args.edition.resolve().is_relative_to(ROOT)
+        name+='-II'
+        kicker+='    /    II'
+        if mode=='mutants':
+            note='六种变异体与两种母体均为独立造型。每格列出 2016 年模式称呼、本版代号、技能与操作。'
     people=mode=='people';power=mode in ('powers','extra')
     ids=list(ROLES) if people else (['S%03d'%i for i in range(1,9)] if mode=='extra' else list(STRAINS))
     data=get()['strains'];weapons={r['id']:r for r in read_rows()}
@@ -60,6 +66,8 @@ def make(args,folder):
         source=args.source/(uid+'.png')
         audit=json.loads(source.with_suffix('.json').read_text())
         assert sha(source)==audit['png'] and sha(ROOT/audit['source'])==audit['scene'],uid
+        if args.edition:
+            assert (ROOT/audit['source']).parent==args.edition.resolve()/'cast'
         image=ImageReader(str(source))
         iw,ih=image.getSize()
         assert abs(ih/iw-ph/cw)<.003
@@ -110,6 +118,7 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('mode',choices=PLATES)
     ap.add_argument('--source',type=Path,required=True);ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument('--edition',type=Path,help='Use the second set of original creatures')
     ap.add_argument('--cols',type=int);ap.add_argument('--cell',type=int)
     args=ap.parse_args();args.out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.out) as tmp:

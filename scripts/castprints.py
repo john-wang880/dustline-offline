@@ -12,9 +12,20 @@ def main():
     p.add_argument('--only',default='mutants,powers,extra,people')
     p.add_argument('--out',type=Path,default=ROOT/'catalog/cast_prints.csv')
     p.add_argument('--reuse',action='store_true',help='Verify and register existing WebP images with matching dimensions')
+    p.add_argument('--edition',type=Path)
     a=p.parse_args()
+    base=ROOT
+    if a.edition:
+        base=a.edition.resolve(strict=True)
+        base.relative_to(ROOT)
+        if a.only==p.get_default('only'):a.only='mutants,powers,extra'
+        assert 'people' not in a.only
+        if a.out==p.get_default('out'):
+            assert sorted(a.only.split(','))==['extra','mutants','powers']
+            a.out=base/'catalog/cast_prints.csv'
+    from revision_set import performances
     people={r['编号']:r for r in table('actors.csv')}
-    scenes={r['id']:r for r in table('performances.csv')}
+    scenes={r['id']:r for r in performances(a.edition)}
     parts={(r['编号'],r['GLB动作名']):r for r in table('segments.csv')}
     names={'people':[k for k in people if k.startswith('P')],'mutants':[k for k in people if k.startswith('V')],
            'extra':['S%03d'%n for n in range(1,9)]}
@@ -24,7 +35,7 @@ def main():
     rows=[];seen=set()
     for group in groups:
         isportrait=group in ('mutants','people')
-        dest=ROOT/('portraits' if isportrait else 'powers')
+        dest=base/('portraits' if isportrait else 'powers')
         dest.mkdir(parents=True,exist_ok=True)
         for uid in names[group]:
             note=json.loads((a.source/group/(uid+'.json')).read_text())
