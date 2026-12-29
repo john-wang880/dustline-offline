@@ -46,21 +46,21 @@ def build():
     weapon_data=json.loads((ROOT/'catalog/simulation.json').read_text())
     assert len(items)==381 and len(log)==295 and len(weapon_data['weapons'])==240
     return dict(format_version=1,fps=24,items=items,weapons=weapon_data['weapons'],modes=weapon_data['modes'],
-                notes=weapon_data['intro'],mutation=get())
+                notes=weapon_data['intro'],mutation=get(),gold=json.loads((ROOT/'catalog/gold.json').read_text()))
 def text(data):return json.dumps(data,ensure_ascii=False,indent=1)+'\n'
 def ledger(doc,scope):
     if scope=='full':return doc
     import copy
     sub=copy.deepcopy(doc)
-    if scope=='starter':
-        keys=PACKS['starter']
+    if scope in ('starter','trial'):
+        keys=PACKS['starter']+('A127 A031 A057 A056 D004 D009'.split() if scope=='trial' else [])
     elif scope=='mutants':keys=[k for k in doc['items'] if k.startswith('V')]
     else:keys=scope.split(',')
     for code in keys:assert code in doc['items'],code
     for field in ['items','weapons']:sub[field]={k:v for k,v in sub[field].items() if k in keys}
     return sub
 
-LIVE=['logic/'+s for s in ['archive_rules.gd','mutation_state.gd','weapon_state.gd','parameters.json','example.gd','README.md']]
+LIVE=['logic/'+s for s in ['archive_rules.gd','gold_set.gd','mutation_state.gd','weapon_state.gd','parameters.json','example.gd','README.md']]
 LIVE+=['trial/'+s for s in ['trial.gd','trial.tscn','motion_driver.gd','plot.gd','presentation.gd','Trial.otf','OFL.txt','README.md']]
 def add_trial(z,base):
     from logicpack import parameters
