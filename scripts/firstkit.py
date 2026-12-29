@@ -31,7 +31,8 @@ def pages(rows):
 
 def manifest(glbs):
     profiles=json.loads((STAGE/'framing.json').read_text())
-    items={r['id']:dict(title=r['name'],sha256=r['sha256'],frames=int(r['frames']),
+    categories={r['道具编号']:r['类别'] for r in table('equipped.csv')}
+    items={r['id']:dict(title=r['name'],category=categories[r['id']],sha256=r['sha256'],frames=int(r['frames']),
             rig=r['rig'],profile=profiles[r['id']],clips=[]) for r in glbs}
     for s in table('segments.csv'):
         if s['编号'] in items:
