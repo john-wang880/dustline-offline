@@ -137,5 +137,46 @@ run('C032','match',{hp:1e6},['down left',.58,null,.08,null,15.94,null,.98,'down 
 run('B028','match',{autoReload:false},Array.from({length:19},()=>['tap left',1.4,null]).flat());
 run('B019','match',{},Array.from({length:15},()=>['tap left',1.99,null,'tap left',.01,null]).flat());
 run('B022','match',{autoReload:false},['tap left',.71,'tap r',3,'down left',3.1,'up left',null,'tap r',.2,'tap q',1,'tap r',.71,null,1.49,null,'down left',2.84,'up left','tap r',.3,null,2.1]);
+for(const w of Object.values(data.weapons)){
+ if(w.features.meleeDuringLoad)run(w.id,'match',{hp:1e5,part:1},
+    ['tap left',.44,'tap r',.03,'tap right',.65,null,3.2,null]);
+ if(w.curves?.length||w.cluster.length){
+  const seen=new Set();
+  for(const r of [...w.curves,...w.cluster]){
+   const distance=[1,2,4].findIndex(k=>r.band&k);
+   const moving=r.move===1;
+   const repr=[distance,moving,r.mode,r.scope].join('/');
+   if(seen.has(repr))continue;
+   seen.add(repr);
+   const pre=r.scope===1||r.mode==='burst'?['tap right',.15]:[];
+   const seq=r.mode==='tap'?Array.from({length:11},(_,i)=>['tap left',1/w.timing.rate+.01,i%2?null:.001]).flat()
+       :['down left',.11,null,.32,null,.29,null,.31,null,.51,'up left',.19,null,.14];
+   run(w.id,'match',{distance,moving,hp:5e4,ideal:false,seed:133},[...pre,...seq]);
+  }
+ }
+}
+for(const goldProfile of ['strong','2016']){
+ for(const id of ['A023','A031','A049','A068'])run(id,'match',{goldProfile,moving:true},
+  ['tap right',.1,null,2.0,null,'down left',.23,'up left',null,.47,'tap right',.7,'tap r',.1,null,.8,'tap q',1.55]);
+ for(const id of ['A028','A030','A056','A079','A111'])run(id,'challenge',{goldProfile,ideal:false},
+  ['tap left',.4,null,'tap right',1.38,null,'tap left',.2,null,'tap right',.43]);
+ for(const id of ['C003','C009','C011','C018'])for(const mode of ['match','challenge'])
+  run(id,mode,{goldProfile,health:5,behind:true,hp:1},['down left',1.2,null,1.07,'up left',null,.5,'tap right',.88,null,3.1]);
+ for(const id of ['A083','A051'])for(const mutant of ['V003','V007','V008'])
+  run(id,'bio',{goldProfile,mutant},['tap right',.33,null,1.3,['target',{grenadeOffset:4.5}], 'tap right',.32,null,1.2,['target',{grenadeOffset:12}],'tap right',.4]);
+}
+for(const arm of ['left','right']){
+ const other=arm==='left'?'right':'left';
+ run('A086','bio',{hp:1e6,ideal:true},['down '+arm,3.14,null,.2,'up '+arm,'down '+other,.72,null,1.29,null,.38,null,.8,'tap '+arm,'up '+other,.4,null,'tap r',1.2,null,'tap q',3.42]);
+}
+for(const id of ['A078','A091'])run(id,'match',{},['tap left','tap q',.79,null,.02,'tap left',.32,null,.08,'tap left',1.2]);
+run('A002','mech',{bag:['A115']},['tap left',.23]);
+run('A113','match',{},['tap v','tap v',89.99,'tap v',null,.01,'tap v']);
+run('A124','bio',{moonIds:['B037','D018','B037','C036'],temporary:['D018'],hp:1,ashesImmune:false,boss:true},['down left',.41,'up left']);
+run('C035','match',{temporary:['C035'],kills:2000},['tap r',.3,'tap left',.65]);
+run('A110','match',{moving:true},['down left',1.44,null,'up left',.6]);
+for(const id of ['C017','C018','C020','C028'])run(id,'match',{hp:5e4},['down left',1.6,null,1.7,'up left',.54,'tap right',.64]);
+run('D002','challenge',{},['tap left',.1,null,1.2]);
+run('A002','challenge',{hp:1},['tap left',3,'tap left',.4,null,2.601,null,'tap left',.1]);
 assert(cases>=(sample?200:3360));
 to.end(()=>console.log('PAIRS',cases,'operations',steps,'checkpoints',checkpoint));

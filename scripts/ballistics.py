@@ -5,6 +5,8 @@ one magazine as the frequency of a single bullet, or a target's ten-ring share
 as the probability of hitting an arbitrary point on a different target.
 """
 from ledger import table
+from accuracy_model import model,findings,times
+from reference_stats import extend,add_sources
 from collections import defaultdict
 from functools import lru_cache
 from urllib.parse import urlparse
@@ -23,34 +25,6 @@ def rounds(uid,mag,reserve):
     return {'仅图鉴':'图鉴，年份未核','同期双数':'同期记录','同期弹池':'同期单弹池',
             '全估值':'同类估值','推算前匣':'弹匣推算，备弹估值',
             '同期前匣':'同期弹匣，备弹取图鉴' if row['图鉴原读数（年代未核）'] else '同期弹匣，备弹估值'}[manual]
-
-@lru_cache(None)
-def sheets():
-    data=defaultdict(list)
-    for r in table('accuracy.csv'):
-        assert urlparse(r['出处']).scheme=='https'
-        data[r['编号']].append(dict(key=r['资料编号'],date=r['日期'],distance=r['距离'],
-            mode=r['射击方式'],observation=r['观察项'],value=r['读数'],unit=r['单位'],note=r['说明'],url=r['出处']))
-    return data
-
-def group_window(uid):
-    # Only use counts labelled as initially clustered or the first lifting
-    # round. Some tests measure a particular firing method or range.
-    values=[]
-    for s in sheets()[uid]:
-        if s['unit']!='发':continue
-        observation=s['observation'];method=s['mode']
-        if observation in ('起始近似重合','起始重合','近似重合','起始近靶心','起始居中','起始稳定发数'):
-            n=int(s['value'].split('–')[-1])
-        elif observation in ('开始上飘的发序','开始轻微偏离的发序','轻微偏离的发序'):
-            n=int(s['value'])-1
-        else:continue
-        scoped=0 if '不开镜' in method else 1 if '开镜' in method else -1
-        # 三连点 is a group, not three isolated single clicks.
-        action='burst' if '三连' in method else 'tap' if '单点' in method or '点射' in method else 'auto'
-        distance={'近':1,'中':2,'远':4,'中近':3,'未标':7}[s['distance']]
-        values.append(dict(count=n,scope=scoped,mode=action,band=distance,key=s['key']))
-    return values
 
 @lru_cache(None)
 def m4_set():
@@ -79,7 +53,9 @@ def settings(uid):
 
 def upgrade(r):
     uid=r['id']
-    r.update(features=settings(uid),spreadNotes=sheets()[uid],cluster=group_window(uid))
+    clusters,curves=model(r)
+    r.update(features=settings(uid),spreadNotes=findings(uid),cluster=clusters,curves=curves)
+    extend(r)
     if uid not in audit():return
     r['ammoSource']=rounds(uid,r['mag'],r['reserve'])
     if uid in m4_set():
@@ -117,8 +93,10 @@ def annotations():
         if r['图鉴原读数（年代未核）']:note.append('图鉴 '+r['图鉴原读数（年代未核）'])
         if r['条件与未知项']:note.append(r['条件与未知项'])
         if note:db[uid].append(dict(label='弹量',text=' · '.join(note),sources=refs))
+        db[uid].extend(times(uid))
     for r in table('mechanical_sources.csv'):
         refs=cite(r['资料编号'],r['日期'],r['出处'])
         for uid in r['编号'].split():
             db[uid].append(dict(label=r['机制'],text=r['资料摘要']+'。'+r['边界'],sources=refs))
+    add_sources(db)
     return dict(db)

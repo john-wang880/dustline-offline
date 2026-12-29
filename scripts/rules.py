@@ -12,7 +12,7 @@ LOW=set('reload swap interval cycleSwap burstReload burstInterval burstSwap ligh
 DURABLE=set('A069 A078 A097 A113 A120 A125'.split())
 MOON=set('A124 B037 C036 D018'.split())
 TIER_START={'C035':4,'A117':10,'A118':16,'B036':19,'A121':22,'C038':25}
-SCOPE=set('A008 A048 A056 A063 A070 A084 A104 A105 A135 B030 B033'.split())
+SCOPE=set('A008 A048 A056 A063 A070 A079 A084 A104 A105 A111 A135 B030 B033'.split())
 BURST=set('A011 A019 A076 A132 B001 B032 B039'.split())
 SPIN=set('A023 A031 A049 A068'.split())
 GRENADE=set('A051 A083'.split())
@@ -32,8 +32,8 @@ ADDITIONS={
  'A019':'三连发状态改善精度与射速。',
  'A035':'换弹中可以发动刺刀。',
  'A048':'弩箭命中后产生区域伤害。',
- 'A049':'可先按住右键预热，再用左键开火。',
- 'A051':'变异带 5 发榴弹，其他模式 1 发。',
+ 'A049':'左键点按一次启动预热，也可按住右键。完成后维持至切枪或换弹。',
+ 'A051':'变异和挑战各带 5 发榴弹，其余模式 1 发。变异母体正面约 480，普通目标为估值。',
  'A053':'激光辅助瞄准。',
  'A056':'爆炸弩箭。换弹约 1.2 秒。',
  'A060':'常规备弹 80。演示支持步枪弹匣和变异弹匣的独立加成。',
@@ -41,8 +41,8 @@ ADDITIONS={
  'A077':'每发 6 颗，逐发装填。右键使用枪托近战。',
  'A069':'增加机枪备弹。初始 180／230 已计本枪加成，变异再加一个备用弹匣。个人经验与 GP 加 100%，同房间加 30%。',
  'A078':'背包中的狙击枪各增加 5 发备弹。击杀时补入当前弹匣，变异每次 5 发，其余每次 1 发，补至上限。瞬狙另记。',
- 'A083':'榴弹爆炸半径 9 米，按胸部结算。榴弹独立计数，每次间隔 1 秒。变异 5 发，其他模式 1 发。正中无甲 102、有甲 56、变异 391。',
- 'A086':'左右键各控制一支，按住两键齐射。单手每秒 11 发。变异双手合计 70／210，带冲锋枪弹匣 70／350，再加变异弹匣 70／420。',
+ 'A083':'榴弹爆炸半径 9 米，按胸部结算。榴弹独立计数，每次间隔 1 秒。变异 5 发，其他模式 1 发。正中无甲 102、有甲 56。变异正中表记 391，增强档取另一篇约 500，爆心衰减采用估值。',
+ 'A086':'左右键各控制一支，按住两键齐射。双手独立换弹，单手装填 2.3 秒，另一手仍可射击。单手每秒 11 发。变异双手合计 70／210，带冲锋枪弹匣 70／350，再加变异弹匣 70／420。',
  'A093':'右键下挂霰弹，每发 5 颗。变异、挑战各 4 发，其余 2 发。主匣同期 35／70，增强档取年份未核的图鉴 36／72。',
  'A095':'整条弹量连续使用。机枪弹匣与变异弹匣各追加 100 发，雷霆之怒额外增加 50 发。',
  'A097':'挑战和变异可积攒能量。变异觉醒打 1 次，挑战可连续打多次，挑战另加两个备用弹匣。右键刺刀。全背包霰弹备弹增量未核，默认不计。',
@@ -70,12 +70,12 @@ ADDITIONS={
  'B032':'右键在单发与三连发间切换。三连发约每 0.5 秒一组，换弹缩短至 2 秒。',
  'B034':'先按住右键，再按左键。每次按下只发射一发。',
  'B036':'左键射击，右键使用随附的近战刀。',
- 'B038':'命中概率爆炸，另有炸膛风险。试算概率单列为估计。',
+ 'B038':'挑战模式命中有概率爆炸。各模式可能炸膛，概率与暂停时间为估值。',
  'B039':'单匣 20 发，备弹 40 发。三连发按键和组间隔采用演示设定。',
  'C032':'左键预热 0.6 秒后每秒锯击 8 次，连续 16 秒。5 秒回满，至少恢复至 20% 后再启动。右键重击击飞。',
  'C035':'R 切换拆分与组合。背身命中有加成。挑战通过时间和击杀积攒烈风，右键发送直线旋风并击飞。',
  'C038':'背刺有额外伤害。挑战和大头刀战右键触发近身群攻。',
- 'D002':'对面向爆点的模拟目标遮蔽视野，不造成伤害。',
+ 'D002':'挑战禁带。其他模式对面向爆点的模拟目标遮蔽视野，不造成伤害。',
  'D004':'仅限变异模式使用，爆炸伤害随距离衰减。',
  'D009':'增强档采用 2017 年新增的命中眩晕，2016 档仅爆炸。',
  'D011':'第一响爆炸后向旁边弹跳，第二响在新位置独立判距。近中远首响取 96、93、86，护甲条件未明。二段伤害与弹跳距离为估计。',
@@ -220,6 +220,10 @@ def damage(uid,kind,score,o,alt):
     wall=clamp(score.get('penetrate',15)/100-.15,.08,.88)
     a=scale('a',h,ar)
     if uid=='A002' and not o.get('a'):a[0]=28
+    # Armour protects the torso. More specific observations win, even when
+    # a pair gives an unusual leg value in only one state.
+    if kind not in ('thrown','melee') and o.get('a',[None]*4)[2] is None:
+        a[2]=h[2]
     m=scale('m',h,3.7 if hard else 3)
     if kind=='thrown':
         # An explosion has one radial value, not four body-region multipliers.
@@ -227,6 +231,8 @@ def damage(uid,kind,score,o,alt):
         if uid=='D011':
             h[:]=[o['blastNear']]*4
     scale('wall',h,wall);scale('wa',a,wall)
+    if kind not in ('thrown','melee') and o.get('wa',[None]*4)[2] is None:
+        out['wa'][2]=out['wall'][2]
     if alt in ('blade','bladeFX','viper','butt','heavy','lift','gale','parry','spinKick'):
         high=uid in uidset('A064 A080 A097 A108 A113 A120 B036 A060')
         raw=round(1.77*h[0]) if kind=='melee' else 135 if high else 68
@@ -327,6 +333,7 @@ def build():
         if uid=='D011':attr['features']['nearToFar']=[o[k] for k in ('blastNear','blastMid','blastFar')]
         if attr['spreadNotes']:counters['spread']+=1
         if attr['cluster']:counters['spreadModel']+=1
+        if attr['curves']:counters['traces']+=1
         rules[uid]=attr
     assert len(rules)==240 and set(report)<=rules.keys()
     data={'version':1,'modes':MODES,'intro':'同条件下优先取较强的公开数值。图鉴评分和试算伤害分开。无实测的时长、倍率、散布与技能细节使用演示估计。',

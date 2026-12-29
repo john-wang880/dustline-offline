@@ -23,6 +23,9 @@ def write_zip(target):
     files=[BASE/f for f in SCRIPTS+['parameters.json','README.md']]
     docs=[ROOT/f for f in ['catalog/godot_logic.csv','catalog/gameplay.csv','catalog/functions.csv',
         'catalog/measurements.tsv','catalog/studies.csv','catalog/ammunition.csv','catalog/accuracy.csv',
+        'catalog/spread.csv','catalog/cadence.csv','catalog/coverage.csv',
+        'catalog/mode_flags.csv','catalog/ability_sources.csv','catalog/weapon_later.csv',
+        'catalog/rewards.csv','catalog/potential.csv','catalog/caveats.csv','catalog/conditional_hits.csv','catalog/handling.csv',
         'catalog/conditions.csv','catalog/mechanical_sources.csv','catalog/readings_added.csv',
         'catalog/panel.csv','catalog/panel_forms.csv','catalog/damage.csv','catalog/gold_sources.csv','catalog/gold_later.csv','catalog/mutation_evidence.csv','docs/gold.md','catalog/mutants.csv','docs/controls.md','docs/mutation.md']]
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:

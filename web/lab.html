@@ -38,6 +38,7 @@
      <button id="labTarget">重置目标</button>
      <button id="labDual">同时齐射</button>
      <button id="labCock">扣住右键</button>
+     <button id="labSeries" title="按实际射速自动打一组，保留落点">连射 10 发</button>
     </div>
     <p id="labTip" class="quiet"></p>
     <div id="labDetails">
@@ -104,6 +105,10 @@
       <label id="rifleTwoBox"><input type="checkbox" id="labHalo">圣光骑士 +5</label>
       <label id="sniperBox"><input type="checkbox" id="labFlame">炎魔 +5</label>
       <label id="shotgunBox">末日额外备弹（假设）<input type="number" id="labShotgun" min="0" max="999" step="1" value="0"></label>
+      <label id="grenadeOffsetBox">距爆心 <select id="labOffset"><option value="0">正中</option><option value="2.25">2.25 米</option><option value="4.5">4.5 米</option><option value="6.75">6.75 米</option><option value="9">9 米边缘</option><option value="10">范围外</option></select></label>
+      <label id="grenadeProfileBox">变异榴弹 <select id="labGrenade"><option value="strong">强档约 500</option><option value="2016">正中表 391</option></select></label>
+      <label id="friendlyBox"><input type="checkbox" id="labFriendly">友方榴弹伤害</label>
+      <label id="temporaryBox"><input type="checkbox" id="labTemporary">本件为限时版</label>
       <label id="footballBox">脚下近爆 <select id="labFootball"><option value="strong">强档约 1300</option><option value="2016">另一实测 342</option></select></label>
       <label id="tyrantBox">主匣 <select id="labTyrant"><option value="strong">增强 36 / 72</option><option value="2016">同期 35 / 70</option></select></label>
       <label id="magBox"><input type="checkbox" id="labMag">对应弹匣</label>

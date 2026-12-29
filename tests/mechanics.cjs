@@ -86,7 +86,7 @@ test('held safety and spin',()=>{
  b.down('right');b.advance(2.02);eq(shots(b),0);press(b,.14);assert(shots(b)>=2);b.up('right');check(b);
 });
 test('under-barrel quota is separate',()=>{
- for(const [id,normal,mutant,challenge] of [['A051',1,5,1],['A083',1,5,1],['A093',2,4,4]]){
+ for(const [id,normal,mutant,challenge] of [['A051',1,5,5],['A083',1,5,1],['A093',2,4,4]]){
    for(const [mode,n] of [['match',normal],['bio',mutant],['challenge',challenge]]){
      const b=gun(id,mode,{targets:3});eq(b.extra,n);
      for(let i=0;i<n;i++){assert(right(b));b.advance(1.6)}
@@ -196,8 +196,8 @@ test('underbarrel pellets, direct grenade samples and safe misses',()=>{
  assert(!right(a));a.advance(1.5);a.distance=1;a.mark=()=>2;assert(right(a));
  eq(a.stats.damage,1280);a.advance(1.5);a.mark=()=>0;right(a);eq(a.stats.damage,1280);
  eq(a.stats.subshots,3);eq(a.ammo,a.max);check(a);
- for(const [mode,armor,want] of [['match',false,102],['match',true,56],['bio',false,391]]){
-   const b=gun('A083',mode,{armor,hp:1e4});
+ for(const [mode,armor,want,goldProfile] of [['match',false,102],['match',true,56],['bio',false,391,'2016'],['bio',false,500,'strong']]){
+   const b=gun('A083',mode,{armor,hp:1e4,goldProfile});
    assert(right(b));near(b.side,1);b.advance(.3);eq(b.stats.damage,want);
    if(b.bio){b.advance(.69);assert(!right(b));b.advance(.01);assert(right(b))}
  }
@@ -263,6 +263,8 @@ for(const [uid,w] of Object.entries(data.weapons)){
     b.up('right');b.advance(1.7);
     if(uid==='D004'&&key!=='bio'){
       eq(shots(b),0);eq(b.ammo,1);assert(b.trace.some(e=>e.message.includes('仅限变异')));
+    }else if(uid==='D002'&&key==='challenge'){
+      eq(shots(b),0);eq(b.ammo,1);assert(b.trace.some(e=>e.message.includes('挑战模式禁用')));
     }else assert(shots(b)>0,uid+' '+key+' primary');
     check(b);
     b.prime();if(b.ch&&w.secondary==='parry')b.incoming(0);

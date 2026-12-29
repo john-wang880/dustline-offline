@@ -6,6 +6,7 @@
    const {weapons,modes}=data;
    const canvas=$('labCanvas'),ctx=canvas.getContext('2d');
    const {Bench,names}=ArchivePlay;
+   let volley=null;
    let b,paused=false,lastTime=0,loopId=0,previewTo=0,stage='',lastEvent=-1,lastTuning='',lastPaint=-1,inspect=false;
    const setText=(id,text)=>{const node=$(id);if(node.textContent!==String(text))node.textContent=text};
    const key=n=>String(n).padStart(2,'0');
@@ -161,7 +162,7 @@
    const tune=()=>{
      const w=b.w,s=b.score,d=w.origin,tm=b.tm,g=b.w.kind,k=b.bio?'m':b.armor?'a':'h';
      const replaced=b.charge>.999||b.combined;
-     const sig=[b.id,b.part,b.mode,b.loadTime,b.firstEmptyUsed,b.rangeMetres,b.armor,b.wall,b.behind,b.distance,b.combined,b.burstMode,b.zoom,Math.floor(b.charge*100),b.set,b.gold?.active?b.gold.effect.damage||1:1,b.enemyFactor(false,b.charge),b.enemyFactor(true)].join('_');
+     const sig=[b.id,b.part,b.mode,b.grenadeOffset,b.friendly,b.mutant,b.loadTime,b.firstEmptyUsed,b.rangeMetres,b.armor,b.wall,b.behind,b.distance,b.combined,b.burstMode,b.zoom,Math.floor(b.charge*100),b.set,b.gold?.active?b.gold.effect.damage||1:1,b.enemyFactor(false,b.charge),b.enemyFactor(true)].join('_');
      if(sig===lastTuning)return;
      lastTuning=sig;
      const rows=[];
@@ -173,6 +174,12 @@
      if(tm.reload)put(b.loading?.first?'首匣加速':'换弹',b.loadTime,!!d.reload&&b.loadTime===tm.reload,' s');
      if(b.features.altReach)put('刺刀距离',b.features.altReach,true,' m');
      if(b.val.grenadeRadius)put('榴弹半径',b.val.grenadeRadius,true,' m');
+     if(w.secondary==='grenade'){
+       const measured=b.id==='A083'&&b.grenadeOffset===0&&(b.friendly||!b.bio||b.classic);
+       put(b.friendly?'友方榴弹伤害':'榴弹伤害',Math.round(b.grenadeDamage()),measured);
+     }
+     if(b.val.cycleSwap)put('切回周期',b.val.cycleSwap,true,' s');
+     if(b.features.publicInterval)put('战绩展示',b.features.publicInterval,true,' s');
      if(b.features.helmetRange)put('头盔判定',b.features.helmetRange,true,' m');
      if(w.secondary==='underbarrel')put('下挂弹丸',b.val.secondaryPellets,true,' 颗');
      if(b.thrown)put('投出后等待',b.throwDelay,!!d.fuse,' s');
@@ -196,8 +203,10 @@
      const area=$('labFindings'),records=[...(data.references[w.id]||[])];
      if(w.id[0]==='A'&&b.mode==='chicken')records.push(...data.references['全体主武器']);
      for(const r of w.spreadNotes){
-       const title=[r.distance!=='未标'?r.distance+'距':'',r.mode,r.observation].filter(Boolean).join(' · ');
-       records.push({label:title,text:r.value+r.unit+(r.note?' · '+r.note:''),sources:[r]});
+       const title=[r.distance==='未注明距离'?'':r.distance,r.mode,r.observation].filter(Boolean).join(' · ');
+       const grade={N:'计数',A:'约值',Q:'形态',T:'建议'}[r.grade]||'';
+       const text=[grade,r.value+r.unit,r.sample?'试射 '+r.sample+' 发':'',r.note].filter(Boolean).join(' · ');
+       records.push({label:title,text,sources:[r]});
      }
      area.replaceChildren();$('labEvidence').hidden=!records.length;
      setText('labEvidenceCount',records.length+' 条');
@@ -247,7 +256,7 @@
        ctx.lineWidth=2;
        ring(0,0,radius,'#74b9ae','#81ebd00c');
        const spread=b.aim;
-       ctx.setLineDash([6,7]);ring(0,-spread.drift*8,Math.min(195,spread.scatter*8),'#efc378');ctx.setLineDash([]);
+       ctx.setLineDash([6,7]);ring((spread.lateral||0)*8,-spread.drift*8,Math.min(195,spread.scatter*8),'#efc378');ctx.setLineDash([]);
        for(const point of b.markers){
          const recent=point.serial===b.stats.shots;
          ctx.globalAlpha=recent?1:Math.max(.24,.72-(b.clock-point.t)/20);
@@ -357,7 +366,22 @@
        }
        if(b.lastJump)extra=(b.lastJump.offset>0?'向右':'向左')+'弹跳 '+fmt(Math.abs(b.lastJump.offset))+' 米 · '+(['近距','中距','远距','范围外'][b.lastJump.band]);
      }
+     const hands=b.handUntil.map(t=>Math.max(0,t-now));
+     if(hands.some(t=>t>0)){
+       status=hands.map((t,i)=>(i?'右':'左')+(t>0?'装填 '+time(t):'可开火')).join(' · ');
+       bar=100*(1-Math.max(...hands)/b.loadTime);
+     }
+     if(b.braced){status='已架枪 · 禁止移动';extra='右键收起支架'}
+     $('labMoving').disabled=b.melee||b.thrown||b.braced;
+     if(b.braced)$('labMoving').checked=false;
+     if(b.comboKills>1&&now<=b.comboUntil)extra='COMBO ×'+b.comboKills+' · 还剩 '+time(b.comboUntil-now);
+     if(b.id==='D002'&&b.ch)status='挑战模式禁带闪光弹';
      if(b.id==='D004'&&!b.bio)status='仅限变异模式';
+     if(volley)extra='试射 '+(b.stats.shots-volley.start)+' / '+volley.count+' 发';
+     if(!volley&&b.w.curves?.length&&b.seriesCount>0&&now-b.lastShotAt<.32){
+       const trace=b.traceRecord(b.w.curves);
+       if(trace&&trace.settle)extra='连射第 '+b.seriesCount+' 发 · 第 '+trace.settle+' 发起趋稳';
+     }
      if(b.gold&&!b.gold.alive)status=b.gold.revives?'阵亡 · 可免费复活':'阵亡 · 需重置';
      if(paused)status='暂停 · '+status;
      setText('labState',status);setText('labCharge',extra);
@@ -374,15 +398,36 @@
      $('labLeft').classList.toggle('held',b.held);
      $('labRight').classList.toggle('held',b.rHeld);
      $('labCock').setAttribute('aria-pressed',String(b.rHeld));
+     $('labSeries').disabled=paused||!!b.loading||(!volley&&!b.ammo);
+     setText('labSeries',volley?'停止试射':'连射 '+Math.min(10,b.ammo||b.max)+' 发');
      if(!b.melee&&!b.thrown)setText('rText',b.loading?'装填中':'换弹');
      opponent();goldPanel();scatter();tune();
    }
 
 
+   function endSeries(){
+     if(!volley)return;
+     b.up('left');
+     const fired=b.stats.shots-volley.start;
+     const landed=b.stats.hits-volley.hits;
+     b.log('sample','试射 '+fired+' 发 · 命中 '+landed+' 次');
+     volley=null;
+   }
+   function simulate(delta){
+     if(!volley){b.advance(delta);return}
+     // Integrate at shorter intervals so a long frame cannot spend extra rounds.
+     while(delta>1e-8){
+       const step=Math.min(delta,.01);
+       b.advance(step);delta-=step;
+       if(b.stats.shots>=volley.start+volley.count||!b.held||b.clock>volley.expire||b.loading){
+         endSeries();b.advance(delta);break;
+       }
+     }
+   }
    function frame(now){
      if(!modal.open)return;
      if(change()){
-       b.advance(Math.min(.08,Math.max(0,now-lastTime)/1000));
+       simulate(Math.min(.08,Math.max(0,now-lastTime)/1000));
        paint();
      }
      lastTime=now;loopId=requestAnimationFrame(frame);
@@ -392,6 +437,7 @@
        wall:bool('labWall'),moving:bool('labMoving'),behind:bool('labBack'),ideal:bool('labIdeal')};
    }
    function reset(){
+     endSeries();
      if(b)b.stop();
      const uid=select.value,w=summary(uid);
      const choices=$('labMetres'),limit=w.features.altReach||w.features.helmetRange;
@@ -409,8 +455,11 @@
      const gear=goldSelection(uid);
      if(uid==='A093')gear.goldProfile=$('labTyrant').value;
      if(uid==='D015')gear.goldProfile=$('labFootball').value;
+     if(uid==='A083')gear.goldProfile=$('labGrenade').value;
+     if((w.potential||w.moon)&&bool('labTemporary')&&!gear.temporary.includes(uid))gear.temporary.push(uid);
      b=new Bench(data,uid,tmode(),{...state(),magazine:bool('labMag'),bioMag:bool('labBio'),bag,
-       ...gear,shotgunBonus:n('labShotgun'),set:n('labSet'),thunder:n('labThunder'),kills:n('labTier'),road:bool('labRoad')});
+       ...gear,grenadeOffset:uid==='A083'?n('labOffset'):0,friendly:uid==='A083'&&tmode()==='match'&&bool('labFriendly'),
+       shotgunBonus:n('labShotgun'),set:n('labSet'),thunder:n('labThunder'),kills:n('labTier'),road:bool('labRoad')});
      $('altDistanceBox').hidden=!limit;
      $('rifleOneBox').hidden=w.kind!=='rifle'||uid==='A113';
      $('rifleTwoBox').hidden=w.kind!=='rifle'||uid==='A120';
@@ -418,10 +467,16 @@
      $('shotgunBox').hidden=w.kind!=='shotgun';
      $('tyrantBox').hidden=uid!=='A093';
      $('footballBox').hidden=uid!=='D015'||!b.bio;
+     $('grenadeOffsetBox').hidden=uid!=='A083';
+     $('grenadeProfileBox').hidden=uid!=='A083'||!b.bio;
+     $('friendlyBox').hidden=uid!=='A083'||b.mode!=='match';
+     $('temporaryBox').hidden=!(w.potential||w.moon);
+     $('labSeries').hidden=!w.automatic||w.pellets!==1||w.explosive||b.melee||b.thrown||b.leftRight||!!b.tm.charge;
      $('labPickup').hidden=tmode()!=='chicken'||uid[0]!=='A'||w.timing.load==='pool';
      previewTo=0;stage='';lastEvent=-1;lastPaint=-1;lastTuning='';inspect=false;paused=false;
      setText('labPause','暂停');$('labPause').setAttribute('aria-pressed','false');
-     setText('leftText',w.primary);setText('rightText',w.altName);
+     const oldSpin=b.classic&&w.features.brace;
+     setText('leftText',oldSpin?'预热连发':w.primary);setText('rightText',oldSpin?'按住预热':w.altName);
      const golden=b.ch&&uid.startsWith('A')&&b.gold?.skill?b.gold.snapshot().label:'';
      setText('rText',uid==='C035'?'切换形态':'换弹');setText('fText',w.fSkill||golden||'技能');
      equipGold();
@@ -442,7 +497,7 @@
      setText('labDesc',w.description);
      const tip={
        hold:'鼠标按住右键再点左键。触屏可点「扣住右键」，再按单发。',
-       spin:'按住左键等待预热，或先按住右键再开火。',
+       spin:w.features.brace&&!b.classic?'直接开火。右键架枪提高精准和稳定，再按右键收起。':w.features.keepSpin?'轻点左键启动预热，换弹或切枪时重置。':w.features.motorLatch?'右键启动后继续预热，移动减慢。换弹或切枪时重置。':'按住左键等待预热，或先按住右键再开火。',
        parry:b.ch?'点「模拟怪物来袭」，在倒计时末尾用右键反击。':'切到挑战模式可试用一闪。',
        tip:'按住左键蓄力后松开。切到挑战可更换箭头。',
        dual:'按住左右键同时开火。触屏可按住「同时齐射」。',
@@ -460,13 +515,14 @@
    }
    function pause(val){
      if(!b||!modal.open)return;
-     paused=val;b.stop();
+     endSeries();paused=val;b.stop();
      setText('labPause',paused?'继续':'暂停');
      $('labPause').setAttribute('aria-pressed',String(paused));
      paint(true);
    }
    function op(k,down){
      if(!change())return;
+     if(down&&volley)endSeries();
      if(k==='v'&&down)inspect=!inspect;
      if(k==='both'){
        b[down?'down':'up']('right');b[down?'down':'up']('left');
@@ -500,6 +556,17 @@
    for(const [k,id] of Object.entries(triggers))bind(id,k);
    bind('labModel');bind('labDual','both');
    $('labCock').onclick=()=>op('right',!b.rHeld);
+   $('labSeries').onclick=()=>{
+     if(!change())return;
+     if(volley){endSeries();paint(true);return}
+     if(b.held||b.rHeld||b.loading||!b.ammo||b.burstMode){
+       b.log('setup','先松开操作键并切回连续射击');paint(true);return;
+     }
+     $('labIdeal').checked=false;b.ideal=false;b.markers=[];
+     volley={start:b.stats.shots,hits:b.stats.hits,count:Math.min(10,b.ammo),expire:b.clock+b.tm.spin+10};
+     if(!b.down('left')&&!b.held)endSeries();
+     paint(true);
+   };
    $('labPause').onclick=()=>pause(!paused);
    $('labReset').onclick=reset;
    $('labTarget').onclick=()=>{b.target(state());b.markers=[];b.log('setup','已重置目标');paint(true)};
@@ -530,7 +597,7 @@
      setTimeout(()=>URL.revokeObjectURL(link.href),2000);
    };
    $('labClose').onclick=()=>modal.close();
-   for(const id of ['labWeapon','labMode','goldProfile','goldPieces','labMag','labBio','labThunder','labSet','labTier','labRoad','labDrake','labHalo','labFlame','labTyrant','labFootball'])$(id).onchange=reset;
+   for(const id of ['labWeapon','labMode','goldProfile','goldPieces','labMag','labBio','labThunder','labSet','labTier','labRoad','labDrake','labHalo','labFlame','labTyrant','labFootball','labOffset','labGrenade','labFriendly','labTemporary'])$(id).onchange=reset;
    $('labShotgun').onchange=()=>{
      $('labShotgun').value=String(Math.max(0,Math.min(999,Math.floor(n('labShotgun'))||0)));
      reset();
@@ -567,7 +634,7 @@
        ['A115','A121'].includes(uid)?'mech':weapons[uid].moon?'bio':'match';
      $('labCount').value='1';$('labPart').value='0';$('labDistance').value='0';
      for(const i of modal.querySelectorAll('input[type=checkbox]'))i.checked=i.id==='labIdeal'||i.id==='labSerum';
-     for(const s of ['labThunder','labTier','labSet','labStrain','labFace','goldPieces','goldProfile','labFootball'])$(s).selectedIndex=0;
+     for(const s of ['labThunder','labTier','labSet','labStrain','labFace','goldPieces','goldProfile','labFootball','labOffset','labGrenade'])$(s).selectedIndex=0;
      if(shown&&shown[0]==='H'&&+shown.slice(1)>=4)$('labTier').selectedIndex=((+shown.slice(1)-4)%3)+1;
      $('labShotgun').value='0';$('labTyrant').selectedIndex=0;
      $('labMetres').dataset.weapon='';$('labGear').open=false;

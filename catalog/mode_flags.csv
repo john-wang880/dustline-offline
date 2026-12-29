@@ -1,0 +1,41 @@
+﻿编号,名称,把握度,伤害范围,边界,模式,采用,资料编号,交叉资料编号,日期,交叉日期,出处,交叉出处
+A003,AK47-A,中高,只确认方向，倍率未知,AK47-A 的专门测评。另篇称变异加成仅及身躯，未给对照，勿据此全身再乘。,挑战,是,649079,,2016-07-06,,https://news.4399.com/gonglue/ssjj/yxgl/wq/649079.html,
+A010,AWM-S,中高,只确认方向，倍率未知,同篇明确区分 A009 普通 AWM 和 A010 迷彩款。,变异,是,653314,,2016-07-18,,https://news.4399.com/gonglue/ssjj/yxgl/wq/653314.html,
+A014,M4A1-S,中高,只确认方向，倍率未知,实战稿说明挑战与多 5 发，未主张本款变异增益。,挑战,是,663768,,2016-08-13,,https://news.4399.com/gonglue/ssjj/yxgl/wq/663768.html,
+A022,巴雷特M107,高,只确认方向，倍率未知,2013 年 12 月连续两区更新。后续白银和黄金巴雷特各自另算。,变异,是,332198,332756,2013-12-17,2013-12-18,https://news.4399.com/gonglue/ssjj/gonggao/332198.html,https://news.4399.com/gonglue/ssjj/gonggao/332756.html
+A028,黄金AWM,中高,只确认方向，倍率未知,黄金 AWM 攻略直接明列，仅认定本款。,挑战,是,644116,,2016-06-22,,https://news.4399.com/gonglue/ssjj/yxgl/wq/644116.html,
+A033,AK47炎煌,中,只确认方向，倍率未知,同系列横比提到仅挑战。后者只确证无变异加成。,挑战,只列旁证,649079,690999,2016-07-06,2016-10-29,https://news.4399.com/gonglue/ssjj/yxgl/wq/649079.html,https://news.4399.com/gonglue/ssjj/yxgl/wq/690999.html
+A046,MG3炼狱,中高,只确认方向，倍率未知,两篇横向比较均提及，强弱感受不用作倍率。,变异,是,648033,658171,2016-07-02,2016-07-29,https://news.4399.com/gonglue/ssjj/yxgl/wq/648033.html,https://news.4399.com/gonglue/ssjj/yxgl/wq/658171.html
+A050,AK47玫瑰,中,只确认方向，倍率未知,横向比较。该文称只有挑战，与当前变异标记存在冲突，保留冲突待核。,挑战,只列旁证,649079,,2016-07-06,,https://news.4399.com/gonglue/ssjj/yxgl/wq/649079.html,
+A051,AUGA3,中高,只确认方向，倍率未知,原文指两个模式均有加成，只记方向，榴弹独立核算。,变异,是,674145,j148193,2016-09-10,2015-08-20,https://news.4399.com/gonglue/ssjj/yxgl/wq/674145.html,https://m.juxia.com/news/2015-8-20/148193.html
+A051,AUGA3,中高,只确认方向，倍率未知,原文同时点名挑战和变异，不把榴弹数量再当加成。,挑战,是,674145,,2016-09-10,,https://news.4399.com/gonglue/ssjj/yxgl/wq/674145.html,
+A052,特种LR4,中,只确认方向，倍率未知,同段先写特种 LR4，再用 LR4 简称。不可移给 LR4 魔瞳。,挑战,只列旁证,661865_2,,2016-08-09,,https://news.4399.com/gonglue/ssjj/yxgl/wf/661865_2.html,
+A055,黄金SCAR,中高,只确认方向，倍率未知,明确为黄金 SCAR，区别于 A017 普通 SCAR。战场急救另算。,挑战,是,662380,,2016-08-10,,https://news.4399.com/gonglue/ssjj/yxgl/wq/662380.html,
+A058,黄金双持UZI,中高,只确认方向，倍率未知,黄金双持 UZI 解析另列技能，勿以挑战技能代替武器自身加成。,挑战,是,672035,,2016-09-05,,https://news.4399.com/gonglue/ssjj/yxgl/wq/672035.html,
+A064,AK47荣耀,高,只确认方向，倍率未知,版本稿明确挑战和变异模式伤害提升。,挑战,是,572022,,2015-11-11,,https://news.4399.com/gonglue/ssjj/bbzq/572022.html,
+A065,M4A1荣耀,高,只确认方向，倍率未知,同篇另列 M4A1 荣耀。,挑战,是,572022,,2015-11-11,,https://news.4399.com/gonglue/ssjj/bbzq/572022.html,
+A066,M14EBR,中高,只确认方向，倍率未知,普通 M14EBR 测评，黄金款为 A082。,挑战,是,666937,,2016-08-23,,https://news.4399.com/gonglue/ssjj/yxgl/wq/666937.html,
+A072,DSR-1,中高,只确认方向，倍率未知,2015 年连狙测评直接表述，2016 年横评为弱旁证。,变异,是,j139838,678607_2,2015-05-07,2016-09-24,https://m.juxia.com/news/2015-5-7/139838.html,https://news.4399.com/gonglue/ssjj/yxgl/wq/678607_2.html
+A074,KAC收割者,中高,只补标记,已有变异实测，补元数据即可。,变异,是,691272,,2016-10-31,,https://news.4399.com/gonglue/ssjj/yxgl/wq/691272.html,
+A074,KAC收割者,中高,只确认方向，倍率未知,直接点名 KAC 收割者，不延伸到黄金收割者。,挑战,是,691272,,2016-10-31,,https://news.4399.com/gonglue/ssjj/yxgl/wq/691272.html,
+A075,HK416爱丽丝,中高,只确认方向，倍率未知,HK416 爱丽丝的武器特点。,挑战,是,697890,,2016-11-16,,https://news.4399.com/gonglue/ssjj/yxgl/wq/697890.html,
+A077,毁灭者,高,只确认方向，倍率未知,两份版本资料均点名毁灭者，未说明枪托加成。,变异,是,519141,525525,2015-05-27,2015-06-16,https://news.4399.com/gonglue/ssjj/bbzq/519141.html,https://news.4399.com/gonglue/ssjj/bbzq/525525.html
+A080,M4A4军魂,中高,只确认方向，倍率未知,军魂测评的明确说明。,挑战,是,652196,,2016-07-14,,https://news.4399.com/gonglue/ssjj/yxgl/wq/652196.html,
+A081,SCAR七夕,高,只确认方向，倍率未知,七夕版明确对变异体伤害加成。,变异,是,544321,,2015-08-12,,https://news.4399.com/gonglue/ssjj/bbzq/544321.html,
+A082,黄金M14EBR,中高,只确认方向，倍率未知,黄金 M14EBR 稿件的武器加成栏。,挑战,是,696872,,2016-11-14,,https://news.4399.com/gonglue/ssjj/yxgl/wq/696872.html,
+A085,88式狙击,高,只补标记,公告单列变异体伤害加成。已有变异实测，不再叠乘。,变异,是,558764,,2015-09-28,,https://news.4399.com/gonglue/ssjj/bbzq/558764.html,
+A088,OTS糖果,高,只确认方向，倍率未知,周年新品稿明确挑战及变异伤害提升。,挑战,是,567465,,2015-10-28,,https://news.4399.com/gonglue/ssjj/bbzq/567465.html,
+A091,M200影袭,高,只确认方向，倍率未知,两份资料点名挑战和变异。,挑战,是,576711,579832,2015-11-25,2015-12-04,https://news.4399.com/gonglue/ssjj/bbzq/576711.html,https://news.4399.com/gonglue/ssjj/xinwen/579832.html
+A093,FN2K暴君,高,只确认方向，倍率未知,常规攻击的挑战加成。下挂霰弹另有独立余量和数据。,挑战,是,576711,581352,2015-11-25,2015-12-09,https://news.4399.com/gonglue/ssjj/bbzq/576711.html,https://news.4399.com/gonglue/ssjj/bbzq/581352.html
+A095,G11门神,高,只确认方向，倍率未知,无需换弹的 G11 门神，挑战加成与弹池规则可并存。,挑战,是,587770,591889,2015-12-29,2016-01-11,https://news.4399.com/gonglue/ssjj/bbzq/587770.html,https://news.4399.com/gonglue/ssjj/xinwen/591889.html
+A100,斯特林火焰,中高,只确认方向，倍率未知,斯特林火焰的武器加成项，未单列枪托。,挑战,是,656031,,2016-07-25,,https://news.4399.com/gonglue/ssjj/yxgl/wq/656031.html,
+A131,AR15炫彩,中,只确认方向，倍率未知,上一行比较 AR15 炫彩，正文简称 AR15，不能直接分给 A006。,挑战,只列旁证,652196,,2016-07-14,,https://news.4399.com/gonglue/ssjj/yxgl/wq/652196.html,
+A135,黄金终结者,中高,只确认方向，倍率未知,黄金终结者直接列加成，急救另为挑战专属技能。,挑战,是,702164,,2016-11-26,,https://news.4399.com/gonglue/ssjj/yxgl/wq/702164.html,
+B010,双持沙鹰,中,只确认方向，倍率未知,普通双持沙鹰附近的对比文字，未给加成量或颜色换算。,挑战,只列旁证,658874,,2016-08-01,,https://news.4399.com/gonglue/ssjj/yxgl/wq/658874.html,
+B011,纪念版沙鹰,中高,只确认方向，倍率未知,天梯纪念版沙鹰，不能推给基础版。,挑战,是,673299,,2016-09-08,,https://news.4399.com/gonglue/ssjj/yxgl/wq/673299.html,
+B013,黑白双煞,中高,只确认方向，倍率未知,双持武器测评中的明确陈述。,挑战,是,658874,,2016-08-01,,https://news.4399.com/gonglue/ssjj/yxgl/wq/658874.html,
+B016,镭射沙鹰,中高,只确认方向，倍率未知,镭射沙鹰与荣耀沙鹰同时点名。,挑战,是,715030,,2016-12-30,,https://news.4399.com/gonglue/ssjj/yxgl/wq/715030.html,
+B017,Beretta92,高,只确认方向，倍率未知,指该版本的 Beretta92 消音款。,变异,是,467770,,2014-12-31,,https://news.4399.com/gonglue/ssjj/xinwen/467770.html,
+B024,PX4风暴,高,只确认方向，倍率未知,同期介绍明确挑战模式伤害提升。,挑战,是,558764,,2015-09-28,,https://news.4399.com/gonglue/ssjj/bbzq/558764.html,
+B026,荣耀沙鹰,高,只确认方向，倍率未知,两份版本介绍明确挑战与变异均有，715030 再证。,挑战,是,567465,572022,2015-10-28,2015-11-11,https://news.4399.com/gonglue/ssjj/bbzq/567465.html,https://news.4399.com/gonglue/ssjj/bbzq/572022.html
+B028,雪球炮,高,只确认方向，倍率未知,圣诞限售副武器，有模式加成不意味着一定存在独立模式弹池。,挑战,是,581352,582078,2015-12-09,2015-12-11,https://news.4399.com/gonglue/ssjj/bbzq/581352.html,https://news.4399.com/gonglue/ssjj/xinwen/582078.html

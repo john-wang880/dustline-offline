@@ -43,7 +43,7 @@ func weapon_sample(key: String) -> void:
     current = key
     var before := checked
     var prev := missing
-    var w = rules.weapon(key,"bio" if key=="D004" else "challenge",{"hp":3500,"targets":3})
+    var w = rules.weapon(key,"bio" if key=="D004" else "match" if key=="D002" else "challenge",{"hp":3500,"targets":3})
     var loaded := driver.configure(w,body,model)
     proof(loaded==OK and body.id==key,"load")
     if loaded!=OK:

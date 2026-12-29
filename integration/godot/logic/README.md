@@ -96,8 +96,17 @@ gun.gold_revive()
 
 `goldProfile` 默认用 `strong`，也可传字符串 `"2016"`。只配当前黄金武器时取 `goldPieces=1`。逐槽指定可用 `goldIds` 数组，包含当前编号，同一栏位最多放一件。限期道具编号另列入 `temporary`，计算套装件数时将剔除。未传配装参数时沿用原有独立武器接口。战场急救的包需要拾取，传 `true` 交给队友。阵亡后需有免费次数才能复活。示例保留原弹量。
 
+## 独立装填和条件判定
+
+- A086 的 `hand_loading(0)`、`hand_loading(1)` 分别查询左、右手，两侧剩余时间在 `snapshot().handTime`。收到带 `hand` 和 `span` 的 reload 事件时，仅播放对应一侧。Q 中断未完成的装填。
+- A083 调用 `grenade_damage(offset_m, is_friendly)` 取得指定爆心距离的伤害。实战程序可传入碰撞结果。示例里可在创建或更换目标时用 `grenadeOffset` 和 `friendly`。A051 另按挑战、变异和母体区分。
+- A031 增强档架枪后 `braced` 为真，`speed` 归零。A049 点左键预热至切枪或装填。A023 右键启动电机。A078、A091 切出后按实测切枪周期和剩余切换时间检查开火。
+- `aim` 含横向偏移 lateral、向上漂移 drift、散布半径 scatter 和镜档 scope。数值是模拟目标坐标，需按项目视场角自行换算。局部观察或文字形态只约束相应模式。
+- `moonIds` 和 `temporary` 接收当前背包的暗月装备编号与限期装备编号。限期潜能武器不会解锁累计击杀外观。背包 `bag` 里的 MK 路霸会在机甲模式触发飞行加成。
+- 挑战模式的 `snapshot().comboChain` 在最后一次击破后 3 秒清零。魔龙骑士的 V 查询始终可用，额外的 display 事件每 90 秒最多一次，只记录本机状态。
+
 ## 核验
 
 独立规则包的根目录含 project.godot，进入该目录后执行 `godot --headless --path . --script res://logic/example.gd`。示例使用 AK47 验证换弹到点扣备弹、魔龙骑士验证免耗弹、铁甲体验证盾的正反面、终极母体验证掩体。
 
-配套测试对 3,669 组输入的 14,497 个状态检查点进行数值和事件比较。基准来自同一项目的网页试算。相同输入得到一致结果，原作隐藏公式仍无法独立确认。请在规则包的 catalog 下查看 godot_logic.csv、gameplay.csv、functions.csv、damage.csv 和 mutants.csv。
+配套测试对 3,881 组输入的 15,617 个状态检查点进行数值和事件比较。基准来自同一项目的网页试算。相同输入得到一致结果，原作隐藏公式仍无法独立确认。请在规则包的 catalog 下查看 godot_logic.csv、gameplay.csv、functions.csv、damage.csv 和 mutants.csv。

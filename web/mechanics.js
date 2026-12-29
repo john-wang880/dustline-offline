@@ -27,7 +27,12 @@
     // copies separately because the published 180 / 230 already includes one.
     const items=new Set([w.id,...(Array.isArray(opts.bag)?opts.bag:[])]);
     const bio=mode==='bio',ch=mode==='challenge',mg=w.kind==='machine';
-    const set=clamp(Math.floor(+opts.set||1),1,4);
+    const moon=['A124','B037','C036','D018'];
+    const limited=new Set(opts.temporary||[]);
+    const slots=Array.isArray(opts.moonIds)?new Set([...opts.moonIds,w.id]):items;
+    const explicit=Array.isArray(opts.moonIds)||moon.some(k=>k!==w.id&&slots.has(k));
+    const set=explicit?moon.filter(k=>slots.has(k)&&!limited.has(k)).length:
+      Math.max(0,clamp(Math.floor(+opts.set||1),1,4)-Number(limited.has(w.id)));
     const thunder=mg?clamp(Math.floor(+opts.thunder||0),0,4):0;
     const hasMag=Boolean(opts.magazine),hasBio=Boolean(bio&&opts.bioMag);
     const add=(Number(hasMag)+Number(hasBio))*(t.load==='pool'?100:m);
@@ -73,6 +78,8 @@
       this.sawStart=-1;this.sawEnergy=1;this.firstEmptyUsed=false;
       this.seriesCount=0;this.lastShotAt=-10;this.seriesMode='auto';
       this.metres=clamp(+opts.metres||0,0,5000);
+      this.braced=false;this.spinLock=false;this.showReady=0;
+      this.grenadeOffset=clamp(+opts.grenadeOffset||0,0,500);this.friendly=!!opts.friendly;
       this.zoom=0;this.ice=false;this.spool=0;this.pair=0;this.combo=0;
       this.heat=0;this.kick=0;this.combined=!!opts.combined&&id==='C035';
       this.bonusUntil=0;this.allyUntil=0;this.armor=!!opts.armor;
@@ -95,6 +102,7 @@
       this.disableUntil=0;this.slowUntil=0;
       this.targetId=0;this.effects={};this.loading=null;this.pending=0;
       this.gold=null;this.classic=opts.goldProfile==='2016';
+      if(this.classic&&this.features.originalTiming)this.tm=this.features.originalTiming;
       if(this.classic&&id==='A127')this.tm={...this.tm,reload:2.44,swap:.75};
       let {total,res,set,special}=stock(this.w,mode,opts);
       if(data.gold&&(opts.goldPieces!=null||opts.goldIds!=null)){
@@ -108,6 +116,7 @@
       }
       this.max=total;this.ammo=total;this.reserve=res;this.extra=special;this.set=set;
       this.arms=[Math.ceil(total/2),Math.floor(total/2)];
+      this.handUntil=[0,0];this.comboUntil=0;this.comboKills=0;
       this.capacity=[...this.arms];
       this.backup=res;this.totalStart=total+res;
       this.clearTarget();
@@ -118,20 +127,23 @@
     get free(){return this.id==='A113'&&this.buff}
     get speed(){
       const pace=this.buff&&this.id==='A113'&&this.ch?1.5:this.buff&&this.id==='A118'?1.4:1;
-      const scaled=this.gold?.active?pace*(this.gold.effect.speed??1):pace;
+      if(this.braced)return 0;
+      const drag=this.features.motorLatch&&this.spinLock?.72:this.id==='A110'&&this.chargeStart>=0?.78:1;
+      const scaled=(this.gold?.active?pace*(this.gold.effect.speed??1):pace)*drag;
       return !ok(this.clock,this.slowUntil)?scaled*this.data.mutation.estimates.howlSpeed:scaled;
     }
     get flight(){
-      const aid=this.mech&&(this.id==='A115'||this.opts.road);
+      const aid=this.mech&&(this.id==='A115'||this.opts.road||this.opts.bag?.includes('A115'));
       return {time:aid?2:1,speed:aid?1.3:1};
     }
     get charge(){
       return this.tm.charge&&this.chargeStart>=0?clamp((this.clock-this.chargeStart)/this.tm.charge,0,1):0;
     }
     get stage(){
-      if(!this.w.potential)return 0;
+      if(!this.w.potential||this.opts.temporary?.includes(this.id))return 0;
       const n=this.killsBase+this.stats.kills;
-      return n>=2000?3:n>=600?2:n>=200?1:0;
+      const steps=this.features.potential?.stages||[200,600,2000];
+      return steps.filter(threshold=>n>=threshold).length;
     }
     get visual(){
       if(this.awake>0)return 'H003';
@@ -146,31 +158,72 @@
     get score(){
       return this.w.changed&&(this.combined||this.charge>=.9999)?this.w.changed:this.w.score;
     }
-    get pattern(){
-      if(!this.w.cluster?.length||this.clock-this.lastShotAt>.32+1e-7)return 0;
-      let best=0,exact=0;
-      for(const f of this.w.cluster){
+    traceRecord(rows){
+      if(!rows?.length||this.clock-this.lastShotAt>.32+1e-7)return null;
+      for(const f of rows){
         if(!(f.band&(1<<this.distance))||(f.scope>=0&&f.scope!==Number(this.zoom>0)))continue;
-        if(f.mode===this.seriesMode)exact=Math.max(exact,f.count);
-        if(f.mode==='auto'&&this.seriesMode!=='burst')best=Math.max(best,f.count);
+        if(f.move>=0&&f.move!==Number(this.moving))continue;
+        if(f.mode==='any'||f.mode===this.seriesMode)return f;
       }
-      return exact||best;
+      return null;
+    }
+    get pattern(){return this.traceRecord(this.w.cluster)?.count||0}
+    // Timing and ordering follow the matching observation. Width, centring,
+    // envelope and return-to-neutral are estimates in the offline target space.
+    recoilPath(c,steady){
+      const n=this.seriesCount;
+      const shape=c.shape;
+      let start=c.start||Math.max(2,this.pattern+1);
+      let end=c.end||c.settle||c.turn||Math.max(6,start+2);
+      if(shape==='upLate'&&!c.start)start=5;
+      end=Math.max(start+1,end);
+      const top=c.settle||end;
+      const n0=Math.max(0,n-top);
+      const phase=n0*.78;
+      const fade=clamp((.32-(this.clock-this.lastShotAt))/.14,0,1);
+      const span=(5.2+12*(1-steady))*(this.zoom?.5:1)*(1+this.distance*.14);
+      const u=clamp((n-Math.max(1,start-1))/Math.max(1,end-Math.max(1,start-1)),0,1);
+      let lift=u*(2-u);
+      let side=Math.sin(phase)*.24;
+      let width=n>=top?.64:.78;
+      if(shape.startsWith('T')||shape==='upperSides'||shape==='sways'){
+        const sign=shape.startsWith('Tleft')?-1:1;
+        side=sign*Math.sin(phase)*(shape==='Twide'?.96:.67);
+        if(shape==='TupperDense')width*=.77;
+      }else if(c.turn||shape==='sevenLeft'){
+        side=-Math.min(1,n0*.21);
+      }else if(shape==='P'){
+        side=(1-Math.cos(phase))*.46;
+        lift-=.21*Math.sin(phase);
+      }else if(shape==='line'||shape==='nearLine'||shape==='wavyLine'){
+        side=Math.sin(n*.62)*lift*.52;
+        lift*=shape==='wavyLine'?.34:.15;
+      }else if(shape==='upperRight')side=lift*.7;
+      else if(shape==='upLeftRight')side=-Math.sin(phase)*.61;
+      else if(shape==='upStrong')lift*=1.34;
+      else if(shape==='upperLine')side=Math.sin(phase)*.52;
+      else if(shape==='upTight'||shape==='upperCluster')width*=.77;
+      return {x:span*side*fade,y:span*lift*fade,width:1-(1-width)*fade};
     }
     get aim(){
       const s=this.score;
-      const focus=(s.accuracy??65)/100;
-      const steady=(s.stability??70)/100;
-      const scoped=this.zoom>0;
+      const focus=Math.min(1,(s.accuracy??65)/100+(this.braced?.16:0));
+      const steady=Math.min(1,(s.stability??70)/100+(this.braced?.2:0));
+      const scoped=this.zoom>0||(!this.classic&&this.ch&&this.features.equalHip);
       const scale=scoped?this.w.kind==='sniper'?.22:.55:(this.w.kind==='sniper'?4.9:1);
       const burst=this.burstMode?(this.id==='A019'?.55:.72):1;
       const base=(.85+22*(1-focus)**1.35)*scale*burst;
-      const spread=base*(this.moving?1.85:1)*(1+.25*this.distance)+this.heat*(1-steady)*3.2;
+      const running=this.moving&&!this.features.aimWhileMoving&&!this.braced;
+      const spread=base*(running?1.85:1)*(1+.25*this.distance)+this.heat*(1-steady)*3.2;
       const grouped=this.seriesCount>0&&this.seriesCount<=this.pattern;
-      // The measured grouping count influences the shape of the trace.
-      // Pixel radii are presentation settings, never a claimed accuracy rate.
-      const tight=grouped?(this.moving?.68:.34):1;
-      const scatter=clamp(spread*tight,1,65);
-      return {scatter,drift:this.kick*tight,scope:this.zoom};
+      const tight=grouped?(running?.68:.34):1;
+      const curve=this.traceRecord(this.w.curves);
+      const path=curve&&this.seriesCount>0?this.recoilPath(curve,steady):null;
+      const scatter=clamp(spread*tight*(path?.width??1),1,65);
+      const fade=path?clamp((.32-(this.clock-this.lastShotAt))/.14,0,1):0;
+      const drift=((path?.y??0)+(1-fade)*this.kick)*tight;
+      const lateral=((path?.x??0)+(1-fade)*Math.sin(this.heat*1.4)*this.kick*.25)*tight;
+      return {scatter,drift,lateral,scope:this.zoom};
     }
     get rate(){
       if(this.burstMode&&this.burst===0)return 1/(this.val.burstInterval||.4);
@@ -255,6 +308,9 @@
       this.disableUntil=this.slowUntil=0;
       for(const k of ['armor','wall','moving','behind','boss','part','distance','targets','ideal'])
         if(values[k]!=null)this[k==='boss'?'isBoss':k]=values[k];
+      if(this.braced)this.moving=false;
+      if(values.grenadeOffset!=null)this.grenadeOffset=clamp(+values.grenadeOffset||0,0,500);
+      if(values.friendly!=null)this.friendly=!!values.friendly;
       this.clearTarget();
     }
     rand(){this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;return this.seed/4294967296}
@@ -314,6 +370,11 @@
     }
     finishKill(hit){
       const s=this.stats;s.kills++;
+      if(this.ch){
+        this.comboKills=this.clock<=this.comboUntil+1e-7?this.comboKills+1:1;
+        this.comboUntil=this.clock+3;
+        if(this.comboKills>=2)this.log('chain','COMBO ×'+this.comboKills);
+      }
       if(hit.head)s.head++;
       if(hit.blade)s.blade++;
       if(this.id==='A078'){
@@ -322,7 +383,12 @@
       }
       if(this.id==='A120'&&hit.head)this.earn(this.val.regen);
       if(this.id==='C035')this.incEnergy(18);
-      const ashes=this.w.moon&&this.set>=3&&!this.isBoss;
+      if(!this.classic&&!this.ch&&this.features.healBack&&hit.blade&&this.behind&&this.vital>0){
+        const heal=Math.max(0,Math.min(this.features.healBack,(this.opts.healthMax||100)-this.vital));
+        this.vital+=heal;
+        if(heal)this.log('heal','背刺击破 · 生命 +'+heal,{amount:heal});
+      }
+      const ashes=this.w.moon&&this.set>=3&&(!this.isBoss||this.opts.ashesImmune===false);
       this.log('kill',ashes?'击破 · 灰烬':hit.head?'击破 · 爆头':hit.blade?'击破 · 近战':'目标击破',{ashes});
     }
     impact(amount,label,opts={}){
@@ -403,11 +469,11 @@
 
     mark(projectiles,scale=1){
       let hits=0;
-      const {scatter,drift}=this.aim;
+      const {scatter,drift,lateral}=this.aim;
       for(let i=0;i<projectiles;i++){
         const a=2*Math.PI*this.rand(),r=Math.sqrt(this.rand())*scatter;
         const spread=scale*(projectiles>1?1.85:1);
-        const x=r*Math.cos(a)*spread+Math.sin(this.heat*1.4)*drift*.25;
+        const x=r*Math.cos(a)*spread+lateral;
         const y=r*Math.sin(a)*spread-drift;
         const hit=this.ideal||Math.hypot(x,y)<(this.part===1?8:16);
         this.markers.push({x,y,hit,t:this.clock,serial:this.stats.shots});
@@ -423,6 +489,22 @@
       if(this.leftRight)this.arms[hand]--;
       return true;
     }
+    handLoading(hand){return (this.handUntil[hand]||0)>this.clock+1e-7}
+    loadHand(hand){
+      if(!this.features.independentReload||this.handUntil[hand]>0||this.arms[hand]>=this.capacity[hand]||this.reserve<=0)return false;
+      const label=hand?'右手':'左手',span=this.loadTime;
+      this.handUntil[hand]=this.clock+span;
+      this.log('reload',label+'换弹 · '+round(span)+' 秒',{hand,span});
+      this.push(span,'oneHand',()=>{
+        this.handUntil[hand]=0;
+        const amount=Math.min(this.capacity[hand]-this.arms[hand],this.reserve);
+        if(amount<=0){this.log('switch',label+'无备弹');return}
+        this.arms[hand]+=amount;this.ammo+=amount;this.reserve-=amount;
+        this.stats.reloads++;
+        this.log('supply',label+'装入 '+amount+' 发',{hand,amount});
+      });
+      return true;
+    }
     reload(auto=false){
       if(this.id==='C035'){
         if(!ok(this.clock,this.ready))return this.wait();
@@ -434,7 +516,15 @@
       if(this.melee||this.thrown||this.tm.load==='pool')return auto?false:this.wait(this.tm.load==='pool'?'连续弹池，无需换弹':'无换弹动作');
       if(this.ammo>=this.max)return auto?false:this.wait('弹匣已满');
       if(!this.reserve)return auto?false:this.wait('备弹已用尽');
-      this.chargeStart=-1;this.zoom=0;this.spool=0;this.rageMode=false;
+      if(this.features.independentReload){
+        let started=false;
+        for(let j=0;j<2;j++){
+          if(this.arms[j]&&(auto||(j?this.rHeld:this.held)))continue;
+          if(this.loadHand(j))started=true;
+        }
+        return started;
+      }
+      this.chargeStart=-1;this.zoom=0;this.spool=0;this.braced=false;this.spinLock=false;this.rageMode=false;
       const byOne=this.tm.load==='shell',count=Math.min(this.max-this.ammo,this.reserve);
       const span=byOne?.38+count*.4:this.tm.load==='singleCycle'&&this.ammo===0?Math.max(0,this.next-this.clock):this.loadTime;
       const first=!!this.features.firstEmptyFactor&&!this.firstEmptyUsed&&this.ammo===0;
@@ -461,11 +551,17 @@
       if(span<=1e-7)feed();else this.push(byOne?.78:span,'load',feed);return true;
     }
     cancelLoad(){
+      if(this.handUntil.some(t=>t>0)){
+        this.handUntil.fill(0);this.cancel('oneHand');this.log('switch','已中断分手换弹');
+      }
       if(!this.loading)return;
       this.loading=null;this.cancel('load');this.log('switch','已中断换弹');
     }
     swap(){
       this.cancelLoad();this.held=false;this.rHeld=false;this.spool=0;this.stopSaw();
+      this.braced=false;this.spinLock=false;
+      if(this.val.cycleSwap&&this.lastShotAt>=0)
+        this.next=Math.min(this.next,this.lastShotAt+this.val.cycleSwap);
       this.burst=0;this.zoom=0;this.chargeStart=-1;this.pending=0;this.cancel('burst');this.cancel('swing');
       this.ready=this.clock+(this.burstMode?(this.val.burstSwap||this.tm.swap):this.tm.swap);
       this.log('switch','切回武器 · '+round(this.ready-this.clock)+' 秒');
@@ -482,11 +578,11 @@
       const reach=parry||gale||(alt&&this.features.altReach?this.rangeMetres<=this.features.altReach:
                   this.distance===0||(this.combined&&this.distance===1));
       const fast=this.val.lightFirst&&this.combo===1&&now-this.lastStrike<1.42;
-      const wind=alt?(this.val.wind||.51):(fast?this.val.lightNext:this.val.lightWind||this.val.lightFirst||.14);
+      const wind=alt?(this.val.wind||.51):(fast?(this.val.lightNext??this.val.lightFirst):this.val.lightWind||this.val.lightFirst||.14);
       const lag=parry?.01:gale?.08:swirl?.1:saw?.05:wind;
       this.combo=fast||alt?0:1;this.lastStrike=now;
       this.pending=1;
-      const until=lag+(alt?(this.val.recover||.41):(fast?this.val.lightEnd:this.val.lightRecover||0));
+      const until=lag+(alt?(this.val.recover||.41):(fast?(this.val.lightEnd??this.val.lightRecover??0):this.val.lightRecover||0));
       const cycle=!alt&&this.val.lightWind?until:Math.max(until,alt?this.val.bladeCycle||.4:1/this.rate);
       this.next=now+(saw?1/this.rate:swirl?1.4:gale?.68:parry?.43:cycle);
       if(parry){this.pin=-1;this.cancel('incoming');this.stats.skills++}
@@ -536,12 +632,17 @@
       }else this.impact(points,'爆炸',{count:n,status:fx});
     }
     throw(){
+      if(this.id==='D002'&&this.ch)return this.wait('挑战模式禁用闪光弹');
       if(this.id==='D004'&&!this.bio)return this.wait('变异手雷仅限变异模式');
       if(!this.spend())return this.wait('已投出，可重置后再试');
       this.stats.shots++;this.log('throw','已投出');
       this.push(this.throwDelay,'throw',()=>this.explode());return true;
     }
     automaticLoad(){
+      if(this.features.independentReload&&this.autoReload&&this.reserve>0){
+        if(!this.arms[0]||!this.arms[1])return this.reload(true);
+        return false;
+      }
       if(!this.ammo&&this.reserve>0&&this.tm.load==='stream'){
         const n=Math.min(this.max,this.reserve);
         this.ammo+=n;this.reserve-=n;
@@ -555,6 +656,7 @@
       if(this.disarmed)return false;
       const w=this.w,uid=this.id,tm=this.tm,now=this.clock;
       const barrier=this.leftRight&&hand===1?'side':'next';
+      if(this.handLoading(hand))return false;
       if(this.loading||this.pending||!ok(now,this.ready)||(!burstShot&&!ok(now,this[barrier])))return false;
       if(this.melee)return this.swing();
       if(this.thrown)return false;
@@ -579,7 +681,7 @@
       const bulletCount=rage?this.val.rageCount:w.pellets;
       const hits=this.mark(bulletCount,power>0?1-.63*power:1);
       this.log('fire',tag+(bulletCount>1?' · '+hits+'/'+bulletCount:''),{hand,power,hits,bulletCount,visual:awakening?'H003':this.visual});
-      const heatFactor=1-(this.score.stability??65)/100;
+      const heatFactor=Math.max(0,1-(this.score.stability??65)/100-(this.braced?.2:0));
       this.heat=Math.min(9,this.heat+1);this.kick=Math.min(26,this.kick+1.8*heatFactor*(this.zoom?.54:1));
       const fail=uid==='B038'&&this.rand()<.06;
       if(fail){
@@ -608,7 +710,7 @@
           const crit=guaranteed||this.rand()<.12+.58*power;
           if(crit){points*=1.52;count=this.targets;caption='冰霜暴击'}
           status={'减速':2.5};if(crit&&uid==='A125')status['冻结']=1.8;
-        }else if(uid==='B038'&&this.rand()<.24){
+        }else if(uid==='B038'&&this.ch&&this.rand()<.24){
           caption='爆炸弹';points*=1.6;count=this.targets;
         }else if(uid==='A117'||w.secondary==='tip'){
           const bonus=uid==='A117'&&(this.ch||this.bio)?2:0;
@@ -660,7 +762,7 @@
       if(!this.gold)return false;
       const x=this.gold.death(this.id);
       if(!x.ok)return false;
-      this.stop();this.cancelLoad();this.events=[];this.burst=this.pending=this.zoom=this.spool=0;
+      this.stop();this.cancelLoad();this.events=[];this.comboKills=this.comboUntil=0;this.burst=this.pending=this.zoom=this.spool=0;this.braced=this.spinLock=false;
       this.chargeStart=this.pin=-1;this.bonusUntil=this.allyUntil=this.vital=0;
       this.log('down','阵亡 · '+(x.dropped?'武器掉落':'保留武器'));
       return true;
@@ -671,6 +773,18 @@
       if(!x.ok)return this.wait('没有可用的免费复活次数');
       this.vital=x.hp;this.log('revive','挑战复活 · 剩余 '+x.revives+' 次');
       return true;
+    }
+    grenadeDamage(offset=this.grenadeOffset,friendly=this.friendly){
+      const v=this.val;
+      if(this.w.secondary!=='grenade')return 0;
+      let amount;
+      if(friendly)amount=this.armor?v.grenadeFriendArmor||0:v.grenadeFriend||0;
+      else if(this.bio){
+        const mother=['V007','V008'].includes(this.enemy?.id||this.mutant);
+        amount=mother&&v.grenadeMother&&!this.behind?v.grenadeMother:
+          !this.classic&&v.grenadeBioHigh?v.grenadeBioHigh:v.grenadeBio||390;
+      }else amount=this.armor?v.grenadeArmor||52:v.grenadeHuman||96;
+      return amount*(v.grenadeRadius?clamp(1-offset/v.grenadeRadius,0,1):1);
     }
     skill(){
       if(this.gold?.skill&&this.ch&&this.id.startsWith('A')&&!this.w.fSkill)return this.goldSkill();
@@ -694,12 +808,18 @@
     }
     alt(){
       const type=this.w.secondary,now=this.clock;
-      if(this.loading&&this.id!=='A035')return this.wait('正在换弹');
+      if(this.loading&&!this.features.meleeDuringLoad)return this.wait('正在换弹');
       if(!ok(now,this.ready)||this.burst)return this.wait();
       if(['heavy','lift','spinKick','parry','gale','blade','bladeFX','viper','butt'].includes(type))return this.swing(true);
       if(type==='none')return this.wait('这件武器没有单独的右键功能');
       if(type==='dual')return this.fire(1);
-      if(type==='hold'||type==='spin'){this.log('hold',this.w.altName);return true}
+      if(type==='spin'&&!this.classic&&this.features.brace){
+        this.braced=!this.braced;
+        if(this.braced)this.moving=false;
+        this.log('form',this.braced?'已架枪 · 移动锁定':'已收起支架');return true;
+      }
+      if(this.features.motorLatch&&type==='spin')this.spinLock=true;
+      if(type==='hold'||type==='spin'){this.log('hold',type==='spin'?'预热中':this.w.altName);return true}
       if(type==='sight'||type==='zoom'||type==='scopeCharge'){
         const max=type==='zoom'?2:1;
         this.zoom=(this.zoom+1)%(max+1);
@@ -734,7 +854,7 @@
         const v=this.val;
         this.extra--;this.side=now+(v.grenadeRpm?60/v.grenadeRpm:1.45);this.stats.skills++;this.stats.subshots++;
         this.log('skill','榴弹余量 '+this.extra);
-        const direct=this.bio?(v.grenadeBio||610):this.armor?(v.grenadeArmor||118):(v.grenadeHuman||118);
+        const direct=this.grenadeDamage();
         this.push(.29,'secondary',()=>this.impact(direct,'榴弹爆炸',{count:this.targets,region:this.id==='A083'?0:this.part}));
         return true;
       }
@@ -755,6 +875,7 @@
     }
     down(key='left'){
       if(this.gold&&!this.gold.alive)return this.wait('当前已倒下');
+      if(key==='left'&&this.id==='D002'&&this.ch)return this.wait('挑战模式禁用闪光弹');
       if(key==='left'&&this.id==='D004'&&!this.bio)return this.wait('变异手雷仅限变异模式');
       if(this.disarmed&&['left','right','r','f'].includes(key))return this.wait('缠绕 · 主副武器暂时封锁');
       if(key==='right'){
@@ -764,7 +885,13 @@
       if(key==='r')return this.reload();
       if(key==='p')return this.pickup();
       if(key==='f')return this.skill();
-      if(key==='v'){this.log('inspect','战绩 · 击破 '+this.stats.kills+'，爆头 '+this.inspect.headRate+'%');return true}
+      if(key==='v'){
+        this.log('inspect','战绩 · 击破 '+this.stats.kills+'，爆头 '+this.inspect.headRate+'%');
+        if(this.features.publicInterval&&ok(this.clock,this.showReady)){
+          this.log('display','第三人称战绩展示');this.showReady=this.clock+this.features.publicInterval;
+        }
+        return true;
+      }
       if(key==='q'){this.swap();return true}
       if(this.held)return false;
       if(this.loading&&this.loading.byOne&&this.ammo>0)this.cancelLoad();
@@ -784,6 +911,7 @@
         if(!this.ammo)return this.wait('弹药不足');
         this.chargeStart=this.clock;this.log('hold','开始蓄力');return true;
       }
+      if(this.features.keepSpin)this.spinLock=true;
       if(this.tm.spin&&this.spool<.9999){this.log('hold','预热中');return true}
       if(!this.ammo&&!this.melee&&!this.free&&!this.rageMode){
         if(this.automaticLoad()||this.loading)return true;
@@ -824,7 +952,7 @@
       }
       if(this.gold&&(this.gold.cooldown||this.gold.active||this.gold.pack))this.gold.advance(dt);
       if(this.tm.spin){
-        const warm=(this.held||this.rHeld)&&!this.loading;
+        const warm=(this.held||this.rHeld||this.spinLock)&&!this.loading;
         this.spool=clamp(this.spool+dt*(warm?1:-2.6)/this.tm.spin,0,1);
       }
       if(this.canUse&&this.rateEnergy!==Infinity&&!this.buff&&!this.awake){
@@ -861,6 +989,9 @@
     snapshot(){
       return {id:this.id,mode:this.mode,clock:round(this.clock),visual:this.visual,ammo:this.ammo,reserve:this.reserve,
         max:this.max,arms:[...this.arms],extra:this.extra,charge:round(this.charge),energy:round(this.energy),
+        handTime:this.handUntil.map(t=>round(Math.max(0,t-this.clock))),
+        comboChain:this.clock<=this.comboUntil+1e-7?this.comboKills:0,
+        braced:this.braced,showIn:round(Math.max(0,this.showReady-this.clock)),
         awake:this.awake,rage:this.rage,spool:round(this.spool),buff:round(Math.max(0,this.bonusUntil-this.clock)),
         ...(this.enemy?{enemy:{id:this.enemy.id,...this.enemy.numeric}}:{}),
         ...(this.id==='C032'?{saw:round(this.sawEnergy),sawActive:this.sawRunning}:{}),

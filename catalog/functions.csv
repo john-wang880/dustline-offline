@@ -1,8 +1,8 @@
 ﻿编号,名称,分类,左键,右键,R,F,技能或功能,评测编号,资料页
 A001,95式,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,j148644,https://news.4399.com/gonglue/ssjj/wuqi/wq/311348.html
 A002,AK47,步枪,按住连发,无独立副动作,换弹,无,普通 AK47。竞技身伤 35、有甲 28 按攻略示例估计，变异身伤按三倍换算。,649909 / j157444,https://news.4399.com/gonglue/ssjj/wuqi/wq/311365.html
-A003,AK47-A,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。,j163081,https://news.4399.com/gonglue/ssjj/wuqi/wq/311366.html
-A004,AK47-战魂,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/311368.html
+A003,AK47-A,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。 换弹期间可使用近战攻击。,j163081,https://news.4399.com/gonglue/ssjj/wuqi/wq/311366.html
+A004,AK47-战魂,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。 换弹期间可使用近战攻击。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/311368.html
 A005,AN94,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,668430 / j157444,https://news.4399.com/gonglue/ssjj/wuqi/wq/311369.html
 A006,AR15,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,j157716,https://news.4399.com/gonglue/ssjj/wuqi/wq/311370.html
 A007,AR15-S,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,699400,https://news.4399.com/gonglue/ssjj/wuqi/wq/311371.html
@@ -29,14 +29,14 @@ A027,SVD,狙击枪,按住连发,切换瞄准倍率,换弹,无,右键进入瞄准
 A028,黄金AWM,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,644116,https://news.4399.com/gonglue/ssjj/wuqi/wq/344427.html
 A029,黄金RPK,机枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/344432.html
 A030,黄金巴雷特,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,683535,https://news.4399.com/gonglue/ssjj/wuqi/wq/344435.html
-A031,黄金加特林,机枪,预热连发,按住预热,换弹,无,可按住右键提前预热，松开后逐渐停转。,j178123,https://news.4399.com/gonglue/ssjj/wuqi/wq/344437.html
+A031,黄金加特林,机枪,按住连发,架枪／收起,换弹,无,可按住右键提前预热，松开后逐渐停转。 增强档不需预热，架枪后精准与稳定提高，并锁定移动。旧档保留预热。,j178123,https://news.4399.com/gonglue/ssjj/wuqi/wq/344437.html
 A032,白银M249,机枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/346610.html
-A033,AK47炎煌,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。,622467 / 690999,https://news.4399.com/gonglue/ssjj/wuqi/wq/348998.html
+A033,AK47炎煌,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。 换弹期间可使用近战攻击。,622467 / 690999,https://news.4399.com/gonglue/ssjj/wuqi/wq/348998.html
 A034,M4A1冰锋,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/349002.html
 A035,白银AK47,步枪,按住连发,刺刀,换弹,无,换弹中可以发动刺刀。,606753,https://news.4399.com/gonglue/ssjj/wuqi/wq/349009.html
 A036,10式狙击,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/359174.html
 A037,白银M4A1,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/359179.html
-A038,纪念版AK47,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/367357.html
+A038,纪念版AK47,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。 换弹期间可使用近战攻击。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/367357.html
 A039,白银RPK,机枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/371725.html
 A040,双持蓝魔,冲锋枪,双持交替,无独立副动作,换弹,无,左右交替使用，一套武器共用面板总弹量。,464549,https://news.4399.com/gonglue/ssjj/wuqi/wq/371726.html
 A041,M3,霰弹枪,单发,无独立副动作,换弹,无,按类别基础规则试算。,j118267,https://news.4399.com/gonglue/ssjj/wuqi/wq/381572.html
@@ -47,10 +47,10 @@ A045,95式烈焰,步枪,按住连发,无独立副动作,换弹,无,按类别基�
 A046,MG3炼狱,机枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/395652.html
 A047,Galil,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/399571.html
 A048,幻影弩箭,弓弩,单发,开关瞄具,换弹,无,弩箭命中后产生区域伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/399573.html
-A049,白银加特林,机枪,预热连发,按住预热,换弹,无,可先按住右键预热，再用左键开火。,650716,https://news.4399.com/gonglue/ssjj/wuqi/wq/405328.html
-A050,AK47玫瑰,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/411123.html
-A051,AUGA3,步枪,常规连发,下挂榴弹,换弹,无,变异带 5 发榴弹，其他模式 1 发。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/411128.html
-A052,特种LR4,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/411132.html
+A049,白银加特林,机枪,预热连发,按住预热,换弹,无,左键点按一次启动预热，也可按住右键。完成后维持至切枪或换弹。,650716,https://news.4399.com/gonglue/ssjj/wuqi/wq/405328.html
+A050,AK47玫瑰,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。 换弹期间可使用近战攻击。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/411123.html
+A051,AUGA3,步枪,常规连发,下挂榴弹,换弹,无,变异和挑战各带 5 发榴弹，其余模式 1 发。变异母体正面约 480，普通目标为估值。,674145,https://news.4399.com/gonglue/ssjj/wuqi/wq/411128.html
+A052,特种LR4,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,627495,https://news.4399.com/gonglue/ssjj/wuqi/wq/411132.html
 A053,M4A4镭射,步枪,按住连发,无独立副动作,换弹,无,激光辅助瞄准。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,j146568,https://news.4399.com/gonglue/ssjj/wuqi/wq/423276.html
 A054,XM1014,霰弹枪,单发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/423279.html
 A055,黄金SCAR,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,685341,https://news.4399.com/gonglue/ssjj/wuqi/wq/423280.html
@@ -58,11 +58,11 @@ A056,黄金弩箭,弓弩,单发,开关瞄具,换弹,无,爆炸弩箭。换弹约
 A057,黄金气锤,霰弹枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/423283.html
 A058,黄金双持UZI,冲锋枪,双持交替,无独立副动作,换弹,无,左右交替使用，一套武器共用面板总弹量。,j144186,https://news.4399.com/gonglue/ssjj/wuqi/wq/423287.html
 A059,10式红星,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/433677.html
-A060,56式步枪,步枪,按住连发,刺刀,换弹,无,常规备弹 80。演示支持步枪弹匣和变异弹匣的独立加成。,j155513 / 705766 / 712272 / 572479,https://news.4399.com/gonglue/ssjj/wuqi/wq/433679.html
+A060,56式步枪,步枪,按住连发,刺刀,换弹,无,常规备弹 80。演示支持步枪弹匣和变异弹匣的独立加成。 换弹期间可使用近战攻击。,j155513 / 705766 / 712272 / 572479,https://news.4399.com/gonglue/ssjj/wuqi/wq/433679.html
 A061,双持MAUL,霰弹枪,双持交替,无独立副动作,换弹,无,左右交替使用，一套武器共用面板总弹量。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/433683.html
 A062,P90,冲锋枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/443776.html
 A063,AN94鹰眼,步枪,按住连发,开关瞄具,换弹,无,右键进入瞄准状态，减小散布。,592293,https://news.4399.com/gonglue/ssjj/wuqi/wq/443780.html
-A064,AK47荣耀,步枪,按住连发,刺刀,换弹,无,快速切换与换弹。右键刺刀距离 2.2 米，出刀至再次可用共 1.4 秒。,684031 / 455834 / j213928,https://news.4399.com/gonglue/ssjj/wuqi/wq/449077.html
+A064,AK47荣耀,步枪,按住连发,刺刀,换弹,无,快速切换与换弹。右键刺刀距离 2.2 米，出刀至再次可用共 1.4 秒。 换弹期间可使用近战攻击。,684031 / 455834 / j213928,https://news.4399.com/gonglue/ssjj/wuqi/wq/449077.html
 A065,M4A1荣耀,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,634909 / 702970_2,https://news.4399.com/gonglue/ssjj/wuqi/wq/449082.html
 A066,M14EBR,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,620099 / 465980 / j151974,https://news.4399.com/gonglue/ssjj/wuqi/wq/456648.html
 A067,汤姆逊冲锋,冲锋枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,464549 / 574762,https://news.4399.com/gonglue/ssjj/wuqi/wq/456649.html
@@ -72,19 +72,19 @@ A070,SG551,步枪,按住连发,开关瞄具,换弹,无,右键进入瞄准状态�
 A071,PP19地狱犬,冲锋枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,557178,https://news.4399.com/gonglue/ssjj/wuqi/wq/499728.html
 A072,DSR-1,狙击枪,按住连发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,671791 / 666303 / j157229,https://news.4399.com/gonglue/ssjj/wuqi/wq/499735.html
 A073,Scout,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/508890.html
-A074,KAC收割者,机枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,691272 / j144089,https://news.4399.com/gonglue/ssjj/wuqi/wq/508893.html
+A074,KAC收割者,机枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,691272 / j144089 / 522277,https://news.4399.com/gonglue/ssjj/wuqi/wq/508893.html
 A075,HK416爱丽丝,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,697890 / j157721,https://news.4399.com/gonglue/ssjj/wuqi/wq/514408.html
 A076,FAL,步枪,按住连发,三连发切换,换弹,无,右键切换三连发。,521002 / j145873,https://news.4399.com/gonglue/ssjj/wuqi/wq/519221.html
-A077,毁灭者,霰弹枪,单发,枪托,换弹,无,每发 6 颗，逐发装填。右键使用枪托近战。,520958 / j157456 / j179545,https://news.4399.com/gonglue/ssjj/wuqi/wq/519225.html
+A077,毁灭者,霰弹枪,单发,枪托,换弹,无,每发 6 颗，逐发装填。右键使用枪托近战。 换弹期间可使用近战攻击。,520958 / j157456 / j179545,https://news.4399.com/gonglue/ssjj/wuqi/wq/519225.html
 A078,炎魔咆哮,狙击枪,单发,切换瞄准倍率,换弹,无,背包中的狙击枪各增加 5 发备弹。击杀时补入当前弹匣，变异每次 5 发，其余每次 1 发，补至上限。瞬狙另记。,618061 / 648033 / 704967 / j228571,https://news.4399.com/gonglue/ssjj/wuqi/wq/530321.html
-A079,XM8,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/539772.html
-A080,M4A4军魂,步枪,按住连发,枪托,换弹,无,右键枪托攻击，单独计算近身伤害。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,614562 / 677175,https://news.4399.com/gonglue/ssjj/wuqi/wq/539779.html
+A079,XM8,步枪,按住连发,开关瞄具,换弹,无,右键进入瞄准状态，减小散布。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/539772.html
+A080,M4A4军魂,步枪,按住连发,枪托,换弹,无,右键枪托攻击，单独计算近身伤害。 换弹期间可使用近战攻击。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,614562 / 677175,https://news.4399.com/gonglue/ssjj/wuqi/wq/539779.html
 A081,SCAR七夕,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,545701,https://news.4399.com/gonglue/ssjj/wuqi/wq/544349.html
 A082,黄金M14EBR,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,696872,https://news.4399.com/gonglue/ssjj/wuqi/wq/547368.html
-A083,M249狂蟒,机枪,常规连发,下挂榴弹,换弹,无,榴弹爆炸半径 9 米，按胸部结算。榴弹独立计数，每次间隔 1 秒。变异 5 发，其他模式 1 发。正中无甲 102、有甲 56、变异 391。,552314 / 553590 / 643352_2,https://news.4399.com/gonglue/ssjj/wuqi/wq/550882.html
+A083,M249狂蟒,机枪,常规连发,下挂榴弹,换弹,无,榴弹爆炸半径 9 米，按胸部结算。榴弹独立计数，每次间隔 1 秒。变异 5 发，其他模式 1 发。正中无甲 102、有甲 56。变异正中表记 391，增强档取另一篇约 500，爆心衰减采用估值。,552314 / 553590 / 643352_2,https://news.4399.com/gonglue/ssjj/wuqi/wq/550882.html
 A084,终结者,步枪,按住连发,开关瞄具,换弹,无,右键进入瞄准状态，减小散布。,555451 / j157444,https://news.4399.com/gonglue/ssjj/wuqi/wq/554944.html
 A085,88式狙击,狙击枪,按住连发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,568914 / j157229,https://news.4399.com/gonglue/ssjj/wuqi/wq/558783.html
-A086,猎魔双鱼,冲锋枪,左手开火,右手开火,换弹,无,左右键各控制一支，按住两键齐射。单手每秒 11 发。变异双手合计 70／210，带冲锋枪弹匣 70／350，再加变异弹匣 70／420。,696561,https://news.4399.com/gonglue/ssjj/wuqi/wq/558788.html
+A086,猎魔双鱼,冲锋枪,左手开火,右手开火,换弹,无,左右键各控制一支，按住两键齐射。双手独立换弹，单手装填 2.3 秒，另一手仍可射击。单手每秒 11 发。变异双手合计 70／210，带冲锋枪弹匣 70／350，再加变异弹匣 70／420。,696561,https://news.4399.com/gonglue/ssjj/wuqi/wq/558788.html
 A087,黄金地狱犬,冲锋枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/562676.html
 A088,OTS糖果,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,571135 / j157444,https://news.4399.com/gonglue/ssjj/wuqi/wq/567488.html
 A089,M1887,霰弹枪,单发,无独立副动作,换弹,无,按类别基础规则试算。,570650 / 573351,https://news.4399.com/gonglue/ssjj/wuqi/wq/567493.html
@@ -93,40 +93,40 @@ A091,M200影袭,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入瞄�
 A092,M4A1冥王星,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/576748.html
 A093,FN2K暴君,步枪,按住连发,下挂霰弹,换弹,无,右键下挂霰弹，每发 5 颗。变异、挑战各 4 发，其余 2 发。主匣同期 35／70，增强档取年份未核的图鉴 36／72。,580813 / 579316,https://news.4399.com/gonglue/ssjj/wuqi/wq/576755.html
 A094,黄金95式,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,585772,https://news.4399.com/gonglue/ssjj/wuqi/wq/578239.html
-A095,G11门神,机枪,按住连发,无独立副动作,无,无,整条弹量连续使用。机枪弹匣与变异弹匣各追加 100 发，雷霆之怒额外增加 50 发。,591889 / 659259,https://news.4399.com/gonglue/ssjj/wuqi/wq/587816.html
-A096,AK47战损,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/592382.html
-A097,末日审判,霰弹枪,按住连发,刺刀,换弹,觉醒,挑战和变异可积攒能量。变异觉醒打 1 次，挑战可连续打多次，挑战另加两个备用弹匣。右键刺刀。全背包霰弹备弹增量未核，默认不计。,612242 / 648033_2 / j179545,https://news.4399.com/gonglue/ssjj/wuqi/wq/599829.html
+A095,G11门神,机枪,按住连发,无独立副动作,无,无,整条弹量连续使用。机枪弹匣与变异弹匣各追加 100 发，雷霆之怒额外增加 50 发。,591889 / 659259 / 591632,https://news.4399.com/gonglue/ssjj/wuqi/wq/587816.html
+A096,AK47战损,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。 换弹期间可使用近战攻击。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/592382.html
+A097,末日审判,霰弹枪,按住连发,刺刀,换弹,觉醒,挑战和变异可积攒能量。变异觉醒打 1 次，挑战可连续打多次，挑战另加两个备用弹匣。右键刺刀。全背包霰弹备弹增量未核，默认不计。 换弹期间可使用近战攻击。,612242 / 648033_2 / j179545,https://news.4399.com/gonglue/ssjj/wuqi/wq/599829.html
 A098,白银SCAR,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/604559.html
-A099,白银95式,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/604570.html
-A100,斯特林火焰,冲锋枪,按住连发,枪托,换弹,无,右键枪托攻击，单独计算近身伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/607141.html
+A099,白银95式,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,606484_2,https://news.4399.com/gonglue/ssjj/wuqi/wq/604570.html
+A100,斯特林火焰,冲锋枪,按住连发,枪托,换弹,无,右键枪托攻击，单独计算近身伤害。 换弹期间可使用近战攻击。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/607141.html
 A101,黄金双鱼,冲锋枪,左手开火,右手开火,换弹,无,左右手可独立开火或齐射。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/612941.html
-A102,AK47战意,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。,j187788,https://news.4399.com/gonglue/ssjj/wuqi/wq/617037.html
+A102,AK47战意,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。 换弹期间可使用近战攻击。,j187788,https://news.4399.com/gonglue/ssjj/wuqi/wq/617037.html
 A103,黄金收割者,机枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/621342.html
 A104,黄金鹰眼,步枪,按住连发,开关瞄具,换弹,无,右键进入瞄准状态，减小散布。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/624212.html
 A105,TAR21,步枪,按住连发,开关瞄具,换弹,无,右键进入瞄准状态，减小散布。,629283 / 690036 / 628849,https://news.4399.com/gonglue/ssjj/wuqi/wq/626071.html
 A106,LR4魔瞳,狙击枪,单发,切换瞄准倍率,换弹,无,全景瞄具。开镜时减少散布。,627495,https://news.4399.com/gonglue/ssjj/wuqi/wq/626074.html
 A107,AWM天狼星,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,688096,https://news.4399.com/gonglue/ssjj/wuqi/wq/630569.html
-A108,AD16狂鲨,步枪,按住连发,枪托,换弹,无,辅助准星、快速切换、右键枪托近战。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,637350,https://news.4399.com/gonglue/ssjj/wuqi/wq/635211.html
+A108,AD16狂鲨,步枪,按住连发,枪托,换弹,无,辅助准星、快速切换、右键枪托近战。 换弹期间可使用近战攻击。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,637350,https://news.4399.com/gonglue/ssjj/wuqi/wq/635211.html
 A109,MP40,冲锋枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,636913,https://news.4399.com/gonglue/ssjj/wuqi/wq/635249.html
 A110,寒霜,弓弩,蓄力后松开,切换箭头,换弹,无,蓄力至 1/8 后可穿箱，蓄力发射后至少间隔 0.4 秒。挑战右键切换冰霜箭，满蓄冻结约 85%，持续约 5 秒。范围伤害另按 25% 试算。,666303 / 645525 / 642095,https://news.4399.com/gonglue/ssjj/wuqi/wq/641139.html
-A111,绿魂,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,653382_2,https://news.4399.com/gonglue/ssjj/wuqi/wq/646767.html
+A111,绿魂,步枪,按住连发,开关瞄具,换弹,无,右键进入瞄准状态，减小散布。,653382_2,https://news.4399.com/gonglue/ssjj/wuqi/wq/646767.html
 A112,脉动SCAR,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/646774.html
-A113,魔龙骑士,步枪,按住连发,刺刀,换弹,龙威,本枪备弹加 10，背包所有步枪各加 5。挑战龙威持续 12 秒，移速增加 50%，射击不耗弹。范围内队友受益 6 秒。变异、机甲和小鸡快跑自身免耗弹 8 秒。V 查看战绩。,680394 / 649943 / 648033_2 / 698282,https://news.4399.com/gonglue/ssjj/wuqi/wq/646784.html
-A114,M4A1战意,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,689468,https://news.4399.com/gonglue/ssjj/wuqi/wq/657362.html
+A113,魔龙骑士,步枪,按住连发,刺刀,换弹,龙威,本枪备弹加 10，背包所有步枪各加 5。挑战龙威持续 12 秒，移速增加 50%，射击不耗弹。范围内队友受益 6 秒。变异、机甲和小鸡快跑自身免耗弹 8 秒。V 查看战绩。 换弹期间可使用近战攻击。,680394 / 649943 / 648033_2 / 698282,https://news.4399.com/gonglue/ssjj/wuqi/wq/646784.html
+A114,M4A1战意,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,689468 / 660366_2,https://news.4399.com/gonglue/ssjj/wuqi/wq/657362.html
 A115,MK路霸,机枪,按住连发,无独立副动作,换弹,无,机甲模式飞行时间翻倍，飞行速度提高 30%。在背包里也生效。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/657379.html
-A116,03式,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。,679384 / 682606,https://news.4399.com/gonglue/ssjj/wuqi/wq/669523.html
+A116,03式,步枪,按住连发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。 换弹期间可使用近战攻击。,679384 / 682606,https://news.4399.com/gonglue/ssjj/wuqi/wq/669523.html
 A117,M96影刺,狙击枪,单发,开镜蓄力,换弹,无,开镜自动蓄力，满蓄提高威力与穿透。变异和挑战增加穿透。多目标命中可触发连杀记录。 潜能分三段，可切换查看解锁外观。,675668 / 675996,https://news.4399.com/gonglue/ssjj/wuqi/wq/675113.html
 A118,MP5风行者,冲锋枪,按住连发,狂热,换弹,无,变异、挑战和机甲右键开启狂热，持续 2.5 秒，移速增加 40%。挑战还会恢复生命。 潜能分三段，可切换查看解锁外观。,681372 / 681027,https://news.4399.com/gonglue/ssjj/wuqi/wq/680444.html
 A119,M1887秘银,霰弹枪,单发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/681143.html
-A120,圣光骑士,步枪,按住连发,能量刃,换弹,能量风暴,背包所有步枪各加 5 发备弹。爆头击杀向当前弹匣补 2 发。右键能量刃。挑战、变异和机甲能量充满可释放贯穿一列目标的风暴。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,699000 / 704940_2 / 698282 / 701769,https://news.4399.com/gonglue/ssjj/wuqi/wq/690689.html
+A120,圣光骑士,步枪,按住连发,能量刃,换弹,能量风暴,背包所有步枪各加 5 发备弹。爆头击杀向当前弹匣补 2 发。右键能量刃。挑战、变异和机甲能量充满可释放贯穿一列目标的风暴。 换弹期间可使用近战攻击。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,699000 / 704940_2 / 698282 / 701769,https://news.4399.com/gonglue/ssjj/wuqi/wq/690689.html
 A121,暴怒者,霰弹枪,按住连发,暴怒模式,换弹,无,攻击充能，最多储存 3 发暴怒弹。右键切换后用左键发射。机甲模式撕裂首次 132，后续每秒 100，共 4 秒。 潜能分三段，可切换查看解锁外观。,693822 / 696138 / 709288,https://news.4399.com/gonglue/ssjj/wuqi/wq/692004.html
 A122,SSG08,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,693814,https://news.4399.com/gonglue/ssjj/wuqi/wq/692010.html
 A123,巴雷特荣耀,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入瞄准状态，减小散布。,704967,https://news.4399.com/gonglue/ssjj/wuqi/wq/700586.html
 A124,暗月双鱼,冲锋枪,左手开火,右手开火,换弹,无,左右独立开火，齐射同时消耗两发。 暗月套装 2 件加一个备用弹匣，3 件触发灰烬，4 件提升暗月双鱼的变异伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/708819.html
 A125,皓月神弓,弓弩,蓄力后松开,切换箭头,换弹,无,蓄力提高伤害与穿透。挑战可切换冰霜箭，满蓄必定触发范围暴击和冻结。阵亡不掉落。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/708845.html
 A126,RPK暗星,机枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/713734.html
-A127,黄金AK47,步枪,按住连发,刺刀,换弹,无,刺刀，挑战可用战场急救。增强档加入 2017 年的快速切枪、快速换弹。,,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
-A128,黄金M4A1,步枪,按住连发,枪托,换弹,无,枪托近战与快速换弹，挑战可用战场急救。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,694163 / 685341,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
+A127,黄金AK47,步枪,按住连发,刺刀,换弹,无,刺刀，挑战可用战场急救。增强档加入 2017 年的快速切枪、快速换弹。 换弹期间可使用近战攻击。,,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
+A128,黄金M4A1,步枪,按住连发,枪托,换弹,无,枪托近战与快速换弹，挑战可用战场急救。 换弹期间可使用近战攻击。 年末增强按 35 米内直击头盔能击倒普通满血目标处理。,694163 / 685341,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
 A129,AK12悟空,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,593719 / 593719_2 / 593738_2,https://news.4399.com/gonglue/ssjj/xinwen/595752.html
 A130,M14EBR悟空,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,620099,https://news.4399.com/gonglue/ssjj/xinwen/617790.html
 A131,AR15炫彩,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,620322,https://news.4399.com/gonglue/ssjj/xinwen/620322.html
@@ -146,7 +146,7 @@ B002,USP,副武器,单发,无独立副动作,换弹,无,按类别基础规则试
 B003,沙漠之鹰,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,j163831,https://news.4399.com/gonglue/ssjj/wuqi/fwq/311386.html
 B004,DEAGLE-A,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,649537,https://news.4399.com/gonglue/ssjj/wuqi/fwq/313933.html
 B005,M500,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/332659.html
-B006,黄金沙漠之鹰,副武器,单发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/344411.html
+B006,黄金沙漠之鹰,副武器,单发,刺刀,换弹,无,右键刺刀攻击，单独计算近身伤害。 换弹期间可使用近战攻击。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/344411.html
 B007,白银沙漠之鹰,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,650379,https://news.4399.com/gonglue/ssjj/wuqi/fwq/348948.html
 B008,幻彩沙漠之鹰,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,637831,https://news.4399.com/gonglue/ssjj/wuqi/fwq/348954.html
 B009,双持黄金沙鹰,副武器,双持交替,无独立副动作,换弹,无,左右交替使用，一套武器共用面板总弹量。,674868 / j143423,https://news.4399.com/gonglue/ssjj/wuqi/fwq/366223.html
@@ -155,10 +155,10 @@ B011,纪念版沙鹰,副武器,单发,无独立副动作,换弹,无,按类别基
 B012,柯尔特巨蟒,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/377468.html
 B013,黑白双煞,副武器,双持交替,无独立副动作,换弹,无,左右交替使用，一套武器共用面板总弹量。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/386288.html
 B014,炎爆弹弓,副武器,蓄力后松开,无独立副动作,换弹,无,蓄力后松开发射，弹丸有爆破范围。,j142116,https://news.4399.com/gonglue/ssjj/wuqi/fwq/390425.html
-B015,黄金巨蟒,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/423269.html
+B015,黄金巨蟒,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,697378,https://news.4399.com/gonglue/ssjj/wuqi/fwq/423269.html
 B016,镭射沙鹰,副武器,单发,无独立副动作,换弹,无,激光瞄具辅助。,715030,https://news.4399.com/gonglue/ssjj/wuqi/fwq/438560.html
 B017,Beretta92,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,467770,https://news.4399.com/gonglue/ssjj/wuqi/fwq/466769.html
-B018,92式,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,504354,https://news.4399.com/gonglue/ssjj/wuqi/fwq/477933.html
+B018,92式,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,504354 / 490938,https://news.4399.com/gonglue/ssjj/wuqi/fwq/477933.html
 B019,如意火铳,副武器,单发,无独立副动作,换弹,无,每发约 2 秒复位。最后一发同时装入下一组，不再重复等待。,488707,https://news.4399.com/gonglue/ssjj/wuqi/fwq/483495.html
 B020,黄金弹弓,副武器,蓄力后松开,无独立副动作,换弹,无,蓄力后松开发射爆破弹丸。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/519210.html
 B021,撕裂者,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/519213.html
@@ -176,13 +176,13 @@ B032,脉动93R,副武器,单发,三连发切换,换弹,无,右键在单发与三
 B033,猎魔沙鹰,副武器,单发,开关瞄具,换弹,无,右键进入瞄准状态，减小散布。,660805,https://news.4399.com/gonglue/ssjj/wuqi/fwq/651645.html
 B034,柯尔特1873,副武器,右键保持时单发,按住待击,换弹,无,先按住右键，再按左键。每次按下只发射一发。,664499,https://news.4399.com/gonglue/ssjj/wuqi/fwq/657382.html
 B035,M1911木星,副武器,单发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/681152.html
-B036,蝰蛇,副武器,单发,近战刀,换弹,无,左键射击，右键使用随附的近战刀。 潜能分三段，可切换查看解锁外观。,687163 / 700786 / 690600,https://news.4399.com/gonglue/ssjj/wuqi/fwq/685477.html
+B036,蝰蛇,副武器,单发,近战刀,换弹,无,左键射击，右键使用随附的近战刀。 潜能分三段，可切换查看解锁外观。 换弹期间可使用近战攻击。,687163 / 700786 / 690600,https://news.4399.com/gonglue/ssjj/wuqi/fwq/685477.html
 B037,暗月双鹰,副武器,双持交替,无独立副动作,换弹,无,暗月套装 2 件加一个备用弹匣，3 件触发灰烬，4 件提升暗月双鱼的变异伤害。 左右交替使用，一套武器共用面板总弹量。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/708815.html
-B038,铁管左轮,副武器,单发,无独立副动作,换弹,无,命中概率爆炸，另有炸膛风险。试算概率单列为估计。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/713732.html
+B038,铁管左轮,副武器,单发,无独立副动作,换弹,无,挑战模式命中有概率爆炸。各模式可能炸膛，概率与暂停时间为估值。,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/713732.html
 B039,毛瑟M1932,副武器,按住连发,三连发切换,换弹,无,单匣 20 发，备弹 40 发。三连发按键和组间隔采用演示设定。,k768779,https://news.7k7k.com/content/20160119/768779.html
 C001,军用手斧,近战武器,轻击,重击,无,无,轻击与重击分开结算。,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/311387.html
 C002,尼泊尔军刀,近战武器,轻击,重击,无,无,轻击与重击分开结算。,623760,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/332661.html
-C003,黄金尼泊尔军刀,近战武器,轻击,重击,无,无,轻击与重击分开结算。,674126,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/344414.html
+C003,黄金尼泊尔军刀,近战武器,轻击,重击,无,无,轻击与重击分开结算。,674126 / 607087,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/344414.html
 C004,丛林砍刀,近战武器,轻击,重击,无,无,轻击与重击分开结算。,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/359170.html
 C005,双持警棍,近战武器,轻击,重击,无,无,轻击与重击分开结算。,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/371720.html
 C006,白银尼泊尔军刀,近战武器,轻击,重击,无,无,轻击与重击分开结算。,666293 / 619303 / 631450 / 664152,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/390435.html
@@ -190,24 +190,24 @@ C007,拳套,近战武器,轻击,重击,无,无,轻击与重击分开结算。,69
 C008,马来剑,近战武器,轻击,重击,无,无,轻击与重击分开结算。,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/399564.html
 C009,黄金军铲,近战武器,轻击,重击,无,无,轻击与重击分开结算。,529720,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/423273.html
 C010,特种军铲,近战武器,轻击,重击,无,无,轻击与重击分开结算。,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/428665.html
-C011,黄金手斧,近战武器,轻击,重击,无,无,轻击与重击分开结算。,701769 / j147483,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/443766.html
+C011,黄金手斧,近战武器,轻击,重击,无,无,轻击与重击分开结算。,701769 / j147483 / 605619,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/443766.html
 C012,双持毒牙,近战武器,轻击,重击,无,无,轻击与重击分开结算。,k851356 / j148472,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/456643.html
-C013,新年球棒,近战武器,轻击,重击,无,无,轻击与重击分开结算。,467803,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/466749.html
+C013,新年球棒,近战武器,轻击,重击,无,无,轻击与重击分开结算。,467803 / 678886,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/466749.html
 C014,激光剑,近战武器,轻击,重击,无,无,轻击与重击分开结算。,623760,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/466762.html
 C015,死神镰刀,近战武器,轻击,重击,无,无,轻击与重击分开结算。,616894 / j142116,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/489255.html
 C016,波斯弯刀,近战武器,轻击,重击,无,无,轻击与重击分开结算。,643092,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/508883.html
-C017,登山镐,近战武器,轻击,重击,无,无,轻击与重击分开结算。,613171,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/525537.html
-C018,黄金毒牙,近战武器,轻击,重击,无,无,轻击与重击分开结算。,682637 / 635379,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/527478.html
+C017,登山镐,近战武器,轻击,重击,无,无,轻击与重击分开结算。,613171 / 532264,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/525537.html
+C018,黄金毒牙,近战武器,轻击,重击,无,无,轻击与重击分开结算。,682637 / 635379 / 529223,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/527478.html
 C019,撬棍,近战武器,轻击,重击,无,无,轻击与重击分开结算。,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/530309.html
-C020,指虎,近战武器,轻击,重击,无,无,轻击与重击分开结算。,546882 / 548686,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/544345.html
+C020,指虎,近战武器,轻击,重击,无,无,轻击与重击分开结算。,546882 / 548686 / 631785,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/544345.html
 C021,流星锤,近战武器,轻击,重击,无,无,轻击与重击分开结算。,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/550868.html
 C022,三棱军刺,近战武器,轻击,重击,无,无,轻击与重击分开结算。,690600 / j154635,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/562687.html
 C023,荣耀尼泊尔,近战武器,轻击,重击,无,无,轻击与重击分开结算。,619303,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/572062.html
 C024,战损砍刀,近战武器,轻击,重击,无,无,轻击与重击分开结算。,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/576761.html
-C025,彩虹激光剑,近战武器,轻击,重击／一闪,无,无,挑战中在怪物命中的瞬间按右键，触发一闪反击。,598777,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/576765.html
+C025,彩虹激光剑,近战武器,轻击,重击／一闪,无,无,挑战中在怪物命中的瞬间按右键，触发一闪反击。,598777 / 598867,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/576765.html
 C026,圣诞鹿角,近战武器,轻击,重击／一闪,无,无,挑战中在怪物命中的瞬间按右键，触发一闪反击。,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/585307.html
 C027,狼牙棒,近战武器,轻击,重击,无,无,轻击与重击分开结算。,635000,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/592344.html
-C028,木剑,近战武器,轻击,重击／一闪,无,无,挑战中在怪物命中的瞬间按右键，触发一闪反击。,706737 / 702499 / j175886,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/592384.html
+C028,木剑,近战武器,轻击,重击／一闪,无,无,挑战中在怪物命中的瞬间按右键，触发一闪反击。,706737 / 702499 / j175886 / 595652,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/592384.html
 C029,钻石剑,近战武器,轻击,重击／一闪,无,无,挑战中在怪物命中的瞬间按右键，触发一闪反击。,698452,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/609643.html
 C030,脉动球棒,近战武器,轻击,重击,无,无,轻击与重击分开结算。,627510,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/626051.html
 C031,铁甲钢拳,近战武器,轻击,重击,无,无,轻击与重击分开结算。,684571,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/626061.html
@@ -221,7 +221,7 @@ C038,双截龙,近战武器,轻击,重击／龙卷风,无,无,背刺有额外伤
 C039,小刀,近战武器,轻击,重击,无,无,轻击与重击分开结算。,,https://news.4399.com/gonglue/ssjj/yxgl/wq/684526.html
 C040,纪念版尼泊尔,近战武器,轻击,重击,无,无,轻击与重击分开结算。,,https://news.4399.com/gonglue/ssjj/xinwen/543565.html
 D001,高爆手雷,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/311388.html
-D002,闪光弹,投掷武器,松开投掷,无独立副动作,无,无,对面向爆点的模拟目标遮蔽视野，不造成伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/311389.html
+D002,闪光弹,投掷武器,松开投掷,无独立副动作,无,无,挑战禁带。其他模式对面向爆点的模拟目标遮蔽视野，不造成伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/311389.html
 D003,手雷,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/311390.html
 D004,变异手雷,投掷武器,松开投掷,无独立副动作,无,无,仅限变异模式使用，爆炸伤害随距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/348987.html
 D005,幻彩高爆手雷,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/348991.html
