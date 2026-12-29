@@ -113,6 +113,9 @@ def pose_check(uid,old,new,first):
         if uid=='A113' and key in ('draw','reload'):
             assert b-a=={'draw':7,'reload':36}[key] and d-c=={'draw':13,'reload':44}[key]
             changed[key]={'old':d-c,'new':b-a}
+        elif uid=='A001' and key=='reload':
+            assert b-a==49 and d-c==60 and now['seconds']==2. and prev['seconds']==2.44
+            changed[key]={'old':d-c,'new':b-a}
         elif uid=='C032' and key=='draw':
             assert b-a==56 and d-c==12 and now['seconds']==2.3
             changed[key]={'old':d-c,'new':b-a}
@@ -142,6 +145,15 @@ def pose_check(uid,old,new,first):
     old_sel=old.joints+[old.names[n] for n in idx]
     new_sel=new.joints+[new.names[n] for n in idx]
     before=old.world[nearest][:,old_sel]
+    if uid=='A001':
+        # Compare sampled joint positions at equal reload progress. At the
+        # peak of the reach the thumb travels over 6 cm between old samples.
+        w=(phase%1)[:,None,None,None]
+        def blend(poses):
+            a=poses[np.floor(phase).astype(int)]
+            b=poses[np.ceil(phase).astype(int)]
+            return (1-w)*a+w*b
+        before=blend(old.world[:,old_sel])
     after=new.world[:,new_sel]
     dist=np.linalg.norm(before[:,:,:3,3]-after[:,:,:3,3],axis=-1).max(axis=-1)
     rot=np.linalg.norm(before[:,:,:3,:3]-after[:,:,:3,:3],axis=(2,3)).max(axis=-1)
@@ -153,24 +165,54 @@ def pose_check(uid,old,new,first):
         assert np.max(rot-.06*drift-.93*dt)<1e-5,(uid,'rotation')
         assert np.max(dist)<.03 and np.max(rot)<.13
         assert saw_hold(first)==saw_hold(new)
-    elif uid=='A113':
+    elif uid in ('A001','A113'):
         # The authored breathing signal uses absolute time. Its phase changes
-        # with the two shorter takes. Reload also requires fractional resampling.
+        # with a shortened take. Reload also requires fractional resampling.
         drift=np.abs(np.sin(2*np.pi*nearest/58)-np.sin(2*np.pi*np.arange(new.length)/58))
         dt=np.abs(phase-nearest)
         assert np.max(dist-.013*drift-.062*dt)<1e-5,(uid,'position')
         assert np.max(rot-.099*drift-.94*dt)<1e-5,(uid,'rotation')
         assert np.max(dist)<.025 and np.max(rot)<.262
+        if uid=='A001':assert np.max(dist)<.012 and np.max(rot)<.064
     else:
         assert old.span==new.span
         assert dist[strict].max()<1e-5 and rot[strict].max()<1e-5,(uid,'unchanged frames')
         if uid in ('A002','A012'):
             assert np.max(dist)<.13 and np.max(rot)<1.31,(uid,'recoil')
     errors=np.max(np.abs(old.joint_mats[nearest]-new.joint_mats),axis=(1,2,3))
+    if uid=='A001':
+        strict=list(range(new.span['reload'][0]))
+        assert len(strict)==55 and np.max(abs(before[:55]-after[:55]))<2e-6
+        errors=np.max(np.abs(blend(old.joint_mats)-new.joint_mats),axis=(1,2,3))
     if uid not in ('A113','C032'):assert errors[strict].max()<1e-5,(uid,'skeleton')
     return dict(edits=changed,foreground_error=0,pose_samples=new.length,
                 max_delta_t=float(dist.max()),max_delta_matrix=float(errors.max()),
                 max_unchanged_matrix=float(errors[strict].max()) if uid not in ('A113','C032') else None)
+
+def rifle_cues(uid,old,new):
+    main=new.world[:,new.names[uid+' 光效 · 内焰']]
+    shot=old.world[:,old.names[uid+' Shot']]
+    def visible(mat):
+        return np.flatnonzero(np.linalg.norm(mat[:,:3,0],axis=1)>.001)
+    unchanged=visible(main)
+    a,b=new.span['shoot']
+    assert (a,b)==old.span['shoot']
+    assert np.max(abs(main[a:b,:3,3]-shot[a:b,:3,3]))<2.5e-5
+    result={'shoot':(unchanged+1).tolist()}
+    if uid=='A051':
+        name=uid+' 下挂 · 远射'
+        track=new.world[:,new.names[name]]
+        assert np.allclose(track,old.world[:,old.names[name]],atol=2e-6)
+        lower=new.world[:,new.names[uid+' 光效 · 下挂散焰']]
+        start,end=new.span['alt']
+        active=visible(lower)
+        assert len(active)>0 and active.min()>=start and active.max()<end
+        launch=visible(track)[0]
+        assert np.linalg.norm(lower[launch,:3,3]-track[launch,:3,3])<.00003
+        result.update(alt=(active+1).tolist(),arc=(visible(track)+1).tolist())
+        unchanged=np.union1d(unchanged,active)
+    assert np.array_equal(unchanged,visible(shot))
+    return result
 
 def paired_cues(uid,old,new):
     result={}
@@ -235,14 +277,15 @@ def check(root,uid):
         assert profile==doc['foreglb']['framing']
         assert all(profile[k]==v for k,v in OVERRIDES[uid].items())
     assert textures(model)==textures(show)==textures(new)==textures(first)
-    if uid in ('A002','A012','A009','A093','C035','B003','B013','C032','D001','D010','A117','B036','C002','A125','A086','C021','C025','D016','D002','A091'):assert textures(model)
+    if uid in ('A002','A012','A009','A093','C035','B003','B013','C032','D001','D010','A117','B036','C002','A125','A086','C021','C025','D016','D002','A091','B010','A040','A061','A001','A051'):assert textures(model)
     maps=charts(model)
     assert maps==charts(show)==charts(new)==charts(first),(uid,'finish coordinates')
     return dict(id=uid,frames=new.length,takes=len(new.takes),joints=len(new.joints),
                 **pose_check(uid,old,new,first),preview_fx=effects(show),held_fx=effects(new),
                 textures=list(textures(model)),textured_surfaces=len(maps),
                 **({'chain_gap_m':max(map(chain_gap,(model,show,new,first)))} if uid=='C021' else {}),
-                **({'cues':paired_cues(uid,old,new)} if uid in ('A086','B013') else {}),
+                **({'cues':paired_cues(uid,old,new)} if uid in ('A086','B013','B010','A040','A061') else {}),
+                **({'cues':rifle_cues(uid,old,new)} if uid in ('A001','A051') else {}),
                 **({'slash_hold':saw_hold(new)} if uid=='C032' else {}))
 
 if __name__=='__main__':
