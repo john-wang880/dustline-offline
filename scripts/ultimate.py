@@ -322,16 +322,27 @@ def build(path,selection):
         if a[0]==b[0]:assert a[2]+.021<b[1],(a,b)
     save(path)
     print('COMBINED',len(bpy.data.scenes),len(sc.objects),path.stat().st_size,sha(path),flush=True)
+def set_edition(edition):
+    if edition:
+        from revision_set import performances
+        META.update({r['id']:r for r in performances(edition,subset=True) if r['id'] in PEAK})
+
 def main():
     a=argparse.ArgumentParser(description=__doc__)
     a.add_argument('--out',type=Path,default=ROOT/'complete/Archive16-Ultimate.blend')
     a.add_argument('--only')
+    a.add_argument('--edition',type=Path)
     a.add_argument('--read',action='store_true')
     a.add_argument('--shots',type=Path);a.add_argument('--frames',default='110,461')
     a.add_argument('--width',type=int,default=1460)
     a.add_argument('--samples',type=int,default=4);a.add_argument('--threads',type=int,default=2)
     args=a.parse_args(sys.argv[sys.argv.index('--')+1:])
+    set_edition(args.edition)
     path=args.out.resolve()
+    if args.edition and not args.read:
+        if path==ROOT/'complete/Archive16-Ultimate.blend':
+            path=args.edition.resolve()/'complete/Archive16-Ultimate-II.blend'
+        path.parent.mkdir(parents=True,exist_ok=True)
     if args.read:bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False,use_scripts=False)
     else:build(path,args.only.split(',') if args.only else list(PEAK))
     if args.shots:

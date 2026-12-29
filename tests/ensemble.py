@@ -80,5 +80,8 @@ def check(path,deep):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('file',type=Path);p.add_argument('--deep',action='store_true')
+    p.add_argument('--edition',type=Path)
     a=p.parse_args(sys.argv[sys.argv.index('--')+1:])
+    from ultimate import set_edition
+    set_edition(a.edition)
     check(a.file.resolve(),a.deep)
