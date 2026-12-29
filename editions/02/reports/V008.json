@@ -1,0 +1,192 @@
+{
+  "id": "V008",
+  "name": "断层",
+  "term": "终极母体",
+  "segments": [
+    {
+      "key": "idle",
+      "title": "待机",
+      "start": 1,
+      "end": 73,
+      "seconds": 3.0
+    },
+    {
+      "key": "ready",
+      "title": "警戒",
+      "start": 74,
+      "end": 97,
+      "seconds": 0.9583333333333334
+    },
+    {
+      "key": "guard",
+      "title": "戒备呼吸",
+      "start": 98,
+      "end": 142,
+      "seconds": 1.8333333333333333
+    },
+    {
+      "key": "step",
+      "title": "迈步",
+      "start": 143,
+      "end": 156,
+      "seconds": 0.5416666666666666
+    },
+    {
+      "key": "walk",
+      "title": "行走",
+      "start": 157,
+      "end": 187,
+      "seconds": 1.25
+    },
+    {
+      "key": "accelerate",
+      "title": "起跑",
+      "start": 188,
+      "end": 205,
+      "seconds": 0.7083333333333334
+    },
+    {
+      "key": "run",
+      "title": "奔跑",
+      "start": 206,
+      "end": 228,
+      "seconds": 0.9166666666666666
+    },
+    {
+      "key": "brake",
+      "title": "收步",
+      "start": 229,
+      "end": 244,
+      "seconds": 0.625
+    },
+    {
+      "key": "crouch",
+      "title": "下蹲",
+      "start": 245,
+      "end": 261,
+      "seconds": 0.6666666666666666
+    },
+    {
+      "key": "low",
+      "title": "低姿警戒",
+      "start": 262,
+      "end": 299,
+      "seconds": 1.5416666666666667
+    },
+    {
+      "key": "rise",
+      "title": "站起",
+      "start": 300,
+      "end": 316,
+      "seconds": 0.6666666666666666
+    },
+    {
+      "key": "jump",
+      "title": "跳跃落地",
+      "start": 317,
+      "end": 356,
+      "seconds": 1.625
+    },
+    {
+      "key": "dodge",
+      "title": "侧闪",
+      "start": 357,
+      "end": 389,
+      "seconds": 1.3333333333333333
+    },
+    {
+      "key": "hit",
+      "title": "受击",
+      "start": 390,
+      "end": 418,
+      "seconds": 1.1666666666666667
+    },
+    {
+      "key": "light",
+      "title": "爪击",
+      "start": 419,
+      "end": 449,
+      "seconds": 1.25
+    },
+    {
+      "key": "heavy",
+      "title": "双爪重击",
+      "start": 450,
+      "end": 489,
+      "seconds": 1.625
+    },
+    {
+      "key": "evolve",
+      "title": "终极时刻",
+      "start": 490,
+      "end": 541,
+      "seconds": 2.125
+    },
+    {
+      "key": "switch",
+      "title": "射线切换",
+      "start": 542,
+      "end": 566,
+      "seconds": 1.0
+    },
+    {
+      "key": "beam",
+      "title": "死亡射线",
+      "start": 567,
+      "end": 621,
+      "seconds": 2.25
+    },
+    {
+      "key": "shell",
+      "title": "能量外壳",
+      "start": 622,
+      "end": 663,
+      "seconds": 1.7083333333333333
+    },
+    {
+      "key": "down",
+      "title": "失衡跪地",
+      "start": 664,
+      "end": 700,
+      "seconds": 1.5
+    },
+    {
+      "key": "recover",
+      "title": "撑地起身",
+      "start": 701,
+      "end": 740,
+      "seconds": 1.625
+    },
+    {
+      "key": "release",
+      "title": "解除警戒",
+      "start": 741,
+      "end": 765,
+      "seconds": 1.0
+    }
+  ],
+  "frames": 765,
+  "preview": 114,
+  "armature": 65,
+  "meshes": 19,
+  "vertices": 101042,
+  "surfaces": 89209,
+  "fx_parts": 35,
+  "cameras": 6,
+  "camera_margin": 0.041284,
+  "translation_error": 5.0884e-05,
+  "axis_error": 5.3525e-05,
+  "prop_error": 0.0,
+  "arm_step": 32.254,
+  "wrist_step": 0.293424,
+  "seconds": 12.26,
+  "size": 7570760,
+  "sha256": "5a57f4f791d16303559cc246b9088061593834306e79e69a92391bf64b0f8cfd",
+  "clips": 24,
+  "nodes": 120,
+  "skin_bones": 65,
+  "glb_size": 21207124,
+  "sha256_glb": "4c313891ff1703fcaafb41a68e0313cff05cd7f452f0f3af7c0d527fafd7cf27",
+  "edition": 2,
+  "statement": "弓步与偏重护臂，左肩外露筋束，右臂双孔射线，背部层叠冷却鳍。"
+}

@@ -1,0 +1,178 @@
+{
+  "id": "V007",
+  "name": "收割者",
+  "term": "母体",
+  "segments": [
+    {
+      "key": "idle",
+      "title": "待机",
+      "start": 1,
+      "end": 73,
+      "seconds": 3.0
+    },
+    {
+      "key": "ready",
+      "title": "警戒",
+      "start": 74,
+      "end": 97,
+      "seconds": 0.9583333333333334
+    },
+    {
+      "key": "guard",
+      "title": "戒备呼吸",
+      "start": 98,
+      "end": 142,
+      "seconds": 1.8333333333333333
+    },
+    {
+      "key": "step",
+      "title": "迈步",
+      "start": 143,
+      "end": 156,
+      "seconds": 0.5416666666666666
+    },
+    {
+      "key": "walk",
+      "title": "行走",
+      "start": 157,
+      "end": 187,
+      "seconds": 1.25
+    },
+    {
+      "key": "accelerate",
+      "title": "起跑",
+      "start": 188,
+      "end": 205,
+      "seconds": 0.7083333333333334
+    },
+    {
+      "key": "run",
+      "title": "奔跑",
+      "start": 206,
+      "end": 228,
+      "seconds": 0.9166666666666666
+    },
+    {
+      "key": "brake",
+      "title": "收步",
+      "start": 229,
+      "end": 244,
+      "seconds": 0.625
+    },
+    {
+      "key": "crouch",
+      "title": "下蹲",
+      "start": 245,
+      "end": 261,
+      "seconds": 0.6666666666666666
+    },
+    {
+      "key": "low",
+      "title": "低姿警戒",
+      "start": 262,
+      "end": 299,
+      "seconds": 1.5416666666666667
+    },
+    {
+      "key": "rise",
+      "title": "站起",
+      "start": 300,
+      "end": 316,
+      "seconds": 0.6666666666666666
+    },
+    {
+      "key": "jump",
+      "title": "跳跃落地",
+      "start": 317,
+      "end": 356,
+      "seconds": 1.625
+    },
+    {
+      "key": "dodge",
+      "title": "侧闪",
+      "start": 357,
+      "end": 389,
+      "seconds": 1.3333333333333333
+    },
+    {
+      "key": "hit",
+      "title": "受击",
+      "start": 390,
+      "end": 418,
+      "seconds": 1.1666666666666667
+    },
+    {
+      "key": "light",
+      "title": "爪击",
+      "start": 419,
+      "end": 449,
+      "seconds": 1.25
+    },
+    {
+      "key": "heavy",
+      "title": "双爪重击",
+      "start": 450,
+      "end": 489,
+      "seconds": 1.625
+    },
+    {
+      "key": "ward",
+      "title": "母体护盾",
+      "start": 490,
+      "end": 531,
+      "seconds": 1.7083333333333333
+    },
+    {
+      "key": "shell",
+      "title": "能量外壳",
+      "start": 532,
+      "end": 574,
+      "seconds": 1.75
+    },
+    {
+      "key": "down",
+      "title": "失衡跪地",
+      "start": 575,
+      "end": 611,
+      "seconds": 1.5
+    },
+    {
+      "key": "recover",
+      "title": "撑地起身",
+      "start": 612,
+      "end": 651,
+      "seconds": 1.625
+    },
+    {
+      "key": "release",
+      "title": "解除警戒",
+      "start": 652,
+      "end": 676,
+      "seconds": 1.0
+    }
+  ],
+  "frames": 676,
+  "preview": 114,
+  "armature": 65,
+  "meshes": 18,
+  "vertices": 83014,
+  "surfaces": 74794,
+  "fx_parts": 10,
+  "cameras": 6,
+  "camera_margin": 0.041284,
+  "translation_error": 3.2615e-05,
+  "axis_error": 3.6672e-05,
+  "prop_error": 0.0,
+  "arm_step": 34.586,
+  "wrist_step": 0.240561,
+  "seconds": 8.94,
+  "size": 6098743,
+  "sha256": "79311dd682f6c211254b0f12d93c60687ce9303d766b4b6b7fa4ef13a83eb89b",
+  "clips": 22,
+  "nodes": 94,
+  "skin_bones": 65,
+  "glb_size": 15485004,
+  "sha256_glb": "9fea7c3e7da5fede4736f77ab3f000979c67341afb61760be65e8a89119ae577",
+  "edition": 2,
+  "statement": "罩帽、氧化黄铜呼吸器、非对称双镰和重叠垂布。"
+}

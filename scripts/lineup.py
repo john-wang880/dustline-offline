@@ -42,6 +42,14 @@ def make(code,phase,args,job):
     src,uid,key,t,x=shot(code,phase)
     portrait=phase in ('people','mutants')
     source=ROOT/src/(uid+'.blend')
+    if args.edition:
+        assert uid.startswith('V') and src=='cast'
+        source=args.edition.resolve()/src/(uid+'.blend')
+        if phase=='mutants':
+            x={'V001':.21,'V002':-.28,'V003':.33,'V004':.31,'V005':-.46,
+               'V006':.16,'V007':.055,'V008':.35}[uid]
+        if phase=='powers' and uid=='V007':x=.41
+        if code=='S002':key,t,x='block',.734,-.778
     note=args.out/(code+'.json');png=args.out/(code+'.png')
     label=sha(source)
     if args.resume and note.exists() and png.exists():
@@ -91,6 +99,7 @@ def main():
     ap.add_argument('--samples',type=int,default=12)
     ap.add_argument('--threads',type=int,default=2)
     ap.add_argument('--only',default='')
+    ap.add_argument('--edition',type=Path,help='Use an optional alternate set of cast scenes')
     ap.add_argument('--resume',action='store_true')
     a=ap.parse_args(sys.argv[sys.argv.index('--')+1:])
     a.out=a.out.resolve();a.out.mkdir(parents=True,exist_ok=True)

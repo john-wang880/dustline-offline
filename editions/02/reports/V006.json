@@ -1,0 +1,185 @@
+{
+  "id": "V006",
+  "name": "倒影",
+  "term": "妖姬",
+  "segments": [
+    {
+      "key": "idle",
+      "title": "待机",
+      "start": 1,
+      "end": 73,
+      "seconds": 3.0
+    },
+    {
+      "key": "ready",
+      "title": "警戒",
+      "start": 74,
+      "end": 93,
+      "seconds": 0.7916666666666666
+    },
+    {
+      "key": "guard",
+      "title": "戒备呼吸",
+      "start": 94,
+      "end": 138,
+      "seconds": 1.8333333333333333
+    },
+    {
+      "key": "step",
+      "title": "迈步",
+      "start": 139,
+      "end": 150,
+      "seconds": 0.4583333333333333
+    },
+    {
+      "key": "walk",
+      "title": "行走",
+      "start": 151,
+      "end": 175,
+      "seconds": 1.0
+    },
+    {
+      "key": "accelerate",
+      "title": "起跑",
+      "start": 176,
+      "end": 190,
+      "seconds": 0.5833333333333334
+    },
+    {
+      "key": "run",
+      "title": "奔跑",
+      "start": 191,
+      "end": 209,
+      "seconds": 0.75
+    },
+    {
+      "key": "brake",
+      "title": "收步",
+      "start": 210,
+      "end": 222,
+      "seconds": 0.5
+    },
+    {
+      "key": "crouch",
+      "title": "下蹲",
+      "start": 223,
+      "end": 236,
+      "seconds": 0.5416666666666666
+    },
+    {
+      "key": "low",
+      "title": "低姿警戒",
+      "start": 237,
+      "end": 274,
+      "seconds": 1.5416666666666667
+    },
+    {
+      "key": "rise",
+      "title": "站起",
+      "start": 275,
+      "end": 288,
+      "seconds": 0.5416666666666666
+    },
+    {
+      "key": "jump",
+      "title": "跳跃落地",
+      "start": 289,
+      "end": 328,
+      "seconds": 1.625
+    },
+    {
+      "key": "dodge",
+      "title": "侧闪",
+      "start": 329,
+      "end": 356,
+      "seconds": 1.125
+    },
+    {
+      "key": "hit",
+      "title": "受击",
+      "start": 357,
+      "end": 380,
+      "seconds": 0.9583333333333334
+    },
+    {
+      "key": "light",
+      "title": "爪击",
+      "start": 381,
+      "end": 406,
+      "seconds": 1.0416666666666667
+    },
+    {
+      "key": "heavy",
+      "title": "双爪重击",
+      "start": 407,
+      "end": 436,
+      "seconds": 1.2083333333333333
+    },
+    {
+      "key": "gate",
+      "title": "相位传送",
+      "start": 437,
+      "end": 493,
+      "seconds": 2.3333333333333335
+    },
+    {
+      "key": "shell",
+      "title": "能量外壳",
+      "start": 494,
+      "end": 536,
+      "seconds": 1.75
+    },
+    {
+      "key": "serum",
+      "title": "解药",
+      "start": 537,
+      "end": 573,
+      "seconds": 1.5
+    },
+    {
+      "key": "down",
+      "title": "失衡跪地",
+      "start": 574,
+      "end": 604,
+      "seconds": 1.25
+    },
+    {
+      "key": "recover",
+      "title": "撑地起身",
+      "start": 605,
+      "end": 637,
+      "seconds": 1.3333333333333333
+    },
+    {
+      "key": "release",
+      "title": "解除警戒",
+      "start": 638,
+      "end": 658,
+      "seconds": 0.8333333333333334
+    }
+  ],
+  "frames": 658,
+  "preview": 110,
+  "armature": 65,
+  "meshes": 22,
+  "vertices": 129853,
+  "surfaces": 121731,
+  "fx_parts": 19,
+  "cameras": 6,
+  "camera_margin": 0.041284,
+  "translation_error": 1.6847e-05,
+  "axis_error": 2.8819e-05,
+  "prop_error": 0.0,
+  "arm_step": 29.509,
+  "wrist_step": 0.224001,
+  "seconds": 13.1,
+  "size": 8134330,
+  "sha256": "88d44298a2ef664e9c583f6359ce15b841e2180c33690e4502b0615db7b016bb",
+  "clips": 23,
+  "nodes": 107,
+  "skin_bones": 65,
+  "glb_size": 19976532,
+  "sha256_glb": "a2d5042026bc48720795e5313922325bb1d3b0f5bb93174ec469142e013400b9",
+  "edition": 2,
+  "statement": "绯红高领、金边分叉长衣和飘带，长发低束，掌心朝向传送目标。"
+}

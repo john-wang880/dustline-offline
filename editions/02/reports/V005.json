@@ -1,0 +1,185 @@
+{
+  "id": "V005",
+  "name": "重载",
+  "term": "铁甲体",
+  "segments": [
+    {
+      "key": "idle",
+      "title": "待机",
+      "start": 1,
+      "end": 73,
+      "seconds": 3.0
+    },
+    {
+      "key": "ready",
+      "title": "警戒",
+      "start": 74,
+      "end": 97,
+      "seconds": 0.9583333333333334
+    },
+    {
+      "key": "guard",
+      "title": "戒备呼吸",
+      "start": 98,
+      "end": 142,
+      "seconds": 1.8333333333333333
+    },
+    {
+      "key": "step",
+      "title": "迈步",
+      "start": 143,
+      "end": 156,
+      "seconds": 0.5416666666666666
+    },
+    {
+      "key": "walk",
+      "title": "行走",
+      "start": 157,
+      "end": 187,
+      "seconds": 1.25
+    },
+    {
+      "key": "accelerate",
+      "title": "起跑",
+      "start": 188,
+      "end": 205,
+      "seconds": 0.7083333333333334
+    },
+    {
+      "key": "run",
+      "title": "奔跑",
+      "start": 206,
+      "end": 228,
+      "seconds": 0.9166666666666666
+    },
+    {
+      "key": "brake",
+      "title": "收步",
+      "start": 229,
+      "end": 244,
+      "seconds": 0.625
+    },
+    {
+      "key": "crouch",
+      "title": "下蹲",
+      "start": 245,
+      "end": 261,
+      "seconds": 0.6666666666666666
+    },
+    {
+      "key": "low",
+      "title": "低姿警戒",
+      "start": 262,
+      "end": 299,
+      "seconds": 1.5416666666666667
+    },
+    {
+      "key": "rise",
+      "title": "站起",
+      "start": 300,
+      "end": 316,
+      "seconds": 0.6666666666666666
+    },
+    {
+      "key": "jump",
+      "title": "跳跃落地",
+      "start": 317,
+      "end": 356,
+      "seconds": 1.625
+    },
+    {
+      "key": "dodge",
+      "title": "侧闪",
+      "start": 357,
+      "end": 389,
+      "seconds": 1.3333333333333333
+    },
+    {
+      "key": "hit",
+      "title": "受击",
+      "start": 390,
+      "end": 418,
+      "seconds": 1.1666666666666667
+    },
+    {
+      "key": "light",
+      "title": "爪击",
+      "start": 419,
+      "end": 449,
+      "seconds": 1.25
+    },
+    {
+      "key": "heavy",
+      "title": "双爪重击",
+      "start": 450,
+      "end": 489,
+      "seconds": 1.625
+    },
+    {
+      "key": "block",
+      "title": "铁甲盾",
+      "start": 490,
+      "end": 532,
+      "seconds": 1.75
+    },
+    {
+      "key": "shell",
+      "title": "能量外壳",
+      "start": 533,
+      "end": 575,
+      "seconds": 1.75
+    },
+    {
+      "key": "serum",
+      "title": "解药",
+      "start": 576,
+      "end": 612,
+      "seconds": 1.5
+    },
+    {
+      "key": "down",
+      "title": "失衡跪地",
+      "start": 613,
+      "end": 649,
+      "seconds": 1.5
+    },
+    {
+      "key": "recover",
+      "title": "撑地起身",
+      "start": 650,
+      "end": 689,
+      "seconds": 1.625
+    },
+    {
+      "key": "release",
+      "title": "解除警戒",
+      "start": 690,
+      "end": 714,
+      "seconds": 1.0
+    }
+  ],
+  "frames": 714,
+  "preview": 114,
+  "armature": 65,
+  "meshes": 19,
+  "vertices": 64066,
+  "surfaces": 56020,
+  "fx_parts": 16,
+  "cameras": 6,
+  "camera_margin": 0.041284,
+  "translation_error": 2.8273e-05,
+  "axis_error": 4.0561e-05,
+  "prop_error": 0.0,
+  "arm_step": 28.435,
+  "wrist_step": 0.234822,
+  "seconds": 5.68,
+  "size": 5213315,
+  "sha256": "8cc228f4605d408eb63f413c1cab987e0135d18be160866baeac48145a4215dd",
+  "clips": 23,
+  "nodes": 101,
+  "skin_bones": 65,
+  "glb_size": 14150084,
+  "sha256_glb": "92b0ea2119c04f4513f283879ffa23de69faaf65572ed0b0d0fa68ef92f67515",
+  "edition": 2,
+  "statement": "镶接的灰钢护具、警戒黄条、方肩和窄缝面罩。腕部投射正面屏障。"
+}

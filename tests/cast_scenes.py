@@ -21,6 +21,7 @@ def run(row,deep):
     assert len([o for o in scene.objects if o.type=='MESH' and o.parent==arm and o.modifiers.get('Skin')])==int(row['skins'])
     names=['Root','Head','Hips','Hand.L','Hand.R','Foot.L','Foot.R']
     if code.startswith('V'):names+=['Jaw','Crown']
+    if row.get('edition'):names=[b.name for b in arm.pose.bones]
     selected=[(b.name,b,clip.names[b.name]) for b in arm.pose.bones if b.name in names]
     assert len(selected)==len(names)
     fx=[o for o in scene.objects if o.type=='MESH' and o.name.startswith(code+' FX ')]
@@ -69,10 +70,25 @@ def run(row,deep):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument('--only',default='')
+    ap.add_argument('--edition',type=Path,help='Read a separate set of cast/, repertory/ and reports/')
     ap.add_argument('--out',type=Path)
     ap.add_argument('--deep',action='store_true')
     a=ap.parse_args(sys.argv[sys.argv.index('--')+1:])
     found=[];rows=table('performances.csv')
+    if a.edition:
+        import hashlib
+        root=a.edition.resolve()
+        rows=[]
+        for source in sorted((root/'reports').glob('V???.json')):
+            data=json.loads(source.read_text())
+            uid=data['id']
+            assert uid==source.stem
+            native=root/'cast'/(uid+'.blend')
+            bundle=root/'repertory'/(uid+'.glb')
+            assert data['sha256']==hashlib.sha256(native.read_bytes()).hexdigest()
+            assert data['sha256_glb']==hashlib.sha256(bundle.read_bytes()).hexdigest()
+            rows.append(dict(id=uid,bones=data['armature'],skins=data['meshes'],frames=data['frames'],
+                             blend=native,glb=bundle,edition=data['edition']))
     for row in rows:
         if a.only and not any(row['id'].startswith(q) for q in a.only.split(',')):continue
         found.append(run(row,a.deep))
