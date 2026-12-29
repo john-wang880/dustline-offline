@@ -138,17 +138,27 @@ func pellets() -> void:
 func practice() -> void:
     if lesson("A031"):
         var s=page.shot
-        page.press("right")
-        page.step(s.timing.spin-0.03)
-        page.press("left")
-        check(s.spool<1.0 and not s.stats.shots,"preheat")
-        page.step(0.05)
-        check(s.spool==1.0 and s.stats.shots==1,"preheat complete")
-        page.step(2.1/s.rate)
-        page.release("left")
-        page.release("right")
-        page.step(s.timing.spin)
-        check(s.stats.shots==3 and s.spool==0.0,"spin down")
+        if s.mount_available:
+            tap("right")
+            check(s.deployed and s.timing.spin==0,"braced")
+            page.press("left")
+            check(s.stats.shots==1,"no warm-up")
+            page.step(2.1/s.rate)
+            page.release("left")
+            tap("right")
+            check(s.stats.shots==3 and not s.deployed,"release mount")
+        else:
+            page.press("right")
+            page.step(s.timing.spin-0.03)
+            page.press("left")
+            check(s.spool<1.0 and not s.stats.shots,"preheat")
+            page.step(0.05)
+            check(s.spool==1.0 and s.stats.shots==1,"preheat complete")
+            page.step(2.1/s.rate)
+            page.release("left")
+            page.release("right")
+            page.step(s.timing.spin)
+            check(s.stats.shots==3 and s.spool==0.0,"spin down")
     if lesson("A117"):
         var s=page.shot
         tap("right")

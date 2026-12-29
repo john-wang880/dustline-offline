@@ -66,7 +66,8 @@ def ledger(doc,scope):
 LIVE=['logic/'+s for s in ['archive_rules.gd','gold_set.gd','mutation_state.gd','weapon_state.gd','parameters.json','example.gd','README.md']]
 LIVE+=['trial/'+s for s in ['trial.gd','loadout.gd','trial.tscn','motion_driver.gd','plot.gd','presentation.gd','Trial.otf','OFL.txt','README.md']]
 RANGE=['range/'+s for s in ['range.tscn','range.gd','range_shot.gd','target_volume.gd',
-                            'bay.gd','bay.gdshader','compact_skin.gd','view_motion.gd','impacts.gd','console.gd','hud.gd','README.md']]
+                            'bay.gd','bay.gdshader','compact_skin.gd','view_motion.gd','impacts.gd','console.gd','hud.gd',
+                            'hand_driver.gd','target_fx.gd','contact.gdshader','README.md']]
 
 def replacements(sub,edition=None,arms=None):
     """Replace sources inside a package without changing the on-disk original.

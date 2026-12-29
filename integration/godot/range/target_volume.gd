@@ -19,16 +19,22 @@ const LIMBS := [
     ["Hand","Grip",0.081,0],["UpperLeg","LowerLeg",0.108,2],
     ["LowerLeg","Foot",0.089,2],["Foot","Toes",0.085,2]
 ]
-# Include the thick shoulder pads and upper arm shells on the heavier rigs.
-# Each row scales head, arms and shoulder radius respectively. They are
-# display approximations specific to this bay, independent of shield rules.
-const PADDING := {
-    "V002":Vector3(1.12,1.42,1.72),
-    "V003":Vector3(1.23,1.10,1.22),
-    "V005":Vector3(1.03,1.33,1.63),
-    "V007":Vector3(1.14,1.23,1.54),
-    "V008":Vector3(1.10,1.32,1.41)
+# Approximate radii in mm, measured against front, side and rear renders of
+# these rigs. Exclude loose cloaks, hair tips and FX. Entries are head,
+# chest, abdomen, upper arm, forearm, palm, thigh, shin, foot, shoulder,
+# neck and lower trunk. These visual fits are separate from damage rules.
+const RADII := {
+    "V001":[110,142,117,67,65,66,85,75,78,106,85,105],
+    "V002":[155,244,193,99,111,85,120,112,91,196,90,145],
+    "V003":[185,204,152,88,91,85,111,98,85,170,88,128],
+    "V004":[99,135,112,54,57,57,78,62,68,96,67,95],
+    "V005":[137,227,151,153,152,92,131,119,93,205,91,159],
+    "V006":[120,143,145,57,62,61,79,67,70,111,72,110],
+    "V007":[151,225,171,111,112,82,111,104,95,195,94,135],
+    "V008":[181,284,206,162,132,112,159,143,123,222,115,174]
 }
+const PART_INDEX := [0,1,2,3,4,5,6,7,8,3,4,5,6,7,8,9,9,10,11]
+const HEAD_OFFSET := [0.024,0.034,0.029,0.0,0.079,0.012,0.072,0.082]
 var body: Actor
 var camera: Camera3D
 var alive := true
@@ -40,7 +46,9 @@ var starts := PackedVector3Array()
 var ends := PackedVector3Array()
 var rig: Skeleton3D
 var scale := 1.0
+var face_offset := 0.0
 var range_m := 0.0
+var ground:=Vector3.ZERO
 var direction := "front"
 
 func _init(avatar: Actor, sight: Camera3D) -> void:
@@ -53,6 +61,8 @@ func _init(avatar: Actor, sight: Camera3D) -> void:
             spans.append([row[0]+side,row[1]+side,row[2],row[3]])
     for side in [".L",".R"]:
         spans.append(["UpperChest","UpperArm"+side,0.105,0])
+    spans.append(["UpperChest","Neck",0.09,0])
+    spans.append(["Chest","Spine",0.12,3])
     for row in spans:
         factors.append(row[2])
         parts.append(row[3])
@@ -68,17 +78,13 @@ func _prepare() -> void:
     var left := rig.get_bone_global_rest(joints["UpperArm.L"]).origin
     var right := rig.get_bone_global_rest(joints["UpperArm.R"]).origin
     scale = clampf(left.distance_to(right)/0.65,0.79,1.25)
-    var padding: Vector3=PADDING.get(body.id,Vector3.ONE)
+    var radii:Array=RADII.get(body.id,[])
+    face_offset=0.0
+    if radii:
+        scale=rig.global_basis.x.length()
+        face_offset=HEAD_OFFSET[int(body.id.right(1))-1]*scale
     for i in spans.size():
-        var first: String=spans[i][0]
-        var factor := 1.0
-        if first=="Head":
-            factor=padding.x
-        elif first=="UpperChest":
-            factor=padding.z
-        elif first.begins_with("UpperArm") or first.begins_with("LowerArm"):
-            factor=padding.y
-        factors[i]=spans[i][2]*factor
+        factors[i]=float(radii[PART_INDEX[i]])*0.001 if radii else spans[i][2]
 
 func refresh() -> void:
     if not is_instance_valid(body.skeleton):
@@ -93,14 +99,23 @@ func refresh() -> void:
     for i in spans.size():
         starts[i] = points[spans[i][0]]
         ends[i] = points[spans[i][1]]
-    var offset := camera.global_position-body.global_position
+    # Head is the pivot at the base of the skull, not the face centre.
+    var up:Vector3=ends[0]-starts[0]
+    var face:Vector3=(starts[0]-points.Neck).slide(up.normalized()).normalized()
+    starts[0]+=up*0.30+face*face_offset
+    ends[0]+=face*face_offset-up*0.07
+    ground=body.global_position
+    if body.id=="V006" and body.selected=="gate":
+        ground=Vector3(points.Hips.x,ground.y,points.Hips.z)
+    var offset := camera.global_position-ground
     offset.y = 0
     range_m = offset.length()
     var dot := body.global_basis.z.dot(offset.normalized())
     direction = "front" if dot>=0.54 else "back" if dot<=-0.54 else "side"
 
 func center(part: int = 0) -> Vector3:
-    var span: int = [1,0,6,2][part]
+    # The hanging claw can overlap the thigh. Use the calf for a leg cue.
+    var span: int = [1,0,7,2][part]
     return starts[span].lerp(ends[span],0.5)
 
 func aim(x: float = 0.0, y: float = 0.0) -> Vector3:
@@ -114,6 +129,38 @@ func backstop(ray: Vector3) -> Vector3:
     var hit: Variant = OUTER.intersects_ray(origin+ray*64,-ray)
     return origin+ray*30 if hit==null else hit
 
+# Entry into a finite cylinder with two spherical end caps. Subtracting a
+# sphere's thickness at the closest pair of points gives a later, misplaced
+# contact for oblique hits on the long axis of an arm or torso.
+func _entry(origin:Vector3,ray:Vector3,a:Vector3,b:Vector3,r:float) -> float:
+    var axis:=b-a
+    var v:=origin-a
+    var l2:=axis.length_squared()
+    var m:=axis.dot(ray)
+    var n:=axis.dot(v)
+    var k:=ray.dot(v)
+    var s:=v.length_squared()-r*r
+    var qa:=l2-m*m
+    var qb:=l2*k-n*m
+    var qc:=l2*s-n*n
+    if s<=0.0 or s+l2-2*n<=0.0 or (l2>0.0000001 and n>=0.0 and n<=l2 and qc<=0.0):
+        return 0.0
+    if qa>0.0000001:
+        var disc:=qb*qb-qa*qc
+        if disc<0.0:return INF
+        var t:=(-qb-sqrt(disc))/qa
+        var axial:=n+t*m
+        if axial>=0.0 and axial<=l2 and t>=0.0:
+            return t
+    var first:=k*k-s
+    var second:=(k-m)*(k-m)-(s+l2-2*n)
+    var hit:=INF
+    if first>=0.0 and k<=0.0:
+        hit=maxf(0.0,-k-sqrt(first))
+    if second>=0.0 and k<=m:
+        hit=minf(hit,maxf(0.0,m-k-sqrt(second)))
+    return hit
+
 func trace(ray: Vector3, padding: float = 0.0) -> Dictionary:
     var origin := camera.global_position
     var part := -1
@@ -121,11 +168,7 @@ func trace(ray: Vector3, padding: float = 0.0) -> Dictionary:
     if alive:
         for i in spans.size():
             var radius := factors[i]*scale+padding
-            var pair := Geometry3D.get_closest_points_between_segments(origin,origin+ray*40,starts[i],ends[i])
-            var d2 := pair[0].distance_squared_to(pair[1])
-            if d2>radius*radius:
-                continue
-            var t := origin.distance_to(pair[0])-sqrt(maxf(0.0,radius*radius-d2))
+            var t := _entry(origin,ray,starts[i],ends[i],radius)
             if t>=0.0 and t<limit:
                 limit=t
                 part=parts[i]

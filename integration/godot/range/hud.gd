@@ -111,6 +111,17 @@ func _vignette(t: float) -> void:
     draw_arc(CENTRE,radius-10,0,TAU,160,Color(Color("94bebb"),t),0.95,true)
 
 func _scope() -> void:
+    if page.shot.single_optic:
+        # This reflex sight has a 1× view, not a magnified lens.
+        draw_arc(CENTRE,122,0,TAU,96,Color(INK,0.56),5.5,true)
+        draw_arc(CENTRE,121,0,TAU,96,Color(MINT,0.5),1.1,true)
+        for v in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+            _line(CENTRE+v*123,CENTRE+v*111,MINT,1.5)
+        draw_arc(CENTRE,15,0,TAU,48,Color("ff875e"),1.5,true)
+        draw_circle(CENTRE,2.8,INK)
+        draw_circle(CENTRE,1.7,Color("ff8865"))
+        if not folded:_txt("1×",597,546,15,MINT,86,HORIZONTAL_ALIGNMENT_CENTER)
+        return
     var reach:=lerpf(429.0,327.0,page.motion.scope)
     var color := Color(Color("111416"),0.15+0.85*page.motion.scope)
     for i in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
@@ -125,9 +136,14 @@ func _scope() -> void:
     if not folded:
         _txt("瞄准    /    %d 档" % page.shot.zoom,977,612,14,MINT)
 
+func aim_cue() -> Vector2:
+    var aim: Dictionary=page.shot.aim
+    var ray: Vector3=page.volume.aim(aim.get("lateral",0.0),-float(aim.get("drift",0.0)))
+    return page.camera.unproject_position(page.camera.global_position+ray*1.8)
+
 func _reticle() -> void:
     var shot=page.shot
-    if page.motion.scope>0.0:
+    if page.motion.scope>0.0 and not shot.single_optic:
         _vignette(page.motion.scope)
     if shot.zoom:
         _scope()
@@ -137,6 +153,16 @@ func _reticle() -> void:
             _line(CENTRE+a*width,CENTRE+a*(width+9),MINT,2.0)
         draw_circle(CENTRE,2.9,Color("122238"))
         draw_circle(CENTRE,1.6,WHITE)
+    if shot.deployed:
+        for offset in [-1,1]:
+            var start:=CENTRE+Vector2(offset*14,22)
+            _line(start,start+Vector2(offset*8,0),AMBER)
+            _line(start,start+Vector2(-offset*4,-6),AMBER)
+    if not folded and not shot.melee and not shot.thrown and shot.clock-shot.fired_at<0.52:
+        var cue:=aim_cue()
+        if cue.distance_squared_to(CENTRE)>12.0:
+            _line(cue+Vector2(-3,-3),cue,AMBER,1.4)
+            _line(cue+Vector2(3,-3),cue,AMBER,1.4)
     if shot.charge>0 or shot.spool>0:
         var value := maxf(shot.charge,shot.spool)
         draw_arc(CENTRE,33,0,TAU,64,Color("061522c4"),4,true)
@@ -149,11 +175,30 @@ func _reticle() -> void:
         _middle("装填    %.2f 秒" % wait,485,15,WHITE)
         draw_rect(Rect2(576,493,128,3),EDGE)
         draw_rect(Rect2(576,493,128*progress,3),MINT)
+    elif shot.independent_hands:
+        for hand in 2:
+            var progress:float=page.driver.hand_progress(hand)
+            if progress<0.0:continue
+            var edge:=662.0 if hand else 490.0
+            var wait:float=(1.0-progress)*page.driver.hand_spans[hand]
+            draw_style_box(rim,Rect2(edge,475,128,43))
+            _txt(("右手" if hand else "左手")+"    %.1f 秒" % wait,edge,498,14,WHITE,128,HORIZONTAL_ALIGNMENT_CENTER)
+            draw_rect(Rect2(edge+13,506,102,3),EDGE)
+            draw_rect(Rect2(edge+13,506,102*progress,3),MINT)
 
 func _feedback() -> void:
     var t: float=page.shot.clock-page.hit_at
     var s=page.shot
     var age: float=s.clock-s.fired_at
+    if not folded and s.volley.size()==1 and s.recent_impacts.size()>1 and age<0.48:
+        for mark in s.recent_impacts:
+            var dt: float=s.clock-mark.at
+            if dt>=0.48 or page.camera.is_position_behind(mark.point):continue
+            var pixel: Vector2=page.camera.unproject_position(mark.point)
+            if pixel.distance_squared_to(CENTRE)<12.0:continue
+            var opacity:=0.84*(1.0-smoothstep(0.10,0.48,dt))
+            draw_circle(pixel,2.45,Color(INK,opacity))
+            draw_circle(pixel,1.55,Color(MINT if mark.part>=0 else CORAL,opacity))
     if not folded and s.volley.size()>1 and age<0.5:
         var fade := 1.0-smoothstep(0.28,0.5,age)
         for pellet in s.volley:
@@ -283,12 +328,22 @@ func _bottom() -> void:
         action="已组合" if shot.combined else "左键轻击"
     elif shot.loading:
         action="装填中"
+    elif shot.independent_hands and shot.has_method("hand_loading") and (shot.hand_loading(0) or shot.hand_loading(1)):
+        action="双手装填" if shot.hand_loading(0) and shot.hand_loading(1) else "左手装填" if shot.hand_loading(0) else "右手装填"
     elif shot.disarmed:
         action="封锁 %.1f" % (shot.disable_until-shot.clock)
     elif shot.clock<shot.ready_at:
         action="切换中"
     elif shot.timing.load=="singleCycle" and shot.clock<shot.primary_ready:
         action="间隔 %.1f 秒" % (shot.primary_ready-shot.clock)
+    elif shot.mount_available:
+        action="已架枪" if shot.deployed else "移动射击"
+    elif shot.w.secondary=="spin":
+        action="预热完成" if shot.spool>=0.9999 else "预热 %d%%" % roundi(shot.spool*100) if shot.spool else "等待预热"
+    elif shot.single_optic and shot.zoom:
+        action="瞄准  1×"
+    elif shot.equal_hip:
+        action="开镜瞄准" if shot.zoom else "腰射精度提升"
     elif shot.burst_mode:
         action="三连发"
     elif shot.w.secondary in ["grenade","underbarrel"]:
@@ -318,6 +373,14 @@ func _bottom() -> void:
     var hint: String = "右键  "+shot.w.altName if shot.w.secondary!="none" else "左键  "+shot.w.primary
     if shot.loading:
         hint="逐发装填    左键开火中断" if shot.loading.byOne and shot.ammo else "Q  中断装填并切回"
+    elif shot.independent_hands and shot.w.get("features",{}).get("independentReload"):
+        hint="左右键  分别开火    R  装填空闲手"
+    elif shot.mount_available:
+        hint="右键  收起支架    移动锁定" if shot.deployed else "右键  架枪    R  换弹"
+    elif shot.w.secondary=="spin":
+        hint="左键  保持预热    R  换弹" if shot.w.get("features",{}).get("keepSpin") else "按住右键预热    左键连射"
+    elif shot.single_optic:
+        hint="右键  一倍镜    R  换弹"
     elif shot.timing.load=="stream":
         hint="左键蓄力后松开    自动补入"
     elif shot.timing.load=="singleCycle":
@@ -355,3 +418,9 @@ func _draw() -> void:
     if not folded:
         _top()
         _bottom()
+    if page.challenge_weapons or page.classic:
+        var title: String="2016" if page.classic else "增强"
+        var sub: String="挑战武器 / 变异靶" if page.challenge_weapons else "变异武器 / 变异靶"
+        draw_style_box(rim,Rect2(297,16,139,68))
+        _txt(title,308,42,16,AMBER)
+        _txt(sub,308,66,13,WHITE)

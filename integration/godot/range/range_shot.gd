@@ -6,6 +6,7 @@ const Volume = preload("target_volume.gd")
 var volume: Volume
 var contact := {}
 var volley: Array[Dictionary]=[]
+var recent_impacts: Array[Dictionary]=[]
 var fired_at := -10.0
 var pellet_hits := 0
 var landing := Vector3.ZERO
@@ -16,6 +17,16 @@ var jump_axis := Vector3.RIGHT
 var bounce_at := -1.0
 var second_at := -1.0
 var second_site := Vector3.ZERO
+var blast_gap := -1.0
+var blast_radius := 0.0
+var mount_available: bool:
+    get: return not classic and w.secondary=="spin" and w.get("features",{}).get("brace",false) and "braced" in self
+var deployed: bool:
+    get: return "braced" in self and bool(get("braced"))
+var single_optic: bool:
+    get: return id in ["A079","A111"] and w.secondary=="sight"
+var equal_hip: bool:
+    get: return not classic and challenge and w.get("features",{}).get("equalHip",false)
 var pending_blast: bool:
     get: return release_at>=0.0 and clock+EPS<maxf(release_at+flight_time,second_at)
 var bouncing: bool:
@@ -41,11 +52,17 @@ func _mark(count: int, scale: float = 1.0) -> int:
     volley.clear()
     fired_at=clock
     volume.alive = clock+EPS>=spawn_at
+    while recent_impacts and clock-recent_impacts[0].at>0.48:
+        recent_impacts.pop_front()
     for i in range(maxi(0,markers.size()-count),markers.size()):
         var sample: Dictionary = markers[i]
         var hit := volume.trace(volume.aim(sample.x,sample.y))
         volley.append(hit)
         sample.hit = hit.part>=0
+        if count==1:
+            recent_impacts.append({"at":clock,"point":hit.point,"part":hit.part})
+            if recent_impacts.size()>18:
+                recent_impacts.pop_front()
         # The base engine resolves a volley as a single weighted impact. Use
         # the closest pellet to the reticle among those that reached the rig.
         var error: float = sample.x*sample.x+sample.y*sample.y
@@ -111,6 +128,8 @@ func _detonate(radius: float=4.0) -> float:
     blast_at=clock
     contact={"point":landing,"part":-1}
     var gap := volume.gap(landing)
+    blast_gap=gap
+    blast_radius=radius
     if gap>radius:
         _record("miss","目标在范围外")
     return gap
@@ -149,12 +168,20 @@ func _dispatch(item: Dictionary) -> void:
         if id=="A083":
             part=0
             contact.part=0
+            if has_method("grenade_damage"):
+                # Re-evaluate at impact. A moving rig may have left the
+                # launch point, or come within reach of a shot at a wall.
+                item.args.points=call("grenade_damage",clampf(blast_gap,0.0,radius),false)
+                if item.args.points<=0.0:
+                    _record("miss","目标在范围外")
+                    return
     if item.kind=="second":
         if bounce_at>=0.0:
             landing=second_site
         blast_at=clock
         contact={"point":landing,"part":-1}
-        var band:=_blast_band(volume.gap(landing))
+        blast_gap=volume.gap(landing)
+        var band:=_blast_band(blast_gap)
         if item.args.has("band"):
             item.args.band=band
         elif band==3:

@@ -29,13 +29,27 @@
 
 移动时按住 Ctrl 奔跑，慢行、蹲下、开镜、攻击和装填会限制奔跑。步幅、左右重心与落地缓冲仅改变手臂和武器的前景姿势。世界镜头使用实际眼高和朝向，准星始终在画面中心。切入瞄准、切换倍率和退镜时平滑改变视场，按 R 换弹也会退镜。
 
+## 武器规则
+
+按 **Tab** 打开右侧的「武器规则」。默认使用增强档、变异武器和变异靶。切到 2016 档可以试用有记录的旧版参数。两档共用同一套动作，只有规则表区分了版本的项目才有差别。
+
+「挑战武器 / 变异训练靶」是跨模式练习。武器使用挑战模式的弹量、装填、精度、技能和伤害规则，对手保留所选变异体的血量和技能。界面左上角保留此标记。D002、D004 不可在此选项下使用。选择快速练习会回到变异武器。黄金配装、药包和复活在同包的 `trial/trial.tscn` 中试用。
+
+- **A031** 在增强档无须预热，左键直接连射，右键架枪。架枪后可以转向瞄准，不能走位、跳跃或切换站位。右键收起、换弹或切枪后解除限制。
+- **A049** 轻点左键就会开始预热，松开后保持，换弹或切枪后重置。
+- **A079、A111** 右键启用一倍镜，保持原视场。**A028、A030、A056** 在增强档的挑战武器练习中使用相同的腰射和开镜基础精度。
+- **A086** 左右键分别开火。按住一侧时按 R 可给另一侧换弹。任一侧打空后自动装填，另一侧仍能射击。分手装填的剩余时间显示在准星下方。按 Q 可中断。
+- **A083** 下挂榴弹按爆心到当前姿势最近表面的间隔衰减，采用胸部伤害，9 米处归零。**A051** 的挑战榴弹数和其他弹量均读当前档位。
+
+准星中央的点标记基础射线。连发产生偏移时，琥珀色小箭头表示当前散布中心。青绿和橙红光点分别表示近期命中与落空，瞄准点不随箭头自动移动。
+
 ## 快速练习
 
 按 **Tab**，点右侧的示例，再点左下「进入训练」。每次选择示例都会切换到固定铁甲靶、指定武器与建议距离，左上角保留操作提示。按 Home 重开本轮会保留提示。切换武器或目标会结束示例。菜单里的「终极」给当前目标应用终极时刻的规则，母体进化需要单独按 E。
 
 - **防护与部位**　默认目标按 G 展开护盾，瞄准胸部和腿部各开一枪。在配置中启用「蹲下护腿」后再试。绕到背面按 Z，可以比较正面与背面防护。
 - **霰弹散布**　选 A057，左键打出一组弹丸。青绿色点表示命中，橙红色点表示落空。右上角保留最近一次霰弹的命中粒数。按住左键可以连续射击。
-- **持续火力**　选 A031，右键预热。准星圆环充满后按住左键连续射击。松开双键降温。按 R 换弹时试试 Q，切回动作结束后可继续用原弹匣射击。
+- **持续火力**　选 A031，试试走动时连射，再右键架枪，比较散布。切到 2016 档后先按住右键，等准星圆环充满再按住左键射击。按 R 换弹时试试 Q，切回动作结束后可继续用原弹匣射击。
 - **开镜与移动靶**　在配置中选择 10 米、A117，先用右键开镜，待准星周围的蓄力环充满后左键开火。开启「移动靶」练习跟随瞄准。用 H 比较简洁视图。
 - **副攻击**　选 A113，靠近后按右键测试刺刀。按 P 预充，再按 F 发动技能，注意右下角的免耗弹时间。
 - **近战**　按 3 切入近战位。左键轻击，右键重击。后退几步再挥击，可以看到距离判定。快速转身会挥空。
@@ -46,9 +60,11 @@
 
 ## 运行方式和边界
 
-- 这是可复用的变异模式训练示例。只在一条训练道放置一个对手。T 指令播放对手动作并试算命中英雄的伤害，玩家不会掉血或被感染。场景没有自动寻路、组队、联机或局内经济。黄金配装和挑战技能请在同包的 `trial/trial.tscn` 使用。
+- 这是可复用的单人训练示例。只在一条训练道放置一个对手。T 指令播放对手动作并试算命中英雄的伤害，玩家不会掉血或被感染。场景没有自动寻路、组队、联机或局内经济。
 - `range.gd` 复用模型读取器、规则表、持械动作驱动和主观镜头。双手与武器在独立透明视口绘制，走动和开镜由世界相机处理。移动靶沿训练标线横向往返。静止目标并不自动回血。
-- `target_volume.gd` 从当前骨架计算头、上身、腹部和四肢的包围体。手臂并入上身，近战允许小幅偏差。护盾按来向、姿态和受击部位计算。装甲突出物及特效没有逐三角形碰撞。击破后保留约 0.66 秒倒地动作，再生成新的训练目标。
+- `hand_driver.gd` 在持械驱动基础上叠加单手装填动作。它从同一 GLB 取整段换弹动画，将该侧肩部变换到当前胸部坐标系，独立调整整条手臂、弹匣、武器和发光件。另一侧继续播放瞄准或射击。
+- `target_volume.gd` 从当前骨架计算 19 个胶囊体，求射线与其表面的第一个交点。头、上身、腹部和四肢尺寸按八个模型的多角度轮廓分别估算。手臂并入上身，近战允许小幅偏差。护盾按来向、姿态和受击部位计算。衣摆、突出装甲与特效没有逐三角形碰撞。击破后保留约 0.66 秒倒地动作，再生成新的训练目标。
+- `target_fx.gd` 和 `contact.gdshader` 在命中处短暂增亮。减伤时出现蓝色六边形，隐身时暂停体表增亮。V006 使用原动作里的两个标记点做传送示范，传送期间可穿过玩家，判定位置和阴影随骨盆移动。V008 的两道射线保留原始发射点和脉冲，方向和长度朝观察者调整。
 - `range_shot.gd` 继承本包的武器规则。用引擎给出的弹着偏移生成三维射线，只有击中包围体的弹丸参与伤害。单次霰弹按命中比例结算，以命中准星最近的一粒决定部位。规则支持 `metres` 时传入实际水平距离，距离档仍以 7 米和 15 米为分界。近战通常要求中心间距不超过 2.25 米，A064 刺刀为 2.2 米，双镰合并后放宽到 3.2 米。
 - 手雷和下挂榴弹按松手或发射时的准星确定落点，演示弧线与限时引爆。手雷按落点到目标包围体的间隔分三档衰减，超过 4 米无效。A083 下挂榴弹采用 9 米半径和胸部结算，A051 暂估 4 米。前景播放拉环与手部动作，离手后由 `impacts.gd` 在世界中绘制弹体与接触效果。未模拟一般性反弹、箱体穿透或真实爆炸物理。
 - D011 的第一响即使落空，也会排入第二响。弹体沿松手时左右方向随机跳出 0.9 至 3.6 米，在墙边截停。0.42 秒后按新落点到目标当时位置的间隔结算。跳距、间隔及二次伤害比例均为演示估计。D019 自松手计时 3.2 秒，弹体在准星选定距离处落地等待，光环随引爆时间临近加快闪动。
@@ -75,6 +91,8 @@
 ```sh
 godot4 --headless --path integration/godot --script "$PWD/tests/range_smoke.gd" -- --root="$PWD"
 godot4 --headless --path integration/godot --script "$PWD/tests/range_modes.gd" -- --root="$PWD"
+godot4 --headless --path integration/godot --script "$PWD/tests/range_link.gd" -- --root="$PWD"
+godot4 --headless --path integration/godot --script "$PWD/tests/range_targets.gd" -- --root="$PWD"
 godot4 --headless --path integration/godot --script "$PWD/tests/range_motion.gd" -- --root="$PWD"
 godot4 --headless --path integration/godot --script "$PWD/tests/range_showcase.gd" -- --root="$PWD"
 godot4 --headless --path integration/godot --script "$PWD/tests/range_catalog.gd" -- --root="$PWD" sample
@@ -86,6 +104,8 @@ godot4 --headless --path integration/godot --script "$PWD/tests/range_perf.gd" -
 |---|---|
 | `range_smoke.gd` | 基础操作、输入焦点、折叠界面、换弹、开镜、近战、投掷、母体进化和移动。 |
 | `range_modes.gd` | 快速练习、来向和防护、弹丸命中、装填中断、持续开火、双持左右枪口、榴弹半径、双响与延时投掷。小包缺少的武器自动跳过。末尾可加 `low`。 |
+| `range_link.gd` | 通过真实按键和面板测试档位切换、挑战武器、一倍镜、架枪移动限制、预热、榴弹衰减、双手独立换弹与开火。末尾可加 `low`。 |
+| `range_targets.gd` | 胶囊体的正交、斜向和端部交点，逐一检查变异靶各部位、侧后方、受击和技能。末尾可加 `low`。 |
 | `range_motion.gd` | 向 Godot 输入队列发送键鼠事件，检查步幅、奔跑、跳落、开镜和中途退镜，验证前景变化不会使中心射线漂移。末尾可加 `low`。 |
 | `range_showcase.gd` | 选取本地可用的 A002、A034、A069、A097、A113、A120，检查跑动、枪口光点投影与世界弹道、换弹和 V004 隐身。末尾可加 `low`。 |
 | `range_catalog.gd` | 逐一加载目标和武器，检测骨架、前景、命中、扣弹与动作。去掉末尾的 `sample` 检查全部。加上该词会从本地清单选最多 20 款武器，仍覆盖所有目标。 |
@@ -99,6 +119,8 @@ godot4 --headless --path integration/godot --script "$PWD/tests/range_perf.gd" -
 mkdir -p "$PWD/range-check"
 godot4 --path integration/godot --rendering-method gl_compatibility --script "$PWD/tests/range_smoke.gd" -- --root="$PWD" --capture="$PWD/range-check"
 godot4 --path integration/godot --rendering-method gl_compatibility --script "$PWD/tests/range_modes.gd" -- --root="$PWD" --capture="$PWD/range-check"
+godot4 --path integration/godot --rendering-method gl_compatibility --script "$PWD/tests/range_link.gd" -- --root="$PWD" --capture="$PWD/range-check"
+godot4 --path integration/godot --rendering-method gl_compatibility --script "$PWD/tests/range_targets.gd" -- --root="$PWD" --capture="$PWD/range-check"
 godot4 --path integration/godot --rendering-method gl_compatibility --script "$PWD/tests/range_motion.gd" -- --root="$PWD" --capture="$PWD/range-check"
 godot4 --path integration/godot --rendering-method gl_compatibility --script "$PWD/tests/range_showcase.gd" -- --root="$PWD" --capture="$PWD/range-check"
 godot4 --path integration/godot --rendering-method gl_compatibility --script "$PWD/tests/range_quality.gd" -- --root="$PWD" --capture="$PWD/range-check"

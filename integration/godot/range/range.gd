@@ -4,7 +4,7 @@ extends Control
 
 const Rules = preload("../logic/archive_rules.gd")
 const Actor = preload("../archive_actor.gd")
-const Driver = preload("../trial/motion_driver.gd")
+const Driver = preload("hand_driver.gd")
 const View = preload("../trial/presentation.gd")
 const Volume = preload("target_volume.gd")
 const RangeShot = preload("range_shot.gd")
@@ -12,6 +12,7 @@ const Bay = preload("bay.gd")
 const Hud = preload("hud.gd")
 const Console = preload("console.gd")
 const Impacts = preload("impacts.gd")
+const TargetFX = preload("target_fx.gd")
 const CompactSkin = preload("compact_skin.gd")
 const ViewMotion = preload("view_motion.gd")
 const DISTANCES := [1.72,4.5,10.0,18.0]
@@ -27,6 +28,7 @@ var arms: View
 var hud: Hud
 var panel: Console
 var fx: Impacts
+var response:=TargetFX.new()
 var book := Rules.new()
 var driver := Driver.new()
 var shot: RangeShot
@@ -47,6 +49,8 @@ var jump_speed := 0.0
 var jump_height := 0.0
 var crouch_delta := 0.0
 var lightweight := false
+var classic := false
+var challenge_weapons := false
 var arm_skin := CompactSkin.new()
 var foe_skin := CompactSkin.new()
 var last_slots := {}
@@ -58,6 +62,7 @@ var yaw := 0.0
 var pitch := 0.0
 var foot := START
 var previous_frame := -1
+var previous_layer := -1
 var notice := ""
 var notice_until := -1.0
 var hit_at := -5.0
@@ -115,6 +120,8 @@ func _ready() -> void:
     space.add_child(foe)
     space.add_child(fx)
     fx.setup(camera)
+    space.add_child(response)
+    response.setup(camera)
     space.add_child(camera)
     camera.current=true
     camera.near=0.035
@@ -157,13 +164,25 @@ func _fault(reason: String, status: Error) -> void:
     label.position=Vector2(45,60)
     add_child(label)
 
+func allowed(code: String) -> bool:
+    return not challenge_weapons or code not in ["D002","D004"]
+
 func equip(code: String, strain: String) -> bool:
     if code not in weapon_ids or strain not in enemy_ids:
+        return false
+    if not allowed(code):
+        _note(code+"    挑战不可用")
         return false
     stop()
     var params := {"mutant":strain, "ideal":false, "withSerum":serum, "late":late, "crouched":crouched and strain=="V005"}
     var mount := avatar.id!=code
-    var fresh := RangeShot.new(book.data,code,"bio",params)
+    params.goldProfile="2016" if classic else "strong"
+    var fresh := RangeShot.new(book.data,code,"challenge" if challenge_weapons else "bio",params)
+    if challenge_weapons:
+        # This custom practice combines challenge weapon handling with the
+        # same animated V target. It is independent of the trial loadout.
+        fresh.mutant=strain
+        fresh.clear_target()
     fresh.volume=volume
     var result := driver.configure(fresh,avatar,foe)
     if result!=OK:
@@ -188,6 +207,7 @@ func equip(code: String, strain: String) -> bool:
     space.pad.position=foe.position
     space.shade.position=foe.position
     fx.reset()
+    response.reset()
     fx.foreground(avatar.model,code)
     motion.reset()
     path_phase=0
@@ -221,6 +241,8 @@ func select_foe(code: String) -> void:
 
 func next_weapon(change: int) -> void:
     var index := posmod(weapon_ids.find(weapon)+change,weapon_ids.size())
+    while not allowed(weapon_ids[index]):
+        index=posmod(index+change,weapon_ids.size())
     select_weapon(weapon_ids[index])
 
 func quality(low: bool) -> void:
@@ -231,6 +253,9 @@ func quality(low: bool) -> void:
     _refresh_arms(avatar.model)
 
 func relocate(slot: int) -> void:
+    if shot.deployed:
+        _note("收起支架后可移动")
+        return
     foot=Vector3(0,START.y,DISTANCES[slot])
     jump_speed=0
     jump_height=0
@@ -251,7 +276,7 @@ func refocus() -> void:
 func _camera() -> void:
     camera.position=foot+Vector3.UP*(jump_height-crouch_delta)
     camera.rotation=Vector3(pitch,yaw,0)
-    motion.lens(shot.zoom)
+    motion.lens(shot.zoom,0.0,shot.single_optic)
     camera.fov=motion.fov
     shot.synchronize()
 
@@ -271,11 +296,18 @@ func _on_event(event: Dictionary) -> void:
             var recent: Dictionary=shot.enemy.history.back() if shot.enemy.history else {}
             hit_scale=recent.get("scale",1.0) if recent.get("kind")=="hit" else 1.0
             fx.hit(hit_point,shot.clock,shot.blast_at==shot.clock,hit_scale<1.0)
+            if hit_value>0 or hit_scale<1.0:
+                var blast:bool=shot.blast_at==shot.clock
+                response.impact(foe,shot.clock,volume.center() if blast else hit_point,hit_part,hit_scale<1.0,blast)
         "kill":
             down_at=shot.clock
             _note(event.message)
         "form","supply","ready","warning","skill","reload","lock","misfire","enemy","switch","miss":
-            _note(event.message)
+            if event.type=="reload" and event.has("hand"):
+                # The two on-screen timers carry the live remaining time.
+                notice_until=-1.0
+            else:
+                _note(event.message)
             if event.type=="miss" and shot.blast_at==shot.clock:
                 fx.hit(shot.landing,shot.clock,true,false)
 
@@ -289,9 +321,14 @@ func press(key: String) -> bool:
     if key=="left" and shot.w.secondary=="hold" and not shot.right_held:
         _note("先按住右键，再按左键")
         return false
+    if key=="right" and shot.mount_available and not shot.deployed and (jump_speed!=0 or jump_height>0):
+        _note("落地后可架枪")
+        return false
     held[key]=true
     _camera()
     var accepted := driver.down(key)
+    if key=="right" and shot.deployed:
+        motion.reset_gait()
     _paint()
     return accepted
 
@@ -357,7 +394,7 @@ func command(key: String) -> void:
                 else:
                     _note("投掷完成后可补充")
             else:
-                var interrupted: bool=key=="q" and not shot.loading.is_empty()
+                var interrupted: bool=key=="q" and (not shot.loading.is_empty() or driver.load_weight>0)
                 driver.tap(key)
                 if interrupted and shot.loading.is_empty():
                     _note("已中断装填    切回 %.2f 秒" % (shot.ready_at-shot.clock))
@@ -369,9 +406,11 @@ func _paint(force: bool=false) -> void:
     arm_skin.show(avatar.model,lightweight,true,force)
     foe_skin.show(foe.model,lightweight,false,force)
     var frame := avatar.frame_number()
-    if frame!=previous_frame or force:
+    var layered:=previous_layer!=driver.layer_revision
+    if frame!=previous_frame or layered or force:
         previous_frame=frame
-        arms.draw_pose(4,force)
+        previous_layer=driver.layer_revision
+        arms.draw_pose(4,force or layered)
         var paired: bool=shot.melee or shot.w.paired or shot.independent_hands
         if paired:
             arms.camera.fov+=9
@@ -408,6 +447,7 @@ func _paint(force: bool=false) -> void:
             arms.camera.fov+=8.0*open
             arms.camera.rotate_object_local(Vector3.RIGHT,-0.18*open)
             arms.camera.rotate_object_local(Vector3.UP,0.158*open)
+        driver.frame_reload(arms.camera)
         rest_pose=arms.camera.transform
     var opacity := 1.0-smoothstep(0.02,0.76,motion.scope)
     arms.visible=opacity>0.001
@@ -427,6 +467,8 @@ func _paint(force: bool=false) -> void:
                 hand=0 if avatar._vec(6).x>0 else 1
             fx.align_tip(camera.global_transform*(point*0.78),shot.clock,hand)
     fx.update(shot)
+    space.shade.position=volume.ground
+    response.update(shot,foe,driver.enemy_motion,shot.clock-driver.target_start)
     hud.sync()
     hud.queue_redraw()
 
@@ -434,7 +476,7 @@ func step(seconds: float) -> void:
     _patrol(seconds)
     _camera()
     driver.advance(seconds)
-    motion.lens(shot.zoom,seconds)
+    motion.lens(shot.zoom,seconds,shot.single_optic)
     if patrol and foe.selected=="guard":
         driver._at(foe,"walk",fposmod(shot.clock*1.12,1.0),true)
     _paint()
@@ -454,6 +496,17 @@ func _patrol(seconds: float) -> void:
 
 func toggle(name_: String, on: bool) -> void:
     match name_:
+        "classic","challenge":
+            if name_=="classic":
+                classic=on
+            elif not on or weapon not in ["D002","D004"]:
+                challenge_weapons=on
+            else:
+                _note(weapon+"    挑战不可用")
+                panel.sync()
+                return
+            equip(weapon,target)
+            refocus()
         "quality": quality(on)
         "patrol":
             patrol=on
@@ -479,18 +532,22 @@ func toggle(name_: String, on: bool) -> void:
     panel.sync()
 
 func _move(input: Vector2, seconds: float, slow: bool, crouch: bool, sprint: bool=false) -> void:
+    if shot.deployed:
+        shot.moving=false
+        motion.walk(seconds,Vector2.ZERO,false,false,0.0,0.0)
+        return
     var run:=sprint and not slow and not crouch and not shot.zoom and not shot.held and not shot.right_held
-    run=run and not shot.pending and shot.loading.is_empty() and shot.clock>=maxf(shot.ready_at,shot.primary_ready)
+    run=run and not shot.pending and shot.loading.is_empty() and driver.load_weight<=0 and shot.clock>=maxf(shot.ready_at,shot.primary_ready)
     var speed := (1.45 if crouch else 2.05 if slow else 5.80 if run else 3.95)*shot.speed
     var walk := Vector3(input.x,0,input.y).rotated(Vector3.UP,yaw).limit_length(1.0)
     var start:=foot
     foot+=walk*seconds*speed
     foot.x=clampf(foot.x,-4.77,4.77)
     foot.z=clampf(foot.z,-3.39,21.06)
-    var away := foot-foe.position
+    var away := foot-volume.ground
     away.y=0
     var radius := 1.08 if foe.id!="V008" else 1.30
-    if away.length()<radius:
+    if not shot.enemy.phase and away.length()<radius:
         var away_dir := Vector3.BACK if away.is_zero_approx() else away.normalized()
         foot+=away_dir*(radius-away.length())
     var impact:=0.0
@@ -565,12 +622,22 @@ func _input(event: InputEvent) -> void:
                 KEY_H: hud.fold()
                 KEY_HOME: command("reset")
                 KEY_SPACE:
-                    if jump_height<=0.0: jump_speed=4.15
+                    if shot.deployed:
+                        _note("右键收起支架后可移动")
+                    elif jump_height<=0.0:
+                        jump_speed=4.15
                 KEY_BRACKETLEFT: next_weapon(-1)
                 KEY_BRACKETRIGHT: next_weapon(1)
                 KEY_1,KEY_2,KEY_3,KEY_4:
                     var slot := "ABCD"[event.keycode-KEY_1]
-                    if last_slots.has(slot): select_weapon(last_slots[slot])
+                    if last_slots.has(slot):
+                        var selected: String=last_slots[slot]
+                        if not allowed(selected):
+                            for id in weapon_ids:
+                                if id[0]==slot and allowed(id):
+                                    selected=id
+                                    break
+                        select_weapon(selected)
                 _: return
         get_viewport().set_input_as_handled()
     if panel.visible:

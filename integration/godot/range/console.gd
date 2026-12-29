@@ -79,9 +79,11 @@ func setup(screen) -> void:
     search.add_theme_stylebox_override("focus",Hud.box(Color.TRANSPARENT,MINT))
     search.text_changed.connect(func(_text): _refresh())
     search.text_submitted.connect(func(_text):
-        if not ids.is_empty():
-            _choose(0)
-            page.settings()
+        for i in ids.size():
+            if page.allowed(ids[i]):
+                _choose(i)
+                page.settings()
+                break
     )
     add_child(search)
     items.position=Vector2(34,396)
@@ -109,16 +111,26 @@ func setup(screen) -> void:
         option.disabled=code not in page.weapon_ids or "V005" not in page.enemy_ids
         option.tooltip_text="此包不含 "+code if option.disabled else example[2]
         lessons[code]=option
+    _opt("strong","增强",963,510,135)
+    _opt("classic","2016",1108,510,135)
+    _opt("challenge","挑战武器  /  变异训练靶",963,566,280)
+    options.challenge.tooltip_text="仅切换武器规则，保留当前变异靶。"
+
+func _spin_hint() -> String:
+    var row: Dictionary=page.book.data.weapons.get("A031",{})
+    var brace: bool=not page.classic and row.get("features",{}).get("brace",false) and "braced" in page.shot
+    return "按住左键连射，右键架枪或收起。" if brace else PRACTICE[2][2]
 
 func _example(row: Array) -> void:
     page.patrol=false
     page.crouched=false
     page.late=false
+    page.challenge_weapons=false
     if not page.equip(row[0],"V005"):
         return
     page.relocate(row[3])
     page.exercise=row[1]
-    page.instruction=row[2]
+    page.instruction=_spin_hint() if row[0]=="A031" else row[2]
     _filter(0)
 
 func _resume() -> void:
@@ -131,7 +143,15 @@ func _opt(key: String, label: String, x: int, y: int, width: int) -> void:
     options[key]=value
 
 func _option(key: String) -> void:
-    page.toggle(key,options[key].button_pressed)
+    if key=="strong" or key=="classic":
+        if page.classic!=(key=="classic"):
+            page.toggle("classic",key=="classic")
+        else:
+            sync()
+    else:
+        page.toggle(key,options[key].button_pressed)
+    if key in ["strong","classic","challenge"]:
+        _refresh()
 
 func _distance(i: int) -> void:
     page.relocate(i)
@@ -165,7 +185,11 @@ func _refresh() -> void:
         if term and not (title+"  "+row.group).to_lower().contains(term):
             continue
         var i := items.add_item(title)
-        items.set_item_tooltip(i,row.group+"   /   "+row.primary+"   /   "+row.altName)
+        var available: bool=page.allowed(code)
+        items.set_item_disabled(i,not available)
+        var detail: String=row.group+"   /   "+row.primary+"   /   "+row.altName
+        if code=="A031":detail=_spin_hint()
+        items.set_item_tooltip(i,detail if available else "挑战不可用")
         ids.append(code)
     sync()
 
@@ -181,9 +205,16 @@ func sync() -> void:
     options.late.disabled=page.target=="V008"
     options.late.set_pressed_no_signal(page.shot.enemy.late)
     options.quality.set_pressed_no_signal(page.lightweight)
+    options.strong.set_pressed_no_signal(not page.classic)
+    options.classic.set_pressed_no_signal(page.classic)
+    options.challenge.set_pressed_no_signal(page.challenge_weapons)
+    options.challenge.disabled=page.weapon in ["D002","D004"]
+    if not lessons.A031.disabled:
+        lessons.A031.tooltip_text=_spin_hint()
     for i in distances.size():
         var chosen: bool=absf(page.foot.z-page.DISTANCES[i])<0.02 and absf(page.foot.x)<0.02
         distances[i].set_pressed_no_signal(chosen)
+        distances[i].disabled=page.shot.deployed
     var now:=ids.find(page.weapon)
     if now>=0:
         items.select(now)
@@ -219,3 +250,13 @@ func _draw() -> void:
     var tip: String=page.instruction if page.instruction else "选择一个示例，再点「进入训练」。"
     draw_rect(Rect2(963,380,280,1),EDGE)
     draw_string(face,Vector2(963,412),tip,HORIZONTAL_ALIGNMENT_LEFT,280,14,MINT)
+    draw_style_box(base,Rect2(944,451,318,255))
+    draw_string(face,Vector2(963,490),"武器规则",HORIZONTAL_ALIGNMENT_LEFT,-1,21,Hud.WHITE)
+    draw_string(face,Vector2(963,488),"切换重开本轮",HORIZONTAL_ALIGNMENT_RIGHT,280,13,Hud.AMBER)
+    var preset: String="2016" if page.classic else "增强"
+    var mark: String="挑战武器  /  变异靶" if page.challenge_weapons else "变异武器  /  变异靶"
+    draw_string(face,Vector2(963,633),preset+"    ·    "+mark,HORIZONTAL_ALIGNMENT_LEFT,280,15,MINT)
+    var note: String="挑战下不能使用 "+page.weapon if options.challenge.disabled else "挑战仅切换武器，目标仍用变异规则。"
+    draw_string(face,Vector2(963,661),note,HORIZONTAL_ALIGNMENT_LEFT,280,14,DIM)
+    var second: String="右键收起支架后可切换站位。" if page.shot.deployed else "选择快速练习会回到变异模式。"
+    draw_string(face,Vector2(963,686),second,HORIZONTAL_ALIGNMENT_LEFT,280,14,DIM)

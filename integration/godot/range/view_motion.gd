@@ -42,7 +42,7 @@ func reset() -> void:
     elapsed=0.0
     duration=0.0
 
-func lens(level: int, dt: float=0.0) -> void:
+func lens(level: int, dt: float=0.0, single: bool=false) -> void:
     var next := clampi(level,0,LENSES.size()-1)
     if zoom!=next:
         # A second right-click or a reload can reverse a transition.
@@ -54,7 +54,7 @@ func lens(level: int, dt: float=0.0) -> void:
     if elapsed<duration:
         elapsed=minf(duration,elapsed+dt)
         var t := smoothstep(0.0,duration,elapsed)
-        fov=lerpf(start_fov,LENSES[zoom],t)
+        fov=lerpf(start_fov,HIP if single else LENSES[zoom],t)
         scope=lerpf(start_scope,1.0 if zoom else 0.0,t)
 
 func _settle(value: float, goal: float, weight: float) -> float:
