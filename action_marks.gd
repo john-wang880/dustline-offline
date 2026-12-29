@@ -39,6 +39,7 @@ const _TIMES = [
 	["shoot",20,[3,10],[]],
 	["shoot",20,[3,8,13],[]],
 	["shoot",24,[4,14],[]],
+	["shoot",20,[3,6,9,11],[]],
 ]
 const _PULL_SCALE = 0.791656
 
@@ -46,7 +47,7 @@ const _PULL_SCALE = 0.791656
 # All right and single carriers use joint 49. The bow also uses this slot.
 const _GUN = {
 	"A001":[36,0,51,Vector3(0.50281,0.10439,-0.00001)],
-	"A002":[36,1,51,Vector3(0.59626,0.10494,-0.00002)],
+	"A002":[36,35,51,Vector3(0.59626,0.10494,-0.00002)],
 	"A003":[36,1,51,Vector3(0.59626,0.10494,-0.00002)],
 	"A004":[36,1,51,Vector3(0.59628,0.10492,-0.00001)],
 	"A005":[36,2,51,Vector3(0.64508,0.10492,-0.00002)],
@@ -56,7 +57,7 @@ const _GUN = {
 	"A009":[59,3,52,Vector3(0.88217,0.0789,0)],
 	"A010":[59,3,52,Vector3(0.93986,0.07888,-0.00005)],
 	"A011":[36,0,51,Vector3(0.47043,0.10439,-0.00002)],
-	"A012":[36,0,51,Vector3(0.60898,0.11101,-0.00001)],
+	"A012":[36,7,51,Vector3(0.60898,0.11101,-0.00001)],
 	"A013":[36,0,51,Vector3(0.609,0.11095,-0.00003)],
 	"A014":[36,0,51,Vector3(0.70318,0.111,-0.00001)],
 	"A015":[45,4,51,Vector3(0.60946,0.10985,-0.00003)],
@@ -137,7 +138,7 @@ const _GUN = {
 	"A090":[33,23,51,Vector3(0.33644,0.09703,-0.00001)],
 	"A091":[54,3,52,Vector3(0.89842,0.10039,-0.00001)],
 	"A092":[36,0,51,Vector3(0.72239,0.11095,-0.00003)],
-	"A093":[36,0,52,Vector3(0.42401,0.1044,-0.00001)],
+	"A093":[36,0,51,Vector3(0.42401,0.1044,-0.00001)],
 	"A094":[36,0,51,Vector3(0.50283,0.10439,-0.00002)],
 	"A095":[45,14,50,Vector3(0.41541,0.10438,0.00001)],
 	"A096":[36,1,51,Vector3(0.59626,0.10494,-0.00002)],
@@ -231,6 +232,7 @@ const _GUN = {
 	"E009":[34,34,52,Vector3(0.37449,0.13739,0.00001)],
 	"E010":[34,34,53,Vector3(0.61064,0.1191,-0.00001)],
 }
+const AUX_TIPS = {"A093":Vector3(.34645,.0259,0.)}
 const _AUX = {
 	"A051":[56,15],
 	"A083":[65,15],
@@ -337,23 +339,23 @@ static func shot(code: String, hand: int = 1, secondary: bool = false) -> Dictio
 		"clip":pattern[0], "start":start, "end":start + pattern[1] - 1,
 		"peaks":peaks, "peak":peaks[0], "tail":peaks[-1],
 		"weapon":gun[4] if hand < 0 else 49, "fx":gun[5] if hand < 0 else gun[2],
-		"tip":gun[6] if hand < 0 else gun[3],
+		"tip":gun[6] if hand < 0 else (AUX_TIPS.get(code,gun[3]) if secondary else gun[3]),
 		"strength":_PULL_SCALE if pattern[0] == "pull" else 1.0,
 	}
 
 # Read the moving carrier after sample_frame(). The point is expressed in
 # the pose parent's coordinates, even when the authored burst is invisible.
-static func muzzle(pose, hand: int = 1) -> Vector3:
+static func muzzle(pose, hand: int = 1, secondary: bool = false) -> Vector3:
 	if pose.code not in _GUN: return Vector3.ZERO
 	var gun = _GUN[pose.code]
 	if hand < 0 and gun.size() < 7: return Vector3.ZERO
 	var carrier: Transform3D = pose._world[gun[4] if hand < 0 else 49]
-	var tip: Vector3 = gun[6] if hand < 0 else gun[3]
+	var tip: Vector3 = gun[6] if hand < 0 else (AUX_TIPS.get(pose.code,gun[3]) if secondary else gun[3])
 	return pose.transform * (carrier * tip)
 
 # Replace this sample's authored Shot visibility and size. Resampling the
 # pose restores all authored tracks. Hot paths never modify the joint array.
-static func flash(pose, hand: int = 1, scale: float = 1.) -> void:
+static func flash(pose, hand: int = 1, scale: float = 1., secondary: bool = false) -> void:
 	if pose.code not in _GUN: return
 	var gun = _GUN[pose.code]
 	var offset: int = pose._graph.parts.size()
@@ -365,7 +367,7 @@ static func flash(pose, hand: int = 1, scale: float = 1.) -> void:
 		mesh.visible = scale > .0003 and (hand == 0 or (hand > 0) == right)
 		if mesh.visible:
 			var carrier: Transform3D = pose._world[49 if right else gun[4]]
-			var tip: Vector3 = gun[3] if right else gun[6]
+			var tip: Vector3 = (AUX_TIPS.get(pose.code,gun[3]) if secondary else gun[3]) if right else gun[6]
 			mesh.transform = carrier * Transform3D(Basis.from_scale(Vector3.ONE * scale), tip)
 
 static func hide_shots(pose) -> void:

@@ -278,7 +278,7 @@ func draw(h,g):
 	h.cut(x+44,y+104,w,37,Color("06101ae2"),6)
 	h.txt(name,x+58,y+122,17,tint)
 	h.txt("×%s"%str(view.speed),x+26+w,y+122,15,Paint.LITE,1.)
-	if aiming:
+	if aiming and view.code not in Kit.EDGES:
 		h.draw_circle(Vector2(x+506,y+356),1.65,tint,true,-1.,true)
 	_playlist(h,g,x+1003,y+86,tint)
 	rail=Rect2(x+26,y+631,776.,34.)
@@ -293,7 +293,7 @@ func draw(h,g):
 	h.draw_circle(Vector2(x+26+fill,y+648),7. if rail.has_point(h.pointer) or dragging else 5.,tint,true,-1.,true)
 	h.txt("%03d / %03d 帧"%[roundi(view.frame),int(view.entry.frames)],x+985,y+646,17,Paint.LITE,1.)
 	var left=x+26
-	for op in [["toggle","空格   暂停" if view.playing else "空格   播放",150.],["back","上一帧",99.],["forward","下一帧",99.],["speed","S  ×%s"%str(view.speed),127.],["aim","V  瞄准" if view.entry.ads else "固定镜头",143.],["loop","L  循环",131.],["sound","M  音效",139.]]:
+	for op in [["toggle","空格   暂停" if view.playing else "空格   播放",150.],["back","上一帧",99.],["forward","下一帧",99.],["speed","S  ×%s"%str(view.speed),127.],["aim",("V  近景" if view.code in Kit.EDGES else "V  瞄准") if view.entry.ads else "固定镜头",143.],["loop","L  循环",131.],["sound","M  音效",139.]]:
 		var key=op[0]
 		var live=(key=="aim" and aiming) or (key=="loop" and loop) or (key=="sound" and sound)
 		_chip(h,key,op[1],left,y+673,op[2],live,key!="aim" or view.entry.ads)

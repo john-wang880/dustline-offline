@@ -125,7 +125,9 @@ func _knife(g,phase):
 	var mark=Marks.hit(current,cut)
 	if mark<0.: return false
 	var sampled=_take(cut,map_hit(phase,when,mark),0.,g.cam.fov)
-	if sampled and g.skills.saw.active: Marks.hide_sweeps(pose)
+	if sampled:
+		pose.ease_sleeves(progress)
+		if g.skills.saw.active: Marks.hide_sweeps(pose)
 	return sampled
 
 func _toss(g,dt,phase):
@@ -233,11 +235,11 @@ func _flash(g):
 		scale=power*(1.-.29*g.ads)*(1.-smoothstep(.017,duration,shot))
 	var hand=g.arms.hand_fired
 	if _dual and maxf(g.clock-g.arms.fired_at.x,g.clock-g.arms.fired_at.y)<duration: hand=0
-	Marks.flash(pose,hand,scale)
+	Marks.flash(pose,hand,scale,segment=="alt")
 
 func muzzle(id,side):
 	if not visible or current!=id: return null
-	var point=Marks.muzzle(pose,side)
+	var point=Marks.muzzle(pose,side,segment=="alt")
 	return null if point.is_zero_approx() else global_transform*point
 
 func _layer(g,move,sprint,phase):

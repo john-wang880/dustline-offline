@@ -107,9 +107,10 @@ def assemble(entry, glb, sections=None):
         name = part.split(' ', 1)[-1] if part.startswith(('左 ', '右 ', '手枪 ', '配刃 ')) else part
         label = 'body'
         if entry['id'][0] in 'ABHE':
-            if any(tag in name for tag in ('弹匣', '弹鼓', '弹箱', '供弹箱', '螺旋筒')):
+            if (any(tag in name for tag in ('弹匣', '弹鼓', '弹箱', '供弹箱', '螺旋筒', '钢质弯匣', '后置匣套'))
+                    and not (entry['id']=='A093' and name=='弹匣座')):
                 label = 'mag'
-            elif '套筒' in name or name in ('滑套', '拉柄', '枪机', '枪机饰件'):
+            elif '套筒' in name or name in ('滑套', '拉柄', '枪机', '枪机饰件') or (entry['id']=='A009' and name=='侧柄'):
                 label = 'bolt'
             elif '枪托' in name:
                 label = 'stock'

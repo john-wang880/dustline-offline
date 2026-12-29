@@ -1,19 +1,19 @@
 extends "res://tests/combat_hands.gd"
 
-const GUNS=["A034","A069","A097","A113","A120"]
+const REVISED=["A002","A009","A012","A034","A069","A093","A097","A113","A120","C002","C035","D001"]
 
 func inspect():
 	var frames=0
 	var effects=0
 	var count=0
 	var tracks=0
-	for id in GUNS:
+	for id in REVISED:
 		place(id)
 		var p=g.hands.pose
 		check(p.entry.edition==2 and p.entry.model.length()==64 and p.entry.source.length()==64,"paired edition "+id)
 		var lamps=[]
 		for i in p._graph.extras.size():
-			if int(p._graph.extras[i][2])==3:
+			if int(p._graph.extras[i][2]) in [2,3]:
 				lamps.append(p._mounts[p._graph.parts.size()+i][0])
 		check(lamps.size()==p.entry.emitters,"separate effect meshes "+id)
 		effects+=lamps.size()
@@ -39,7 +39,7 @@ func inspect():
 		check(last==p.entry.frames and seen.size()==lamps.size(),"all emitters active "+id)
 		if id=="A113":
 			check(p.span("shoot")==[24,43] and p.span("reload")==[109,144],"shorter draw and reload %s %s"%[p.span("shoot"),p.span("reload")])
-	check(tracks==29 and effects==29 and frames==809 and count==31,"five updated timelines")
+	check(tracks==60 and effects==60 and frames==1772 and count==69,"twelve updated timelines")
 
 func deployed():
 	place("A097")

@@ -79,7 +79,7 @@ func _run():
 	check(Marks.hit("none","slash") < 0.,"unknown strike")
 	check(Marks.release("none") < 0.,"unknown toss")
 	check(items.size()==248 and shots==185 and edges==44 and toss==19 and close==21,"coverage")
-	check(barrels==197 and bright==654 and pulses==646,"pulse count")
+	check(barrels==197 and bright==652 and pulses==644,"pulse count")
 	print("items=",items.size()," guns=",shots," barrels=",barrels," peaks=",pulses," bright=",bright)
 	print("blades=",edges," alt=",close," throws=",toss)
 	print("drift_mm=",max_tip*1000.," grip_delta_mm=",max_grip*1000.," axis_error=",max_axis)
@@ -156,7 +156,7 @@ func _check_clip(key: String):
 			var delta = raw.origin.distance_to(pose._world[e.weapon] * e.tip)
 			max_tip = maxf(max_tip,delta)
 			check(delta < .00025, "tip against source")
-			check(Marks.muzzle(pose,side).distance_to(pose.transform * raw.origin) < .00025, "muzzle against source")
+			check(Marks.muzzle(pose,side,key=="alt").distance_to(pose.transform * raw.origin) < .00025, "muzzle against source")
 			if absf(level-e.strength) > .001:
 				check(key=="pull", "extra flash")
 				continue
@@ -164,7 +164,7 @@ func _check_clip(key: String):
 			pulses += 1
 			Marks.hide_shots(pose)
 			check(_visible()==0, "source leaked")
-			Marks.flash(pose,side,e.strength)
+			Marks.flash(pose,side,e.strength,key=="alt")
 			check(_visible()==1 and node.visible,"replay failed")
 			var axes = node.transform.basis
 			for k in 3:

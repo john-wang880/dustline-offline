@@ -285,7 +285,7 @@ class Takes:
         self.detail = Pack()
         self.known = {}
 
-    def bake(self, src, row, *, placement=None, marker=None, styles=None, named=False):
+    def bake(self, src, row, *, placement=None, marker=None, styles=None, named=False, anchor=None):
         arm_ranges = self.lib.skin(src)
         mounts, used = placement if placement is not None else self.lib.mount(src)
         nodes, tracks, blocks, offsets = [], {}, [], {}
@@ -345,18 +345,30 @@ class Takes:
             assert src.nodes[i]['name'].startswith('0'+str(7+ci))
             cam = src.g['cameras'][ci]
             cams.append([add(i),save(src.fov(ci),1024),cam['perspective']['znear']])
+        if anchor is not None:
+            # A projectile with no static sections still needs a stable
+            # carrier to detect its final frame attached to the wrist.
+            assert add(anchor) == 49
         mounts = [[part,add(parent),start,ix] for part,parent,start,ix in mounts]
         details, extra_names = [], []
         if marker is not None:
             # The decorative rings and shards have independent, multi-frame
             # timing. Keep a short light at the actual muzzle for the tracer.
-            carrier, flash, tip, pulses = marker
+            carrier, flash, tip, pulses, extra = marker
             parent = add(carrier)
             assert parent == 49
             scale = np.zeros((src.frames,3),float)
             scale[np.asarray(pulses)-1] = 1.
+            position = np.array([tip])
+            if extra:
+                # The underslung barrel moves with the same grip but has
+                # a different exit point throughout its own firing take.
+                position = np.repeat(position,src.frames,axis=0)
+                for lo,hi,where,frames in extra:
+                    position[lo-1:hi] = where
+                    scale[np.asarray(frames)-1] = 1.
             details.append([flash,len(nodes),1])
-            nodes.append([parent,save(np.array([tip]),65536),
+            nodes.append([parent,save(position,65536),
                           save(np.array([[0,0,0,1]]),32768),save(scale,32768)])
         for i,node in enumerate(src.nodes):
             if 'mesh' not in node or 'skin' in node or i in used: continue

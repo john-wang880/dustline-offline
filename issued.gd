@@ -3,6 +3,7 @@ extends RefCounted
 # animate grip nodes. Magazine, bolt, string and rotor move under the grip.
 const Kit=preload("res://loadouts.gd")
 const Bank=preload("res://model_bank.gd")
+const Marks=preload("res://action_marks.gd")
 const Frames=preload("res://armory/grips.gd").PIECES
 const Relic=preload("res://relics.gd")
 const Y=Vector3.UP
@@ -154,7 +155,8 @@ static func _gun(m,rig,id,key,side):
 		data.sleeve=m._commit(frame_node)
 	m._flash(id,frame_node,tip)
 	data.flash=m._flashes[id]
-	if Kit.ALT.get(id)=="launcher": data.secondary_tip=tip+Vector3(0,-.868,1.48)
+	if id in Marks.AUX_TIPS: data.secondary_tip=hand*Marks.AUX_TIPS[id]-Z*.075
+	elif Kit.ALT.get(id)=="launcher": data.secondary_tip=tip+Vector3(0,-.868,1.48)
 	return data
 
 static func pose(m,data,id,time,dt,wide,ads,reload,recoil,sprint):

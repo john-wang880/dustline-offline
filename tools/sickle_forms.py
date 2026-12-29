@@ -1,0 +1,92 @@
+"""Re-fit the paired edition mesh to its seven unlocked forms.
+
+Keep animated parts in their original index ranges. Only the rune, hub
+and flame layers come from the old upgrades. For joined weapons recover
+the two attachment transforms from the matching blade surfaces, retract
+the ends inside the central collar and keep the original lock.
+"""
+from collections import defaultdict
+
+import numpy as np
+
+from forge import Geometry, pack_mesh
+
+
+def pieces(model):
+    result = {}
+
+    def visit(i, shift):
+        node = model.src['nodes'][i]
+        assert not {'rotation','scale','matrix'}.intersection(node)
+        shift = shift + np.array(node.get('translation',(0,0,0)),dtype='f')
+        for child in node.get('children',[]):
+            visit(child, shift)
+        if 'mesh' not in node:
+            return
+        name = node['name'][5:]
+        assert name not in result
+        result[name] = [(v+shift,n,c,idx) for v,n,c,idx,_ in model.surfaces(node)]
+    for idx in model.src['scenes'][0]['nodes']:
+        visit(idx, np.zeros(3,dtype='f'))
+    return result
+
+
+def hinge(first, second):
+    """Rotation and translation of corresponding triangle corners."""
+    def corners(surfaces):
+        return np.vstack([p[idx.reshape(-1)] for p,_,_,idx in surfaces]).astype(float)
+    a,b = map(corners,(first,second))
+    assert a.shape == b.shape
+    left,right = a.mean(0),b.mean(0)
+    u,_,vt = np.linalg.svd((a-left).T @ (b-right))
+    turn = u @ vt
+    shift = right - left @ turn
+    assert np.linalg.det(turn) > .99999
+    assert np.max(np.abs(a @ turn + shift - b)) < .00005
+    # Round away platform-dependent SVD noise before mesh quantization.
+    return np.round(turn,7), np.round(shift,7)
+
+
+def compose(layers, paired):
+    groups = defaultdict(list)
+    bounds = {}
+    for label,chunks in layers.items():
+        tag = 'l_body' if paired and label.startswith('左 ') else 'r_body'
+        groups[tag].extend(chunks)
+        points = np.vstack([p[0] for p in chunks])
+        box = np.stack((points.min(0),points.max(0)))
+        bounds[label] = box.astype(float).round(5).ravel().tolist()
+    meta = {'bounds':bounds,'parts':[]}
+    buffers = []
+    for tag,parts in groups.items():
+        n,ni,body = pack_mesh(parts)
+        meta['parts'].append([tag,n,ni])
+        buffers.append(body)
+    return meta,b''.join(buffers)
+
+
+def refit(root, modern, base, output):
+    def load(code):
+        return pieces(Geometry(root/'glb'/(code+'.glb')))
+    split = load('C035')
+    joined = load('H001')
+    fresh = pieces(modern)
+    assert compose(fresh,True)==base
+    connected = {}
+    for side,end in [('右 ','上半 '),('左 ','下半 ')]:
+        rot,pos = hinge(split[side+'弯月刃'],joined[end+'弯月刃'])
+        for name,parts in fresh.items():
+            if not name.startswith(side) or '回收尾锥' in name:
+                continue
+            connected[end+name[2:]] = [(p@rot+pos,n@rot,c,idx) for p,n,c,idx in parts]
+    connected['合体中环'] = joined['合体中环']
+    assert len(connected)==9
+    for rank in range(4):
+        for linked in [False,True]:
+            if not linked and not rank:
+                continue
+            code = 'H001' if rank==0 else 'H%03d'%((6 if linked else 3)+rank)
+            additions = {name:parts for name,parts in load(code).items() if '特效 · ' in name}
+            assert len(additions)==rank*2, (code,additions.keys())
+            info,body = compose({**(connected if linked else fresh),**additions},not linked)
+            output.add(code,info,body)

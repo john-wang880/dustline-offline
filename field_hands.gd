@@ -43,6 +43,7 @@ static func face_blades(figure, amount:float=1.):
 			weight *= 1.-smoothstep(.0,.20,u)+smoothstep(.82,1.,u)
 		break
 	if weight<=0.: return
+	var moved={}
 	for i in figure._graph.parts.size():
 		var name = figure._graph.parts[i][0]
 		var turn = (angles.y if name.begins_with("l_") else angles.x)*weight
@@ -50,6 +51,21 @@ static func face_blades(figure, amount:float=1.):
 		var mount = figure._mounts[i]
 		var roll = Transform3D(Basis(Vector3.RIGHT,deg_to_rad(turn)),Vector3.ZERO)
 		mount[0].transform = figure._world[mount[1]]*roll*mount[2]
+		if figure.entry.get("edition",1)==2:
+			var joint=figure._world[mount[1]]
+			if absf(joint.basis.determinant())>.000001:
+				moved[int(mount[1])]=joint*roll*joint.affine_inverse()
+	# The tassel, retracting ends and eclipse rings have their own keyed
+	# pivots. Apply the presentation roll around the same moving handle.
+	if moved.is_empty(): return
+	for i in figure._graph.extras.size():
+		var extra=figure._graph.extras[i]
+		if int(extra[2])!=0: continue
+		var node=int(extra[1])
+		var parent=int(figure._graph.joints[node][0])
+		if parent in moved:
+			var mount=figure._mounts[figure._graph.parts.size()+i]
+			if mount[0].visible: mount[0].transform=moved[parent]*figure._world[node]
 
 func show_asset(key:String) -> Error:
 	var result=super.show_asset(key)
@@ -99,10 +115,43 @@ static func fit_gloves(figure) -> void:
 		# scaling does not alter the authored joint array or attachment.
 		figure._skeleton.set_bone_pose_scale(wrist,Vector3.ONE*.30)
 
+# First-person attacks only. Measure each upper arm against the bottom
+# of its own lens, in source metres. Fade before the take loops.
+func ease_sleeves(u:float):
+	var swing=smoothstep(.02,.22,u)*(1.-smoothstep(.83,.98,u))
+	if swing<=0.: return
+	var eye=transform.affine_inverse()
+	var back=eye.basis.z.normalized()
+	var right=eye.basis.x.normalized()
+	var half_height=tan(deg_to_rad(lens)*.5)
+	var half_width=half_height*get_viewport().get_visible_rect().size.aspect()
+	var border=eye.basis.y.normalized()-half_height*back
+	for j in [8,28]:
+		var arm=_world[j]
+		var elbow=_world[j+1]
+		var height=border.dot(arm.origin-eye.origin)
+		var reach=back.dot(arm.origin-elbow.origin)
+		var middle=arm.origin.lerp(elbow.origin,.5)-eye.origin
+		var margin=-half_width*back.dot(middle)-absf(right.dot(middle))
+		var weight=swing*smoothstep(.0,.11,reach)*smoothstep(-.10,.10,margin)
+		weight*=smoothstep(-.16,-.056,maxf(height,border.dot(middle)))
+		if weight<=0.: continue
+		var angle=.29+.10*smoothstep(-.042,.016,height)
+		# Pivot the sleeve about the elbow and cancel the turn in the
+		# forearm. The world tracks, fingers and weapon mounts stay intact.
+		var turn=Basis(right,angle*weight)
+		var lower=Transform3D(turn,elbow.origin-turn*elbow.origin)
+		var parent=_world[_skeleton.get_bone_parent(j-1)]
+		var shoulder=parent.affine_inverse()*lower*_world[j-1]
+		var forearm=arm.basis.inverse()*turn.transposed()*elbow.basis
+		_skeleton.set_bone_pose_position(j-1,shoulder.origin)
+		_skeleton.set_bone_pose_rotation(j-1,shoulder.basis.get_rotation_quaternion())
+		_skeleton.set_bone_pose_rotation(j+1,forearm.get_rotation_quaternion())
+
 # A weapon can change shape without interrupting its current animation.
-# The upgrade meshes share the original grip and part order. Only A117
-# splits the receiver in two: an identical moving bolt followed by the body.
-# Its magazine split remains fixed. A joined scythe uses its own two-hand rig.
+# The upgrade meshes share the original grip and part order. A117 has a
+# separate bolt and magazine. C035 keeps the two animated ornaments in
+# their own tracks and appends rank effects only to the last static range.
 func wear(key:String) -> bool:
 	if key==form: return true
 	if entry.has("primed") and key in [code,"H003"]:
@@ -121,6 +170,11 @@ func wear(key:String) -> bool:
 		var offset=int(desc[2])
 		var count=mesh.surface_get_array_index_len(0)-offset
 		if code=="A117" and i in [0,2]: count=int(desc[3])
+		if code=="C035" and entry.get("edition",1)==2:
+			var end=offset+int(desc[3])
+			var stock=Bank.get_model(code).parts[tag].surface_get_array_index_len(0)
+			count=int(desc[3])
+			if end==stock: count+=mesh.surface_get_array_index_len(0)-stock
 		if count<=0: return false
 		pending.append(_section(mesh,offset,count))
 	for i in pending.size(): _mounts[i][0].mesh=pending[i]

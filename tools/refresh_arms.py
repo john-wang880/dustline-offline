@@ -22,12 +22,17 @@ ROOT = Path(__file__).resolve().parents[1]
 # Offset in the shoot segment, zero based. The final pulse drives the real
 # single-shot recoil. The viewer retains the full performance, including FX.
 PULSES = {
+    'A002': [3, 6, 9, 11],
+    'A009': [7],
+    'A012': [3, 6, 8, 11],
+    'A093': [3, 5, 8, 10, 12],
     'A034': [3, 5, 8, 10, 12],
     'A069': [3, 5, 8, 10, 13],
     'A097': [3, 9],
     'A113': [3, 6, 8, 11],
     'A120': [3, 5, 8, 10, 12],
 }
+ITEMS = sorted([*PULSES, 'C002', 'C035', 'D001'])
 
 
 def rows(path):
@@ -75,13 +80,13 @@ def static_placements(src, model, sections, grip):
         offset += 48*count + 4*ni
     assert offset == len(raw)
     fixed, used, styles, checked = [], set(), {}, set()
-    carrier = next(i for i, n in enumerate(src.nodes) if n['name'].endswith('主手 · Weapon'))
+    carrier = next(i for i, n in enumerate(src.nodes) if n['name'].endswith(('主手 · Weapon','右 · Weapon')))
     for i, node in enumerate(src.nodes):
         if 'mesh' not in node or 'skin' in node:
             continue
         label = node['name'][5:]
         if label not in sections:
-            styles[i] = 3   # authored light, not a marker or a weapon part
+            styles[i] = 2 if src.key.startswith('C') else 3
             continue
         checked.add(label)
         part, begin, size = sections[label]
@@ -107,7 +112,7 @@ def static_placements(src, model, sections, grip):
         fixed.append([part, parent, begin, size])
         used.add(i)
     assert checked == set(sections), (src.key, checked ^ set(sections))
-    assert fixed and styles
+    assert (fixed or src.key=='D001') and styles, src.key
     spans = []
     # Add a body segment first to keep the common right-hand carrier at
     # index 49. The detachable feed follows it at index 50.
@@ -129,7 +134,7 @@ def checked_file(data, key, kind, files):
     return path
 
 
-def bake(data, base, output, ids):
+def bake(data, base, output, ids, forms=None):
     files = {(r['id'],r['asset']):r for r in rows(data/'catalog/files.csv')}
     catalog = {r['id']:r for r in rows(data/'catalog/foreglb.csv')}
     kit = {}
@@ -139,7 +144,7 @@ def bake(data, base, output, ids):
             kit[json.loads(k)] = json.loads(v.rstrip(','))
     motion = dict(records(base/'fp_motion.dlm'))
     bake = Takes(base)
-    static = Pack()
+    statics = {'a.dlm':Pack(), 'bcd.dlm':Pack()}
     for key in ids:
         row = catalog[key]
         raw = checked_file(data,key,'foreglb',files).read_bytes()
@@ -147,17 +152,29 @@ def bake(data, base, output, ids):
         geometry = Geometry(checked_file(data,key,'glb',files))
         sections = {}
         model = assemble(dict(id=key, shape=kit[key]['shape']), geometry, sections)
-        static.add(key,*model)
+        statics['a.dlm' if key[0]=='A' else 'bcd.dlm'].add(key,*model)
+        if key=='C035':
+            from sickle_forms import refit
+            upgrades = statics['efh.dlm'] = Pack()
+            refit(forms or data.parents[2], geometry, model, upgrades)
         grip = bake.lib.frames[key]
         fixed, styles, carrier = static_placements(src,model,sections,grip)
-        _, n, block = motion[key]
-        prior = decompress(bytes(block), n)
-        offset = 4+struct.unpack('<I',prior[:4])[0]
-        extras = json.loads(prior[4:offset])['extras']
-        flash, = [e[0] for e in extras if e[2]==1]
-        start = next(t['start'] for t in src.takes if t['key']=='shoot')
-        marker = (carrier,flash,grip['r']['tip'],[start+i for i in PULSES[key]])
-        mounts = bake.bake(src,row,placement=fixed,marker=marker,styles=styles,named=True)
+        marker = None
+        if key in PULSES:
+            _, n, block = motion[key]
+            prior = decompress(bytes(block), n)
+            offset = 4+struct.unpack('<I',prior[:4])[0]
+            extras = json.loads(prior[4:offset])['extras']
+            flash, = [e[0] for e in extras if e[2]==1]
+            start = next(t['start'] for t in src.takes if t['key']=='shoot')
+            extra = []
+            if key=='A093':
+                aux = next(t for t in src.takes if t['key']=='alt')
+                port = next(i for i in styles if '下挂五束' in src.nodes[i]['name'])
+                where = src.trs(port)[0][0]
+                extra.append((aux['start'],aux['end'],where,[aux['start']+13]))
+            marker = (carrier,flash,grip['r']['tip'],[start+i for i in PULSES[key]],extra)
+        mounts = bake.bake(src,row,placement=fixed,marker=marker,styles=styles,named=True,anchor=carrier)
         header = bake.motion.table[key][3]
         header['edition'] = 2
         header['source'] = row['sha256']
@@ -170,13 +187,14 @@ def bake(data, base, output, ids):
     output.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as work:
         stage = Path(work)
-        for name, pack in [('a.dlm',static),('fp_detail.dlm',bake.detail),('fp_motion.dlm',bake.motion)]:
+        packs = {**statics, 'fp_detail.dlm':bake.detail, 'fp_motion.dlm':bake.motion}
+        for name, pack in packs.items():
             merge(base/name,pack,stage/name)
             for key,(info,n,block) in records(stage/name):
                 if key not in pack.table:
                     continue
                 assert len(decompress(bytes(block),n))==n
-        for name in ('a.dlm','fp_detail.dlm','fp_motion.dlm'):
+        for name in packs:
             (stage/name).replace(output/name)
 
 
@@ -185,6 +203,7 @@ if __name__ == '__main__':
     ap.add_argument('data',type=Path,help='editions/02/arms')
     ap.add_argument('--base',type=Path,default=ROOT/'armory')
     ap.add_argument('--output',type=Path,default=ROOT/'armory')
-    ap.add_argument('--ids',nargs='+',choices=PULSES,default=sorted(PULSES))
+    ap.add_argument('--ids',nargs='+',choices=ITEMS,default=ITEMS)
+    ap.add_argument('--forms',type=Path,help='source root containing glb/H001 and other original upgrades')
     opt = ap.parse_args()
-    bake(opt.data,opt.base,opt.output,opt.ids)
+    bake(opt.data,opt.base,opt.output,opt.ids,opt.forms)
