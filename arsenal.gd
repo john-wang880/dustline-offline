@@ -1173,14 +1173,14 @@ func _claws(rig: Node3D) -> void:
 		_talons.append(_commit(rig))
 	_injector=Supply.injector(_talons[1])
 	# A broken carapace with six articulated-looking spines orbiting the core.
-	_joint(Relics.PLASMA,O,.247)
+	_joint(Relics.MINT,O,.247)
 	for i in 6:
 		var ray:=Vector3(cos(i*TAU/6.),sin(i*TAU/6.),0.)
 		var crown:=ray*.39
-		_tube(Relics.NEBULA,crown-Z*.26,crown+Z*.072,.027,.093,7)
-		_tube(Relics.PLASMA,crown+Z*.072,crown+Z*.12,.093,.074,7)
-		_tube(Relics.VIOLET,crown+Z*.12,ray*.32+Z*.34,.08,.008,7)
-		_tube(Relics.PLASMA,ray*.24,ray*.37,.012,.028,7)
+		_tube(Relics.JADE,crown-Z*.26,crown+Z*.072,.027,.093,7)
+		_tube(Relics.ICE,crown+Z*.072,crown+Z*.12,.093,.074,7)
+		_tube(Relics.GREEN,crown+Z*.12,ray*.32+Z*.34,.08,.008,7)
+		_tube(Relics.MINT,ray*.24,ray*.37,.012,.028,7)
 		_tube(TUSK,ray*.422,ray*.644-Z*.22,.047,.002,7)
 	_nucleus=_commit(rig)
 	_nucleus.visible=false

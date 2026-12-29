@@ -48,7 +48,7 @@ def main():
         if stream.read(4) != b'GDPC':
             raise ValueError('Game data was not exported correctly')
     data.chmod(0o644)
-    for group in ('a', 'bcd', 'efh', 'people', 'fp_detail', 'fp_motion'):
+    for group in ('a', 'bcd', 'efh', 'people', 'fp_detail', 'fp_motion', 'skill_fx'):
         packet = ROOT / 'armory' / (group + '.dlm')
         with packet.open('rb') as stream:
             if stream.read(4) != b'DLM3':

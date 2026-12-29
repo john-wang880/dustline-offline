@@ -37,6 +37,7 @@ var muzzle_offset=Vector3.ZERO
 var remaining=0.
 var pulse=0.
 var reflect=0.
+var contact=Vector2.ZERO
 var last_color=Color.WHITE
 var event_text=""
 var event_timer=0.
@@ -227,6 +228,7 @@ func _howl(g):
 	g.player.support+=2*affected
 	g.sfx.play("howl",.84)
 	_note(COLOR[HOWL],"迟缓 × %d     +%d 分"%[affected,2*affected] if affected else "8 米内无命中")
+	if g.skill_stage.add(g,"howl",g.player.position,.59,Vector3.FORWARD,{"radius":8.,"height":2.47}): return
 	var base=g.player.position+UP*.15
 	for layer in 2:
 		var ring=TorusMesh.new()
@@ -317,6 +319,7 @@ func _move_bolt(g,dt:float):
 		target.salvo=0
 		g.player.support+=3
 		_note(COLOR[SNARE],"封枪 6 秒    +3 分")
+	g.skill_stage.add(g,"snare",target.upper(1.09),.58,direction,{"radius":.815,"travel":0.})
 	g.sfx.play("bind",.8)
 	var center=target.upper(1.17)
 	for j in 12:
@@ -335,6 +338,9 @@ func ratio(g,attacker,source:String,head:bool,origin:Vector3):
 	var local=(Basis(UP,g.yaw)*Basis(Vector3.RIGHT,g.pitch)).inverse()*(from-g.player.upper(1.26))
 	if local.z>=-.01 or absf(local.x)>-local.z*1.54 or absf(local.y)>-local.z*.78: return 1.
 	if reflect<=0.: g.sfx.play("block",.59,clampf(local.x*.077,-.5,.5))
+	# Project onto the carried plate. Its +X points toward screen left.
+	var offset=Vector2(-local.x,local.y)*(.88/-local.z)
+	contact=Vector2(clampf(offset.x,-.403,.403),clampf((1.49 if head else 1.26)+offset.y,.97,1.52))
 	reflect=.149
 	if explosive: return .5
 	if source in ["hero_cut","hero_knife","mounted"] or source in g.Kit.EDGES: return .2
@@ -388,6 +394,7 @@ func _arrive(g):
 		restored+=heal
 		g.sparks(f.upper(.95),COLOR[GATE])
 	g.sparks(before+UP,COLOR[GATE])
+	g.skill_stage.arrive(g,before,dest,restored>0.)
 	g.lift=0.
 	g.lean=0.
 	g.sfx.play("arrival",.96)

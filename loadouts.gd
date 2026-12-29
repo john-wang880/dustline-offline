@@ -18,7 +18,7 @@ static var PAINT={
 	"jade":0x52efad,"axe":0x94d3ff,
 	"ember":0xff7547,"frost":0x47e6ee,"thunder":0xff5240,"comet":0xffce65,
 	"knife":0x57e4d2,"carbine":0xcaa179,"rifle":0x96bdcb,"pistol":0xafb9bd,
-	"spore":0xe091ff,"grenade":0xb7c98b,"claws":0xf34d2e}
+	"spore":0x72fbd5,"grenade":0xb7c98b,"claws":0xf34d2e}
 static var LABELS={
 	"jade":"青隼","axe":"裂冬",
 	"ember":"烬翼","frost":"霜脊","comet":"星陨","thunder":"赤霆",

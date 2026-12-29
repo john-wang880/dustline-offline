@@ -41,7 +41,9 @@ func begin(g):
 	previous=booked.duplicate()
 	booked.clear()
 	for actor in g.fighters:
-		if actor.id in previous: actor.change(true,true)
+		if actor.id in previous:
+			actor.change(true,true)
+			g.skill_stage.evolve(g,actor)
 	g.sfx.play("roar")
 	g.tell("你是母体   按 F 加速追击" if g.player.alpha else "变异爆发   守住阵地",2.1)
 

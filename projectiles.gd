@@ -9,8 +9,8 @@ const BEAM_RANGE=36.
 const WINDUP=.72
 const MORTAR_SPEED=34.
 const MORTAR_GRAVITY=11.2
-const VIOLET=Color("d15dff")
-const CORE=Color("ffdcf3")
+const AQUA=Color("49f5be")
+const CORE=Color("dcfff8")
 var active=[]
 var casting={}
 var cooldown=0.
@@ -35,13 +35,13 @@ func _seed(g,point:Vector3):
 	var obj=g._visual(_orb,point,CORE)
 	var mat=obj.material_override
 	mat.emission_enabled=true
-	mat.emission=VIOLET
+	mat.emission=AQUA
 	mat.emission_energy_multiplier=1.7
 	var crest=BoxMesh.new()
 	crest.size=Vector3(.053,.052,.21)
 	for i in 5:
 		var phase=TAU*i/5.
-		var piece=g._visual(crest,point+Vector3(cos(phase),sin(phase),0.)*.142,VIOLET)
+		var piece=g._visual(crest,point+Vector3(cos(phase),sin(phase),0.)*.142,AQUA)
 		piece.reparent(obj)
 		piece.rotation=Vector3(.46,-.12,phase)
 	return obj
@@ -60,6 +60,7 @@ func _launch(g,source,point:Vector3,direction:Vector3,obj):
 	var side=direction.cross(UP).normalized()
 	if side.is_zero_approx(): side=Vector3.RIGHT
 	var taken={}
+	var lengths=Vector2.ZERO
 	# The beams come from separate arms. Trace each from the eye to the
 	# emitter as well: standing directly against a wall must block both.
 	for arm in [-1.,1.]:
@@ -78,11 +79,9 @@ func _launch(g,source,point:Vector3,direction:Vector3,obj):
 			end=impact[0]
 			victim=f
 		if victim: taken[victim]=taken.get(victim,0)+1
-		var origin=start+direction*minf(.49,start.distance_to(end)*.35)
-		if origin.distance_to(end)>.03:
-			g.trail(origin,end,VIOLET,.069,.084)
-			g.trail(origin,end,CORE,.037,.134)
-		if victim or wall: g.sparks(end,VIOLET)
+		lengths[0 if arm<0. else 1]=start.distance_to(end)
+		if victim or wall: g.sparks(end,AQUA)
+	g.skill_stage.beam(g,point,direction,lengths)
 	for victim in taken:
 		var hit=(31. if g.duel else 750.)*taken[victim] if victim.hero else 110.
 		g.strike(source,victim,hit,false,"spore")

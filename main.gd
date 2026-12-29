@@ -38,6 +38,7 @@ const Valor=preload("res://valor.gd")
 const Impact=preload("res://impact.gd")
 var skills=preload("res://weapon_skills.gd").new()
 var strain=preload("res://strain.gd").new()
+var skill_stage=preload("res://skill_stage.gd").new()
 var kickback=preload("res://kickback.gd").new()
 var aux=preload("res://secondary_action.gd").new()
 var ballistics=preload("res://ballistics.gd").new()
@@ -463,6 +464,7 @@ func cleanup():
 	ballistics.reset(self)
 	skills.reset(self)
 	strain.reset(self)
+	skill_stage.clear()
 	kickback.clear()
 	missiles.clear()
 	for f in fighters: f.queue_free()
@@ -1776,6 +1778,7 @@ func _update_items(dt):
 	steps.tick(self,dt)
 	ordnance.tick(self,dt)
 	missiles.tick(self,dt)
+	skill_stage.tick(self)
 	for i in range(FX.size()-1,-1,-1):
 		var fx=FX[i]
 		if fx.end<=clock:

@@ -824,7 +824,7 @@ func _game():
 		var ready=g.missiles.cooldown<=0.
 		var progress=1.-g.missiles.cooldown/g.missiles.LOCKOUT
 		if g.windup>0.: progress=1.-g.windup/g.missiles.CHARGE
-		var color=Color("e291ff")
+		var color=Color("72fbd5")
 		rect(width-305,h+1,259,5,SOFT)
 		rect(width-305,h+1,259*progress,5,color)
 		txt(("蓄力" if g.windup>0. else "左键发射") if ready else "%.1f 秒"%g.missiles.cooldown,width-55,h-23,16,color,1.)
@@ -832,7 +832,7 @@ func _game():
 		if g.windup>0.:
 			draw_arc(center,23.,-PI*.5,-PI*.5+TAU*progress,36,color,2.8,true)
 	elif g.weapon==3 and p.alpha and p.ascended:
-		txt("2   双束射线",width-55,h-23,16,Color("e291ff"),1.)
+		txt("2   双束射线",width-55,h-23,16,Color("72fbd5"),1.)
 	elif g.weapon==3 and not p.alpha and g.ultimate:
 		txt("X  进化母体" if p.can_promote() else "感染  %d / %d"%[p.infections,p.PROMOTION_TARGET],width-55,h-23,16,GOLD if p.can_promote() else WHITE,1.)
 		cut(width-278,h-85,244,31,PLATE,6)

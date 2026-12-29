@@ -147,6 +147,7 @@ func init(match_game, number:int, label:String, start:Vector3, post:Vector3):
 func evolve():
 	if ascended or respawn>0: return
 	change(infected,not infected or alpha,true)
+	game.skill_stage.evolve(game,self)
 
 func can_promote():
 	return game.ultimate and infected and not alpha and infections>=PROMOTION_TARGET and respawn<=0.
@@ -154,6 +155,7 @@ func can_promote():
 func promote():
 	if not can_promote(): return
 	change(true,true,game.finale)
+	game.skill_stage.evolve(game,self)
 	if id==0:
 		game.tell("进化成功   终极母体   2 双束射线   3 利爪" if ascended else "进化成功   成为母体",1.9)
 
@@ -277,10 +279,12 @@ func rush():
 		run_time=3.2 if id==0 else 1.4
 		special=12. if id==0 else 11.
 		if alpha: guard_time=RUSH_GUARD
+		game.skill_stage.rush(game,self)
 		return
 	run_time=WARD_TIME if alpha else 6.
 	special=WARD_RECOVERY if alpha else 12.
 	if alpha: guard_time=WARD_TIME
+	game.skill_stage.rush(game,self)
 
 func claw_damage(heavy:bool):
 	if alpha:
