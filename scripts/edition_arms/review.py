@@ -11,6 +11,7 @@ sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from sampler import Clip,tree
 from ledger import ROOT
+from calibration import OVERRIDES
 
 class Turntable(Clip):
     def __init__(self,path):
@@ -99,7 +100,7 @@ def pose_check(uid,old,new,first):
         if name in ('07 View','08 Sight'):continue
         assert np.array_equal(new.world[:,new.names[name]],first.world[:,i]),(uid,name,'foreground')
     idx=[o['name'] for o in old.nodes if o['name'].startswith(uid+' ')
-         and o['name'].endswith((' · Weapon',' · Feed',' · Slide',' · Pin'))]
+         and o['name'].endswith((' · Weapon',' · Feed',' · Slide',' · Pin',' · StringA',' · StringB',' · Spare'))]
     assert idx
     aligned=[]
     strict=[]
@@ -171,6 +172,19 @@ def pose_check(uid,old,new,first):
                 max_delta_t=float(dist.max()),max_delta_matrix=float(errors.max()),
                 max_unchanged_matrix=float(errors[strict].max()) if uid not in ('A113','C032') else None)
 
+def paired_cues(uid,old,new):
+    result={}
+    for side,suffix in (('右',''),('左','.001')):
+        a=old.world[:,old.names[uid+' Shot'+suffix]]
+        b=new.world[:,new.names[uid+' '+side+' 光效 · 碎光 · '+side]]
+        def events(channel):
+            return (1+np.flatnonzero(np.linalg.norm(channel[:,:3,0],axis=1)>.001)).tolist()
+        assert events(a)==events(b) and events(b),(uid,side)
+        assert np.max(np.abs(a[:,:3,3]-b[:,:3,3]))<.000025,(uid,side,'anchor')
+        result[side]=events(b)
+    assert not set(result['左']).intersection(result['右'])
+    return result
+
 def check(root,uid):
     doc=json.loads((root/'reports'/(uid+'.json')).read_text(encoding='utf8'))
     for item in doc['files'].values():
@@ -194,13 +208,18 @@ def check(root,uid):
     new=Clip(root/'playback'/(uid+'.glb'))
     first=Clip(root/'foreglb'/(uid+'.glb'))
     assert effects(first)==effects(new)
+    if uid in OVERRIDES:
+        profile=first.doc['asset']['extras']['framing']
+        assert profile==doc['foreglb']['framing']
+        assert all(profile[k]==v for k,v in OVERRIDES[uid].items())
     assert textures(model)==textures(show)==textures(new)==textures(first)
-    if uid in ('A002','A012','A009','A093','C035','B003','B013','C032','D001','D010'):assert textures(model)
+    if uid in ('A002','A012','A009','A093','C035','B003','B013','C032','D001','D010','A117','B036','C002','A125','A086'):assert textures(model)
     maps=charts(model)
     assert maps==charts(show)==charts(new)==charts(first),(uid,'finish coordinates')
     return dict(id=uid,frames=new.length,takes=len(new.takes),joints=len(new.joints),
                 **pose_check(uid,old,new,first),preview_fx=effects(show),held_fx=effects(new),
                 textures=list(textures(model)),textured_surfaces=len(maps),
+                **({'cues':paired_cues(uid,old,new)} if uid in ('A086','B013') else {}),
                 **({'slash_hold':saw_hold(new)} if uid=='C032' else {}))
 
 if __name__=='__main__':

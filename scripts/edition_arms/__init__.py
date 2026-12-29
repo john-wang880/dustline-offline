@@ -13,11 +13,13 @@ from .loom import Design, display, performance, g, motion, V, ZERO
 
 DESIGNS={'A069':'storm','A113':'drake','A034':'ice','A120':'halo','A097':'rift',
          'A002':'common_ak','A012':'common_m4','A009':'moor','A093':'tyrant','C035':'twins',
-         'C032':'saw','B003':'nickel','B013':'eclipse','D001':'orbit','D010':'lantern'}
+         'C032':'saw','B003':'nickel','B013':'eclipse','D001':'orbit','D010':'lantern',
+         'C002':'monsoon','B036':'viper','A117':'equinox','A125':'selene','A086':'shoal'}
 
-def draft(uid,animated):
+def draft(uid,animated,attached=False):
     module=import_module('.'+DESIGNS[uid],__name__)
     d=Design(uid,animated)
+    d.attached=attached
     d.title=module.TITLE
     module.draw(d)
     assert set(d.tracks)<={key for _,key in g.state.parts}
@@ -188,8 +190,13 @@ def studio(uid,animated):
             child.empty_display_size=.012
             tools.objects.link(child)
             child.parent=root
+            # Viper's sidearm is staged above the knife. The other pairs
+            # place the right-hand member lower in their display layouts.
+            sign=-m.side if uid=='B036' else m.side
+            offset=1.037*sign if uid=='B036' else 0.
+            child.location.z=offset*.01
             if beats:
-                track=[g.transform(0,0,m.side*b.charge*2.41,ry=9.31*b.charge) for b in beats]
+                track=[g.transform(0,0,offset+sign*b.charge*2.41,ry=9.31*b.charge) for b in beats]
                 anode(child,range(1,len(beats)+1),track)
             assemble([(h,o) for h,o in pairs if h==m.label],d,tools,fx,beats,child)
     text=bpy.data.texts.new('说明.txt')
@@ -217,7 +224,7 @@ def studio(uid,animated):
 def dress(book,samples,tools,fx):
     """Call once on a fresh equip.create result. Preserve rig and pivotal tracks."""
     uid=book.main.uid
-    d=draft(uid,True)
+    d=draft(uid,True,attached=True)
     for m,expected in zip(book.mounts,d.mounts,strict=True):
         assert m.mag==expected.mag and m.matrix==expected.matrix
         for key in ('tip','support','center'):
@@ -227,7 +234,7 @@ def dress(book,samples,tools,fx):
         if o.type=='MESH' and (o.get('目录编号')==uid or o.parent in decorative):
             bpy.data.objects.remove(o,do_unlink=True)
     for o in list(fx.objects):
-        if o.type=='MESH' and (o.name.startswith((uid+' Shot','C035 Sweep','C032 Sweep','D001 Ring','D010 Ring'))):
+        if o.type=='MESH' and (o.name.startswith((uid+' Shot','C035 Sweep','C032 Sweep','D001 Ring','D010 Ring','B036 Sweep','C002 Sweep','A117 蓄力'))):
             bpy.data.objects.remove(o,do_unlink=True)
     if uid=='A093':
         from .tyrant import lower_cue
