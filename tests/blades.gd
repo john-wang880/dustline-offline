@@ -56,8 +56,10 @@ func check_melee():
 			expect(Vector2(tip.x,tip.y).length()<.05 and tip.z<-4.,id+" leading edge crosses sight")
 			if id=="flail":
 				expect(parts.hand.transform.is_equal_approx(parts.weight.transform),"chain taut at contact")
-		for n in 6: tick(1./HZ)
-		expect(absf(g.stamp_age())<.0001,id+" first stroke 100 ms after contact")
+		for n in 5: tick(1./HZ)
+		expect(g.stamp_age()<0.,id+" seal stays hidden for five ticks")
+		tick(1./HZ)
+		expect(g.stamp_age()==0.,id+" first stroke 100 ms after contact")
 		if id=="flail":
 			var part=g.arms.families[id]
 			expect(not part.hand.transform.is_equal_approx(part.weight.transform),"chain follows the grip on recovery")

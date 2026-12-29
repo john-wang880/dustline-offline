@@ -22,9 +22,10 @@ func setup():
 	var flags=OS.get_cmdline_user_args()
 	g.series.size=16 if "16" in flags else 12
 	var city="night" in flags or "city" in flags
-	if "pass" in flags or "quarry" in flags:
-		g.select_arena("pass" if "pass" in flags else "quarry")
-	else: g.change_map(not (city or "fort" in flags),city)
+	var key="city" if city else "depot"
+	for candidate in flags:
+		if candidate in g.MAPS: key=candidate
+	g.select_arena(key)
 	if city and g.daylight==("night" in flags): g.cycle_light()
 	g.initial_team=0
 	g.bags=g.Kit.BASES.duplicate(true)
@@ -35,6 +36,7 @@ func load_round():
 	g.ultimate=round_index>=4 or round_index%2==1
 	seed_value=SEEDS[round_index]
 	seed(seed_value)
+	g.ballistics.rng.seed=17788+seed_value
 	g.start()
 	frames=0
 	waiting.clear()

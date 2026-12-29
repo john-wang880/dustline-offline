@@ -1677,7 +1677,9 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			if ultimate and not finale: serum=SERUM_TIME
 
 func stamp_age() -> float:
-	return clock-slash_time-Blade.STAMP_DELAY
+	# Six 60 Hz ticks may undershoot the exact audio cue by a few ulps.
+	var age=clock-slash_time-Blade.STAMP_DELAY
+	return 0. if absf(age)<1.e-8 else age
 
 func reward(action,via,critical=false,blade_finish=false):
 	combo=combo+1 if clock-last_kill<4.2 else 1
