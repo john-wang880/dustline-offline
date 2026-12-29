@@ -57,6 +57,7 @@ class Draw:
         assert self.bank.shape[1]<=256,self.bank.shape
         # 3+3+4+4+4+4+3 floats shared by both passes.
         arrays=[];solid=[];blend=[];start=0
+        charts=[];self.texcoords=None
         self.lights=[];self.regions=[]
         for i,skin,material,attr,tri in clip.primitives():
             name=clip.nodes[i]['name']
@@ -73,6 +74,13 @@ class Draw:
             ar[:,:3]=pts;ar[:,3:6]=attr['NORMAL'];ar[:,6:10]=col
             if 'COLOR_0' in attr:ar[:,6:10]*=attr['COLOR_0']
             ar[:,10:13]=emission;ar[:,13]=metal
+            if 'baseColorTexture' in pbr:
+                texture=pbr['baseColorTexture']
+                image=clip.doc['textures'][texture['index']]['source']
+                uv=attr['TEXCOORD_%d'%texture.get('texCoord',0)]
+                assert uv.shape==(count,2) and np.isfinite(uv).all()
+                assert 0<=image<len(clip.doc['images'])<=8
+                charts.append((start,uv,image))
             if skin:
                 ar[:,14:18]=attr['WEIGHTS_0'];ar[:,18:22]=attr['JOINTS_0']
             else:
@@ -85,12 +93,27 @@ class Draw:
             else:solid.append(tri.astype(np.uint32)+start)
             start+=count
         self.vertices=np.concatenate(arrays)
+        if charts:
+            self.texcoords=np.zeros((len(self.vertices),3),np.float32)
+            for offset,uv,idx in charts:
+                arr=self.texcoords[offset:offset+len(uv)]
+                arr[:,:2]=uv
+                arr[:,2]=idx+1
         self.opaque=np.concatenate(solid)
         self.alpha=np.concatenate(blend) if blend else None
         self.light_sources=self.lighting()
     def lighting(self):
         output=[]
+        # Paired props carry separate one-frame muzzle anchors. Their visible
+        # trails can overlap on the intervening frame. Neither the centre of
+        # the trails nor the glow of the other hand is a shot marker.
+        muzzles={i+self.skin_count for i,node in enumerate(self.clip.nodes)
+                 if node.get('name','').endswith(('光效 · 碎光 · 左','光效 · 碎光 · 右'))}
+        if muzzles:assert len(muzzles)==2,(self.clip.code,muzzles)
         for k,p,c in self.lights:
+            if muzzles:
+                if k not in muzzles:continue
+                p=np.zeros(3,dtype='f')
             tf=self.bank[:,k];mag=np.linalg.norm(tf[:,:3,0],axis=1)
             if mag.min()>.03:continue
             strength=np.minimum(1.,mag)
@@ -122,4 +145,3 @@ class Draw:
         ar[:,:3]=[[-100,-.004,-100],[-100,-.004,100],[100,-.004,100],[100,-.004,-100]]
         ar[:,4]=1.;ar[:,9]=1.;ar[:,24]=-1
         return ar,np.array([0,1,2,2,3,0],np.uint32)
-

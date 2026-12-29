@@ -129,6 +129,8 @@ function ArchiveCompare({$,rows,groups,element,press,picture,hasModel,root,binar
         if (mesh.parts.length!==r.parts || mesh.triangles.length!==r.triangles*3) throw Error('模型信息与清单不匹配。');
         return mesh;
       });
+      await Promise.all(meshes.map(mesh=>ArchiveSurfaces.prepare(mesh.maps)));
+      if (serial!==epoch || !dialog.open) return;
       for (let i=0;i<2;i++) {
         if (!views[i]) views[i]=new ArmoryView.Viewer(sides[i].canvas);
         views[i].peer=null;

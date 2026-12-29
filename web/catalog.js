@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const {mode,tracks,rows,groups,pics,effects,effectNames,movies,game} = JSON.parse($('data').textContent);
+  const {mode,tracks,rows,groups,embedded={},pics,effects,effectNames,movies,game} = JSON.parse($('data').textContent);
   $('data').remove();
   const lookup = new Map(rows.map(item => [item.id,item]));
   const desktop = mode==='project';
@@ -14,10 +14,10 @@
   }
   const local = !['https:','http:'].includes(location.protocol);
   const folder = !packed && (local || !desktop);
-  const hasModel = key => packed || (desktop && !local) || files.has(key);
+  const hasModel = key => packed || !!embedded[key] || (desktop && !local) || files.has(key);
   const picture = key => pics[key] || 'renders/'+key+'.webp';
   const effect=key=>effects[key];
-  const glb = key => 'glb/'+key+'.glb';
+  const glb = key => (lookup.get(key).fileRoot||'')+'glb/'+key+'.glb';
   const names = {图鉴:'图鉴记录',补录:'公告补录',形态:'附加形态',旁证:'装备道具',待核:'年份待核'};
   const main = item => ['图鉴','补录'].includes(item.evidence);
   const root = item => item.parents.at(-1) || item.id;
@@ -60,6 +60,12 @@
     '解压整个文件夹后打开 index.html，点击 3D 即可预览，也能直接下载 GLB。请保留同目录的 models 文件夹。' :
     folder ? '在详情页点「选择 GLB 目录」，选中解压后的 glb 文件夹。文件仅在本机读取，需与本版图鉴配套。' :
     '点击 3D 可直接查看模型。点击下载 GLB 保存当前条目。';
+  const upgraded=count(r=>r.edition===2);
+  if(upgraded){
+    $('which').add(new Option('精修版 · '+upgraded,'edition'));
+    $('scope').textContent+=' 其中 '+upgraded+' 件可在「精修版」中单独筛选。';
+    if(Object.keys(embedded).length)$('help3d').textContent='精修版条目已内置三维模型和特效影片，可直接点「3D」。其余条目可通过「选择 GLB 目录」读取本机文件。';
+  }
   const hero=lookup.get('A120') || rows[0];
   $('hero').src=picture(hero.id);
   $('hero').alt=hero.name;
@@ -103,7 +109,7 @@
     const period=$('period').value, group=$('group').value, which=$('which').value;
     const matches=rows.filter(r => {
       if (period && r.period!==period) return false;
-      if (which && (which==='main'? !main(r) : r.evidence!==which)) return false;
+      if (which && (which==='edition'?r.edition!==2:which==='main'? !main(r) : r.evidence!==which)) return false;
       const values=index.get(r.id);
       return terms.every(key => values.some(v => v.includes(key)));
     });
@@ -218,9 +224,9 @@
       const file=files.get(r.id);
       if (file.size!==r.bytes) throw Error('这件 GLB 的版本与图鉴不符，请选择同一版本的 glb 目录。');
       buffer=await file.arrayBuffer();
-    } else if (packed) {
+    } else if (packed||embedded[r.id]) {
       if (!globalThis.DecompressionStream) throw Error('请用支持 gzip 解压的新版本浏览器打开。');
-      const payload=atob(await packet(r.id));
+      const payload=atob(embedded[r.id] || await packet(r.id));
       const bytes=new Uint8Array(payload.length);
       for (let i=0; i<bytes.length; i++) bytes[i]=payload.charCodeAt(i);
       const zip=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -337,6 +343,8 @@
       if (ticket!==epoch || !reader.open) return;
       if (!viewer) viewer=new ArmoryView.Viewer($('model'));
       const mesh=viewer.mesh?.id===item.id ? viewer.mesh : ArmoryView.parse(buffer,item.id);
+      await ArchiveSurfaces.prepare(mesh.maps);
+      if (ticket!==epoch || !reader.open) return;
       if (mesh.triangles.length/3!==item.triangles || mesh.parts.length!==item.parts) throw Error('部件与图鉴记录不匹配。');
       status('');
       details(true);
@@ -355,15 +363,17 @@
   }
   function links(r) {
     $('studioFile').hidden=!desktop;
-    $('studioFile').href='studio/'+r.chapter+'/'+encodeURIComponent(r.studio);
+    $('studioFile').href=r.fileRoot?r.fileRoot+'studio/'+r.studio:'studio/'+r.chapter+'/'+encodeURIComponent(r.studio);
     $('studioFile').download=r.studio;
-    $('studioFile').title=r.studio+' · 5 个静态视角';
+    $('studioFile').title=r.studio+(r.fileRoot?' · 精修版':' · 5 个静态视角');
     $('fxFile').hidden=!desktop;
-    $('fxFile').href='action/'+r.chapter+'/'+r.id+'%20FX.blend';
+    $('fxFile').href=r.fileRoot?r.fileRoot+'action/'+r.id+'.blend':'action/'+r.chapter+'/'+r.id+'%20FX.blend';
     $('fxFile').download=r.id+' FX.blend';
     $('book').hidden=!desktop;
-    $('book').href='library/'+r.chapter+'.blend';
-    $('book').download=r.chapter+'.blend';
+    $('book').href=r.fileRoot?r.fileRoot+'equipped/'+r.id+'.blend':'library/'+r.chapter+'.blend';
+    $('book').textContent=r.fileRoot?'持械 .blend':'整册 .blend';
+    $('book').title=r.fileRoot?'精修武器与完整持械动作':'下载 Blender 分册';
+    $('book').download=(r.fileRoot?r.id+' Equipped':r.chapter)+'.blend';
     const save=$('save');
     save.download=r.id+'.glb';
     save.title=r.id+'.glb · '+(r.bytes/1048576).toFixed(2)+' MiB';
@@ -372,10 +382,10 @@
     else save.href='#';
     $('locate').hidden=!folder;
     $('locate').textContent=files.size?'更换 GLB 目录':'选择 GLB 目录';
-    $('fileNote').textContent=folder
+    $('fileNote').textContent=embedded[r.id]?'已内置精修版 GLB，可直接旋转、对照或下载。':folder
       ? files.has(r.id) ? '已在本机识别 '+files.size+' 个配套文件。' :
         files.size ? '当前目录缺少 '+r.id+'.glb。' : '选择解压后的 glb 文件夹即可预览 3D，所有文件仅在本机读取。'
-      : 'GLB · '+(r.bytes/1048576).toFixed(2)+' MiB · '+(packed?'可离线下载单件':'单件含 5 个静态视角，整册含分类陈列页');
+      : 'GLB · '+(r.bytes/1048576).toFixed(2)+' MiB · '+(packed?'可离线下载单件':r.fileRoot?'精修版 · 可另下载持械动作场景':'单件含 5 个静态视角，整册含分类陈列页');
   }
   $('save').onclick=async e => {
     if (desktop) return;
@@ -409,7 +419,7 @@
     $('name').textContent=item.name;
     $('aliases').textContent=item.aliases.length ? '别名  '+item.aliases.join('  /  ') : '';
     $('notes').textContent=item.design+(item.note?'  '+item.note:'');
-    const tags=[item.group, item.period==='待核' ? '' : item.period, names[item.evidence]];
+    const tags=[item.edition===2?'精修版':'',item.group, item.period==='待核' ? '' : item.period, names[item.evidence]];
     $('tags').replaceChildren(...tags.filter(Boolean).map(x => element('span',x==='年份待核'?'chip pending':'chip',x)));
     $('product').src=picture(item.id);
     $('product').alt=item.name+' · Blender 渲染图';
@@ -426,6 +436,7 @@
     $('fxStill').hidden=!effect(item.id);$('motionStart').hidden=!movies[item.id];
     if(w?.mag)fact('弹量',w.mag+(w.reserve?' / '+w.reserve:'')+' · '+w.ammoSource);
     if(w?.score.accuracy)fact('精准 / 稳定',w.score.accuracy+' / '+w.score.stability+(w.scoreId===w.id?'':' · 估值'));
+    if(item.edition===2)fact('动态部件',item.moving+' 个活动件 · '+item.effectObjects+' 个特效对象');
     fact('大图位置',item.plate);
     fact('场景',item.chapter.slice(0,2)+'  '+item.group+' / '+pad(item.page));
     fact('网格',item.parts+' 个部件 · '+item.materials+' 种材质');

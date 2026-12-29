@@ -28,7 +28,16 @@ def verify(file,width,height,frames,decode):
         if file.parent.name=='motion':assert seq[0]!=seq[16],file
     return file.stat().st_size
 
-def expected(group,edition=None):
+def expected(group,edition=None,arms=None):
+    if arms:
+        from arm_updates import reports
+        if edition or group=='skills':raise ValueError('Select one source for the appropriate movie group')
+        directory='actionglb' if group=='motion' else 'playback'
+        for uid,r in reports(arms).items():
+            glb=r['files'][directory]
+            stop=48 if group=='motion' else r['held']['frames']
+            yield uid,r['name'],arms/glb['path'],glb['sha256'],'Preview',1,stop
+        return
     from revision_set import performances
     if edition and group=='motion':raise ValueError('Use a character movie group with --edition')
     if group=='motion':
@@ -57,13 +66,15 @@ def report(path):
 
 def check(args):
     group=args.group
-    root=args.edition or ROOT
+    if args.edition:args.edition=args.edition.resolve(strict=True)
+    if args.arms:args.arms=args.arms.resolve(strict=True)
+    root=args.arms or args.edition or ROOT
     source=args.source or root/group
     target=args.out or root/'catalog'/(group+'.csv')
     cached=report(target) if target.exists() and (args.resume or not args.reports) else {}
     rows=[]
-    all_movies=list(expected(group,args.edition))
-    assert len(all_movies)==(8 if args.edition else {'cinema':295,'motion':334,'skills':8}[group])
+    all_movies=list(expected(group,args.edition,args.arms))
+    if not args.arms:assert len(all_movies)==(8 if args.edition else {'cinema':295,'motion':334,'skills':8}[group])
     for uid,name,scene,original,key,first,last in all_movies:
         movie=source/(uid+'.mp4')
         info=args.reports/(uid+'.json') if args.reports else None
@@ -74,7 +85,7 @@ def check(args):
         if info:
             meta=json.loads(info.read_text())
             assert meta['id']==uid and meta['frames']==count and sha==meta['sha256_video'],uid
-            if group=='motion':
+            if group=='motion' and not args.arms:
                 assert meta['sha256_scene']==original and key==meta['effect'] and meta['name']==name
                 seq=meta['reuse']
                 assert len(seq)==count and seq[0]==seq[-1]==1 and seq[16]==17
@@ -120,6 +131,6 @@ def check(args):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('group',choices=['motion','cinema','skills'])
-    for k in ('reports','out','source','edition'):p.add_argument('--'+k,type=Path)
+    for k in ('reports','out','source','edition','arms'):p.add_argument('--'+k,type=Path)
     for k in ('partial','decode','resume'):p.add_argument('--'+k,action='store_true')
     check(p.parse_args())

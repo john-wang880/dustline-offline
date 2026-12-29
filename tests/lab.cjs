@@ -19,12 +19,12 @@ async function test(){
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,156))});
   await page.route('**/*',async r=>{
    let req=r.request(),u=new URL(req.url()),k=u.pathname.slice(1);
-   if(u.host==='archive.invalid'&&req.method()==='GET'&&/^(?:(?:effects|renders)\/[ABCDHEF]\d{3}\.webp|motion\/[ABCDHEF]\d{3}\.mp4)$/.test(k)){
+   if(u.host==='archive.invalid'&&req.method()==='GET'&&/^(?:editions\/02\/arms\/)?(?:(?:effects|renders|flashes)\/[ABCDHEF]\d{3}\.webp|motion\/[ABCDHEF]\d{3}\.mp4)$/.test(k)){
       let data=fs.readFileSync(path.join(dir,k));
       await r.fulfill({status:200,body:data,contentType:k.endsWith('.mp4')?'video/mp4':'image/webp'});
    }else{errors.push('blocked '+u.href.slice(0,100));await r.abort()}
   });
-  await page.setContent(html.replace('<head>','<head><base href="https://archive.invalid/">'),{waitUntil:'domcontentloaded',timeout:120000});
+  await require('./archive_fixture.cjs')(page,html.replace('<head>','<head><base href="https://archive.invalid/">'));
   const shot=name=>page.screenshot({animations:'disabled',path:path.join(out,mode+'-'+name+'.png')});
   const txt=id=>page.textContent('#'+id);
   const click=id=>page.click('#'+id);
@@ -98,7 +98,7 @@ async function test(){
   await click('labClose');await page.fill('#query','A069');
   await page.click('.tile[data-id="A069"]');await click('fxStill');
   await page.locator('#product').evaluate(i=>i.decode());
-  assert.match(await txt('hint'),/电弧冲击/);await shot('fx');
+  assert.match(await txt('hint'),rows.find(r=>r.id==='A069').edition?/云雷/:/电弧冲击/);await shot('fx');
   if(movies.A069){
     await click('motionStart');
     await page.waitForFunction(()=>document.querySelector('#motion').currentTime>.04||document.querySelector('#message').textContent.includes('播放器'));

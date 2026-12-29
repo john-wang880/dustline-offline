@@ -65,6 +65,8 @@ class Labels:
                 if code in BASE:
                     r=BASE[code];q=r['弹匣']
                     if q and q!='0':details=('弹量   '+q+' / '+r['备弹'],'装填   '+r['换弹方式'])
+                    if code.startswith('D'):details=('投掷道具','用后耗尽')
+                    if code=='C032':details=('持续锯击','停用回充')
             else:
                 row=PROPS[code];details=(row['角色编号']+'   '+row['本版代号'],'持械动作展示')
         t(a,b,32,40,'ARCHIVE   /   16',23,'m',teal)
@@ -90,13 +92,27 @@ class Labels:
         return f'{code} {name}'
 def run(args):
     mode=args.mode
+    arm_entries={}
+    take_table=table('segments.csv')
+    if args.arms:
+        from arm_updates import reports,segments as revised_segments,arm_rows,equipped
+        if mode not in ['fx','weapons','equipped','demo']:
+            raise ValueError('Choose a weapon or equipped reel for --arms')
+        args.arms=args.arms.resolve(strict=True)
+        arm_entries=reports(args.arms)
+        take_table=revised_segments(arm_entries)
+        ROWS.update({r['id']:r for r in arm_rows(args.arms,arm_entries)})
+        PROPS.update({r['道具编号']:r for r in equipped(args.arms,arm_entries)})
+        FX.update({uid:r['fx']['work'] for uid,r in arm_entries.items()})
     modeids={'skills':list(PROFILES),'mutants':list(PROFILES),'people':list(ROLES),'demo':DEMO,
        'equipped':sorted(PROPS),'fx':PICKS,
        'weapons':sorted(ITEMS,key=lambda k:(CHAPTERS.index(ITEMS[k]['group']),k))}
-    ids=args.only.split(',') if args.only else modeids[mode]
+    ids=args.only.split(',') if args.only else (list(arm_entries) or modeids[mode])
+    assert ids and len(set(ids))==len(ids)
+    if args.arms:assert set(ids).issubset(arm_entries)
     overlays=Labels();entries=[];atframe=0;args.out.parent.mkdir(parents=True,exist_ok=True)
     segments={}
-    for part in table('segments.csv'):
+    for part in take_table:
         segments.setdefault(part['编号'],[]).append({'title':part['动作名称'],'start':int(part['起始帧']),'end':int(part['结束帧'])})
     chapters=[';FFMETADATA1','title=Archive 16 / '+mode]
     parts=[]
@@ -146,4 +162,5 @@ if __name__=='__main__':
     ap.add_argument('mode',choices=['skills','mutants','people','demo','equipped','fx','weapons'])
     ap.add_argument('--source',type=Path,required=True)
     ap.add_argument('--out',type=Path,required=True);ap.add_argument('--only',default='')
+    ap.add_argument('--arms',type=Path)
     run(ap.parse_args())

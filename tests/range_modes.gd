@@ -450,12 +450,26 @@ func dual() -> void:
             continue
         page.select_weapon(id)
         page.relocate(1)
+        var anchors: Array=page.avatar.model.find_children("*碎光*","Node3D",true,false)
         for hand in 2:
             tap("right" if hand and item.leftRight else "left")
             var pos: Vector2=page.arms.camera.unproject_position(page.arms.pulse.global_position)
             check(page.arms.pulse.visible and (pos.x<page.arms.view.size.x*0.5)==(hand==0),"flash side "+str(hand))
             var traces: Array=page.fx.sparks.filter(func(fx): return fx.kind=="trace")
             check(traces.size()==int(item.pellets) and traces.all(func(p): return p.hand==hand and p.fixed),"trace side "+str(hand))
+            if anchors.size()==2 and traces:
+                # Bone attachments finish updating after the pose is set.
+                # Compare a real active muzzle to its recorded light and ray.
+                await process_frame
+                await process_frame
+                var active:=anchors.filter(func(n): return n.global_basis.get_scale().length_squared()>0.00001)
+                check(active.size()==1,"one physical muzzle")
+                if active.size()==1:
+                    var tip: Vector3=active[0].global_position
+                    check(tip.distance_to(page.arms.pulse.global_position)<0.001,"muzzle position")
+                    var point: Vector2=page.arms.camera.unproject_position(tip)
+                    point=point/Vector2(page.arms.view.size)*Vector2(1280,800)
+                    check(point.distance_to(page.camera.unproject_position(traces[0].from))<0.8,"muzzle projection")
             if id in ["A086","B013"]:
                 await sample(id+("-left" if hand==0 else "-right"))
             page.step(1.0)

@@ -105,3 +105,29 @@ godot4 --path integration/godot --rendering-method gl_compatibility --script "$P
 godot4 --path integration/godot --rendering-method gl_compatibility --script "$PWD/tests/range_framing.gd" -- --root="$PWD" --capture="$PWD/range-check"
 godot4 --path integration/godot --rendering-method gl_compatibility --disable-vsync --script "$PWD/tests/range_perf.gd" -- --root="$PWD" --frames=120
 ```
+
+## 复现演示短片
+
+仓库中的 `tests/range_movie.gd` 通过训练场自身的移动、瞄准和按键接口执行下表动作。镜头切换时重新装备。每个镜头以 1/24 秒固定步长推进模拟，渲染后只读取本项目视口。切换模型时先预热三帧，预热期间既不推进时间也不写入视频。无需录屏或录音。
+
+| 片内帧号，从 0 开始 | 武器与对手 | 主要输入 |
+|---|---|---|
+| 0–143 | A002 · V005 | 向前奔跑，点射胸部和头部，按 R 换弹。按 G 展盾，比较胸部和腿部。 |
+| 144–239 | A009 · V003 | 在 18 米处右键切入两档瞄准，左键点射，退镜再射。 |
+| 240–335 | A097 · V004 | 向左移动，观察近准星和偏离准星的霰弹。按 G 隐身。 |
+| 336–419 | A093 · V001 | 右键打出下挂霰弹，按住左键连发，按 G 让对手暴走。 |
+| 420–515 | A086 · V002 | 向右移动，按 G 触发咆哮，交替按左右键独立开火。 |
+| 516–587 | D011 · V006 | 松手投出，等两响结束后按 R 补充。 |
+| 588–695 | D019 · V005 | 投出后按 G 开盾，等待延时引爆。 |
+| 696–863 | A120 · V007、V008 | G 开护盾，E 进化，G 切换射线，T 攻击。最后按 P、F 释放武器技能。 |
+
+复现时使用含上表全部动作的 Range 包，原演示使用 Range-II-01。换包会随模型与规则调整画面和数值。需要支持 OpenGL 的显示环境和带 `libx264` 的 FFmpeg。可用独立虚拟显示器。以下命令在仓库根目录运行，将 `bundle` 指向解压后的 `Archive16` 目录。首条 Godot 命令只校验输入流程，无需显卡和编码器。
+
+```sh
+bundle=/absolute/path/to/Archive16
+mkdir -p "$PWD/range-check"
+godot4 --headless --path "$bundle/integration/godot" --script "$PWD/tests/range_movie.gd" -- --root="$bundle" --check
+godot4 --path "$bundle/integration/godot" --rendering-method gl_compatibility --fixed-fps 24 --disable-vsync --audio-driver Dummy --script "$PWD/tests/range_movie.gd" -- --root="$bundle" --ffmpeg="$(command -v ffmpeg)" --mp4="$PWD/range-check/training.mp4"
+```
+
+输出为 1280 × 800、24 帧每秒的无声 H.264 视频和同名 CSV，共 36 秒、864 帧。CSV 逐帧记录按键、武器、目标、镜头内时间、距离、弹量、倍率、动作和伤害。每次运行使用新的输出文件名。末尾加 `--preview` 仅记录前 2 秒。编码器通过管道接收图像，无需将全部帧保存为图片。脚本不测量显卡的实时帧率。

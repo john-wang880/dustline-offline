@@ -6,21 +6,29 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const directory = path.resolve(__dirname,'..');
+require('../web/surfaces.js');
 require('../web/viewer.js');
 const {parse,rotation,frame} = globalThis.ArmoryView;
 const page = process.argv[2] || path.join(directory,'index.html');
 const m = readFileSync(page,'utf8').match(/<script type="application\/json" id="data">(.*?)<\/script>/s);
 assert(m);
-const {rows,mode,pics,groups}=JSON.parse(m[1]);
+const {rows,mode,pics,groups,embedded={}}=JSON.parse(m[1]);
 const sum={files:0,parts:0,pointCount:0,triangles:0,images:0};
 const raw = data => data.buffer.slice(data.byteOffset, data.byteOffset+data.byteLength);
 const hash = data => crypto.createHash('sha256').update(data).digest('hex');
 for (const r of rows) {
-  const bytes = readFileSync(path.join(directory,'glb',r.id+'.glb'));
+  const base=r.fileRoot||'';
+  if (base) assert.equal(base,'editions/02/arms/');
+  const bytes = readFileSync(path.join(directory,base,'glb',r.id+'.glb'));
+  if(embedded[r.id]){
+    assert.equal(mode,'single');
+    assert.equal(zlib.gunzipSync(Buffer.from(embedded[r.id],'base64')).compare(bytes),0,r.id);
+  }
   assert.equal(hash(bytes),r.sha256);
   assert.equal(bytes.length,r.bytes);
   if(mode==='project') {
-    for (const relative of ['studio/'+r.chapter+'/'+r.studio, 'library/'+r.chapter+'.blend', 'complete/Archive16.blend']) {
+    for (const relative of (base?[base+'studio/'+r.studio,base+'action/'+r.id+'.blend',base+'equipped/'+r.id+'.blend']:
+        ['studio/'+r.chapter+'/'+r.studio, 'library/'+r.chapter+'.blend', 'complete/Archive16.blend'])) {
       assert(require('node:fs').statSync(path.join(path.dirname(page),relative)).size>8000,relative);
     }
   }
@@ -32,7 +40,7 @@ for (const r of rows) {
     const unpacked=zlib.gunzipSync(Buffer.from(match[2],'base64'));
     assert.equal(unpacked.compare(bytes),0,r.id);
   }
-  const cover=mode==='project' ? readFileSync(path.join(path.dirname(page),'renders',r.id+'.webp')) :
+  const cover=mode==='project' ? readFileSync(path.join(path.dirname(page),pics[r.id]||'renders/'+r.id+'.webp')) :
     Buffer.from(pics[r.id].split(',')[1],'base64');
   assert.equal(cover.toString('ascii',8,12),'WEBP');
   sum.images++;

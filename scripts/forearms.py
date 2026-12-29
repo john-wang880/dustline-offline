@@ -89,7 +89,7 @@ def compare(actual,values):
     return max(errors)
 
 
-def verify(uid,file,profile,deep=False):
+def verify(uid,file,profile,deep=False,complete=False):
     bpy.ops.wm.open_mainfile(filepath=str(file),load_ui=True,use_scripts=False)
     sc=bpy.context.scene
     assert sc['archive16_id']==uid and sc['archive16_variant']=='gear' and sc['archive16_fps']
@@ -121,6 +121,7 @@ def verify(uid,file,profile,deep=False):
     if 'reload' in cuts:
         a,b=cuts['reload']
         f.update(range(a,b+1) if deep else (a,a+(b-a)//6,(a+b)//2,b-(b-a)//10,b))
+    if complete:f=set(range(1,sc.frame_end+1))
     peak=0.
     for frame in sorted(f):
         sc.frame_set(frame)
@@ -159,6 +160,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out',type=Path,required=True)
     p.add_argument('--report',type=Path)
+    p.add_argument('--arms',type=Path,help='Reopen edition foregrounds, using the exact matching presets and poses')
     p.add_argument('--only')
     p.add_argument('--verify',action='store_true')
     p.add_argument('--deep',action='store_true')
@@ -180,15 +182,28 @@ def main():
         for text in args.shots.split(','):
             uid,frame,slot=text.split('-')
             shots.setdefault(uid,[]).append((int(frame),slot))
-    codes=args.only.split(',') if args.only else sorted(shots or STOCK)
+    revised={}
+    if args.arms:
+        from arm_updates import reports,arm_rows
+        args.arms=args.arms.resolve(strict=True)
+        assert args.verify and out==args.arms/'foreground'
+        revised=reports(args.arms)
+        RECORDS.update({r['id']:r for r in arm_rows(args.arms,revised)})
+    codes=args.only.split(',') if args.only else sorted(shots or revised or STOCK)
+    if args.arms:assert set(codes)<=set(revised)
     assert len(codes)==len(set(codes)) and set(codes)<=set(STOCK)
     rows=[]
     for i,uid in enumerate(codes,1):
         file=out/(uid+'.blend')
         profile=viewmodel.read(uid)
+        if uid in revised:profile=revised[uid]['foreglb'].get('framing',profile)
         if not args.verify and not (args.resume and file.is_file()):
             create(uid,file,profile)
-        row=verify(uid,file,profile,args.deep)
+        row=verify(uid,file,profile,args.deep,uid in revised)
+        if uid in revised:
+            info=revised[uid]
+            assert row['sha256']==info['files']['foreground']['sha256'],uid
+            assert row['camera_samples']==info['foreground']['camera_samples'],uid
         rows.append(row)
         print('FOREGROUND',i,len(codes),uid,row['camera_samples'],row['max_error'],flush=True)
         for frame,slot in shots.get(uid,()):

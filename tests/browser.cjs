@@ -10,7 +10,7 @@ const file=path.resolve(process.argv[2] || path.join(__dirname,'..','index.html'
 const dir=path.dirname(file);
 const out=process.argv[3] ? path.resolve(process.argv[3]) : null;
 const source=fs.readFileSync(file,'utf8');
-const {rows,mode,groups}=JSON.parse(source.match(/<script type="application\/json" id="data">(.*?)<\/script>/s)[1]);
+const {rows,mode,groups,embedded={}}=JSON.parse(source.match(/<script type="application\/json" id="data">(.*?)<\/script>/s)[1]);
 const counts=fn => rows.filter(fn).length;
 const name=id => rows.find(r=>r.id===id);
 const sha=data=>createHash('sha256').update(data).digest('hex');
@@ -31,7 +31,7 @@ async function run() {
       const u=new URL(request.url());
       const key=u.pathname.slice(1);
       if (u.host==='archive.invalid' && request.method()==='GET' &&
-          /^(models\/[A-H]\d{3}\.js|(?:renders|effects)\/[A-H]\d{3}\.webp)$/.test(key)) {
+          /^(?:editions\/02\/arms\/)?(models\/[A-H]\d{3}\.js|(?:renders|effects|flashes)\/[A-H]\d{3}\.webp)$/.test(key)) {
         await route.fulfill({status:200,body:fs.readFileSync(path.join(dir,key)),
           contentType:key.endsWith('.js')?'text/javascript':'image/webp'});
       } else {
@@ -40,7 +40,7 @@ async function run() {
       }
     });
     const fixture=source.replace('<head>','<head><base href="https://archive.invalid/">');
-    await page.setContent(fixture,{waitUntil:'domcontentloaded',timeout:120000});
+    await require('./archive_fixture.cjs')(page,fixture);
     const count=()=>page.locator('.tile').count();
     const mustFit=async selector=>{
       const delta=await page.locator(selector).evaluate(e=>e.scrollWidth-e.clientWidth);
@@ -78,6 +78,12 @@ async function run() {
     await mustFit('body');
     await shot('browse');
     console.log('RENDERED',mode,rows.length);
+    if(rows.some(r=>r.edition===2)){
+      await page.selectOption('#which','edition');
+      assert.equal(await count(),counts(r=>r.edition===2));
+      await page.selectOption('#which','');
+      assert.equal(await count(),rows.length);
+    }
     await page.click('#help');await waitFor('#info');await close();
     await page.click('#auditOpen');
     await waitFor('#audit');
@@ -215,15 +221,15 @@ async function run() {
     assert.equal(await page.getAttribute('#toStage','href'),mode==='project'?'stage.html':null);
     assert.equal(await page.getAttribute('#toEquip','href'),mode==='project'?'stage.html#A120':null);
     if (mode==='project') {
-      assert.equal(await page.getAttribute('#studioFile','download'),'A120 圣光骑士.blend');
-      assert.equal(decodeURIComponent(await page.getAttribute('#studioFile','href')),'studio/01_Rifles/A120 圣光骑士.blend');
-      assert.equal(await page.getAttribute('#book','href'),'library/01_Rifles.blend');
+      assert.equal(await page.getAttribute('#studioFile','download'),name('A120').studio);
+      assert.equal(decodeURIComponent(await page.getAttribute('#studioFile','href')),name('A120').edition?'editions/02/arms/studio/A120.blend':'studio/01_Rifles/A120 圣光骑士.blend');
+      assert.equal(await page.getAttribute('#book','href'),name('A120').edition?'editions/02/arms/equipped/A120.blend':'library/01_Rifles.blend');
       assert.equal(await page.getAttribute('#masterLink a','href'),'complete/Archive16.blend');
       await mustFit('#labSummary');
       await mustFit('.spread article .actions:not(#labSummary)');
     }
     await shot('item');
-    if (mode==='packed') {
+    if (mode==='packed'||embedded.A120) {
       const expected=name('A120').sha256;
       const [dl]=await Promise.all([page.waitForEvent('download'),page.click('#save')]);
       assert.equal(dl.suggestedFilename(),'A120.glb');
@@ -233,7 +239,7 @@ async function run() {
     } else {
       // Feed a synthetic local selection to the same input event handler without
       // needing any browser access to a directory on the host.
-      const glb=fs.readFileSync(path.join(__dirname,'../glb/A120.glb'));
+      const glb=fs.readFileSync(path.join(__dirname,'..',name('A120').fileRoot||'','glb/A120.glb'));
       await page.evaluate(data=>{
         const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
         const input=document.querySelector('#files');

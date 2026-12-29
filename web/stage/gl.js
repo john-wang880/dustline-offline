@@ -3,7 +3,7 @@
 (() => {
  'use strict';
  const R=globalThis.ArchiveRig;
- const attributes=['position','normal','color','energy','weights','joint','props'];
+ const attributes=['position','normal','color','energy','weights','joint','props','grain'];
  const widths=[3,3,4,4,4,4,3];
  const shaderList=/*#GLSL#*/{};
  function stage(canvas) {
@@ -23,7 +23,7 @@
    }
    function compile(key,type) {
      const shader=gl.createShader(type);
-     let s=shaderList[key].replace('#version 330','#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;');
+     let s=shaderList[key].replace('#version 330','#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;\nprecision highp sampler2DArray;');
      if(key==='pbr.frag'&&!hdr)s=s.replace('rgba=vec4(col,base.a);','rgba=vec4(col/(1.+col*.87),base.a);');
      gl.shaderSource(shader,s);gl.compileShader(shader);
      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
@@ -51,7 +51,7 @@
        set:(key,v)=>gl['uniform'+v.length+'fv'](locations[key],v)};
    }
    const p=create('skin.vert','pbr.frag',true);
-   p.int('shadow_map',5);
+   p.int('shadow_map',5);p.int('finishes',6);
    const z=create('skin.vert','depth.frag',true),blur=create('quad.vert','blur.frag');
    blur.int('image',0);
    const film=create('quad.vert','develop.frag');
@@ -122,7 +122,7 @@
      p.use();p.value('step_uv',1.07/D);check();
    }
    const bind=(unit,tex)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex)};
-   function batch(owner,vertices,solids,alpha=null) {
+   function batch(owner,vertices,solids,alpha=null,texCoords=null) {
      const vao=own(owner,'VertexArray');
      gl.bindVertexArray(vao);
      const buffer=own(owner,'Buffer');
@@ -132,6 +132,11 @@
      widths.forEach((width,idx)=>{
        gl.enableVertexAttribArray(idx);gl.vertexAttribPointer(idx,width,gl.FLOAT,false,100,offset);offset+=4*width;
      });
+     if(texCoords){
+       gl.bindBuffer(gl.ARRAY_BUFFER,own(owner,'Buffer'));
+       gl.bufferData(gl.ARRAY_BUFFER,texCoords,gl.STATIC_DRAW);
+       gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,3,gl.FLOAT,false,12,0);
+     }
      const idx=own(owner,'Buffer'),all=new Uint32Array(solids.length+(alpha?.length||0));
      all.set(solids);if(alpha)all.set(alpha,solids.length);
      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,all,gl.STATIC_DRAW);
@@ -148,7 +153,9 @@
    const floor=batch(life,plane,new Uint32Array([0,1,2,2,3,0]));
    function load(rig) {
      release(mesh);
-     actor=batch(mesh,rig.geo.v,rig.geo.solids,rig.geo.alpha);
+     const array=ArchiveSurfaces.upload(gl,rig.geo.maps);
+     mesh.push(()=>gl.deleteTexture(array));
+     actor=batch(mesh,rig.geo.v,rig.geo.solids,rig.geo.alpha,rig.geo.texCoords);
      current=rig;check();
    }
    const post=()=>gl.drawArrays(gl.TRIANGLES,0,3);

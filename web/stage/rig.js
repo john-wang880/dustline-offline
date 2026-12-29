@@ -103,10 +103,10 @@
      const unit=1/((2**(Type.BYTES_PER_ELEMENT*8))-1);
      return Float32Array.from(values,x=>unit*x);
    }
-   return {data,read};
+   return {data,read,maps:ArchiveSurfaces.read(data,blob,at)};
  }
  function rig(buffer,code,buildGeometry=true) {
-   const {data:g,read}=unpack(buffer);
+   const {data:g,read,maps}=unpack(buffer);
    const meta=g.asset.extras,seq=g.animations[0],skin=g.skins[0];
    requireIt(meta.id===code&&meta.fps===24&&seq.name==='Preview'&&g.skins.length===1);
    const count=meta.takes.at(-1).end,total=g.nodes.length+skin.joints.length;
@@ -166,11 +166,11 @@
      }
      return {bank,opacity:fades[frame],hips,left,right};
    }
-   const geo=buildGeometry?geometry(g,read,meta):null;
+   const geo=buildGeometry?geometry(g,read,meta,maps):null;
    return {update,pointer,geo,meta,count,joints:n,nodes:g.nodes.length,bank,total};
  }
 
- function geometry(g,read,meta) {
+ function geometry(g,read,meta,maps) {
    const batches=[],n=g.skins[0].joints.length;
    let vertices=0,opaque=0,blended=0;
    g.nodes.forEach((nd,i)=>{
@@ -190,12 +190,18 @@
      }
    });
    requireIt(vertices<1500000&&vertices>0&&opaque>0&&opaque+blended<6000000);
+   const texCoords=maps.encoded.length?new Float32Array(3*vertices):null;
    const v=new Float32Array(25*vertices),solids=new Uint32Array(opaque),alpha=new Uint32Array(blended);
    let a=0,b=0;
    for(const batch of batches){
      const {p,amount,skin,base,energy,node,metal,rough,fade,offset}=batch;
      const m=p.attributes;
      const pos=read(m.POSITION),normal=read(m.NORMAL),tint=m.COLOR_0!=null?read(m.COLOR_0):null;
+     const tex=ArchiveSurfaces.surface(g,p,read,amount);
+     if(tex)for(let k=0;k<amount;k++) {
+       const j=(k+offset)*3;
+       texCoords[j]=tex.uv[k*2];texCoords[j+1]=tex.uv[k*2+1];texCoords[j+2]=tex.layer;
+     }
      const joint=skin&&read(m.JOINTS_0),weights=skin&&read(m.WEIGHTS_0);
      const idx=read(p.indices);
      if(batch.translucent){for(const i of idx)alpha[b++]=offset+i}
@@ -213,7 +219,7 @@
        v[j+13]=metal;v[j+22]=rough;v[j+23]=fade?1:0;v[j+24]=1;
      }
    }
-   return {v,solids,alpha,vertices,triangles:(opaque+blended)/3};
+   return {v,solids,alpha,vertices,texCoords,maps,triangles:(opaque+blended)/3};
  }
  function track(encoded){
    const raw=unbase64(encoded),v=new Int16Array(raw.buffer,raw.byteOffset,raw.length/2);

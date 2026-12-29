@@ -49,6 +49,8 @@ def draw(folder,ids,out,work,edition,num,proof):
         text(765,top+64,d['static']['work'],34,neutral,B,width=371)
         text(1200,top+64,row['分类']+'   /   '+row['右键'],33,gold,B,width=503)
         desc=f"{row['弹匣']} + {row['备弹']}    基础弹量" if row['弹匣'] else '近战   /   不耗弹'
+        if row['分类']=='投掷武器':desc='单件投掷   /   用后耗尽'
+        if uid=='C032':desc='持续锯击   /   停用回充'
         text(2211,top+64,desc,32,neutral,R,True,430)
         for col,group in enumerate(('stills','effects')):
             path=folder/group/(uid+'.png')

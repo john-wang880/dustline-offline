@@ -18,6 +18,7 @@ class Renderer:
         self.skin=c.buffer(reserve=256*64,dynamic=True)
         self.skin.bind_to_uniform_block(0)
         for p in (self.opaque,self.zpass):p['Skeleton'].binding=0
+        self.opaque['finishes'].value=6
         self.opaque['shadow_map'].value=5;self.opaque['step_uv'].value=1.07/depth
         self.mask=c.depth_texture((depth,depth))
         self.mask.repeat_x=self.mask.repeat_y=False
@@ -65,14 +66,22 @@ class Renderer:
         self.current=draw
         c=self.ctx
         def add(ob):self.res.append(ob);return ob
-        def batch(prog,v,tr):
+        array=finish_array(draw)
+        layers,n,_,_=array.shape
+        maps=add(c.texture_array((n,n,layers),4,array.tobytes(),dtype='f1'))
+        maps.build_mipmaps()
+        maps.use(6)
+        def batch(prog,v,tr,chart=None):
             spec='3f 3f 4f 4f 4f 4f 3f'
-            return add(c.vertex_array(prog,[(v,spec,'position','normal','color','energy','weights','joint','props')],
+            layout=[(v,spec,'position','normal','color','energy','weights','joint','props')]
+            if chart is not None:layout.append((chart,'3f','grain'))
+            return add(c.vertex_array(prog,layout,
                      index_buffer=tr,index_element_size=4,skip_errors=True))
         v=add(c.buffer(draw.vertices));isolid=add(c.buffer(draw.opaque))
-        self.main=batch(self.opaque,v,isolid)
+        chart=add(c.buffer(draw.texcoords)) if draw.texcoords is not None else None
+        self.main=batch(self.opaque,v,isolid,chart)
         self.caster=batch(self.zpass,v,isolid)
-        self.blend=batch(self.opaque,v,add(c.buffer(draw.alpha))) if draw.alpha is not None else None
+        self.blend=batch(self.opaque,v,add(c.buffer(draw.alpha)),chart) if draw.alpha is not None else None
         floor,tr=draw.floor()
         self.floor=batch(self.opaque,add(c.buffer(floor)),add(c.buffer(tr)))
     def draw(self,sample,view,stage=True,read=True):
@@ -140,3 +149,22 @@ class Renderer:
         w,h=self.size
         return np.frombuffer(self.draw(frame,view),np.uint8).reshape(h,w,3)[::-1,:,:].copy()
 
+
+def finish_array(draw):
+    """Decode the authored, internal albedo images. Use the same array as WebGL."""
+    if draw.texcoords is None:return np.full((1,1,1,4),255,dtype=np.uint8)
+    from io import BytesIO
+    from PIL import Image
+    source=draw.clip
+    doc=source.doc
+    layers=[]
+    for entry in doc['images']:
+        assert 'uri' not in entry and entry['mimeType']=='image/png'
+        view=doc['bufferViews'][entry['bufferView']]
+        start=view.get('byteOffset',0);end=start+view['byteLength']
+        assert view['buffer']==0 and 0<=start<end<=len(source.blob)
+        with Image.open(BytesIO(source.blob[start:end])) as layer:
+            assert layer.format=='PNG' and layer.width==layer.height and layer.width in (128,256,512,1024)
+            layers.append(layer.convert('RGBA'))
+    n=max(v.width for v in layers)
+    return np.stack([np.asarray(v.resize((n,n),Image.Resampling.LANCZOS)) for v in layers])

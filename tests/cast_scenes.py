@@ -25,11 +25,14 @@ def run(row,deep):
     selected=[(b.name,b,clip.names[b.name]) for b in arm.pose.bones if b.name in names]
     assert len(selected)==len(names)
     fx=[o for o in scene.objects if o.type=='MESH' and o.name.startswith(code+' FX ')]
+    if row.get('prop'):
+        fx=[o for o in scene.objects if o.type=='MESH' and o.get('动态层')]
+        assert fx and all(o.name in clip.names for o in fx)
     if code.startswith('V'):
         assert len(fx)>=4 and len(cameras)==6
         assert all(o.data.color_attributes.get('Weather') for o in scene.objects if o.type=='MESH' and o.parent==arm)
     local=[(obj.name,obj,clip.names[obj.name]) for obj in scene.objects if obj.name in clip.names
-           and (obj in fx or obj.type=='EMPTY' and obj.animation_data)]
+           and (obj in fx or obj.type=='EMPTY' and obj.animation_data or row.get('prop') and obj.type=='MESH' and obj.animation_data)]
     assert local or code.startswith('P')
     if code.startswith('V'):assert len(local)==len(fx)
     if code=='V004':
@@ -50,7 +53,10 @@ def run(row,deep):
             trans[k,j+len(selected)]=tuple(v.translation)
             sizes[k,j]=tuple(map(abs,v.to_scale()))
             if obj in fx and min(sizes[k,j])>.00002:
-                assert any(clip.span[a][0]<=i<clip.span[a][1] for a in obj['动作'].split()),(code,name,i)
+                if not row.get('prop'):
+                    assert any(clip.span[a][0]<=i<clip.span[a][1] for a in obj['动作'].split()),(code,name,i)
+                else:
+                    assert 0<i<clip.length-1,(code,name,i)
                 vis.add(name)
         if code=='V004':
             assert max(abs(v.default_value-clip.opacity[i]) for v in fades)<.0001,(i,clip.opacity[i],fades[0].default_value)
@@ -71,6 +77,7 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument('--only',default='')
     ap.add_argument('--edition',type=Path,help='Read a separate set of cast/, repertory/ and reports/')
+    ap.add_argument('--arms',type=Path)
     ap.add_argument('--out',type=Path)
     ap.add_argument('--deep',action='store_true')
     a=ap.parse_args(sys.argv[sys.argv.index('--')+1:])
@@ -89,6 +96,11 @@ def main():
             assert data['sha256_glb']==hashlib.sha256(bundle.read_bytes()).hexdigest()
             rows.append(dict(id=uid,bones=data['armature'],skins=data['meshes'],frames=data['frames'],
                              blend=native,glb=bundle,edition=data['edition']))
+    if a.arms:
+        from arm_updates import reports,arm_rows
+        assert not a.edition
+        rows=arm_rows(a.arms,reports(a.arms,verify=True))
+        for row in rows:row.update(edition=2,prop=True)
     for row in rows:
         if a.only and not any(row['id'].startswith(q) for q in a.only.split(',')):continue
         found.append(run(row,a.deep))
@@ -101,4 +113,3 @@ def main():
     print('ALL_CAST_OK',len(found),sum(r[1] for r in found),'samples',sum(r[1]*(r[2]+r[3]) for r in found),
           'transforms',max(float(r[-2]) for r in found),max(float(r[-1]) for r in found))
 if __name__=='__main__':main()
-

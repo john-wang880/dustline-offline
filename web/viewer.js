@@ -17,17 +17,22 @@
     const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, length)));
     const top = doc.scenes[doc.scene || 0].nodes;
     guard(top.length === 1 && doc.nodes[top[0]].extras?.id === id);
-    guard(doc.buffers.length === 1 && !doc.buffers[0].uri && !doc.images?.length);
-    function read(k, isIndex) {
+    const maps=ArchiveSurfaces.read(doc,buffer,bin);
+    function read(k, width=3) {
+      const isIndex=width===1;
       const a = doc.accessors[k], v = doc.bufferViews[a.bufferView];
       const Types = {5126:Float32Array, 5125:Uint32Array, 5123:Uint16Array, 5121:Uint8Array};
       const Type = Types[a.componentType];
       guard(!a.sparse && !v.buffer && !v.byteStride && Type && a.count > 0);
-      guard(isIndex ? a.type === 'SCALAR' && Type !== Float32Array : a.type === 'VEC3' && Type === Float32Array);
-      const count = a.count * (isIndex ? 1 : 3);
+      guard(Number.isSafeInteger(a.count) && a.count<=5000000);
+      guard(isIndex ? a.type==='SCALAR'&&Type!==Float32Array&&!a.normalized :
+            a.type==='VEC'+width && (Type===Float32Array||width===4&&a.normalized&&[5121,5123].includes(a.componentType)));
+      const count = a.count * width;
       const offset = (v.byteOffset || 0) + (a.byteOffset || 0);
       guard((a.byteOffset || 0) + count * Type.BYTES_PER_ELEMENT <= v.byteLength);
-      return new Type(buffer, bin + offset, count);
+      guard(Number.isSafeInteger(offset)&&offset>=0&&offset+count*Type.BYTES_PER_ELEMENT<=doc.buffers[0].byteLength);
+      const values=new Type(buffer,bin+offset,count);
+      return a.normalized ? Float32Array.from(values,x=>x/(Type===Uint8Array?255:65535)) : values;
     }
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     const parts = [], seen = new Set();
@@ -42,9 +47,12 @@
         guard(node.extras['目录编号'] === id);
         for (const p of doc.meshes[node.mesh].primitives) {
           guard((p.mode ?? 4) === 4);
-          const pos = read(p.attributes.POSITION, false);
-          const norm = read(p.attributes.NORMAL, false);
-          const indices = read(p.indices, true);
+          const pos = read(p.attributes.POSITION);
+          const norm = read(p.attributes.NORMAL);
+          const indices=read(p.indices,1);
+          const tint=p.attributes.COLOR_0==null?null:read(p.attributes.COLOR_0,4);
+          const tex=ArchiveSurfaces.surface(doc,p,read,pos.length/3);
+          guard(!tint||tint.length===pos.length/3*4);
           guard(pos.length === norm.length && indices.length % 3 === 0);
           const mat = doc.materials[p.material], pbr = mat.pbrMetallicRoughness || {};
           const intensity = mat.extensions?.KHR_materials_emissive_strength?.emissiveStrength || 1;
@@ -52,7 +60,7 @@
           const emit = (mat.emissiveFactor || origin).map(x => x * intensity);
           const properties = [...color, pbr.metallicFactor ?? 1, pbr.roughnessFactor ?? 1, ...emit];
           guard(properties.length === 8 && properties.every(Number.isFinite));
-          part.surfaces.push({pos, norm, indices, properties, at});
+          part.surfaces.push({pos, norm, indices, properties, at, tint, tex});
           total += indices.length;
           pointCount += pos.length / 3;
         }
@@ -65,13 +73,15 @@
     visit(top[0], origin);
     guard(parts.length === doc.meshes.length && seen.size === doc.nodes.length);
     // 3 position, 3 normal, 3 base color, 2 metal/rough, 3 emission.
-    const stride = 14;
+    // Add UV and the 1-based image layer for the illustrated studies.
+    guard(total>0&&total<9000000&&pointCount>0&&pointCount<2000000);
+    const stride=maps.encoded.length?17:14;
     const vertices = new Float32Array(stride * pointCount);
     const triangles = new Uint32Array(total);
     const lines = new Uint32Array(total * 2);
     let cursor = 0, atPoint = 0;
     for (const part of parts) {
-      for (const {pos, norm, indices, properties, at} of part.surfaces) {
+      for (const {pos, norm, indices, properties, at, tint, tex} of part.surfaces) {
         const base = atPoint;
         for (let i=0; i<pos.length; i+=3) {
           const idx = atPoint++ * stride;
@@ -83,6 +93,11 @@
             vertices[idx+axis+3] = norm[i+axis];
           }
           vertices.set(properties,idx+6);
+          if(tint)for(let axis=0;axis<3;axis++)vertices[idx+6+axis]*=tint[4*(i/3)+axis];
+          if(tex){
+            const j=2*(i/3);
+            vertices[idx+14]=tex.uv[j];vertices[idx+15]=tex.uv[j+1];vertices[idx+16]=tex.layer;
+          }
         }
         for (let i=0; i<indices.length; i+=3) {
           const a=indices[i]+base, b=indices[i+1]+base, c=indices[i+2]+base;
@@ -98,7 +113,7 @@
     const center = lo.map((x,i) => (x+hi[i])/2);
     const span = lo.map((x,i) => hi[i]-x);
     guard(span.every(x => x>0 && Number.isFinite(x)) && cursor===total && pointCount===atPoint);
-    return {id, parts, vertices, triangles, lines, center, span, stride};
+    return {id, parts, vertices, triangles, lines, center, span, stride,maps};
   }
 
   // Orthographic orbit about the visual centre. Keep the same framing on rotation.
@@ -120,6 +135,8 @@
   layout(location=2) in vec3 base;
   layout(location=3) in vec2 surface;
   layout(location=4) in vec3 emission;
+  layout(location=5) in vec3 grain;
+  out vec3 texCoord;
   uniform mat3 view;
   uniform vec3 center;
   uniform vec3 scale;
@@ -135,6 +152,7 @@
     color=base;
     material=surface;
     glow=emission;
+    texCoord=grain;
   }`;
   const fragmentSource = `#version 300 es
   precision highp float;
@@ -142,6 +160,8 @@
   in vec3 color;
   in vec2 material;
   in vec3 glow;
+  in vec3 texCoord;
+  uniform highp sampler2DArray finishes;
   uniform bool wire;
   uniform bool bright;
   out vec4 pixel;
@@ -158,10 +178,15 @@
     vec3 rim=normalize(vec3(.32,.71,-.68));
     vec3 fill=normalize(vec3(.95,-.05,.35));
     float metal=material.x, rough=clamp(material.y,.07,.99);
-    vec3 f0=mix(vec3(.046),color,metal);
+    vec3 paint=color;
+    if(texCoord.z>.5) {
+      vec3 dye=texture(finishes,vec3(texCoord.xy,texCoord.z-1.)).rgb;
+      paint*=mix(dye/12.92,pow((dye+.055)/1.055,vec3(2.4)),step(vec3(.04045),dye));
+    }
+    vec3 f0=mix(vec3(.046),paint,metal);
     float fres=pow(1.0-sat(dot(n,v)),4.0);
-    vec3 albedo=color*(.58+.24*n.y+.98*sat(dot(n,key))+.32*sat(dot(n,fill)));
-    albedo+=color*vec3(.61,.88,1.15)*sat(dot(n,rim));
+    vec3 albedo=paint*(.58+.24*n.y+.98*sat(dot(n,key))+.32*sat(dot(n,fill)));
+    albedo+=paint*vec3(.61,.88,1.15)*sat(dot(n,rim));
     vec3 r=reflect(-v,n);
     float highlight=pow(sat(dot(r,key)),mix(125.0,3.0,rough))*(2.7-rough);
     float stripe=pow(sat(1.0-abs(r.y-.52)*1.8),mix(8.0,1.2,rough));
@@ -209,6 +234,8 @@
       const gl=this.gl;
       this.program=program(gl);
       gl.useProgram(this.program);
+      this.texture=null;
+      gl.uniform1i(gl.getUniformLocation(this.program,'finishes'),6);
       this.u=Object.fromEntries(['view','center','scale','pan','wire','bright']
         .map(name => [name,gl.getUniformLocation(this.program,name)]));
       gl.clearColor(0,0,0,0);
@@ -217,6 +244,8 @@
       this.buffers=[];
     }
     clear() {
+      if(this.texture)this.gl.deleteTexture(this.texture);
+      this.texture=null;
       for (const buf of this.buffers) this.gl.deleteBuffer(buf);
       this.buffers=[];
       this.mesh=null;
@@ -226,6 +255,7 @@
       this.clear();
       const gl=this.gl;
       this.mesh=mesh;
+      this.texture=ArchiveSurfaces.upload(gl,mesh.maps);
       const make = (where,data) => {
         const b=gl.createBuffer();
         this.buffers.push(b);
@@ -235,7 +265,11 @@
       };
       make(gl.ARRAY_BUFFER,mesh.vertices);
       let offset=0;
-      [3,3,3,2,3].forEach((size,ix) => {
+      if(mesh.stride===14){
+        gl.disableVertexAttribArray(5);
+        gl.vertexAttrib3f(5,0,0,0);
+      }
+      (mesh.stride===14?[3,3,3,2,3]:[3,3,3,2,3,3]).forEach((size,ix) => {
         gl.enableVertexAttribArray(ix);
         gl.vertexAttribPointer(ix,size,gl.FLOAT,false,mesh.stride*4,offset*4);
         offset+=size;

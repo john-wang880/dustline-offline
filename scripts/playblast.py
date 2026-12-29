@@ -39,8 +39,14 @@ def record(render,item,mode,args,ordinal):
             verify(movie,args.width,args.height,r['frames'])
             return
     assert sha(source)==item['sha256_glb']
-    clip=Clip(source);draw=Draw(clip);render.load(draw)
-    cameras=plan(draw,render.ratio)
+    if mode=='prop':
+        from screen.prop import PropClip,prop_plan
+        clip=PropClip(source);draw=Draw(clip)
+        cameras=prop_plan(draw,render.ratio)
+    else:
+        clip=Clip(source);draw=Draw(clip)
+        cameras=plan(draw,render.ratio)
+    render.load(draw)
     start,end=clip.span[key]
     part=args.out/('.'+name)
     cmd=['ffmpeg','-nostdin','-hide_banner','-v','error','-y','-threads','1',
@@ -54,7 +60,7 @@ def record(render,item,mode,args,ordinal):
     raw=hashlib.sha256();distinct=set()
     try:
         for i in range(start,end):
-            buf=render.draw(i,cameras[i])
+            buf=render.draw(i,cameras[i],stage=mode!='prop')
             assert len(buf)==args.width*args.height*3
             raw.update(buf)
             distinct.add(hashlib.sha256(buf).digest())
@@ -78,17 +84,29 @@ def record(render,item,mode,args,ordinal):
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('mode',choices=['skills','full'])
+    ap.add_argument('mode',choices=['skills','full','prop'])
     ap.add_argument('--width',type=int,default=960)
     ap.add_argument('--height',type=int,default=720)
     ap.add_argument('--samples',type=int,default=4)
     ap.add_argument('--only',default='');ap.add_argument('--resume',action='store_true')
     ap.add_argument('--edition',type=Path)
+    ap.add_argument('--arms',type=Path)
     ap.add_argument('--out',type=Path,required=True);ap.add_argument('--reports',type=Path,required=True)
     args=ap.parse_args()
     for d in (args.out,args.reports):d.mkdir(parents=True,exist_ok=True)
     from revision_set import performances
-    rows={r['id']:r for r in performances(args.edition,subset=bool(args.edition)) if args.mode=='full' or r['id'].startswith('V')}
+    if args.arms:
+        from arm_updates import arm_rows,reports,local
+        assert args.mode in ('prop','full') and not args.edition
+        data=reports(args.arms)
+        rows={r['id']:r for r in arm_rows(args.arms,data)}
+        if args.mode=='prop':
+            for key,row in rows.items():
+                part=data[key]['files']['actionglb']
+                row.update(glb=local(args.arms/part['path']),sha256_glb=part['sha256'],rig=key)
+    else:
+        assert args.mode!='prop'
+        rows={r['id']:r for r in performances(args.edition,subset=bool(args.edition)) if args.mode=='full' or r['id'].startswith('V')}
     take=select(rows,args.only)
     r=Renderer(args.width,args.height,args.samples)
     t=time.monotonic()
@@ -98,4 +116,3 @@ def main():
     finally:r.release()
     print('PLAYBACK_DONE',len(take),round(time.monotonic()-t,2),flush=True)
 if __name__=='__main__':main()
-

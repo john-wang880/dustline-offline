@@ -128,7 +128,10 @@ def make(folder,thumbs,skip_cameras):
         for key in FILES:
             part=r['files'][key]
             meta.append({'id':uid,'asset':key,**part})
-        front.append({**r['foreglb'],'path':local(folder/r['foreglb']['path'])})
+        # Optics overrides are nested records and live in the per-item report.
+        # Keep the tabular mesh ledger uniform for calibrated and standard assets.
+        clip={k:v for k,v in r['foreglb'].items() if k!='framing'}
+        front.append({**clip,'path':local(folder/clip['path'])})
         if thumbs:
             from previews import check,thumb
             for key,out in [('stills','renders'),('effects','flashes')]:

@@ -25,8 +25,8 @@ async function run(){
   await page.route('**/*',async r=>{
     const u=new URL(r.request().url()),key=u.pathname.slice(1);
     if(u.host==='player.invalid'&&r.request().method()==='GET'){
-      if(key==='stage.html')return r.fulfill({status:200,body:content,contentType:'text/html;charset=utf-8'});
-      if(/^(?:(?:renders|portraits)\/[A-Z]\d{3}\.webp|(?:cinema|skills)\/[A-Z]\d{3}\.mp4|models\/[A-Z]\d{3}\.js|(?:repertory|playback)\/[A-Z]\d{3}\.glb)$/.test(key)){
+      if(key==='stage.html')return r.fulfill({status:200,body:'<!doctype html><meta charset="utf-8">',contentType:'text/html;charset=utf-8'});
+      if(/^(?:editions\/02\/(?:arms\/)?)?(?:(?:renders|portraits)\/[A-Z]\d{3}\.webp|(?:cinema|skills)\/[A-Z]\d{3}\.mp4|models\/[A-Z]\d{3}\.js|(?:repertory|playback)\/[A-Z]\d{3}\.glb)$/.test(key)){
         const type={webp:'image/webp',mp4:'video/mp4',js:'application/javascript',glb:'model/gltf-binary'}[key.split('.').at(-1)];
         return r.fulfill({status:200,body:fs.readFileSync(path.join(dir,key)),contentType:type});
       }
@@ -34,6 +34,7 @@ async function run(){
     errors.push(key.slice(0,128));return r.abort();
   });
   await page.goto('https://player.invalid/stage.html',{waitUntil:'domcontentloaded'});
+  await require('./archive_fixture.cjs')(page,content);
   const L=id=>page.locator('#'+id);
   const click=id=>L(id).click(),text=id=>L(id).textContent();
   const waitReady=async(id)=>{

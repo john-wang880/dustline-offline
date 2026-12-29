@@ -2,6 +2,8 @@
 in vec3 normal_world;
 in vec3 point;
 in vec4 base;
+in vec3 grain_uv;
+uniform sampler2DArray finishes;
 in vec4 emit;
 in vec3 spec; // roughness, blink mask, surface pass
 in vec4 projected;
@@ -92,6 +94,10 @@ void main(){
         if(r>opacity)discard;
     }
     vec3 paint=base.rgb;
+    if(grain_uv.z>.5){
+        vec3 dye=texture(finishes,vec3(grain_uv.xy,grain_uv.z-1.)).rgb;
+        paint*=mix(dye/12.92,pow((dye+.055)/1.055,vec3(2.4)),step(vec3(.04045),dye));
+    }
     float metal=emit.w;
     float rough=clamp(spec.x,.328,.986);
     vec3 f0=mix(vec3(.039),paint,metal),albedo=paint*(1.-metal);
@@ -112,4 +118,3 @@ void main(){
     col+=glow*(.061+paint*1.38)*(.6+.6*max(0.,dot(n,normalize(burst.xyz-point))));
     rgba=vec4(col,base.a);
 }
-

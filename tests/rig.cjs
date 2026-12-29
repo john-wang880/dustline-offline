@@ -4,6 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {once}=require('node:events');
 const ROOT=path.join(__dirname,'..');
+require('../web/surfaces.js');
 require('../web/stage/rig.js');
 const R=globalThis.ArchiveRig;
 const get=k=>JSON.parse(fs.readFileSync(path.join(ROOT,'catalog',k+'.json'),'utf8'));

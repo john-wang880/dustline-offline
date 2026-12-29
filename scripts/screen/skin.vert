@@ -9,6 +9,8 @@ in vec4 energy;
 in vec4 weights;
 in vec4 joint;
 in vec3 props;
+in vec3 grain;
+out vec3 grain_uv;
 out vec3 normal_world;
 out vec3 point;
 out vec4 base;
@@ -29,9 +31,9 @@ void main(){
     point=p.xyz;
     normal_world=normalize(n);
     base=color;
+    grain_uv=grain;
     emit=energy;
     spec=props;
     gl_Position=camera*p;
     projected=light_space*p;
 }
-

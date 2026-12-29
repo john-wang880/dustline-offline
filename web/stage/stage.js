@@ -174,6 +174,8 @@
        if(asset.count!==row.count||asset.joints!==row.bones)throw Error('骨架与索引不对应');
        if(!row.tracks)row.tracks=R.track(row.follow);
      }
+     await ArchiveSurfaces.prepare(asset.geo.maps);
+     if(job!==activeJob)return;
      view.load(asset);
      setSource('gl',!!(row.film||row.movie));
      frameLabels();repaint();
