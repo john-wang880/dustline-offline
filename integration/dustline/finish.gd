@@ -1,7 +1,7 @@
 ## Optional detail maps on local instances. No changes to GLB data on disk.
 extends RefCounted
 
-const ROOT := "res://archive16/finish/"
+var tile_root: String = get_script().resource_path.get_base_dir().path_join("finish")+"/"
 const KEYS := ["metal","wood","cloth","rubber"]
 var tiles := {}
 var active := true
@@ -19,18 +19,18 @@ func _image(path: String) -> Texture2D:
     return ImageTexture.create_from_image(picture)
 
 func load_tiles() -> void:
-    if not active or not FileAccess.file_exists(ROOT+"tiles.json"):
+    if not active or not FileAccess.file_exists(tile_root+"tiles.json"):
         return
-    var specification: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT+"tiles.json"))
+    var specification: Variant = JSON.parse_string(FileAccess.get_file_as_string(tile_root+"tiles.json"))
     if not specification is Dictionary:
         return
     for family: String in KEYS:
         if not specification.has(family):
             continue
         var size: float = specification[family].width_m
-        var color := _image(ROOT+family+"-color.png")
-        var normal := _image(ROOT+family+"-normal.png")
-        var rough := _image(ROOT+family+"-rough.png")
+        var color := _image(tile_root+family+"-color.png")
+        var normal := _image(tile_root+family+"-normal.png")
+        var rough := _image(tile_root+family+"-rough.png")
         if color and normal and rough and size>0:
             tiles[family]={"color":color,"normal":normal,"rough":rough,"scale":1.0/size}
 
