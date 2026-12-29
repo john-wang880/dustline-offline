@@ -876,7 +876,6 @@ func draw_actor(t:float):
 	if model:
 		visible=(respawn<=0. or respawn>game.respawn_delay-1.) and not hidden_from(game.player)
 		if not visible: return
-		FieldFX.floor_spot(self,silhouette)
 		var armor=0.
 		if anchored and respawn<=0.: armor=.85 if fracture<=0. else .62+.35*cos(fracture*17.)
 		model.set_protection(protection if infected else 0.,armor,guard_time if respawn<=0. else 0.)
@@ -905,6 +904,14 @@ func draw_actor(t:float):
 			if pounce.state==pounce.RUN: model.gather=1.-smoothstep(0.,.16,pounce.elapsed)
 			if pounce.state==pounce.FLIGHT: model.vault=pounce.elapsed/pounce.duration
 			if has_footing() and attack<=0.: model.landing=landing_impact
-		if not infected: model.motion(self)
+		var floor_hit=FieldFX.receiver(self)
+		if not infected:
+			model.motion(self)
+			# Time to ground under gravity, using the shadow's existing ray.
+			model.touchdown=INF
+			if floor_hit and velocity.y<0. and not is_on_floor():
+				var drop=maxf(0.,position.y-floor_hit.position.y)
+				model.touchdown=(sqrt(velocity.y*velocity.y+2.*GRAVITY*drop)+velocity.y)/GRAVITY
 		if hero: model.carry(tactics)
 		model.animate(t,clampf((velocity*MASK_XZ).length()/4.,0,1),swing,hurt,death,not is_on_floor(),_blade_impact if respawn>0. else 0.)
+		FieldFX.floor_spot(self,silhouette,floor_hit)

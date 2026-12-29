@@ -36,6 +36,8 @@ var _hero=false
 var _phase=0.
 var _stride=0.
 var _speed=0.
+var _running=0.
+var _settle=0.
 var _air=0.
 var _air_time=0.
 var _last_time=-1.
@@ -58,6 +60,7 @@ var gather=0.
 var landing=0.
 var tucked=0.
 var ground_speed=0.
+var touchdown=INF
 
 static func pick(variant:int,num:int,hero:bool)->String:
 	var n=posmod(variant-1+(num-1)*11,36)
@@ -120,6 +123,9 @@ func setup(variant:int,round_no:int,weapon:String,hero:bool,override_code:String
 	var item="E007" if hero else weapon
 	_phase=fposmod(variant*.438,1.)
 	_speed=0.
+	_running=0.
+	_settle=0.
+	touchdown=INF
 	_direction=0.
 	_tilt=0.
 	_bend=0.
@@ -303,24 +309,35 @@ func animate(time:float,move:float,_attack:float,hit:float,_dead:float,is_airbor
 	_stride=fposmod(_stride+dt*clampf(ground_speed/2.71,.92,2.68),1.)
 	var rising=is_airborne and landing<=0.
 	_air_time=_air_time+dt if rising else 0.
-	_air=move_toward(_air,1. if rising else 0.,dt*8.)
+	# Release the airborne pose before the jump clock resets. Scripted
+	# vaults have their own release window below.
+	var loading=smoothstep(0.,.155,touchdown) if rising else 0.
+	_air=move_toward(_air,loading,dt*(8. if loading>=_air else 11.))
+	_settle=move_toward(_settle,landing,dt*13.)
 	var alpha=clampf(vault if vault>=0. else _air_time/.8,0.,1.)
 	if vault>=0.: _air=smoothstep(.002,.17,alpha)*(1.-smoothstep(.81,1.,alpha))
 	var upper=_upper()
 	var idle=_sample("rifle_aim" if not _hero else "sword_aim",1.)
-	var walk=_sample("run" if ground_speed>2.38 else "walk",_stride)
+	# Keep the departure gait in flight. Ground speed reads zero until
+	# touchdown, which would switch both legs to the walking clip at once.
+	if not is_airborne:
+		_running=move_toward(_running,smoothstep(1.94,2.82,ground_speed),dt*8.)
+	var walk=_sample("run" if _running>=1. else "walk",_stride)
+	var run=_sample("run",_stride) if _running>0. and _running<1. else null
 	var jump=_sample("jump",.28+alpha*.442)
 	var low=_sample("low",fposmod(time*.57+_phase,1.))
-	var crouch=clampf(tucked/.34+landing*.48+gather*.37,0.,1.)*(1.-_air)
+	var crouch=clampf(tucked/.34+_settle*.48+gather*.37,0.,1.)*(1.-_air)
 	var root=_rest[HIPS].origin
-	var lower=_offset(idle).lerp(_offset(walk),_speed).lerp(_offset(jump),_air).lerp(_offset(low),crouch)
+	var step=_offset(walk).lerp(_offset(run),_running) if run else _offset(walk)
+	var lower=_offset(idle).lerp(step,_speed).lerp(_offset(jump),_air).lerp(_offset(low),crouch)
 	# The capsule supplies altitude. Use only the leg compression from
 	# the jump clip, never its authored translation through world space.
 	lower.z=lerpf(lower.z,-.070,_air)
 	lower.z+=.0044*sin(time*3.21+_phase*TAU)
 	lower.y=clampf(lower.y,-.056,.045)
 	var pelvis=_q(upper,HIPS)
-	var facing=_q(idle,HIPS).slerp(_q(walk,HIPS),_speed).slerp(_q(jump,HIPS),_air).slerp(_q(low,HIPS),crouch)
+	var hips=_q(walk,HIPS).slerp(_q(run,HIPS),_running) if run else _q(walk,HIPS)
+	var facing=_q(idle,HIPS).slerp(hips,_speed).slerp(_q(jump,HIPS),_air).slerp(_q(low,HIPS),crouch)
 	var steer=wrapf(_direction,-PI*.5,PI*.5)*_speed
 	var axis=Quaternion(Vector3(0,0,1),steer*.47)
 	var compensation=pelvis.inverse()*axis*facing
@@ -331,7 +348,8 @@ func animate(time:float,move:float,_attack:float,hit:float,_dead:float,is_airbor
 		var local:Vector3=_rest[i].origin
 		var q:Quaternion
 		if i>=R_LEG:
-			q=_q(idle,i).slerp(_q(walk,i),_speed).slerp(_q(jump,i),_air).slerp(_q(low,i),crouch)
+			var leg=_q(walk,i).slerp(_q(run,i),_running) if run else _q(walk,i)
+			q=_q(idle,i).slerp(leg,_speed).slerp(_q(jump,i),_air).slerp(_q(low,i),crouch)
 			if i==R_LEG or i==L_LEG: q=compensation*q
 		else:
 			q=_q(upper,i)
