@@ -45,6 +45,7 @@ var ballistics=preload("res://ballistics.gd").new()
 var missiles=preload("res://projectiles.gd").new()
 var pin_down=false
 var toss_requested=false
+var low_football=false
 var toss_short=false
 var grenades=1
 var payload="grenade"
@@ -224,6 +225,7 @@ func _ready():
 		reticle=options.get_value("aim","color",0)
 		ultimate=options.get_value("game","ultimate",true)
 		lethal_claws=options.get_value("game","lethal_claws",false)
+		low_football=options.get_value("gear","low_football",false)==true
 		bags=Kit.read_bags(options.get_value("gear","bags",Kit.BASES))
 		bag=clampi(int(options.get_value("gear","bag",0)),0,2)
 		initial_team=options.get_value("game","team",0)
@@ -316,6 +318,7 @@ func apply_options():
 	options.set_value("game","strain_boost",strain.enhanced)
 	options.set_value("game","ultimate",ultimate)
 	options.set_value("game","lethal_claws",lethal_claws)
+	options.set_value("gear","low_football",low_football)
 	options.set_value("gear","bags",bags)
 	options.set_value("gear","bag",bag)
 	options.set_value("game","team",initial_team)
@@ -444,6 +447,7 @@ func close_locker(accept:bool):
 	hud.locker.index.field.visible=false
 	if accept:
 		drill_until=-1.
+		low_football=hud.locker.lower_blast
 		bags=draft.duplicate(true)
 		equip(pending_bag)
 		apply_options()
@@ -872,6 +876,7 @@ func _input(event):
 			elif pin_down and short==toss_short:
 				pin_down=false
 				toss_requested=true
+				ordnance.arm(self)
 			return
 		if event.button_index==MOUSE_BUTTON_LEFT and aux.left(self,event.pressed):
 			fire=false
@@ -1309,7 +1314,7 @@ func _local(dt):
 				missiles.release(self)
 				recoil=1.
 			elif weapon==4:
-				ordnance.launch(self,heavy)
+				ordnance.launch(self,heavy,dt)
 				if belt_active: pouch-=1
 				else: grenades-=1
 			else: _contact()

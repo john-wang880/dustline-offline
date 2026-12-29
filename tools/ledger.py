@@ -21,7 +21,7 @@ BADGES = {
 HINT = {
     'A048':'单发，按住右键开镜，落点爆破', 'A056':'单发，按住右键开镜，落点爆破',
     'A035':'右键刺刀，装填中也能出刀，收刀后继续换弹', 'A053':'红色镭射辅助瞄准', 'A078':'右键开镜，击杀回填 5 发',
-    'A093':'右键下挂霰弹，独立 4 发，每发 5 颗', 'A106':'单击右键开关全景狙击镜', 'A108':'辅助准星，右键枪托横击', 'A069':'变异战额外增加一个备用弹匣', 'A095':'300 发连续供弹，拾取补给回填',
+    'A083':'右键榴弹，独立 5 发，波及 9 米，直击按胸部', 'A093':'右键下挂霰弹，独立 4 发，每发 5 颗', 'A106':'单击右键开关全景狙击镜', 'A108':'辅助准星，右键枪托横击', 'A069':'变异战额外增加一个备用弹匣', 'A095':'300 发连续供弹，拾取补给回填',
     'A097':'右键刺刀，命中蓄能，F 觉醒一击', 'A113':'右键刺刀，F 龙威，8 秒内射击不耗弹',
     'A117':'单击右键开镜，自动蓄力，满蓄可贯穿', 'A120':'右键能量刃，F 风暴，爆头击杀回填两发',
     'A124':'左右键分别开火，暗月四件提升伤害', 'A127':'右键刺刀，快速换弹', 'A128':'右键枪托，快速换弹',
@@ -31,7 +31,8 @@ HINT = {
     'C032':'左键预热 0.6 秒，持续锯击 16 秒，右键重击击飞', 'C035':'R 拆分或组合，烈风充满后右键发射旋风',
     'C036':'暗月套装，双刺交替，背刺加成', 'C038':'右键旋风扫击，背击加成',
     'D002':'正面闪光致盲，背身可躲避', 'D004':'变异专用爆裂手雷', 'D009':'爆炸附带短暂眩晕',
-    'D011':'引爆后再炸一次', 'D015':'撞击地面后弹起', 'D016':'冰晶爆裂，短暂减速', 'D017':'造成生命伤害时短暂眩晕',
+    'D011':'第一响后横跳，0.42 秒后在新位置再炸', 'D013':'近爆伤害 360，离开爆心后衰减',
+    'D015':'撞地高弹跳，近爆伤害 1300', 'D019':'松开后 3.2 秒引爆，闪光逐渐加快', 'D016':'冰晶爆裂，短暂减速', 'D017':'造成生命伤害时短暂眩晕',
     'D018':'暗月套装，爆点范围伤害',
 }
 GROUP = {'步枪':'步枪','机枪':'机枪','冲锋枪':'冲锋','狙击枪':'狙击','霰弹枪':'霰弹','弓弩':'弩箭'}
@@ -138,6 +139,16 @@ def supplement(stats, item, alt):
     elif alt == 'launcher':
         stats['attachment'] = dict(stock=v.get('bioSecondary',5), damage=v.get('grenadeBio',610),
             interval=60./v['grenadeRpm'] if v.get('grenadeRpm') else 1.45)
+        if 'grenadeRadius' in v:
+            stats['attachment'].update(radius=float(v['grenadeRadius']), chest=True)
+    if 'fuse' in v:
+        stats.update(fuse=v['fuse'], from_release=True)
+    if item['id']=='D011':
+        # Local tuning of the two independent bursts. Only the lateral
+        # hop and separate impacts are established by the archive.
+        stats.update(radius=4., hop=[.9,3.6], delay=.42, second=.65)
+    if 'classicBio' in v:
+        stats['alternate_damage'] = v['classicBio']
     if 'sawWarm' in v:
         stats['saw'] = dict(warm=v['sawWarm'], duration=v['sawDuration'],
             recovery=v['sawRecharge'], restart=item['features']['sawRestart'])
@@ -152,7 +163,8 @@ def build(source,out):
     metrics=keyed('gameplay')
     actions=keyed('functions')
     damage={key:{} for key in metrics}
-    contexts={'变异':'base','近战副击变异':'heavy','变异背后':'rear','变异背后重击':'ambush','满蓄变异':'full'}
+    contexts={'变异':'base','变异 · 中心爆炸':'base','变异 · 第一响近爆':'base',
+              '近战副击变异':'heavy','变异背后':'rear','变异背后重击':'ambush','满蓄变异':'full'}
     for line in rows(root/'damage.csv'):
         if line['情境'] in contexts:
             damage[line['编号']][contexts[line['情境']]]=[int(line[i]) for i in ('身','头','腿','腹')]

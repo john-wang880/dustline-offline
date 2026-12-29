@@ -406,7 +406,7 @@ func _arc(g,initial,damage,tint,volley):
 		last=tip
 	g.strike(g.player,nearest,damage*1.82,false,"arc_hit",Vector3.ZERO,"",volley)
 
-func splash(g,center,damage,radius,id,skip,cold,source=null,volley=null):
+func splash(g,center,damage,radius,id,skip,cold,source=null,volley=null,direct=null):
 	if source==null: source=g.player
 	if source.infected: return
 	if volley==null: volley=g.Impact.Volley.new(g)
@@ -421,8 +421,10 @@ func splash(g,center,damage,radius,id,skip,cold,source=null,volley=null):
 	for f in g.fighters:
 		if not f.infected or f.respawn>0. or f.protection>0.: continue
 		var point=f.position+UP
-		var dist=point.distance_to(center)
-		if dist>=radius or not g.clear(center,point): continue
+		# A direct launcher contact already passed the body and wall tests.
+		# Keep head/feet contacts at one full torso hit, never plus a splash.
+		var dist=0. if f==direct else point.distance_to(center)
+		if f!=direct and (dist>=radius or not g.clear(center,point)): continue
 		if cold: f.chill=maxf(f.chill,2.3)
 		if f!=skip: g.strike(source,f,damage*(1.-dist/radius),false,id,center,"",volley)
 	volley.display(g)

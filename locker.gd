@@ -12,6 +12,7 @@ const ACTIVE=Color("284357")
 var group=0
 var page=0
 var standard=false
+var lower_blast=false
 var turn=0.
 var dragging=false
 var target=Rect2()
@@ -57,6 +58,9 @@ func shortcut(g,event):
 	if event.keycode==KEY_I or event.physical_keycode==KEY_I:
 		g.hud.demo.open(g)
 		return true
+	if event.keycode==KEY_K and g.draft[g.pending_bag][g.locker_tab]=="D015":
+		command(g,"blast_level")
+		return true
 	if event.keycode==KEY_F:
 		toggle_favorite(g,g.draft[g.pending_bag][g.locker_tab])
 		return true
@@ -78,6 +82,7 @@ func choose(g,id):
 	turn=0.
 
 func open(g):
+	lower_blast=g.low_football
 	standard=false
 	dragging=false
 	index.reset(g.options.get_value("gear","favorites",[]))
@@ -124,7 +129,7 @@ func handle(g,event):
 				if key.begins_with("gear") and g.hud.buttons[key].has_point(event.position):
 					toggle_favorite(g,Kit.OPTIONS[g.locker_tab][int(key.trim_prefix("gear"))])
 					return true
-		for button in ["star","demo"]:
+		for button in ["star","demo","blast_level"]:
 			if g.hud.buttons.get(button,Rect2()).has_point(event.position): return false
 		if target.has_point(event.position):
 			if event.button_index==MOUSE_BUTTON_LEFT: dragging=true
@@ -137,6 +142,9 @@ func command(g,key):
 	elif key=="equip" or key=="discard":
 		dragging=false
 		g.close_locker(key=="equip")
+	elif key=="blast_level" and g.draft[g.pending_bag][g.locker_tab]=="D015":
+		lower_blast=not lower_blast
+		g.sfx.play("select",.54)
 	elif key=="prev": flip(-1)
 	elif key=="next": flip(1)
 	elif key=="standard":
@@ -191,7 +199,11 @@ func _stats(id):
 		var heavy=edge.get("strong",roundi(edge.damage*2.05))
 		return [["轻击伤害",str(roundi(edge.damage)),edge.damage/680.],["重击伤害",str(roundi(heavy)),heavy/1380.],["重击 / 米","%.2f"%edge.reach,edge.reach/3.5],["前摇 / 秒","%.3f"%edge.wind,1.-edge.wind/.495]]
 	var shell=Kit.UTILITY[id]
-	return [["中心伤害",str(int(shell.damage)),shell.damage/1460.],["半径 / 米","%.1f"%shell.radius,shell.radius/9.],["引信 / 秒","%.2f"%shell.fuse,1.-shell.fuse/2.45],["初始携带","1",1.]]
+	var damage=shell.alternate_damage if lower_blast and shell.has("alternate_damage") else shell.damage
+	return [["首响伤害" if shell.has("hop") else "中心伤害",str(int(damage)),damage/1460.],
+		["半径 / 米","%.1f"%shell.radius,shell.radius/9.],
+		["松手 / 秒" if shell.get("from_release",false) else "引信 / 秒","%.2f"%shell.fuse,shell.fuse/3.5],
+		["第二响","× %.2f"%shell.second,shell.second] if shell.has("hop") else ["初始携带","1",1.]]
 
 func _header(h,g,x,y):
 	index.field.position=Vector2(x+741,y+28)
@@ -286,7 +298,16 @@ func _show(h,g,id,x,y):
 		h.txt("I   动作演示",x+404,y+280,16,h.WHITE,.5)
 	var extra_pool=bonus and id=="A095"
 	var perk=("%d 发连续供弹，拾取补给回填"%(Kit.GUNS[id].stock+g.Gold.POOL_UNIT)) if extra_pool else Kit.PERKS[id]
-	h.txt(perk,x+244,y+313,_fit(h,perk,16,455),paint,.5)
+	if id=="D015":
+		h.txt("撞地高弹跳   ·   近爆伤害",x+18,y+313,16,paint)
+		var hot=h.button("blast_level",x+229,y+295,244,36)
+		h.cut(x+229,y+295,244,36,ACTIVE if hot else SLATE,6)
+		h.txt("K   切换",x+244,y+312,15,h.WHITE if hot else h.TEXT)
+		h.txt("1300",x+344,y+312,17,DIM if lower_blast else h.GOLD,.5)
+		h.txt("/",x+383,y+312,15,DIM,.5)
+		h.txt("342",x+423,y+312,17,h.GOLD if lower_blast else DIM,.5)
+		h.rect(x+(404 if lower_blast else 320),y+327,38 if lower_blast else 48,2,h.GOLD)
+	else: h.txt(perk,x+244,y+313,_fit(h,perk,16,455),paint,.5)
 	h.rect(x,y+336,489,101,Color("162b3c"))
 	var stats=_stats(id)
 	if extra_pool: stats[2][1]=str(Kit.GUNS[id].stock+g.Gold.POOL_UNIT)

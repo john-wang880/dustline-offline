@@ -211,7 +211,9 @@ func tick(g,dt:float):
 				var cold=shot.effect=="snow" or shot.ice
 				var center=hit_point+(wall.normal*.041 if wall and not victim else Vector3.ZERO)
 				if explosive:
-					g.ballistics.splash(g,center,shot.damage,5.75,shot.kind,null,false,shot.source,volley)
+					var mod=g.Kit.GUNS[shot.kind].get("attachment",{})
+					var direct=victim if mod.get("chest",false) else null
+					g.ballistics.splash(g,center,shot.damage,mod.get("radius",5.75),shot.kind,null,false,shot.source,volley,direct)
 					var distance=center.distance_to(g.player.position)
 					g.sfx.play("blast",.71*clampf(1.-distance/36.,.13,1.))
 					g.blast_kick=maxf(g.blast_kick,.71*clampf(1.-distance/17.,0.,1.))

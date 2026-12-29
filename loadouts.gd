@@ -174,7 +174,7 @@ static func accent(id):
 static func active_skill(id):
 	if id not in ENTRIES: return id in ALT
 	var item=ENTRIES[id]
-	return id in ALT or id in HERO or id in MOON or item.fire in ["蓄力后松开","左手开火","持续锯击"] or item.action.begins_with("重击／") or id in ["A048","A053","A056","A078","A095","B016","B038","D002","D009","D011","D015","D016","D017"]
+	return id in ALT or id in HERO or id in MOON or item.fire in ["蓄力后松开","左手开火","持续锯击"] or item.action.begins_with("重击／") or id in ["A048","A053","A056","A078","A095","B016","B038","D002","D009","D011","D015","D016","D017","D019"]
 
 static func is_gold(id):
 	return id in ENTRIES and ENTRIES[id].gold

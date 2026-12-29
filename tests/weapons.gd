@@ -170,7 +170,8 @@ func run():
 		check(g.grenades==0 and g.ordnance.live.size()==1,"release "+id)
 		if g.ordnance.live.is_empty(): continue
 		var charge=g.ordnance.live[0]
-		check(charge.id==id and absf(Kit.UTILITY[id].fuse-charge.time)<.05,"fuse snapshot "+id)
+		var age=16*DT if Kit.UTILITY[id].get("from_release",false) else DT
+		check(charge.id==id and absf(Kit.UTILITY[id].fuse-charge.time-age)<.0001,"fuse snapshot "+id)
 		g.payload="grenade" if id!="grenade" else "mint"
 		charge.node.position=primary.position+Vector3.UP*.7
 		charge.rest=true
