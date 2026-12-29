@@ -206,25 +206,9 @@ func detonate(g,center:Vector3,id="grenade",echo=false,side=Vector3.ZERO,low=nul
 	if kind=="flash": g.sfx.play("flash",.57)
 	if kind=="heal": g.sfx.play("heal",.56)
 	g.blast_kick=maxf(g.blast_kick,clampf(1.-distance/17.,0.,1.))
-	var light=OmniLight3D.new()
-	g.add_child(light)
-	light.position=center+UP*.27
-	light.omni_range=8.
-	light.light_color=paint if kind in ["glue","heal","ice","flash","prism"] else Color("ffaf52")
-	light.light_energy=4.
-	g.FX.append({"node":light,"vel":Vector3.ZERO,"end":g.clock+.12})
-	for i in 32:
-		var u=Vector3(randf_range(-1.,1.),randf_range(.08,1.),randf_range(-1.,1.)).normalized()
-		var mesh=SphereMesh.new()
-		mesh.radius=randf_range(.14,.46) if i<14 else randf_range(.028,.068)
-		mesh.height=mesh.radius*2.
-		mesh.radial_segments=7
-		mesh.rings=4
-		var c=[0xfff6aeff,0xffb937ff,0xf36328ff,0x644e3fff][i%4] if i<14 else 0xffdf76ff
-		if kind in ["glue","ice","heal","flash","prism"]: c=0xf3faffff if i%3==0 else ((Kit.PAINT[id]<<8)+255)
-		var node=g._visual(mesh,center+u*.16,Color.hex(c))
-		var vel=u*(randf_range(2.,6.) if i<14 else randf_range(9.,21.))
-		g.FX.append({"node":node,"vel":vel,"end":g.clock+randf_range(.13,.33)})
+	var electric=kind in ["glue","heal","ice","flash","prism"]
+	var tint=paint if electric else Color("ffa437")
+	g.Blast.burst(g,center,tint,kind=="echo" and not echo,electric,.91 if echo else 1.)
 	if g.player.infected: return
 	var volley=g.Impact.Volley.new(g)
 	var use_alternate=g.low_football if low==null else low

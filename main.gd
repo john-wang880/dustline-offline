@@ -10,6 +10,7 @@ const Equipment=preload("res://arsenal.gd")
 const UP=Vector3.UP
 const Kit=preload("res://loadouts.gd")
 const Gold=preload("res://gold_set.gd")
+const Blast=preload("res://blast_fx.gd")
 const Ordnance=preload("res://ordnance.gd")
 const DUEL_POS=[Vector3(1,.04,4.65),Vector3(1,.04,-4.7)]
 const NAMES=["你","夜鹰","小北","北风","隼","铁卫","灰狼","赤狐","闪电","岩羊","飞鱼","云雀","斑鸠","流沙","哨兵","孤山"]
@@ -1805,6 +1806,7 @@ func _update_items(dt):
 			fx.node.queue_free()
 			FX.remove_at(i)
 		elif fx.has("wave"): strain.wave(fx,clock)
+		elif fx.has("burst_start"): Blast.move(fx,clock)
 		elif fx.has("trace"): continue
 		elif fx.has("shine") or fx.has("foil"):
 			Gilding.move(fx,clock,dt)

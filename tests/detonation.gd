@@ -156,6 +156,39 @@ func range_damage():
 		check(primary.hp==9000.-row[2],"foot damage retained through setting changes "+str(row))
 	g.low_football=false
 
+func effects():
+	ready_for("D001")
+	await process_frame
+	var parent=g.FX.size()
+	var at=home+UP*.11
+	var state=g.ballistics.rng.state
+	seed(4523)
+	var next=randf()
+	seed(4523)
+	g.Blast.burst(g,at,Color("ffa437"))
+	check(is_equal_approx(next,randf()) and state==g.ballistics.rng.state,"visuals do not consume shot or AI random stream")
+	check(g.FX.size()==parent+1,"effects grouped for cleanup")
+	var fx=g.FX.back()
+	check(fx.node.get_child_count()==4 and fx.halo!=null and fx.trails!=null,"one floor wave, two batches and one dynamic light")
+	var body=fx.node.get_child(1)
+	check(body.mesh.surface_get_array_index_len(0)==48,"eight independent rolling clouds")
+	advance(6)
+	check(is_equal_approx(fx.fire.get_shader_parameter("seconds"),.1),"puff time")
+	check(is_equal_approx(fx.trails.get_shader_parameter("seconds"),.1),"debris time")
+	g.pause()
+	for i in 48: g._physics_process(DT)
+	check(is_equal_approx(fx.fire.get_shader_parameter("seconds"),.1) and fx.light.visible,"pause preserves light and smoke")
+	g.resume()
+	advance(11)
+	check(not fx.light.visible and not fx.halo.visible,"short light, trailing smoke")
+	advance(26)
+	check(fx.node.is_queued_for_deletion(),"entire blast expires")
+	g.Blast.burst(g,at+UP*4.,Color("8ce6ff"),true,true)
+	var high=g.FX.back()
+	check(high.halo==null,"midair bursts do not float a floor wave")
+	advance(27)
+	check(high.node.is_queued_for_deletion(),"compact effect expires before a standard blast")
+
 func launcher():
 	# A direct contact close to the crown, chest or knee is exactly one
 	# chest hit, with a separate radial effect on the other mutant.
@@ -201,6 +234,7 @@ func run():
 	await cover_hop()
 	range_damage()
 	launcher()
+	await effects()
 	deck.queue_free()
 	g.fighters=all
 	g.go_menu()
