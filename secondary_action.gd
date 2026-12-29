@@ -5,6 +5,7 @@ extends RefCounted
 const Kit=preload("res://loadouts.gd")
 const UP=Vector3.UP
 const THRUST=.49
+const SPIN_READY=.9999
 const POINT=.178
 const DRAW_TIME=.75
 const LIMITS={"launcher":5,"scatter":4}
@@ -128,7 +129,7 @@ func tick(g,dt):
 	if mode=="warm":
 		if warm or g.fire or g.ballistics.buffered>0.:
 			g.spin=move_toward(g.spin,1.,dt*.5)
-		if g.spin<.9999: return true
+		if g.spin<SPIN_READY: return true
 	if (mode=="draw" or Kit.GUNS[id].get("charge",false)) and (trigger or released):
 		if g.shoot_time<=0.:
 			if trigger:

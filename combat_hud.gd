@@ -228,7 +228,7 @@ static func specialty(h,g,y):
 				note="狂热   %.1f 秒"%a.fast if a.fast>0. else "狂热充能   %d%%"%floori(100.*a.energy.get(id,0.)) if not a.ready(id) else "右键   狂热疾跑"
 				tone=FROST if a.fast>0. else DIM if a.fast_wait>0. else SUN
 			"warm":
-				note="按住右键预热" if g.spin<.82 else "转速就绪"
+				note="按住右键预热" if g.spin<g.aux.SPIN_READY else "转速就绪"
 				gauge=g.spin
 	elif id in Kit.GUNS:
 		if Kit.GUNS[id].effect=="cell": note="整盘供弹   补给装填"

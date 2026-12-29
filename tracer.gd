@@ -56,4 +56,3 @@ static func paint(g,fx):
 		mesh.surface_set_color(Color(color,opacity*.62))
 		mesh.surface_add_vertex(end+back*s)
 	mesh.surface_end()
-

@@ -107,4 +107,3 @@ static func wide(h,g,fade:float):
 	var gap=sample(g,g.cam.global_transform)
 	h.rect(c.x+34,c.y+60,94,27,Color("091c23",.78*fade))
 	h.txt("%05.1f m"%gap if gap>0. else "--.- m",c.x+81,c.y+72,16,glint,.5)
-
