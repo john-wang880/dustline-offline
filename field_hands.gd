@@ -76,6 +76,28 @@ func sample_frame(at:float,aim:float=0.,camera_fov:float=0.,scale_z:float=1.):
 	super.sample_frame(at,aim,camera_fov,scale_z)
 	if form=="H003" and entry.has("primed"): _hold_open()
 	face_blades(self,presentation)
+	if code=="C002" and camera_fov>0. and sight==0. and entry.get("edition",1)==2:
+		for take in [span("power"),span("slash")]:
+			if take and frame>=take[0] and frame<=take[1]:
+				_frame_kukri(inverse_lerp(take[0],take[1],frame))
+				break
+
+# The revised grip passes inside the gameplay near plane on wind-up.
+# Keep both hands together and turn the blade broadside about the moving
+# grip through contact. Apply in source metres before the FOV correction.
+func _frame_kukri(u:float):
+	var eye=_world[int(_graph.cameras[0][0])]
+	var view=eye.affine_inverse()
+	var grip=view*_world[_mounts[0][1]].origin
+	var depth=maxf(0.,grip.z+.46)
+	var soft=minf(depth,.16)
+	var retreat=maxf(0.,depth-.16)+soft*soft/.32
+	retreat*=smoothstep(0.,.14,u)*(1.-smoothstep(.80,.98,u))
+	var arc=smoothstep(.346,.48,u)*(1.-smoothstep(.68,.95,u))
+	if retreat==0. and arc==0.: return
+	var turn=Basis(Vector3.UP,-.42*arc)*Basis(Vector3.RIGHT,.38*arc)
+	var shift=Vector3(-.31,-.23,-1.)*retreat
+	transform=transform*eye*Transform3D(turn,grip-turn*grip+shift)*view
 
 # The revised shotgun opens five moving panels on activation. Keep only
 # those mounts at their deployed local offsets until the charged round is
