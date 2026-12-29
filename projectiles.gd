@@ -5,6 +5,8 @@ extends RefCounted
 const UP=Vector3.UP
 const CHARGE=.46
 const LOCKOUT=1.2
+const CONTINUOUS=.08333333333
+const RAY_DAMAGE=500.
 const BEAM_RANGE=36.
 const WINDUP=.72
 const MORTAR_SPEED=34.
@@ -48,14 +50,19 @@ func _seed(g,point:Vector3):
 
 func release(g):
 	primed=false
-	if not g.player.ascended or not g.player.alpha or g.player.respawn>0.: return
-	cooldown=LOCKOUT
+	if not g.player.ascended or not g.player.alpha or g.player.respawn>0. or g.player.ray_cells<=0: return
+	cooldown=CONTINUOUS if g.fire else LOCKOUT
 	var direction=Vector3.FORWARD.rotated(Vector3.RIGHT,g.pitch).rotated(UP,g.yaw)
 	var p=g._eye()
 	_launch(g,g.player,p,direction,_seed(g,p))
 
 func _launch(g,source,point:Vector3,direction:Vector3,obj):
 	obj.queue_free()
+	# A pair is one discharge. Each target can take one hit; each hand
+	# still has its own cover test, so the other lane may hit someone else.
+	if source.ray_cells<=0: return
+	source.ray_cells-=1
+	source.cell_progress=0.
 	var local=source==g.player
 	var side=direction.cross(UP).normalized()
 	if side.is_zero_approx(): side=Vector3.RIGHT
@@ -83,7 +90,7 @@ func _launch(g,source,point:Vector3,direction:Vector3,obj):
 		if victim or wall: g.sparks(end,AQUA)
 	g.skill_stage.beam(g,point,direction,lengths)
 	for victim in taken:
-		var hit=(31. if g.duel else 750.)*taken[victim] if victim.hero else 110.
+		var hit=(31.*taken[victim] if g.duel else RAY_DAMAGE) if victim.hero else 110.
 		g.strike(source,victim,hit,false,"spore")
 	var dist=point.distance_to(g.player.position)
 	if dist<27.: g.sfx.play("pulse",.78 if local else .57*(1.-dist/27.))
@@ -91,7 +98,7 @@ func _launch(g,source,point:Vector3,direction:Vector3,obj):
 # The AI commits to a point when the tell starts. Moving after the flash
 # dodges the attack. Limit simultaneous casts so the player can read them.
 func prepare(g,f):
-	if not f.alpha or not f.ascended or f.respawn>0 or f.protection>0: return
+	if not f.alpha or not f.ascended or f.respawn>0 or f.protection>0 or f.ray_cells<=0: return
 	if f in casting or casting.size()>=2 or f.time_alive<2.+f.id*.16: return
 	if f.ranged_delay>0. or f.foe==null or not f.aim or f.attack>0.: return
 	var aim=f.foe.upper(1.17)

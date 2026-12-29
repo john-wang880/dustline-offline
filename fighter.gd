@@ -78,6 +78,9 @@ var support:=0
 var attack := 0.0
 var _form := 0
 var ranged_delay:=0.
+const CELL_LIMIT=20
+var ray_cells:=CELL_LIMIT
+var cell_progress:=0.
 var _claw_target
 var _claw_form := 0
 var _claw_face := Vector3.ZERO
@@ -198,6 +201,8 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	pounce.clear()
 	reset_motion(keep_jump)
 	ranged_delay=0.
+	ray_cells=CELL_LIMIT
+	cell_progress=0.
 	ascended=final_form
 	shield=0.
 	safe_time=0.
@@ -379,6 +384,12 @@ func tick(dt:float):
 			else: game.outbreak.reform(game,self)
 		return
 	time_alive+=dt
+	if ascended and alpha and ray_cells<CELL_LIMIT:
+		cell_progress+=dt
+		var gain=floori(cell_progress+.000001)
+		if gain>0:
+			ray_cells=mini(CELL_LIMIT,ray_cells+gain)
+			cell_progress=0. if ray_cells==CELL_LIMIT else maxf(0.,cell_progress-gain)
 	if reload_time>0.:
 		reload_time=maxf(0.,reload_time-dt)
 		if reload_time<=0.: ammo=game.Kit.GUNS[gun].stock

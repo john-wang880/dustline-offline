@@ -92,7 +92,7 @@ func run():
 	advance(160)
 	click()
 	advance(53)
-	check(target.hp==5500. and not target.infected,"hero survives one hit")
+	check(target.hp==6500. and not target.infected,"one cell damages a hero once even when both lanes connect")
 	var wall=StaticBody3D.new()
 	var hit=CollisionShape3D.new()
 	hit.shape=BoxShape3D.new()
@@ -104,7 +104,7 @@ func run():
 	g.missiles.cooldown=0.
 	click()
 	advance(55)
-	check(target.hp==5500. and g.missiles.active.is_empty(),"thin cover stops fast bolts")
+	check(target.hp==6500. and g.missiles.active.is_empty(),"thin cover stops fast bolts")
 	wall.queue_free()
 	await physics_frame
 	g.missiles.cooldown=0.
@@ -112,7 +112,7 @@ func run():
 	advance(20)
 	target.position.x+=2.
 	advance(31)
-	check(target.hp==5500.,"can dodge during charge")
+	check(target.hp==6500.,"can dodge during charge")
 	g.missiles.cooldown=0.
 	click()
 	advance(20)

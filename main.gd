@@ -879,7 +879,7 @@ func _input(event):
 			zoom=false
 			return
 		if event.pressed: ballistics.pressed(self,event.button_index)
-		if weapon==5 and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and missiles.cooldown<=0 and windup<=0 and player.respawn<=0:
+		if weapon==5 and player.ray_cells>0 and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and missiles.cooldown<=0 and windup<=0 and player.respawn<=0:
 			missiles.primed=true
 		if weapon in [2,3] and player.respawn<=0. and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 			edge.queue_cut(event.button_index==MOUSE_BUTTON_RIGHT,shoot_time)
@@ -1320,7 +1320,7 @@ func _local(dt):
 				reload_time=reload_max
 				sfx.play("clink",.47,.15,1.026)
 	elif weapon==5:
-		if (fire or missiles.primed) and shoot_time<=0. and windup<=0. and missiles.cooldown<=0.:
+		if player.ray_cells>0 and (fire or missiles.primed) and shoot_time<=0. and windup<=0. and missiles.cooldown<=0.:
 			missiles.primed=false
 			windup=missiles.CHARGE
 			sfx.play("prime",.63)
