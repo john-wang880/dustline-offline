@@ -14,7 +14,8 @@ from .loom import Design, display, performance, g, motion, V, ZERO
 DESIGNS={'A069':'storm','A113':'drake','A034':'ice','A120':'halo','A097':'rift',
          'A002':'common_ak','A012':'common_m4','A009':'moor','A093':'tyrant','C035':'twins',
          'C032':'saw','B003':'nickel','B013':'eclipse','D001':'orbit','D010':'lantern',
-         'C002':'monsoon','B036':'viper','A117':'equinox','A125':'selene','A086':'shoal'}
+         'C002':'monsoon','B036':'viper','A117':'equinox','A125':'selene','A086':'shoal',
+         'C021':'pendulum','C025':'prism','A091':'mirage','D016':'winter','D002':'beacon'}
 
 def draft(uid,animated,attached=False):
     module=import_module('.'+DESIGNS[uid],__name__)
@@ -90,7 +91,7 @@ def fit(scene,pairs):
     # Keep the true world positions of rotating sparks for each framing test.
     clouds=[]
     cache={}
-    if scene['编号'] in ('D001','D010'):
+    if scene['编号'] in ('D001','D010','C021','C025','D002','D016'):
         import numpy as np
         for _,obj in pairs:
             if obj.get('动态层'):
@@ -225,6 +226,7 @@ def dress(book,samples,tools,fx):
     """Call once on a fresh equip.create result. Preserve rig and pivotal tracks."""
     uid=book.main.uid
     d=draft(uid,True,attached=True)
+    if hasattr(d,'attach_tracks'):d.attach_tracks(book,samples)
     for m,expected in zip(book.mounts,d.mounts,strict=True):
         assert m.mag==expected.mag and m.matrix==expected.matrix
         for key in ('tip','support','center'):
@@ -234,7 +236,7 @@ def dress(book,samples,tools,fx):
         if o.type=='MESH' and (o.get('目录编号')==uid or o.parent in decorative):
             bpy.data.objects.remove(o,do_unlink=True)
     for o in list(fx.objects):
-        if o.type=='MESH' and (o.name.startswith((uid+' Shot','C035 Sweep','C032 Sweep','D001 Ring','D010 Ring','B036 Sweep','C002 Sweep','A117 蓄力'))):
+        if o.type=='MESH' and o.name.startswith((uid+' Shot',uid+' Sweep',uid+' Ring','A117 蓄力')):
             bpy.data.objects.remove(o,do_unlink=True)
     if uid=='A093':
         from .tyrant import lower_cue

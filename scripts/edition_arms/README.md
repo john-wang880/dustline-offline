@@ -29,6 +29,7 @@ python3 scripts/edition_arms/review.py --out editions/02/arms --ids A069,A113,A0
 - 第二组 A002、A012、A009、A093、C035。采用程序生成的木纹、织物、压纹橡胶和金属肌理。A093 下挂光效独立触发，C035 左右弧刃各自运动。
 - 第三组 D001、D010、B003、B013、C032。两款投掷物的挂环、手枪装饰匣底和双握套筒可分离。C032 有 42 个独立齿片，复核会抽取轻击 46% 附近连续三帧，相对握持节点检查运动。
 - 第四组 C002、B036、A117、A125、A086。分别制作内弧复合纹面、配刃、可转动的光阑、独立双弦和左右手分别触发的游鱼尾鳍。
+- 第五组 C021、C025、D016、D002、A091。按重力和握持轨迹求解链条，另外制作八色分光叶、六棱冰花、单次星状散射和沙色双梁尾架。C021 逐节烘焙位置与方向，复核会检查全片每个连接点和动作接缝。
 
 带贴图的网格在 Blender 中按层名读取 `Grain`。GLB 使用 TEXCOORD_0 读取嵌入 PNG，TEXCOORD_1 保留 0–1 分片展开 `Panels`。PBR 色值与 COLOR_0 可供不采样贴图的查看器使用。复核逐面材质对照四种 GLB 的贴图摘要、成组 UV 与顶点色，并逐帧比较全身和前景节点。
 
@@ -36,6 +37,6 @@ python3 scripts/edition_arms/review.py --out editions/02/arms --ids A069,A113,A0
 
 将项目的 `scripts` 加入 Blender Python 模块路径。`edition_arms.build_static(uid)` 与 `build_fx(uid)` 会重建当前场景。先保存当前工作。`edition_arms.export(uid, root, targets)` 对应命令行导出。也可在 `equip.create` 返回的新场景中调用一次 `dress(book, samples, groups[1], groups[2])`。A093 需要先用 `tyrant.package` 适配旧动作名，完整用法见 `output.py`。
 
-B013、C032、C002、B036、A086、A125 的近景镜头单独校准。`foreglb` 的 `asset.extras.framing` 与报告 `foreglb.framing` 提供同一份取景值。读取这些值可覆盖旧取景表中的单个编号。其余型号继续沿用旧表。`hip`、`aim`、`load` 均依次存放 glTF 空间下的三轴位置、俯角与偏航弧度、垂直视角度数。两台相机实体含逐帧变换，换弹的视角变化另存于 `camera.extras.verticalFovDegrees`。打包 Godot 示例时用报告的 `held.segments` 更新片段，若存在新取景也一并替换条目的 `profile`。
+B013、C032、C002、B036、A086、A125、C021、C025、D002、D016 的近景镜头单独校准。`foreglb` 的 `asset.extras.framing` 与报告 `foreglb.framing` 提供同一份取景值。读取这些值可覆盖旧取景表中的单个编号。其余型号继续沿用旧表。`hip`、`aim`、`load` 均依次存放 glTF 空间下的三轴位置、俯角与偏航弧度、垂直视角度数。两台相机实体含逐帧变换，换弹的视角变化另存于 `camera.extras.verticalFovDegrees`。打包 Godot 示例时用报告的 `held.segments` 更新片段，若存在新取景也一并替换条目的 `profile`。
 
 新版采用当前核订的操作表。A002 与 A012 更新触发节奏，A093 副动作标作下挂霰弹。A113 切换与换弹改为 7 和 36 帧，C032 切换改为 56 帧。绝对帧驱动的呼吸会随变更平移。复核对变速段按片段进度对齐，对呼吸相位差和位移设置上界。除上述已知差异外，复核仍检查旧版每帧的骨骼、持握与挂点。

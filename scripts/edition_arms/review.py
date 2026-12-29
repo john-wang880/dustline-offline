@@ -185,6 +185,28 @@ def paired_cues(uid,old,new):
     assert not set(result['左']).intersection(result['右'])
     return result
 
+def chain_gap(c):
+    # The stationary links were drafted in XZ at distinct small angles.
+    # Recover both endpoint positions from the exported rigid transforms.
+    previous=None
+    worst=0.
+    for i in range(9):
+        index=c.names['C021 '+('活节 %02d'%(i+1) if i<8 else '星钟')]
+        tf=c.world[:,index]
+        a=np.deg2rad(14.7-3.31*i)
+        direction=tf[:,:3,:3]@np.array([np.cos(a),-np.sin(a),0.])
+        center=tf[:,:3,3]
+        start=center-direction*(.03393/2 if i<8 else .08473)
+        if previous is not None:
+            worst=max(worst,float(np.linalg.norm(previous-start,axis=1).max()))
+        previous=center+direction*.03393/2
+    assert worst<.000004,worst
+    if hasattr(c,'span'):
+        seams=[a for a,b in c.span.values() if a>0]
+        jumps=np.linalg.norm(center[seams]-center[np.array(seams)-1],axis=1)
+        assert jumps.max()<.001
+    return worst
+
 def check(root,uid):
     doc=json.loads((root/'reports'/(uid+'.json')).read_text(encoding='utf8'))
     for item in doc['files'].values():
@@ -213,12 +235,13 @@ def check(root,uid):
         assert profile==doc['foreglb']['framing']
         assert all(profile[k]==v for k,v in OVERRIDES[uid].items())
     assert textures(model)==textures(show)==textures(new)==textures(first)
-    if uid in ('A002','A012','A009','A093','C035','B003','B013','C032','D001','D010','A117','B036','C002','A125','A086'):assert textures(model)
+    if uid in ('A002','A012','A009','A093','C035','B003','B013','C032','D001','D010','A117','B036','C002','A125','A086','C021','C025','D016','D002','A091'):assert textures(model)
     maps=charts(model)
     assert maps==charts(show)==charts(new)==charts(first),(uid,'finish coordinates')
     return dict(id=uid,frames=new.length,takes=len(new.takes),joints=len(new.joints),
                 **pose_check(uid,old,new,first),preview_fx=effects(show),held_fx=effects(new),
                 textures=list(textures(model)),textured_surfaces=len(maps),
+                **({'chain_gap_m':max(map(chain_gap,(model,show,new,first)))} if uid=='C021' else {}),
                 **({'cues':paired_cues(uid,old,new)} if uid in ('A086','B013') else {}),
                 **({'slash_hold':saw_hold(new)} if uid=='C032' else {}))
 
