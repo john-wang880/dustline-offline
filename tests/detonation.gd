@@ -15,6 +15,43 @@ func barrier(center,size):
 	body.position=center
 	return body
 
+func overhand():
+	var before=g.field_animation
+	for button in [L,R]:
+		for id in ["D001","D002","D011","D015","D019"]:
+			var reference=[]
+			for detailed in [false,true]:
+				g.field_animation=detailed
+				ready_for(id)
+				mouse(button,true)
+				advance(10)
+				g._camera(.17)
+				mouse(button,false)
+				advance(15)
+				g._camera(DT)
+				check(g.ordnance.live.is_empty() and g.windup>0.,"armed until release "+id)
+				if detailed: check(g.hands.visible and g.hands.segment=="throw","overhand "+id)
+				var distance=INF
+				for i in 11:
+					advance(1)
+					g._camera(DT)
+					check(g.ordnance.live.size()==1,"single projectile "+id)
+					if g.ordnance.live.is_empty(): continue
+					var shot=g.ordnance.live[0]
+					var offset=shot.shell.position.length()
+					if not detailed:
+						check(offset==0.,"classic arc "+id)
+						reference.append([shot.node.position,shot.velocity,shot.time])
+					else:
+						var sample=reference[i]
+						check(shot.node.position.is_equal_approx(sample[0]) and shot.velocity.is_equal_approx(sample[1]) and shot.time==sample[2],"same trajectory and fuse "+id)
+						check(offset<=distance and (offset>.1 if i==0 else offset==0. if i>=7 else true),"converges to physical arc "+id)
+						distance=offset
+					if id=="D019":
+						check(shot.beacon.position.distance_to(shot.shell.global_position+UP*.032)<.0001,"beacon on visible shell")
+	g.field_animation=before
+	g.ordnance.clear()
+
 func wait_fuse():
 	for button in [L,R]:
 		for latch in [0.,.17]:
@@ -41,7 +78,7 @@ func wait_fuse():
 			if g.ordnance.live.is_empty(): continue
 			var shot=g.ordnance.live[0]
 			check(absf(g.clock-when+shot.time-3.2)<.00001,"timer includes draw lock and animation")
-			check(shot.beacon.is_inside_tree() and shot.beacon.position.distance_to(shot.node.position+UP*.032)<.0001,"live fuse ring follows projectile")
+			check(shot.beacon.is_inside_tree() and shot.beacon.position.distance_to(shot.shell.global_position+UP*.032)<.0001,"live fuse ring follows projectile")
 			g.pause()
 			var remaining=shot.time
 			for i in 60: g._physics_process(DT)
@@ -229,6 +266,7 @@ func run():
 	var deck=barrier(home-UP*.51,Vector3(72.,1.,72.))
 	await physics_frame
 	await physics_frame
+	overhand()
 	wait_fuse()
 	hop()
 	await cover_hop()

@@ -130,18 +130,30 @@ func _knife(g,phase):
 		if g.skills.saw.active: Marks.hide_sweeps(pose)
 	return sampled
 
+# The arm comes across the camera as the pin clears, then follows the
+# grenade overhead. Drop the whole view layer during the follow-through
+# while keeping the hand and pin rigidly attached until the launch tick.
+func _throw_pose(u:float,fov:float):
+	if not _take("throw",u,0.,fov): return false
+	pose.ease_sleeves(progress)
+	var overhead=smoothstep(.44,.590,u)*(1.-smoothstep(.713,.934,u))
+	var side=lerpf(-.003,.010,smoothstep(.586,.692,u))
+	var fov_scale=tan(deg_to_rad(fov)*.5)/tan(deg_to_rad(67.)*.5)
+	pose.position+=Vector3(side*fov_scale,-.034*fov_scale,-.004)*overhead
+	return true
+
 func _toss(g,dt,phase):
 	if g.pin_down:
 		_prime=move_toward(_prime,.304,dt*2.56)
 		_pin_at=_prime
-		return _take("throw",_prime,0.,g.cam.fov)
+		return _throw_pose(_prime,g.cam.fov)
 	if g.melee<=0.: return false
 	# The visible grenade must leave the palm on the actual physics tick.
 	# The baked preview contains a second airborne prop. Once released,
 	# only the world projectile is allowed to move through the scene.
 	var mark=Marks.release(current)
 	var u=lerpf(_pin_at,mark,phase/.37) if phase<.37 else lerpf(mark,1.,(phase-.37)/.63)
-	_take("throw",u,0.,g.cam.fov)
+	if not _throw_pose(u,g.cam.fov): return false
 	if g.windup<=0.:
 		Marks.hide_throw(pose)
 	return true

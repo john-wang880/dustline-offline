@@ -5,6 +5,7 @@ const Kit=preload("res://loadouts.gd")
 const UP=Vector3.UP
 const FUSE=1.48
 const RADIUS=7.6
+const FOLLOW=.118
 var live=[]
 var clouds=[]
 var echoes=[]
@@ -50,13 +51,25 @@ func launch(g,short_throw:bool,dt:float=0.):
 	if g.ray(sight.origin,center): center=sight.origin
 	var id=g.held_throw()
 	var data=Kit.UTILITY[id]
+	var path=Node3D.new()
+	path.position=center
+	g.add_child(path)
 	var shell=_shell(g,id,center)
+	shell.reparent(path)
+	# Ease the shell down from the visible glove to the physical arc.
+	# The throw origin, first collision and fuse all use the unshifted path.
+	var shoulder=Vector3.ZERO
+	if g.hands.visible and g.hands.current==id and g.hands.segment=="throw":
+		shoulder=sight.basis*Vector3(.186,.245,-.103)
+		if g.ray(sight.origin,center+shoulder): shoulder=Vector3.ZERO
+	shell.position=shoulder
 	var side=_release_side if _release_at>=0. else Vector3.RIGHT.rotated(UP,g.yaw)
 	# tick() below already charges the current physics step to the timer.
 	var elapsed=maxf(0.,g.clock-_release_at-dt) if _release_at>=0. and data.get("from_release",false) else 0.
 	_release_at=-1.
 	var v=forward*(7.8 if short_throw else 19.5)+UP*(1.48 if short_throw else 3.18)+g.player.velocity*.24
-	var shot={"node":shell,"velocity":v,"time":data.fuse-elapsed,"rest":false,"trace":0.,"id":id,"side":side,"elastic":.79 if data.effect=="bounce" else .54}
+	var shot={"node":path,"shell":shell,"shoulder":shoulder,"elapsed":0.,
+		"velocity":v,"time":data.fuse-elapsed,"rest":false,"trace":FOLLOW,"id":id,"side":side,"elastic":.79 if data.effect=="bounce" else .54}
 	if data.has("alternate_damage"): shot.low=g.low_football
 	if data.get("from_release",false):
 		var band=TorusMesh.new()
@@ -65,7 +78,7 @@ func launch(g,short_throw:bool,dt:float=0.):
 		band.rings=20
 		band.ring_segments=6
 		var light=g._visual(band,center,Color("fff17c"))
-		light.reparent(shell)
+		light.reparent(path)
 		light.top_level=true
 		shot.beacon=light
 	live.append(shot)
@@ -73,7 +86,7 @@ func launch(g,short_throw:bool,dt:float=0.):
 
 func _beacon(shot):
 	var light=shot.beacon
-	light.position=shot.node.position+UP*.032
+	light.position=shot.shell.global_position+UP*.032
 	var time=maxf(0.,shot.time)
 	# Integrate a decreasing interval without resetting the pulse at each stage.
 	var pulse=pow(.5+.5*cos(TAU*6.*log(1.+time*1.6)),4)
@@ -115,12 +128,22 @@ func tick(g,dt:float):
 				g.sfx.play("clink",.41)
 		else:
 			obj.position+=step
-		obj.rotate_x(dt*11.)
+		grenade.elapsed+=dt
+		if not grenade.shoulder.is_zero_approx():
+			var offset=grenade.shoulder*(1.-smoothstep(0.,FOLLOW,grenade.elapsed))
+			if hit or grenade.elapsed>=FOLLOW or g.ray(obj.position,obj.position+offset):
+				grenade.shoulder=Vector3.ZERO
+				offset=Vector3.ZERO
+			grenade.shell.position=offset
+		grenade.shell.rotate_x(dt*11.)
 		if grenade.has("beacon"): _beacon(grenade)
 		grenade.trace-=dt
+		if hit: grenade.trace=.05
 		if grenade.trace<0:
 			grenade.trace=.046
-			g.trail(obj.position-step*2.,obj.position,Color("ffc678"),.021)
+			var streak=grenade.velocity*minf(.033,grenade.elapsed-FOLLOW)
+			if streak.length()>.04:
+				g.trail(obj.position-streak,obj.position,Color("ffc678"),.012)
 
 # Front-facing flash. Peripheral exposure shrinks smoothly and turning
 # away in time avoids it. Right under the victim, the flare has no bearing.
