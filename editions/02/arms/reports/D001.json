@@ -1,0 +1,158 @@
+{
+  "id": "D001",
+  "name": "高爆手雷",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/tzwq/311388.html",
+  "static": {
+    "meshes": 10,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 10066,
+    "triangles": 19448,
+    "work": "苔石 · 轨道纹"
+  },
+  "fx": {
+    "meshes": 10,
+    "moving": 2,
+    "effects": 5,
+    "vertices": 10066,
+    "triangles": 19448,
+    "work": "苔石 · 轨道纹"
+  },
+  "held": {
+    "id": "D001",
+    "operator": "P031",
+    "name": "高爆手雷",
+    "actor": "长夏",
+    "frames": 101,
+    "preview": 24,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 14,
+        "seconds": 0.55
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 15,
+        "end": 30,
+        "seconds": 0.625
+      },
+      {
+        "key": "throw",
+        "title": "蓄势与投出",
+        "start": 31,
+        "end": 68,
+        "seconds": 1.54
+      },
+      {
+        "key": "recover",
+        "title": "收手",
+        "start": 69,
+        "end": 84,
+        "seconds": 0.61
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 85,
+        "end": 101,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 6,
+    "meshes": 17,
+    "vertices": 30943,
+    "seconds": 3.55,
+    "translation_error": 4.1e-06,
+    "axis_error": 1.356e-05,
+    "prop_error": 6.1e-07,
+    "arm_step": 46.915,
+    "wrist_step": 0.185359,
+    "edition_meshes": 15,
+    "edition_motion": 7,
+    "clips": 6,
+    "nodes": 90,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 202,
+    "error": 1.8082695520269226e-07
+  },
+  "foreglb": {
+    "id": "D001",
+    "name": "高爆手雷",
+    "rig": "P031",
+    "frames": 101,
+    "takes": 5,
+    "joints": 55,
+    "meshes": 19,
+    "triangles": 48284,
+    "camera_frames": 202,
+    "camera_error": "1.36210734e-07",
+    "pose_delta": 0,
+    "path": "foreglb/D001.glb",
+    "bytes": 4388404,
+    "sha256": "6bb6263d49ae31aae92524a6a44d0937fcaad7aba1ca36dd7c6f69970f1e6c05",
+    "source_bytes": 7329692,
+    "source_sha256": "cc8d69cb0ebd7a2483914774c9755e86d604f9f19b16cd486233f81a3f62006a"
+  },
+  "files": {
+    "studio": {
+      "path": "studio/D001.blend",
+      "bytes": 818742,
+      "sha256": "47c7d3bd8014ebb997857fa0534f609b40a5446d788bc562ab680b9c0e5c123c"
+    },
+    "glb": {
+      "path": "glb/D001.glb",
+      "bytes": 2160544,
+      "sha256": "10d9c20a18a36fc06cef27c580b28f48a6008331f0ca8c4d3606d50adc952069"
+    },
+    "stills": {
+      "path": "stills/D001.png",
+      "bytes": 5579140,
+      "sha256": "48ac18c09de16dd7ad8b243bc3ba2aa8e5fe11cca28fc6d13a56354687368d9b"
+    },
+    "action": {
+      "path": "action/D001.blend",
+      "bytes": 874460,
+      "sha256": "df196e1f76af346686f28b4974b602afa580104cbd9ec2c4efcf3b097e7b5cbd"
+    },
+    "actionglb": {
+      "path": "actionglb/D001.glb",
+      "bytes": 2440896,
+      "sha256": "24c9d1b4fc9e12036e90ced031a4a6ce7b2c4b4b702b2c067fabf98ec3ee79f3"
+    },
+    "effects": {
+      "path": "effects/D001.png",
+      "bytes": 1798860,
+      "sha256": "5f245c3e8bdb269ffb00318568948cad343991932408848605bb9b811f6f13fc"
+    },
+    "equipped": {
+      "path": "equipped/D001.blend",
+      "bytes": 2184370,
+      "sha256": "08bb8d638f6511d1501d6c981d7fbedc8a9309cc2f7f2f3f1cd9cbd25ec75320"
+    },
+    "playback": {
+      "path": "playback/D001.glb",
+      "bytes": 7329692,
+      "sha256": "cc8d69cb0ebd7a2483914774c9755e86d604f9f19b16cd486233f81a3f62006a"
+    },
+    "foreground": {
+      "path": "foreground/D001.blend",
+      "bytes": 2166326,
+      "sha256": "fad730cfe66a168b5086985560f96a29bfef8a2d36a42c05d0eb471ee03e9e8b"
+    },
+    "foreglb": {
+      "path": "foreglb/D001.glb",
+      "bytes": 4388404,
+      "sha256": "6bb6263d49ae31aae92524a6a44d0937fcaad7aba1ca36dd7c6f69970f1e6c05"
+    }
+  }
+}

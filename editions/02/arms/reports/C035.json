@@ -1,0 +1,165 @@
+{
+  "id": "C035",
+  "name": "夺命双镰",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/jzwq/669525.html",
+  "static": {
+    "meshes": 10,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 11612,
+    "triangles": 22288,
+    "work": "绛月 · 双弧"
+  },
+  "fx": {
+    "meshes": 10,
+    "moving": 4,
+    "effects": 6,
+    "vertices": 11612,
+    "triangles": 22288,
+    "work": "绛月 · 双弧"
+  },
+  "held": {
+    "id": "C035",
+    "operator": "P018",
+    "name": "夺命双镰",
+    "actor": "藤花",
+    "frames": 159,
+    "preview": 22,
+    "grips": 2,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 12,
+        "seconds": 0.44
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 13,
+        "end": 28,
+        "seconds": 0.625
+      },
+      {
+        "key": "slash",
+        "title": "连击",
+        "start": 29,
+        "end": 55,
+        "seconds": 1.0868555503947979
+      },
+      {
+        "key": "link",
+        "title": "组合与拆分",
+        "start": 56,
+        "end": 109,
+        "seconds": 2.21
+      },
+      {
+        "key": "power",
+        "title": "重击／烈风",
+        "start": 110,
+        "end": 142,
+        "seconds": 1.32
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 143,
+        "end": 159,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 17,
+    "vertices": 28922,
+    "seconds": 4.07,
+    "translation_error": 4.498e-06,
+    "axis_error": 1.3918e-05,
+    "prop_error": 6.765e-06,
+    "arm_step": 29.04,
+    "wrist_step": 0.171846,
+    "edition_meshes": 16,
+    "edition_motion": 10,
+    "clips": 7,
+    "nodes": 93,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 318,
+    "error": 8.742276557968067e-08
+  },
+  "foreglb": {
+    "id": "C035",
+    "name": "夺命双镰",
+    "rig": "P018",
+    "frames": 159,
+    "takes": 6,
+    "joints": 55,
+    "meshes": 22,
+    "triangles": 56704,
+    "camera_frames": 318,
+    "camera_error": "9.16043783e-08",
+    "pose_delta": 0,
+    "path": "foreglb/C035.glb",
+    "bytes": 5068832,
+    "sha256": "b949e64ede8d84cad46effa723c0c8b211b6cd5a0ba83b511f6e7b6f9b5f211b",
+    "source_bytes": 7753840,
+    "source_sha256": "1e533c3b8b5614c87920d82696b64f89358f17a71c4d99ad203f4983272da499"
+  },
+  "files": {
+    "studio": {
+      "path": "studio/C035.blend",
+      "bytes": 1143230,
+      "sha256": "cea0565999234faefaa89b47e541c74f8538dbe70129dc8e71b2f32f0968f788"
+    },
+    "glb": {
+      "path": "glb/C035.glb",
+      "bytes": 2586120,
+      "sha256": "cd4ca8d8540db2027318b471edc4686e6b620a5af3b05638359f5471851689d7"
+    },
+    "stills": {
+      "path": "stills/C035.png",
+      "bytes": 4033815,
+      "sha256": "b89b484eef7af449abdb06cc8ccae9c341d7b762224520a355f23f6887312770"
+    },
+    "action": {
+      "path": "action/C035.blend",
+      "bytes": 1226495,
+      "sha256": "fe8513c50d729806f26ec6212e09cf46dbfcaf51ee46ead0f45ce08f80c9885b"
+    },
+    "actionglb": {
+      "path": "actionglb/C035.glb",
+      "bytes": 2961364,
+      "sha256": "c83be39d095b1793a014513834943bda51de2a262ebbd8cae1c3071a73dfe933"
+    },
+    "effects": {
+      "path": "effects/C035.png",
+      "bytes": 1442333,
+      "sha256": "9427521f6ecbfd3b3fac5938617d44639ed5bc0aa8cee3f7b3f30c0891f8dab4"
+    },
+    "equipped": {
+      "path": "equipped/C035.blend",
+      "bytes": 2484921,
+      "sha256": "cc04acaa93e273b546b45e637609f5e251aca7009eb3911969f4c5c791df1a4e"
+    },
+    "playback": {
+      "path": "playback/C035.glb",
+      "bytes": 7753840,
+      "sha256": "1e533c3b8b5614c87920d82696b64f89358f17a71c4d99ad203f4983272da499"
+    },
+    "foreground": {
+      "path": "foreground/C035.blend",
+      "bytes": 2458745,
+      "sha256": "e9402391783395a71350acfc8c9731bced5fc6b20e50148a48694d63228865d0"
+    },
+    "foreglb": {
+      "path": "foreglb/C035.glb",
+      "bytes": 5068832,
+      "sha256": "b949e64ede8d84cad46effa723c0c8b211b6cd5a0ba83b511f6e7b6f9b5f211b"
+    }
+  }
+}
