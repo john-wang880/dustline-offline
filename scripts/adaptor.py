@@ -61,7 +61,7 @@ def ledger(doc,scope):
     return sub
 
 LIVE=['logic/'+s for s in ['archive_rules.gd','gold_set.gd','mutation_state.gd','weapon_state.gd','parameters.json','example.gd','README.md']]
-LIVE+=['trial/'+s for s in ['trial.gd','trial.tscn','motion_driver.gd','plot.gd','presentation.gd','Trial.otf','OFL.txt','README.md']]
+LIVE+=['trial/'+s for s in ['trial.gd','loadout.gd','trial.tscn','motion_driver.gd','plot.gd','presentation.gd','Trial.otf','OFL.txt','README.md']]
 def add_trial(z,base):
     from logicpack import parameters
     assert parameters()==(DEST/'logic/parameters.json').read_text()

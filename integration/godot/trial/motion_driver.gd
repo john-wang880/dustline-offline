@@ -28,6 +28,9 @@ var _last_action := ""
 var _last_pose := -1
 var _last_enemy := ""
 var _last_enemy_frame := -1
+var _low_pose := {}
+var _saved_pose := {}
+var _saved_effects := {}
 var _target_down := -10.0
 var _advance_time := 0.0
 
@@ -40,6 +43,7 @@ func configure(state: Weapon, body: Actor, other: Actor = null) -> Error:
             return loaded
     if weapon and weapon.event.is_connected(_on_weapon):
         weapon.event.disconnect(_on_weapon)
+    _restore_stance()
     weapon = state
     hero = body
     opponent = other
@@ -69,6 +73,8 @@ func configure(state: Weapon, body: Actor, other: Actor = null) -> Error:
     return OK
 
 func _attach_enemy() -> Error:
+    _restore_stance()
+    _low_pose.clear()
     if enemy and enemy.event.is_connected(_on_mutation):
         enemy.event.disconnect(_on_mutation)
     enemy = weapon.enemy
@@ -88,14 +94,56 @@ func _attach_enemy() -> Error:
     opponent.pause()
     return OK
 
+# The shield clip contains the arms and folded panels. Use the same rig's
+# planted crouch for the pelvis and both legs when the target ducks.
+func _cache_stance(body: Actor) -> void:
+    body.play_take("low",false)
+    body.pause()
+    var clip: Dictionary = body.record.clips.low
+    body.seek_frame(roundi(lerpf(clip.start,clip.end,0.5)))
+    for joint in ["Hips","UpperLeg.L","LowerLeg.L","Foot.L","Toes.L","UpperLeg.R","LowerLeg.R","Foot.R","Toes.R"]:
+        var i := body.skeleton.find_bone(joint)
+        if i >= 0:
+            _low_pose[i] = body.skeleton.get_bone_pose(i)
+
+func _lower_shield(body: Actor) -> void:
+    var rig := body.skeleton
+    var hip := rig.find_bone("Hips")
+    if hip<0:
+        return
+    var standing := rig.get_bone_global_pose(hip).origin
+    for i in _low_pose:
+        _saved_pose[i] = rig.get_bone_pose(i)
+        rig.set_bone_pose(i,_low_pose[i])
+    var shift := rig.get_bone_global_pose(hip).origin-standing
+    for piece in body.model.find_children("*FX*","Node3D",true,false):
+        _saved_effects[piece] = piece.position
+        piece.position += shift
+
+func _restore_stance() -> void:
+    if _saved_pose.is_empty():
+        return
+    if is_instance_valid(opponent) and is_instance_valid(opponent.skeleton):
+        for i in _saved_pose:
+            opponent.skeleton.set_bone_pose(i,_saved_pose[i])
+        for piece in _saved_effects:
+            if is_instance_valid(piece):
+                piece.position = _saved_effects[piece]
+    _saved_pose.clear()
+    _saved_effects.clear()
+
 func _pose(body: Actor, key: String, f: int, other: bool = false) -> void:
     if not body or not body.animated or not body.record.clips.has(key):
         return
     var clip: Dictionary = body.record.clips[key]
     f = clampi(f,int(clip.start),int(clip.end))
+    var low: bool = other and key=="block" and enemy.crouched and body.record.clips.has("low")
     if other:
-        if _last_enemy == key and _last_enemy_frame == f:
+        if _last_enemy == key and _last_enemy_frame == f and low==(not _saved_pose.is_empty()):
             return
+        _restore_stance()
+        if low and _low_pose.is_empty():
+            _cache_stance(body)
         _last_enemy = key
         _last_enemy_frame = f
     else:
@@ -107,6 +155,8 @@ func _pose(body: Actor, key: String, f: int, other: bool = false) -> void:
         body.play_take(key,false)
         body.pause()
     body.seek_frame(f)
+    if low:
+        _lower_shield(body)
 
 func _at(body: Actor, key: String, t: float, other: bool = false) -> void:
     var clip: Dictionary = body.record.clips[key]
@@ -176,10 +226,20 @@ func _on_weapon(e: Dictionary) -> void:
             else:
                 _motion("alt",0.6)
         "skill":
+            # A loadout ability is reported on the HUD. A weapon's secondary
+            # take can be a melee hit, unrelated to placing a medical pack.
+            if weapon.gold and weapon.gold.skill and weapon.challenge and not weapon.w.fSkill and e.message.begins_with(weapon.gold.book.skills[weapon.gold.skill].label):
+                return
             if weapon.w.secondary == "grenade":
                 _motion("alt",0.58)
             else:
                 _motion("skill" if hero.record.clips.has("skill") else "alt")
+        "down":
+            weapon_motion = ""
+            tail_shot = -1
+            tail_until = -1.0
+        "revive":
+            _motion("draw",maxf(0.04,weapon.timing.swap))
         "swing":
             var key := "power" if e.alt and weapon.melee else "alt" if e.alt else "slash"
             _motion(key,maxf(0.18,weapon.primary_ready-weapon.clock))
@@ -225,6 +285,9 @@ func _on_mutation(e: Dictionary) -> void:
 func _refresh_hero() -> void:
     var now := weapon.clock
     var age := now-start
+    if weapon.gold and not weapon.gold.alive:
+        _at(hero,"aim",0.5)
+        return
     if now<tail_until and tail_shot>0:
         _pose(hero,"shoot",tail_shot)
         return
@@ -292,6 +355,8 @@ func _refresh_enemy() -> void:
         _at(opponent,"shell",0.48,true)
     elif enemy.weapon == "beam":
         _at(opponent,"switch",0.94,true)
+    elif enemy.id=="V005" and enemy.crouched and opponent.record.clips.has("low"):
+        _at(opponent,"low",0.5+0.42*sin(weapon.clock*2.1),true)
     else:
         _at(opponent,"guard",0.52+0.34*sin(weapon.clock*2.51),true)
 
@@ -353,6 +418,8 @@ func stop() -> void:
         _refresh()
 
 func detach() -> void:
+    _restore_stance()
+    _low_pose.clear()
     if weapon and weapon.event.is_connected(_on_weapon):
         weapon.event.disconnect(_on_weapon)
     if enemy and enemy.event.is_connected(_on_mutation):
