@@ -52,7 +52,7 @@ func gun_melee():
 		tap(R)
 		advance(13)
 		check(primary.hp<9000. and g.reload_time==0.,"empty magazine still allows melee "+id)
-	check(total==21,"all melee alternates")
+	check(total==22 and Kit.ALT["A077"]=="butt" and Kit.ALT["A108"]=="butt","all melee alternates")
 	print("Mounted attacks ",total)
 
 func twins():
@@ -101,13 +101,13 @@ func alternates():
 		check(g.aux.amount(id)==n,"launcher capacity "+id)
 		for j in n:
 			tap(R)
-			check(not g.zoom and g.aux.amount(id)==n-j-1 and g.mag[0]==g.stock[0] and g.missiles.active.size()==1,"attached shot "+id)
-			advance(56)
+			check(not g.zoom and g.aux.amount(id)==n-j-1 and g.mag[0]==g.stock[0] and g.missiles.active.size()==(0 if id=="A093" else 1),"attached shot "+id)
+			advance(ceili(Kit.GUNS[id].attachment.interval/DT)+2)
 		tap(R)
 		check(g.missiles.active.is_empty() and g.short_on_ammo(),"dry launcher "+id)
 		g.full_ammo()
 		check(g.aux.amount(id)==n,"launcher refilled "+id)
-	for id in ["A011","A019","A076","B001","B032"]:
+	for id in ["A011","A019","A076","A132","B001","B032","B039"]:
 		ready_for(id)
 		tap(R)
 		var slot=g.weapon

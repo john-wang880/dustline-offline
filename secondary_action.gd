@@ -11,6 +11,7 @@ const DRAW_TIME=.75
 const LIMITS={"launcher":5,"scatter":4}
 var selected={}
 var counts={}
+var ready_at={}
 var last_id=""
 var pending=0.
 var trigger=false
@@ -39,11 +40,16 @@ func wipe_input():
 func reset():
 	interrupt()
 	counts.clear()
+	ready_at.clear()
 	selected.clear()
 	last_id=""
 
 func limit(id):
-	return 4 if id=="A093" else LIMITS.get(Kit.ALT.get(id,""),0)
+	var data=Kit.GUNS.get(id,{}).get("attachment",{})
+	return data.get("stock",LIMITS.get(Kit.ALT.get(id,""),0))
+
+func rest(id,clock):
+	return maxf(0.,ready_at.get(id,0.)-clock)
 
 func amount(id):
 	return counts.get(id,limit(id))
@@ -149,9 +155,13 @@ func tick(g,dt):
 		g.sfx.play("clink",.52)
 		g.tell("下挂弹药用完，寻找绿色补给箱",1.1)
 		return true
+	if mode in LIMITS and rest(id,g.clock)>.000001:
+		return true
 	last_id=id
 	match mode:
 		"launcher","scatter":
+			var data=Kit.GUNS[id].get("attachment",{})
+			ready_at[id]=g.clock+data.get("interval",.817)
 			counts[id]=amount(id)-1
 			report=.38
 			g.shoot_time=.817 if mode=="launcher" else .647
@@ -163,13 +173,16 @@ func tick(g,dt):
 			var factor=g.attack_multiplier()*(1.42 if g.player.hero else 1.)
 			if mode=="launcher":
 				var ray=sight.basis*Vector3.FORWARD.rotated(Vector3.RIGHT,.024)
-				g.missiles.launch_human(g,id,sight.origin,ray,(610. if id in Kit.ENTRIES else 677.)*factor,-1.,true)
+				g.missiles.launch_human(g,id,sight.origin,ray,float(data.get("damage",677.))*factor,-1.,true)
 				g.sfx.play("cannon",.82,.07,.819)
 				g.sfx.play("clink",.57,.19,.776)
 			else:
 				g.sfx.play("buck",.827,.07,.92)
 				var shell={"effect":"scatter","tune":"","sight":"hip","pellets":11,"jitter":.034}
-				g.ballistics.group(g,id,shell,83.*factor,Vector3.FORWARD,sight)
+				if data.has("count"):
+					shell.pellets=data.count
+					shell.shell_bands=data.damage
+				g.ballistics.group(g,id,shell,factor if data.has("count") else 83.*factor,Vector3.FORWARD,sight)
 		"bayonet","butt","saber","fang":
 			stab=THRUST
 			connected=false

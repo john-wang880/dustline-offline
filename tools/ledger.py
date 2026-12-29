@@ -6,7 +6,7 @@ from pathlib import Path
 from forge import ROOT, rows
 
 SKILLS = {
-    '刺刀': 'bayonet', '下挂榴弹':'launcher', '三连发切换':'selector',
+    '刺刀': 'bayonet', '下挂榴弹':'launcher', '下挂霰弹':'scatter', '三连发切换':'selector',
     '按住预热':'warm', '枪托':'butt', '切换箭头':'arrowhead', '狂热':'rush',
     '能量刃':'saber', '暴怒模式':'rage', '按住待击':'cock', '近战刀':'fang',
 }
@@ -21,14 +21,14 @@ BADGES = {
 HINT = {
     'A048':'单发，按住右键开镜，落点爆破', 'A056':'单发，按住右键开镜，落点爆破',
     'A035':'右键刺刀，装填中也能出刀，收刀后继续换弹', 'A053':'红色镭射辅助瞄准', 'A078':'右键开镜，击杀回填 5 发',
-    'A106':'单击右键开关全景狙击镜', 'A108':'辅助准星，右键刺刀突刺', 'A069':'变异战额外增加一个备用弹匣', 'A095':'300 发连续供弹，拾取补给回填',
+    'A093':'右键下挂霰弹，独立 4 发，每发 5 颗', 'A106':'单击右键开关全景狙击镜', 'A108':'辅助准星，右键枪托横击', 'A069':'变异战额外增加一个备用弹匣', 'A095':'300 发连续供弹，拾取补给回填',
     'A097':'右键刺刀，命中蓄能，F 觉醒一击', 'A113':'右键刺刀，F 龙威，8 秒内射击不耗弹',
     'A117':'单击右键开镜，自动蓄力，满蓄可贯穿', 'A120':'右键能量刃，F 风暴，爆头击杀回填两发',
     'A124':'左右键分别开火，暗月四件提升伤害', 'A127':'右键刺刀，快速换弹', 'A128':'右键枪托，快速换弹',
     'B014':'按住左键蓄力，松开发射爆破弹', 'B020':'按住左键蓄力，松开发射爆破弹',
-    'B016':'红色镭射辅助瞄准', 'B032':'右键切换单发和三连发，三连发换弹 2 秒', 'B019':'单发火铳，射后复位', 'B028':'左键蓄力后松开，雪球减速',
+    'B016':'红色镭射辅助瞄准', 'B032':'右键切换单发和三连发，三连发换弹 2 秒', 'B019':'每发复位 2 秒，末发同步装填', 'B022':'首次空匣装填加速 35%', 'B028':'左键蓄力后松开，雪球减速，自动补入',
     'B037':'暗月套装，左右手交替射击', 'B038':'命中有几率爆炸，也有短暂卡壳风险',
-    'C032':'按住左键持续锯击，右键重击击飞', 'C035':'R 拆分或组合，烈风充满后右键发射旋风',
+    'C032':'左键预热 0.6 秒，持续锯击 16 秒，右键重击击飞', 'C035':'R 拆分或组合，烈风充满后右键发射旋风',
     'C036':'暗月套装，双刺交替，背刺加成', 'C038':'右键旋风扫击，背击加成',
     'D002':'正面闪光致盲，背身可躲避', 'D004':'变异专用爆裂手雷', 'D009':'爆炸附带短暂眩晕',
     'D011':'引爆后再炸一次', 'D015':'撞击地面后弹起', 'D016':'冰晶爆裂，短暂减速', 'D017':'造成生命伤害时短暂眩晕',
@@ -107,7 +107,7 @@ def describe(key,s,rule,stat,alt,damage):
     if alt in BADGES:
         extra=''
         if alt in ('bayonet','butt','saber','fang'): extra='   ·   变异伤害 %d'%damage['heavy'][0]
-        elif alt=='launcher': extra='   ·   %d 发独立弹药'%(4 if key=='A093' else 5)
+        elif alt=='launcher': extra='   ·   5 发独立弹药'
         return BADGES[alt]+extra
     if key[0]=='C':
         if '一闪' in rule['右键']: return '右键重击，迎击时刻触发一闪'
@@ -123,10 +123,31 @@ def describe(key,s,rule,stat,alt,damage):
     return ('左键单发' if stat['single'] else '按住左键连发')+'   ·   右键瞄准'
 
 
+def supplement(stats, item, alt):
+    """Keep a compact set of measured conditions next to the base damage."""
+    t, v = item['timing'], item['values']
+    if t['load'] in ('singleCycle', 'stream'):
+        stats['feed'] = t['load']
+    if 'firstEmptyFactor' in item['features']:
+        stats['first_empty'] = item['features']['firstEmptyFactor']
+    if item.get('cluster'):
+        stats['cluster'] = [[s['mode'], s['count'], s['band'], s['scope']] for s in item['cluster']]
+    if alt == 'scatter':
+        stats['attachment'] = dict(stock=v['bioSecondary'], count=v['secondaryPellets'],
+            damage=[v['shellBioNearMax'], v['shellBioMidMax'], v['shellBioMidMin']], interval=1.45)
+    elif alt == 'launcher':
+        stats['attachment'] = dict(stock=v.get('bioSecondary',5), damage=v.get('grenadeBio',610),
+            interval=60./v['grenadeRpm'] if v.get('grenadeRpm') else 1.45)
+    if 'sawWarm' in v:
+        stats['saw'] = dict(warm=v['sawWarm'], duration=v['sawDuration'],
+            recovery=v['sawRecharge'], restart=item['features']['sawRestart'])
+
+
 def build(source,out):
     root=source/'catalog'
     def keyed(name):
         return {r['编号']:r for r in rows(root/(name+'.csv'))}
+    simulation=json.loads((root/'simulation.json').read_text(encoding='utf-8-sig'))['weapons']
     fx=keyed('fx')
     metrics=keyed('gameplay')
     actions=keyed('functions')
@@ -158,6 +179,7 @@ def build(source,out):
         else:
             effect={'D002':'flash','D009':'daze','D011':'echo','D015':'bounce','D017':'daze'}.get(key,'blast')
             stats={'damage':d['base'][0],'radius':round(float(m['范围'])*.096,2) if m['范围'] else 11.5,'fuse':1.48,'effect':effect}
+        supplement(stats,simulation[key],alt)
         base=bases.setdefault((key[0],shape,family),key)
         golden='黄金' in label
         armory[key]=dict(name=label,family=family,form=CLAWS.get(shape,shape) if key[0]=='C' else 'gat' if shape=='rotary' else shape,

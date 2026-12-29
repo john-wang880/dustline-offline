@@ -103,15 +103,16 @@ func all_guns():
 		g._camera(DT)
 		check(Traces.barrel(g,id,1)==null,"clear trace on switch "+id)
 		total+=1
-		if Kit.ALT.get(id,"")=="launcher":
+		if Kit.ALT.get(id,"") in ["launcher","scatter"]:
 			mount+=1
 			ready_for(id)
 			tap(R)
 			g._camera(DT)
-			check(g.hands.segment=="alt" and flashes()==[1],"launcher "+id)
+			check(g.hands.segment=="alt" and flashes()==[1],"underbarrel "+id)
+			check((id=="A093")==g.missiles.active.is_empty(),"shot pattern or launched grenade "+id)
 		if total%8==0: await process_frame
-	check(total==181 and mount==3,"all firearms and mounted launchers")
-	print(total," guns, ",mount," launchers")
+	check(total==181 and mount==3 and Kit.ALT["A093"]=="scatter","all firearms, two grenade launchers and one scattergun")
+	print(total," guns, ",mount," underbarrel weapons")
 
 func run():
 	await physics_frame

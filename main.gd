@@ -995,13 +995,27 @@ func select_weapon(slot:int,redraw:bool=false):
 		sfx.blade("draw",blade)
 	else: sfx.play("select",.55)
 
+func load_rounds(slot:int,one:bool):
+	var id=primary if slot==0 else sidearm
+	var n=mini(stock[slot]-mag[slot],reserve[slot])
+	if n<=0: return
+	if one: n=1
+	if mag[slot]==0 and Kit.GUNS[id].has("first_empty"):
+		ballistics.first_reload_used[id]=true
+	reserve[slot]-=n
+	ballistics.top_off(id,mag[slot],n)
+	mag[slot]+=n
+
 func reload_gun():
 	if skills.link(self): return
 	if weapon>1 or aux.stab>0. or reload_time>0 or mag[weapon]>=stock[weapon] or reserve[weapon]==0: return
+	if ballistics.feed(self): return
 	ballistics.interrupt(self)
 	var spec=Kit.GUNS[weapon_id()]
 	reload_max=2. if weapon_id()=="B032" and aux.selected.get("B032",false) else spec.reload
 	if spec.get("shell",false): reload_max=clampf(spec.reload/spec.stock,.34,.83)+.12
+	if mag[weapon]==0 and spec.has("first_empty") and not ballistics.first_reload_used.has(weapon_id()):
+		reload_max*=spec.first_empty
 	if player.hero or boost>0: reload_max*=.65
 	reload_time=reload_max
 	sfx.play("reload",.7)
@@ -1278,7 +1292,7 @@ func _local(dt):
 		steps.local(self,.24-.16*player.tuck_ratio)
 	recoil=maxf(0.,recoil-dt*7.6)
 	kick=move_toward(kick,0,dt*6)
-	shoot_time-=dt
+	shoot_time=after_tick(shoot_time,dt)
 	var secondary=aux.tick(self,dt)
 	if (not fire and not aux.warm) or reload_time>0: spin=move_toward(spin,0.,dt*2.4)
 	var was_throwing=weapon==4 and melee>0
@@ -1306,14 +1320,10 @@ func _local(dt):
 	# exactly the duration of the thrust. The refill still happens once.
 	if reload_time>0. and aux.stab>0.: return
 	if reload_time>0:
-		reload_time=maxf(0,reload_time-dt)
+		reload_time=after_tick(reload_time,dt)
 		if reload_time==0:
-			var n=mini(stock[weapon]-mag[weapon],reserve[weapon])
 			var shell=Kit.GUNS[weapon_id()].get("shell",false)
-			if shell: n=mini(1,n)
-			reserve[weapon]-=n
-			ballistics.top_off(weapon_id(),mag[weapon],n)
-			mag[weapon]+=n
+			load_rounds(weapon,shell)
 			if shell and mag[weapon]<stock[weapon] and reserve[weapon]>0 and not fire:
 				var spec=Kit.GUNS[weapon_id()]
 				reload_max=clampf(spec.reload/spec.stock,.34,.83)*(.65 if boost>0 else 1.)

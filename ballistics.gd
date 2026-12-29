@@ -11,6 +11,8 @@ var burns={}
 var rack_delay=0.
 var rack_kind=""
 var reserve_time={}
+# Per weapon, not per bag. An interrupted or cancelled reload is free.
+var first_reload_used={}
 var twins={}
 var timing_error=0.
 var rng=RandomNumberGenerator.new()
@@ -24,6 +26,7 @@ func reset(g):
 	actions.clear()
 	burns.clear()
 	reserve_time.clear()
+	first_reload_used.clear()
 	twins.clear()
 
 func interrupt(g):
@@ -97,6 +100,24 @@ func speed(id):
 	if Kit.GUNS[id].tune=="light": agility+=.035
 	return agility
 
+func feed(g):
+	if g.weapon>=2: return false
+	var slot=g.weapon
+	var id=g.weapon_id()
+	var mode=Kit.GUNS[id].get("feed","")
+	if mode=="": return false
+	if g.mag[slot]>0: return mode=="stream"
+	if g.reserve[slot]<=0: return true
+	# The flintlock indexes and loads its next group during just one
+	# recovery. A stowed weapon keeps the remaining time, not a new cycle.
+	var wait=reserve_time.get(id,0.) if mode=="singleCycle" else 0.
+	if wait>.000001:
+		g.reload_max=Kit.GUNS[id].period
+		g.reload_time=wait
+	else:
+		g.load_rounds(slot,false)
+	return true
+
 func tick(g,dt):
 	g.arms.shot_age+=dt
 	buffered=maxf(0.,buffered-dt)
@@ -108,8 +129,9 @@ func tick(g,dt):
 	if rack_delay>0.:
 		rack_delay-=dt
 		if rack_delay<=0. and g.weapon<2: g.sfx.play(rack_kind,.62,.14)
+	if g.weapon<2 and g.mag[g.weapon]==0 and g.reload_time<=0.: feed(g)
 	for id in reserve_time.keys():
-		reserve_time[id]-=dt
+		reserve_time[id]=g.after_tick(reserve_time[id],dt)
 		if reserve_time[id]<=0.: reserve_time.erase(id)
 	if burns.is_empty(): return
 	for target in burns.keys():
@@ -208,6 +230,7 @@ func shoot(g,charge:float=-1.):
 	timing_error=0.
 	g.recoil=1.
 	_report(g,id,spec,surge,linked,hand)
+	if g.mag[g.weapon]==0 and spec.has("feed"): feed(g)
 	var sight=g.sight_pose()
 	var power=spec.damage*g.attack_multiplier()*(1.78 if g.player.hero else 1.)*(2. if surge else 1.)
 	if id=="A124" and special.pieces(g)==4: power*=1.72
@@ -284,7 +307,13 @@ func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ri
 			if id in Kit.ENTRIES and i>0: scale*=pow(clampf(spec.get("pierce",80.)*.01,.57,.96),i)
 			var height=(hit.point.y-f.position.y)/(1.13 if f.alpha else 1.)
 			var area=g.Impact.zone(height,crit)
-			item.amount+=power*scale*g.Impact.multiplier(id,area,charge)
+			if spec.has("shell_bands"):
+				# The underbarrel scattergun has its own grouped damage, not
+				# the parent rifle's four anatomical multipliers.
+				var band=0 if hit.distance<7. else (1 if hit.distance<18. else 2)
+				item.amount+=power*float(spec.shell_bands[band])/pellets
+			else:
+				item.amount+=power*scale*g.Impact.multiplier(id,area,charge)
 			item.crit=item.crit or crit
 		if hits.is_empty() and wall and (n==0 or n==pellets-1):
 			# Starting an occlusion ray exactly on the surface may put it

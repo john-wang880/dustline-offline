@@ -112,6 +112,9 @@ func run():
 			check(g.arms._current==id,"equipped rig "+id)
 			if spec.pellets>2: check(before-primary.hp>spec.damage*2.,"grouped pellet damage "+id)
 			g.reload_gun()
+			if spec.get("feed","")=="stream":
+				check(g.reload_time==0. and g.mag[slot]==n-1,"automatic refill only on empty "+id)
+				continue
 			if spec.effect=="cell":
 				check(g.reload_time<=0. and g.reserve[slot]==0,"single ammo pool "+id)
 				g.player.position=g.supply[0].pos

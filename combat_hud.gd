@@ -231,6 +231,9 @@ static func specialty(h,g,y):
 				var n=g.aux.amount(id)
 				note="右键   %s   × %d"%["下挂榴弹" if mode=="launcher" else "霰弹",n]
 				if n==0: tone=SCARLET
+				elif g.aux.rest(id,g.clock)>.05:
+					note="下挂冷却   %.1f 秒   × %d"%[g.aux.rest(id,g.clock),n]
+					tone=FROST
 			"selector":
 				note="右键切换    "+("三连发" if g.aux.selected.get(id,false) else "单发" if Kit.GUNS[id].get("single",false) else "连射")
 			"bayonet": note="右键   刺刀突刺"
