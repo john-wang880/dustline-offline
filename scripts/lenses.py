@@ -35,9 +35,15 @@ if __name__=='__main__':
     ap.add_argument('--only',default='')
     ap.add_argument('--out',required=True,type=Path)
     ap.add_argument('--edition',type=Path)
+    ap.add_argument('--arms',type=Path)
     a=ap.parse_args(sys.argv[sys.argv.index('--')+1:])
     from revision_set import performances
-    rows=performances(a.edition,subset=bool(a.edition))
+    if a.arms:
+        assert not a.edition
+        from arm_updates import arm_rows
+        rows=arm_rows(a.arms)
+    else:rows=performances(a.edition,subset=bool(a.edition))
+    a.out.parent.mkdir(parents=True,exist_ok=True)
     src={};total=0
     for row in rows:
         uid=row['id']

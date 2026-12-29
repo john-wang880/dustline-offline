@@ -1,0 +1,172 @@
+{
+  "id": "A097",
+  "name": "末日审判",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/wq/599829.html",
+  "static": {
+    "meshes": 18,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 15469,
+    "triangles": 29486,
+    "work": "终刻 · 碎星仪"
+  },
+  "fx": {
+    "meshes": 18,
+    "moving": 8,
+    "effects": 7,
+    "vertices": 15469,
+    "triangles": 29486,
+    "work": "终刻 · 碎星仪"
+  },
+  "held": {
+    "id": "A097",
+    "operator": "P011",
+    "name": "末日审判",
+    "actor": "赤原",
+    "frames": 221,
+    "preview": 30,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 20,
+        "seconds": 0.78
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 21,
+        "end": 36,
+        "seconds": 0.625
+      },
+      {
+        "key": "shoot",
+        "title": "射击",
+        "start": 37,
+        "end": 56,
+        "seconds": 0.79
+      },
+      {
+        "key": "alt",
+        "title": "刺刀",
+        "start": 57,
+        "end": 83,
+        "seconds": 1.08
+      },
+      {
+        "key": "skill",
+        "title": "觉醒",
+        "start": 84,
+        "end": 121,
+        "seconds": 1.55
+      },
+      {
+        "key": "reload",
+        "title": "整匣换弹",
+        "start": 122,
+        "end": 204,
+        "seconds": 3.4
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 205,
+        "end": 221,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 17,
+    "vertices": 29704,
+    "seconds": 3.39,
+    "translation_error": 6.677e-06,
+    "axis_error": 1.7296e-05,
+    "prop_error": 8.674e-06,
+    "arm_step": 13.89,
+    "wrist_step": 0.046843,
+    "edition_meshes": 25,
+    "edition_motion": 15,
+    "clips": 8,
+    "nodes": 101,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 442,
+    "error": 4.3127139347170714e-07
+  },
+  "foreglb": {
+    "id": "A097",
+    "name": "末日审判",
+    "rig": "P011",
+    "frames": 221,
+    "takes": 7,
+    "joints": 55,
+    "meshes": 30,
+    "triangles": 66266,
+    "camera_frames": 442,
+    "camera_error": "4.93560862e-07",
+    "pose_delta": 0,
+    "path": "foreglb/A097.glb",
+    "bytes": 5057228,
+    "sha256": "dc59732983bd5f12be9d2d1a5f628f513098655e9a86ca6b564bcbdada8db489",
+    "source_bytes": 7789096,
+    "source_sha256": "6579882850445d5685f0cf42326e22f12b87186f58e397963e9966aba510fd06"
+  },
+  "files": {
+    "studio": {
+      "path": "studio/A097.blend",
+      "bytes": 673166,
+      "sha256": "2047325fae4034a2b087fb1600763c258305cf6a8f0c07263a8d541869e9fbf6"
+    },
+    "glb": {
+      "path": "glb/A097.glb",
+      "bytes": 2039652,
+      "sha256": "77fb8cf1bbea531c5ffad4bb027642d24910fe3916061898a5dd4804668cd803"
+    },
+    "stills": {
+      "path": "stills/A097.png",
+      "bytes": 1957771,
+      "sha256": "c5b001f18c6529f50bf0bfdf9c18e69051cd89b3ba68691b81afb3d4a493bcf2"
+    },
+    "action": {
+      "path": "action/A097.blend",
+      "bytes": 824351,
+      "sha256": "693900bcd0b72aedc53483612e1113ab81a85c1367c716cbb7b364ded9fdecf7"
+    },
+    "actionglb": {
+      "path": "actionglb/A097.glb",
+      "bytes": 2596412,
+      "sha256": "6940a9293b71cfa9717313299550638ec962ad164b15ac528117b9e00758f1b4"
+    },
+    "effects": {
+      "path": "effects/A097.png",
+      "bytes": 1744925,
+      "sha256": "2d0f8c09fe4166cdac15ac57aedc2125035dceb5ef91ffdd6cbf6e8c8c98550c"
+    },
+    "equipped": {
+      "path": "equipped/A097.blend",
+      "bytes": 2234639,
+      "sha256": "47475a899838b5994085cbb0b5fcfecc6e51798d6db95fe49c90da6622997510"
+    },
+    "playback": {
+      "path": "playback/A097.glb",
+      "bytes": 7789096,
+      "sha256": "6579882850445d5685f0cf42326e22f12b87186f58e397963e9966aba510fd06"
+    },
+    "foreground": {
+      "path": "foreground/A097.blend",
+      "bytes": 2234133,
+      "sha256": "665a3a8d80234d782257cf042fa01b64017c6b5f7f98008147cfe0a205b7e34b"
+    },
+    "foreglb": {
+      "path": "foreglb/A097.glb",
+      "bytes": 5057228,
+      "sha256": "dc59732983bd5f12be9d2d1a5f628f513098655e9a86ca6b564bcbdada8db489"
+    }
+  }
+}

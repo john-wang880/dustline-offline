@@ -1,0 +1,158 @@
+{
+  "id": "A034",
+  "name": "M4A1冰锋",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/wq/349002.html",
+  "static": {
+    "meshes": 22,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 14688,
+    "triangles": 27696,
+    "work": "凇原 · 六角风铎"
+  },
+  "fx": {
+    "meshes": 22,
+    "moving": 6,
+    "effects": 5,
+    "vertices": 14688,
+    "triangles": 27696,
+    "work": "凇原 · 六角风铎"
+  },
+  "held": {
+    "id": "A034",
+    "operator": "P021",
+    "name": "M4A1冰锋",
+    "actor": "寒汀",
+    "frames": 132,
+    "preview": 29,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 19,
+        "seconds": 0.75
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 20,
+        "end": 35,
+        "seconds": 0.625
+      },
+      {
+        "key": "shoot",
+        "title": "射击",
+        "start": 36,
+        "end": 55,
+        "seconds": 0.79
+      },
+      {
+        "key": "reload",
+        "title": "整匣换弹",
+        "start": 56,
+        "end": 115,
+        "seconds": 2.44
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 116,
+        "end": 132,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 16,
+    "vertices": 29406,
+    "seconds": 5.4,
+    "translation_error": 6.185e-06,
+    "axis_error": 1.6522e-05,
+    "prop_error": 1.0905e-05,
+    "arm_step": 19.068,
+    "wrist_step": 0.038924,
+    "edition_meshes": 27,
+    "edition_motion": 11,
+    "clips": 6,
+    "nodes": 101,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 264,
+    "error": 4.2173486998408657e-07
+  },
+  "foreglb": {
+    "id": "A034",
+    "name": "M4A1冰锋",
+    "rig": "P021",
+    "frames": 132,
+    "takes": 5,
+    "joints": 55,
+    "meshes": 31,
+    "triangles": 58800,
+    "camera_frames": 264,
+    "camera_error": "4.9952456e-07",
+    "pose_delta": 0,
+    "path": "foreglb/A034.glb",
+    "bytes": 4325964,
+    "sha256": "a51136b1475fea02ba64b0b00851ae827736a465d3783dd76fee23e6b8b47417",
+    "source_bytes": 7050220,
+    "source_sha256": "949fb7366854a5e443ef9417b94e627b6f8a73f9c00b6cd5ee83ca0b365cc470"
+  },
+  "files": {
+    "studio": {
+      "path": "studio/A034.blend",
+      "bytes": 611996,
+      "sha256": "451cc742e78f4e1169ba2be5527cfaab0f5ac26c83800500fc5ddad6a8be3d79"
+    },
+    "glb": {
+      "path": "glb/A034.glb",
+      "bytes": 1914836,
+      "sha256": "a53d2e7f4393655d24918bf46cbc39df7e6b3dc6846943f0ea6adddceb280f4e"
+    },
+    "stills": {
+      "path": "stills/A034.png",
+      "bytes": 1467598,
+      "sha256": "20787c4259a2a88500a0054df023da0b336a8b3ebdff4078d2b80c77d8b52a8a"
+    },
+    "action": {
+      "path": "action/A034.blend",
+      "bytes": 752257,
+      "sha256": "81b5b8466c4a21f38fd5d0b048d56e766a099a549fb832d4f9035cac1a241611"
+    },
+    "actionglb": {
+      "path": "actionglb/A034.glb",
+      "bytes": 2395164,
+      "sha256": "9ac4bb3d765b3e3be977426dc4b9599955ed8706790dd15880d834de8a331b39"
+    },
+    "effects": {
+      "path": "effects/A034.png",
+      "bytes": 1468104,
+      "sha256": "348c2847bfd983264223eab6d3e9dc6b4726d16a32627af5b0a7b741c80ece75"
+    },
+    "equipped": {
+      "path": "equipped/A034.blend",
+      "bytes": 2023355,
+      "sha256": "9509df8503d6605c9b4f853dcebaa6e7b4feeb70520232dd3c2d6707f64ede59"
+    },
+    "playback": {
+      "path": "playback/A034.glb",
+      "bytes": 7050220,
+      "sha256": "949fb7366854a5e443ef9417b94e627b6f8a73f9c00b6cd5ee83ca0b365cc470"
+    },
+    "foreground": {
+      "path": "foreground/A034.blend",
+      "bytes": 2023346,
+      "sha256": "57d940ed84f5a0e24c84ba421a8c187ca53a071d7046d66fbe895b740508e048"
+    },
+    "foreglb": {
+      "path": "foreglb/A034.glb",
+      "bytes": 4325964,
+      "sha256": "a51136b1475fea02ba64b0b00851ae827736a465d3783dd76fee23e6b8b47417"
+    }
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "id": "A113",
+  "name": "魔龙骑士",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/wq/646784.html",
+  "static": {
+    "meshes": 15,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 11904,
+    "triangles": 22436,
+    "work": "玄鳞 · 螭吻"
+  },
+  "fx": {
+    "meshes": 15,
+    "moving": 3,
+    "effects": 4,
+    "vertices": 11904,
+    "triangles": 22436,
+    "work": "玄鳞 · 螭吻"
+  },
+  "held": {
+    "id": "A113",
+    "operator": "P026",
+    "name": "魔龙骑士",
+    "actor": "斑鬣",
+    "frames": 161,
+    "preview": 17,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 7,
+        "seconds": 0.25
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 8,
+        "end": 23,
+        "seconds": 0.625
+      },
+      {
+        "key": "shoot",
+        "title": "射击",
+        "start": 24,
+        "end": 43,
+        "seconds": 0.79
+      },
+      {
+        "key": "alt",
+        "title": "刺刀",
+        "start": 44,
+        "end": 70,
+        "seconds": 1.08
+      },
+      {
+        "key": "skill",
+        "title": "龙威",
+        "start": 71,
+        "end": 108,
+        "seconds": 1.55
+      },
+      {
+        "key": "reload",
+        "title": "整匣换弹",
+        "start": 109,
+        "end": 144,
+        "seconds": 1.45
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 145,
+        "end": 161,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 17,
+    "vertices": 30982,
+    "seconds": 1.07,
+    "translation_error": 2.012e-06,
+    "axis_error": 1.4216e-05,
+    "prop_error": 4.039e-06,
+    "arm_step": 31.819,
+    "wrist_step": 0.095191,
+    "edition_meshes": 19,
+    "edition_motion": 7,
+    "clips": 8,
+    "nodes": 96,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 322,
+    "error": 4.195523309929419e-07
+  },
+  "foreglb": {
+    "id": "A113",
+    "name": "魔龙骑士",
+    "rig": "P026",
+    "frames": 161,
+    "takes": 7,
+    "joints": 55,
+    "meshes": 25,
+    "triangles": 60952,
+    "camera_frames": 322,
+    "camera_error": "4.85911031e-07",
+    "pose_delta": 0,
+    "path": "foreglb/A113.glb",
+    "bytes": 4311704,
+    "sha256": "5074d6cda85ac8e7be1a0ad3064be5ebdcc9dec64b13e1afcb2f73b791173ef7",
+    "source_bytes": 7192508,
+    "source_sha256": "4ffc3d78283507f4005fd6fada0ff4190d80cb95ed0cb1e9d427e94c424d7cd4"
+  },
+  "files": {
+    "studio": {
+      "path": "studio/A113.blend",
+      "bytes": 561341,
+      "sha256": "3677b045fe475de437f70a63387e6278cc40b8ada3109c17860dd3e85469f8b0"
+    },
+    "glb": {
+      "path": "glb/A113.glb",
+      "bytes": 1555536,
+      "sha256": "5d979d1d4a77b29b9172acb026724c1a8422401d04537c292e7438f3bb5ca0ce"
+    },
+    "stills": {
+      "path": "stills/A113.png",
+      "bytes": 1643497,
+      "sha256": "5f920ad41a83d7fba61afe97bbef9fe15eee325eaee44d33a81ae91fd4147608"
+    },
+    "action": {
+      "path": "action/A113.blend",
+      "bytes": 685411,
+      "sha256": "44867f6b751394a68bbb6dbc7f2f8ebddd16d941142140b03c51d635c8822c28"
+    },
+    "actionglb": {
+      "path": "actionglb/A113.glb",
+      "bytes": 2000808,
+      "sha256": "581706522d9861297e08cf557c67e5586a1b9a60ae6be37faf32dcce696937c0"
+    },
+    "effects": {
+      "path": "effects/A113.png",
+      "bytes": 1591321,
+      "sha256": "086b160accc87ca1b10395b6e25fc7c33af883452e4f9ee0fada4194aed57d1b"
+    },
+    "equipped": {
+      "path": "equipped/A113.blend",
+      "bytes": 2116065,
+      "sha256": "01991c47a5066c3b71c6fe3c1d3d183ea1528024f9c8963901e15a0c395674d9"
+    },
+    "playback": {
+      "path": "playback/A113.glb",
+      "bytes": 7192508,
+      "sha256": "4ffc3d78283507f4005fd6fada0ff4190d80cb95ed0cb1e9d427e94c424d7cd4"
+    },
+    "foreground": {
+      "path": "foreground/A113.blend",
+      "bytes": 2109619,
+      "sha256": "78a472703c870f06741b6f7273c1b04082718f322cebf789804414f9fa154cb6"
+    },
+    "foreglb": {
+      "path": "foreglb/A113.glb",
+      "bytes": 4311704,
+      "sha256": "5074d6cda85ac8e7be1a0ad3064be5ebdcc9dec64b13e1afcb2f73b791173ef7"
+    }
+  }
+}

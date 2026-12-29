@@ -1,0 +1,172 @@
+{
+  "id": "A120",
+  "name": "圣光骑士",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/wq/690689.html",
+  "static": {
+    "meshes": 20,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 21476,
+    "triangles": 40356,
+    "work": "日晷 · 金羽珐琅"
+  },
+  "fx": {
+    "meshes": 20,
+    "moving": 5,
+    "effects": 4,
+    "vertices": 21476,
+    "triangles": 40356,
+    "work": "日晷 · 金羽珐琅"
+  },
+  "held": {
+    "id": "A120",
+    "operator": "P018",
+    "name": "圣光骑士",
+    "actor": "藤花",
+    "frames": 178,
+    "preview": 25,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 15,
+        "seconds": 0.593
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 16,
+        "end": 31,
+        "seconds": 0.625
+      },
+      {
+        "key": "shoot",
+        "title": "射击",
+        "start": 32,
+        "end": 51,
+        "seconds": 0.79
+      },
+      {
+        "key": "alt",
+        "title": "能量刃",
+        "start": 52,
+        "end": 78,
+        "seconds": 1.08
+      },
+      {
+        "key": "skill",
+        "title": "能量风暴",
+        "start": 79,
+        "end": 116,
+        "seconds": 1.55
+      },
+      {
+        "key": "reload",
+        "title": "整匣换弹",
+        "start": 117,
+        "end": 161,
+        "seconds": 1.854
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 162,
+        "end": 178,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 17,
+    "vertices": 28922,
+    "seconds": 8.64,
+    "translation_error": 4.47e-06,
+    "axis_error": 1.4544e-05,
+    "prop_error": 6.664e-06,
+    "arm_step": 25.28,
+    "wrist_step": 0.071792,
+    "edition_meshes": 24,
+    "edition_motion": 9,
+    "clips": 8,
+    "nodes": 101,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 356,
+    "error": 4.2814209938688395e-07
+  },
+  "foreglb": {
+    "id": "A120",
+    "name": "圣光骑士",
+    "rig": "P018",
+    "frames": 178,
+    "takes": 7,
+    "joints": 55,
+    "meshes": 30,
+    "triangles": 76704,
+    "camera_frames": 356,
+    "camera_error": "4.80413874e-07",
+    "pose_delta": 0,
+    "path": "foreglb/A120.glb",
+    "bytes": 5353744,
+    "sha256": "a2b671350fdd648242f217ac5bf5ce825286613dd2f252ef9772ef2e09740f61",
+    "source_bytes": 8131560,
+    "source_sha256": "eb597e99be23fe54745ae77afbc50ac69ee61bc81357d03a1613bd9853a8cda0"
+  },
+  "files": {
+    "studio": {
+      "path": "studio/A120.blend",
+      "bytes": 863015,
+      "sha256": "3e1189e68809fc8eae502a0b6aa20c0cb0286aaff9b6ad4f30035365a505967c"
+    },
+    "glb": {
+      "path": "glb/A120.glb",
+      "bytes": 2768388,
+      "sha256": "93c426ea53b6cc0525330f31f8bbff7dd6743f32a4e26904d6bad44f7dddf2f0"
+    },
+    "stills": {
+      "path": "stills/A120.png",
+      "bytes": 1495957,
+      "sha256": "f2a60e41ef70fb6d1a76070cfadef210ac3b2845884a9dbfd30202fb9c4a6fca"
+    },
+    "action": {
+      "path": "action/A120.blend",
+      "bytes": 975291,
+      "sha256": "1f7ab61dc0ea61400695fd6b56dc12d62a2e8c7cebc4854e362910e19b950972"
+    },
+    "actionglb": {
+      "path": "actionglb/A120.glb",
+      "bytes": 3225960,
+      "sha256": "69108b69b80145cd19bee8f33753e93f23a707ff64f262dc0e24ba66d152dcb6"
+    },
+    "effects": {
+      "path": "effects/A120.png",
+      "bytes": 1596566,
+      "sha256": "f1fbd6b285db89957d9aa66104ad316b5c778d77c8afd547413da13f3077f3cd"
+    },
+    "equipped": {
+      "path": "equipped/A120.blend",
+      "bytes": 2346032,
+      "sha256": "37f659f71574f1ebdc5be69c79fd9e461e0e571a50e48bf1a19b5fb425532d2a"
+    },
+    "playback": {
+      "path": "playback/A120.glb",
+      "bytes": 8131560,
+      "sha256": "eb597e99be23fe54745ae77afbc50ac69ee61bc81357d03a1613bd9853a8cda0"
+    },
+    "foreground": {
+      "path": "foreground/A120.blend",
+      "bytes": 2340545,
+      "sha256": "e00582e690b36069febfa79d17d4b4985265acecf6cfb31c792ae25e4e9f3d26"
+    },
+    "foreglb": {
+      "path": "foreglb/A120.glb",
+      "bytes": 5353744,
+      "sha256": "a2b671350fdd648242f217ac5bf5ce825286613dd2f252ef9772ef2e09740f61"
+    }
+  }
+}
