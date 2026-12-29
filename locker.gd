@@ -54,6 +54,9 @@ func shortcut(g,event):
 		index.focus()
 		g.get_viewport().set_input_as_handled()
 		return true
+	if event.keycode==KEY_I or event.physical_keycode==KEY_I:
+		g.hud.demo.open(g)
+		return true
 	if event.keycode==KEY_F:
 		toggle_favorite(g,g.draft[g.pending_bag][g.locker_tab])
 		return true
@@ -121,7 +124,8 @@ func handle(g,event):
 				if key.begins_with("gear") and g.hud.buttons[key].has_point(event.position):
 					toggle_favorite(g,Kit.OPTIONS[g.locker_tab][int(key.trim_prefix("gear"))])
 					return true
-		if g.hud.buttons.get("star",Rect2()).has_point(event.position): return false
+		for button in ["star","demo"]:
+			if g.hud.buttons.get(button,Rect2()).has_point(event.position): return false
 		if target.has_point(event.position):
 			if event.button_index==MOUSE_BUTTON_LEFT: dragging=true
 			elif event.button_index==MOUSE_BUTTON_RIGHT: turn=0.
@@ -129,7 +133,8 @@ func handle(g,event):
 	return false
 
 func command(g,key):
-	if key=="equip" or key=="discard":
+	if key=="demo": g.hud.demo.open(g)
+	elif key=="equip" or key=="discard":
 		dragging=false
 		g.close_locker(key=="equip")
 	elif key=="prev": flip(-1)
@@ -272,9 +277,13 @@ func _show(h,g,id,x,y):
 	if gold>0 or bonus:
 		var note="黄金 %d/4    "%gold+("全背包备弹 +1 匣" if bonus else "同包 3 件增加备弹")
 		h.txt(note,x+19,y+283,14,h.GOLD if bonus else h.TEXT)
-		h.txt("拖动旋转   ·   右键复位",x+469,y+283,13,h.WHITE if dragging else DIM,1.)
 	else:
-		h.txt("拖动旋转   ·   右键复位",x+244,y+283,13,h.WHITE if dragging else DIM,.5)
+		h.txt("拖动旋转   ·   右键复位",x+21,y+282,14,h.WHITE if dragging else DIM)
+	if g.hud.demo.View.has(id):
+		var over=h.button("demo",x+319,y+262,151,37)
+		h.Front.panel(h,x+319,y+262,151,37,h.Front.HOT if over else SLATE,h.Front.DIM,h.Front.GOLD if over else h.Front.EDGE)
+		h.poly([Vector2(x+333,y+273),Vector2(x+333,y+288),Vector2(x+344,y+280.5)],h.GOLD)
+		h.txt("I   动作演示",x+404,y+280,16,h.WHITE,.5)
 	var extra_pool=bonus and id=="A095"
 	var perk=("%d 发连续供弹，拾取补给回填"%(Kit.GUNS[id].stock+g.Gold.POOL_UNIT)) if extra_pool else Kit.PERKS[id]
 	h.txt(perk,x+244,y+313,_fit(h,perk,16,455),paint,.5)

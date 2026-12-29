@@ -443,6 +443,7 @@ func close_locker(accept:bool):
 	if state=="paused": resume()
 
 func cleanup():
+	hud.demo.stop()
 	coach.running=false
 	cache.reset(self)
 	steps.cooldown=0.
@@ -745,6 +746,9 @@ func _input(event):
 		set_fullscreen(not is_fullscreen())
 		apply_options()
 		return
+	if panel=="showroom":
+		hud.demo.handle(self,event)
+		return
 	if state=="menu" and event is InputEventKey and event.pressed and not event.echo:
 		if panel=="strain":
 			hud.strains.shortcut(hud,event)
@@ -1034,6 +1038,7 @@ func use_action():
 
 func _process(dt):
 	t+=dt
+	if panel=="showroom": hud.demo.tick(self,dt)
 	if state=="menu":
 		if frontier: map.animate(t)
 		cam.rotation.y=sin(t*.24)*.011

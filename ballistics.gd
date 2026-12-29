@@ -389,10 +389,7 @@ func splash(g,center,damage,radius,id,skip,cold,source=null,volley=null):
 		if f!=skip: g.strike(source,f,damage*(1.-dist/radius),false,id,center,"",volley)
 	volley.display(g)
 
-func _report(g,id,spec,surge,linked,hand):
-	if id not in Kit.META:
-		g.sfx.play("surge" if surge else id,.72)
-		return
+static func shot_sound(id,spec):
 	var family=Kit.FAMILY[id]
 	var kind=spec.effect
 	var sound={"冲锋":"smg","机枪":"belt","狙击":"sniper","霰弹":"buck","步枪":"service","手枪":"sidearm","左轮":"cylinder","双持":"sidearm","弩箭":"string"}.get(family,"sidearm")
@@ -400,14 +397,22 @@ func _report(g,id,spec,surge,linked,hand):
 	if kind=="snow": sound="snowball"
 	if kind=="stone": sound="elastic"
 	if kind in ["nova","mortar"]: sound="cannon"
-	if kind=="mortar": g.sfx.play("clink",.43,-.21,.76)
 	if kind=="spin": sound="rotary"
 	if kind=="quiet" or spec.tune=="quiet": sound="suppressed"
+	if id=="B019": sound="buck"
+	return sound
+
+func _report(g,id,spec,surge,linked,hand):
+	if id not in Kit.META:
+		g.sfx.play("surge" if surge else id,.72)
+		return
+	var kind=spec.effect
+	var sound=shot_sound(id,spec)
+	if kind=="mortar": g.sfx.play("clink",.43,-.21,.76)
 	if kind in ["pump","lever","bolt"]:
 		rack_delay=.147 if kind!="bolt" else .173
 		rack_kind="pump" if kind=="pump" else "action"
 	if id=="B019":
-		sound="buck"
 		rack_delay=.414
 		rack_kind="action"
 	if linked: g.sfx.play("jump_arc",.63)

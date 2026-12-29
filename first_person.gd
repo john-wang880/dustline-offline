@@ -3,7 +3,7 @@ extends SubViewport
 # HandPose as a child of Camera3D and sample_take() with a normalized clock.
 signal completed(code: String, key: String)
 
-const HandPose = preload("res://hand_pose.gd")
+const HandPose = preload("res://field_hands.gd")
 const FULL = "Preview"
 var pose = HandPose.new()
 var eye = Camera3D.new()

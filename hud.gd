@@ -11,6 +11,7 @@ var atlas=preload("res://atlas.gd").new()
 var briefing=preload("res://briefing.gd").new()
 var chart=preload("res://field_map.gd").new()
 var viewer=preload("res://showroom.gd").new()
+var demo=preload("res://hand_lab.gd").new()
 const WHITE=Color("fffaf1")
 const TEXT=Color("c9d5d8")
 const RED=Color("ff4927")
@@ -160,6 +161,9 @@ func menu_input(event):
 			return
 
 func activate(key):
+	if g.panel=="showroom":
+		demo.command(g,key)
+		return
 	g.sfx.play("select",.6)
 	if g.panel=="strain":
 		strains.command(g,key)
@@ -263,6 +267,7 @@ func _draw():
 		buttons.clear()
 		rect(0,0,width,height,Color("05101cbe"))
 		if g.panel=="locker": locker.draw(self,g)
+		elif g.panel=="showroom": demo.draw(self,g)
 		elif g.panel=="briefing": briefing.draw(self,g)
 		elif g.panel=="atlas": atlas.draw(self,g)
 		elif g.panel=="strain": strains.draw(self,g)
