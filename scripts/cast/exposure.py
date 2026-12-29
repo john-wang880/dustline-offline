@@ -463,9 +463,18 @@ def carrier_trim(p):
             with p.local(at((8.74,-8.77,20.41),(0,-11,36))):
                 for i in range(3):
                     p.box((0,-1.03,-1.66+i*1.44),(4.47,.71,.69),'mask',.11,(0,13,0))
+            strap(p,[(5.61,7.81,26.44),(4.74,13.61,25.47),(4.17,18.34,22.21),
+                     (3.61,19.73,17.71),(3.14,18.63,12.73),(2.94,14.71,8.76)],
+                   1.11,.31,'guard','stripe',X)
+            with p.local(at((4.47,18.97,21.63),(6,4,192))):
+                handle(p,O,3.71,4.03,'iron')
             # The face sockets remain open.
             burden(p,[(3.02,-11.84,13.14),(5.17,-11.94,14.13),
                     (7.91,-10.04,14.74),(9.36,-6.71,17.07)],1.17,'moss','blister',Z)
+    with p.local(at((-.31,19.84,16.31),(-9,3,178))):
+        p.box(O,(11.63,2.61,5.17),'guard',.64,rim='steel')
+        for j in range(7):
+            p.box((-4.41+j*1.47,-1.31,0),(.97,.61,3.41),'warm' if j>4 else 'slot',.17,(0,13,0))
     p.section('10 · 面部','Head')
     for i in range(5):
         strip(p,[(-4.04,-12.04,14.67+i*.57),(-.46,-13.11,14.41+i*.74),
@@ -733,6 +742,23 @@ def leg(c,s,k):
                    (5.74,-1.04,4.31)],.71,'guard','rubber',9)
             for i in range(3):
                 p.box((.14,-7.91,16.46+i*3.03),(6.43,.91,1.31),'guard',.17,(0,23,0))
+    if c.spitter:
+        with p.local(axis(sk.pos(low),sk.pos(up))@S(s*w,w,sk.j[up].size/43),up):
+            with p.local(at((8.91,-4.03,18.94),(6,-4,63))):
+                p.box((0,.44,.71),(7.47,4.41,13.27),'guard',1.06,rim='rubber')
+                for j in (0,1):
+                    p.box((0,-1.71,5.93-j*9.26),(7.01,1.33,1.81),'coat2',.41,rim='stripe')
+                for j in (-1,1):
+                    x=j*1.67
+                    p.tube((x,-1.74,-1.94),(x,-1.74,4.97),1.34,
+                           'moss' if j<0 else 'blister',13,be=.41,rim='iron')
+                    p.tube((x,-1.74,4.74),(x,-1.74,6.91),.97,'steel',11,be=.23,rim='brass')
+            with p.local(R('Z',153)):
+                bad_seam(p,[(-5.67,-8.41,27.11),(-1.17,-11.64,31.37),
+                       (3.14,-11.34,33.06),(6.47,-8.84,34.11)],'soot','coat2',.53,.83)
+                handle(p,(0,-11.41,21.31),4.67,5.31,'guard')
+                strap(p,[(.64,-10.34,12.41),(.31,-11.14,17.11),(-.16,-11.37,25.11)],
+                      1.71,.51,'rubber','stripe')
     if c.giant or c.runner:
         with p.local(axis(sk.pos(low),sk.pos(up))@S(s*w,w,sk.j[up].size/43),up):
             if c.giant:
@@ -747,3 +773,242 @@ def leg(c,s,k):
                     with p.local(R('Y',-16+j*27)):
                         cuff(p,17.04-j*1.11,9.47,10.43,3.11,'brick' if j else 'webbing','wax',False)
                 handle(p,(-1.71,-10.76,16.71),5.04,3.71,'iron',11)
+
+def dial(p,size,value):
+    """A pressure gauge with a mechanically separate moving-needle shape."""
+    with p.local(S(size)):
+        p.tube((0,1.41,0),(0,-.43,0),3.37,'soot',23,be=.34,rim='iron')
+        p.tube((0,-.37,0),(0,-.67,0),2.97,'pale',24,be=.11,rim='steel')
+        ring(p,(0,-.74,0),3.01,wire=.17,mat='guard',n=29)
+        for j in range(15):
+            with p.local(R('Y',-126+18*j)):
+                p.box((0,-.71,2.13),(.21 if j%3 else .31,.19,.63 if j%3 else .91),
+                       'slot' if j<11 else 'sensor',.06)
+        with p.local(R('Y',value)):
+            p.prism([(-.21,-.66),(-.16,1.41),(0,2.41),(.17,1.41),(.21,-.66)],-.91,.24,'sensor',.03)
+        p.tube((0,-.67,0),(0,-1.13,0),.46,'guard',10,be=.11,rim='steel')
+
+
+def carrier_suit(c,cy):
+    p=c.p
+    p.section('01 · 防护衫','Spine')
+    for i in range(6):
+        z=10.77+i*3.81
+        with p.local(T((0,cy(z),z)),'Chest' if i>=3 else 'Spine'):
+            y=-10.74-.16*i
+            p.box((0,y,.03),(2.53,1.71,4.27),'guard',.37)
+            for j in range(4):p.box((.24*(-1)**j,y-.84,1.41-j*.93),(1.37,.57,.61),'steel',.11)
+    p.section('01 · 气压表和背带','UpperChest')
+    with p.local(T((0,cy(41),41))):
+        with p.local(at((.31,-16.37,-1.64),(-3.,-6.,0.))):
+            p.box((0,.74,0),(13.67,2.64,12.13),'guard',1.14,rim='steel')
+            p.box((0,-.61,.06),(12.47,1.01,10.77),'rubber',.44)
+            with p.local(T((1.61,-1.21,.46))):dial(p,1.17,77)
+            for j in range(6):
+                p.box((-3.77,-1.21,-3.44+1.41*j),(2.21,.53,.83),
+                      'stripe' if j==4 else 'warm' if j<4 else 'soot',.14)
+            for j in (-1,1):
+                stud(p,5.04*j,-1.27,-4.41,.42,'brass')
+                stud(p,5.04*j,-1.27,4.41,.42,'brass')
+        for s in (-1,1):
+            with p.local(S(s,1,1)):
+                strap(p,[(8.74,9.61,8.61),(11.34,2.71,14.13),(13.91,-6.37,13.61),
+                      (12.34,-13.74,8.31),(9.47,-16.41,-.31),(11.63,-12.41,-10.61)],
+                      2.43,.67,'soot','stripe')
+                with p.local(at((10.71,-16.14,3.46),(-13,15,11))):
+                    p.box(O,(5.31,2.81,7.43),'webbing',.46,rim='rust2')
+                    handle(p,(0,-1.66,-.11),4.71,6.67,'iron')
+                    p.box((0,-1.91,.71),(3.67,1.11,1.61),'stripe',.24)
+                    stud(p,0,-1.97,-1.14,.57,'steel')
+                lead(p,[(5.86,-17.66,-2.43),(11.34,-20.76,-7.06),(16.11,-17.37,-1.16),
+                    (17.47,-12.04,6.81),(15.13,-3.11,14.63),(10.61,5.01,13.81)],
+                    1.11,'rubber','guard',13)
+    # A crescent of exposed tissue below a split pocket. The torn halves and
+    # pressure buckles keep their position as the abdomen expands forward.
+    with p.local(T((0,cy(25),25)),'Chest'):
+        for s in (-1,1):
+            with p.local(S(s,1,1)):
+                for j in range(3):
+                    strip(p,[(1.67,-11.06,4.61-2.67*j),(7.71,-12.67,5.41-2.47*j),
+                            (13.46,-7.67,8.41-j*2.43),(15.41,-4.21,10.64-2.37*j)],
+                          (.81,.86),'coat2' if j%2 else 'coat3',Z,root=.4)
+                if s<0:
+                    with p.local(at((7.43,-10.71,-.74),(1.,-8.,27.))):
+                        p.box((0,.31,0),(9.41,3.14,8.23),'coat3',1.11,rim='coat2')
+                        p.box((0,-1.27,1.71),(9.61,1.77,4.67),'coat',.74,rim='stripe')
+                        for i in (-1,1):
+                            stud(p,i*2.71,-2.37,.74,.51,'guard')
+                else:
+                    burden(p,[(1.81,-10.76,-1.74),(5.33,-12.47,4.13),(13.11,-9.74,.31),
+                      (15.11,-5.73,6.41)],2.26,'moss','blister',Z)
+                    for j in range(6):
+                        node(p,(3.61+1.37*j,-10.87+j*.73,-.13+.67*j),1.41+.57*sin(j*1.74),
+                             j in (2,5),'moss','skin')
+                    for j in range(3):
+                        fray(p,(5.04+3.31*j,-11.67+j*1.31,.61+j*.74),1.44,
+                             5.61-j*.77,'coat' if j else 'coat3',8-j*9)
+    with p.local(T((0,cy(16),16)),'Spine'):
+        p.loft([(-3.11,13.74,10.37),(-2.34,14.01,10.97),(-1.67,14.04,11.03),
+                (1.74,14.04,11.03),(2.43,14.01,10.86),(2.86,13.63,10.37)],
+                'guard',31,.89,bands=['iron','stripe','soot','stripe','guard'])
+        with p.local(at((.41,-11.14,.17),(0,9,0))):
+            p.box(O,(7.41,3.47,6.71),'rubber',.67,rim='iron')
+            handle(p,(0,-1.96,.04),6.11,4.87,'guard')
+            p.box((.34,-2.17,-.21),(4.01,.74,1.13),'stripe',.16)
+
+
+def carrier_shoulder(c,s,k):
+    """Two sides of the same coat at different stages of rupture."""
+    p=c.p;w=c.b.bulk;m='Mantle'+k
+    p.section('08 · 防化衣破口'+k,m)
+    with p.local(T(c.sk.pos(m))@S(s*w,w,w)):
+        for j in range(5):
+            with p.local(R('Z',j*31-13)):
+                burden(p,[(1.33,-5.71,-8.74),(3.04,-12.03,-2.71),(2.37,-11.01,7.63),
+                       (-2.14,-6.74,10.67),(-5.67,-3.41,8.03)],2.67,'moss','vein',X)
+        if s<0:
+            p.loft([(-6.81,8.97,11.47,2.06,-1.76),(-5.41,9.03,11.61,2.06,-2.13),
+                    (-3.87,9.47,11.91,1.61,-2.11),(.74,10.01,11.96,1.46,-2.31),
+                    (6.21,9.41,9.61,.31,-2.04),(9.11,7.14,7.41,-1.21,-1.47),
+                    (10.33,4.67,5.01,-1.71,-1.43)],'coat',24,.79,
+                  bands=['guard','stripe','coat','coat','coat2','coat'],morph=eroded(.87))
+            for j in range(9):
+                with p.local(R('Z',j*22-21)):
+                    fray(p,(2.11,-13.01+j*.31,-5.41+.74*cos(j*2.31)),2.14,
+                          5.31+3.41*cos(j*1.97),'coat' if j%2 else 'coat2',-9+j*1.43)
+            with p.local(at((5.43,-12.76,2.11),(-7,11,35))):
+                p.box((0,.44,0),(10.64,3.64,10.47),'soot',1.11,(0,45,0),'stripe')
+                p.box((0,-1.34,0),(8.37,.77,8.37),'yellow',.71,(0,45,0),'guard')
+                for j in range(3):
+                    with p.local(R('Y',120*j+17)):
+                        p.prism([(-1.11,1.34),(-1.61,3.41),(1.37,3.41),(.94,1.34)],-1.83,.36,'soot',.07)
+                p.orb((0,-1.97,0),(.77,.34,.77),'soot',12,7)
+        else:
+            # Cloth is built only across the inside of the shoulder, leaving
+            # the outside of the replacement joint entirely uncovered.
+            with p.local(at((-3.71,-.31,4.61),(16,-27,0))):
+                p.loft([(-6.31,6.71,10.14),(-3.74,7.41,11.17),(1.41,7.01,10.91),
+                   (4.71,6.87,9.17),(7.11,4.61,5.77)],'coat',21,.83,
+                   bands=['coat3','coat2','coat','stripe'],morph=eroded(1.04))
+                for j in range(3):
+                    fray(p,(-3.41+2.71*j,-10.81+j*.21,-1.11+j),2.11,8.13+j*1.47,
+                         'coat2' if j else 'coat',11-j*17)
+            for j in range(9):
+                a=j*.581
+                node(p,(4.26+4.91*cos(a),-2.21+7.36*sin(a),3.41+2.41*sin(2.97*a)),
+                     3.71+1.21*cos(j*2.71),j in [2,6],'moss','blister' if j%2 else 'skin')
+            for j in range(4):
+                h=3.74*j
+                pts=[(2.31,2.41-j*2.36,3.06),(9.04+h*.37,7.31-j*3.51,11.41+h*.61),
+                     (18.71+h*.41,6.36-j*3.61,9.67+h),(16.41-j*.41,3.04-j*4.01,3.71+h*1.91)]
+                arc(p,pts,1.97-j*.18,'moss' if j%2 else 'blister')
+                arc(p,[V(a)-Y*(1.36-i*.37) for i,a in enumerate(pts)],.41,'spore',n=7)
+                node(p,(6.37+j*1.61,-2.41-j*2.03,8.11+j*1.74),1.14,not j%2,'blister','skin')
+
+
+def carrier_gear(c,s,k):
+    p=c.p;b=c.b;sk=c.sk;w=b.bulk
+    upper='UpperArm'+k;fore='LowerArm'+k;hand='Hand'+k
+    p.section('06 · 溶解的防护套'+k,upper)
+    with p.local(axis(sk.pos(fore),sk.pos(upper))@S(s*w,w,sk.j[upper].size/32)):
+        cuff(p,12.61,8.23,9.17,5.06,'guard','stripe',False)
+        with p.local(R('Z',37)):
+            p.box((0,-9.47,12.34),(7.13,3.01,6.47),'rubber',.71,rim='iron')
+            for i in range(3):
+                p.box((.14,-10.94,11.01+i*1.46),(4.61,.67,.76),'warm' if i else 'stripe',.11)
+        for j in range(4):
+            with p.local(R('Z',j*37-9)):
+                burden(p,[(1.14,-6.31,4.67),(.71,-9.91,16.81),(3.01,-11.37,21.77),
+                     (5.74,-6.61,28.14)],2.26,'skin' if j in (0,3) else 'moss','blister',X)
+                if s<0:fray(p,(1.71,-9.73,20.14+j*.61),2.67,7.31-j*1.01,'coat',13-j*8)
+                else:node(p,(.91,-9.07,19.44+j*1.34),2.07,j==0,'moss','brow')
+        lead(p,[(6.84,-6.53,11.33),(11.61,-9.81,12.17),(12.34,-7.41,19.66),
+                (8.74,-3.46,22.11)],.69,'guard','rubber',8)
+    p.section('06 · 孢囊与吸盘'+k,fore)
+    with p.local(axis(sk.pos(hand),sk.pos(fore))@S(s*b.hands,b.hands,sk.j[fore].size/30)):
+        for j in range(5):
+            with p.local(R('Z',j*56-31)):
+                pts=[(2.41,-4.67,2.06),(-.13,-9.41,11.04),(-2.04,-9.86,16.47),
+                     (1.71,-7.46,21.41),(2.11,-5.41,26.47)]
+                burden(p,pts,1.37+.64*cos(j*2.47),'moss' if j%3 else 'skin','spore',X)
+                if (j%2==0)==(s<0):
+                    for i in range(4):
+                        node(p,(-.41+.61*sin(i),-7.37-1.37*sin(i*.86),7.73+3.54*i),
+                             1.17+.37*i,(i+j)%5==1,'moss','blister')
+        cuff(p,22.74,7.76,7.47,3.77,'rubber','guard',False)
+        # One sleeve has burst lengthwise. A second hook curves away from
+        # the back of the elbow, leaving the fingers and projectile path free.
+        with p.local(R('Z',83)):
+            if s<0:
+                valve(p,(0,-7.71,22.31),-Y,2.36,True,'guard')
+            for j in range(2 if s>0 else 1):
+                pts=[(.71,-5.81,13.21+j*6.04),(.03,-9.67,11.36+j*3.14),
+                   (1.61,-16.36,12.37+j*7.33),(4.73,-15.23,17.61+j*9.04),
+                   (6.47,-9.33,17.11+j*8.46)]
+                arc(p,pts,1.64-j*.33,'moss')
+                arc(p,[V(v)-Y*(.93-.21*i) for i,v in enumerate(pts)],.44,'spore',8)
+                for i,a in enumerate(spline(pts,8)[1:5]):
+                    node(p,a-Y*1.11,.61,not i%3,'moss','blister')
+    with p.local(sk.rest(hand)@S(b.hands,b.hands,s*b.hands),hand):
+        for i in range(4):
+            x=3.27-i*2.17
+            burden(p,[(x*.34,.41,.61),(x*.77,4.31,3.67),(x,7.37,3.04),
+                   (x,10.04,.21)],.89,'moss','spore',X)
+            node(p,(x,7.61,2.34),.91,i==2,'moss','blister')
+
+
+def reservoir(p,s):
+    """A soft sack behind a dented cylindrical cage. Openings at the sides
+    show the contents without any renderer-specific transparency settings."""
+    p.box((0,-6.16,.13),(14.47,7.61,34.33),'guard',1.66,rim='case')
+    p.loft([(-19.73,3.14,3.14),(-18.61,5.81,5.84),(-15.41,6.51,6.74),
+           (12.73,6.51,6.71),(16.61,6.34,6.61),(19.37,4.67,4.71),
+           (19.94,3.04,3.04)],'moss',25,.97,
+           bands=['soot','coat','moss','coat2','stripe','rust2'])
+    for j in range(6):
+        with p.local(R('Z',j*60+17)):
+            p.box((0,6.66,.26),(1.41,1.66,30.67),'guard',.46,rim='iron')
+            for i in range(3):
+                stud(p,0,7.54,-9.71+i*9.63,.43,'iron')
+            with p.local(R('Z',30)):
+                if j in (0,1,2,5):
+                    p.box((0,6.11,.04),(4.11,1.17,21.67),'blister',.54,rim='guard')
+                    for i in range(7):
+                        height=-8.61+2.97*i
+                        p.box((0,6.81,height),(2.73,.63,1.87),
+                            'spore' if i>3+(1 if s<0 else -1) else 'warm',.26)
+    for j,d in enumerate([-16.67,-12.61,11.67,15.14]):
+        p.tube((0,0,d-1.64),(0,0,d+1.67),7.41,'guard' if j in (1,2) else 'coat',23,be=.44,rim='steel')
+        ring(p,(0,0,d+.21),7.37,Z,'stripe' if j%3 else 'iron',.31,24)
+    p.tube((0,0,18.76),(0,0,23.73),2.87,'case',16,be=.44,rim='brass')
+    handle(p,(.11,1.14,21.47),8.47,4.16,'iron')
+    for j in range(2):
+        ring(p,(0,0,20.41+1.66*j),3.14,Z,'rust2',.31)
+    lead(p,[(0,0,22.41),(.31,1.63,31.01),(7.71,1.31,32.21),(11.13,-4.73,27.41),
+            (13.41,-12.04,20.71),(11.01,-20.06,12.61)],1.54,'rubber','guard',16)
+    with p.local(at((.41,7.14,1.04),(0,0,174))):
+        p.box(O,(9.44,3.74,13.04),'guard',.77,rim='iron')
+        if s<0:
+            with p.local(T((0,-2.01,2.67))):dial(p,1.04,41)
+        else:valve(p,(0,-1.81,2.76),-Y,2.87,False,'iron')
+        for j in range(3):
+            p.box((.11,-2.17,-4.81+j*1.56),(6.41,.74,.94),'stripe' if not j else 'soot',.11)
+    if s>0:
+        # Colonies gather on one side of the assembly, not both.
+        for j in range(7):
+            node(p,(6.04+1.71*cos(j),3.11+1.71*sin(j*.76),.61+2.04*j),
+                 1.47+1.07*sin(j*1.67),j==2,'moss','blister')
+
+
+def carrier_back(c):
+    p=c.p;w=c.b.bulk
+    for s,k in SIDES:
+        n='Drape'+k
+        p.section('09 · 贮藏罐'+k,n)
+        with p.local(T(c.sk.pos(n))@S(s*w,w,w)):
+            with p.local(at((-.41,12.61,5.31),(-11,4 if s<0 else 8,0))):
+                reservoir(p,s)
+            strap(p,[(8.31,11.37,-11.34),(9.41,4.37,-13.61),(10.16,-2.74,-11.17),
+                     (7.41,-5.41,-5.21)],1.84,.57,'rubber','stripe',Z)
+            lead(p,[(1.04,9.46,-9.84),(6.03,15.04,-21.67),(9.71,11.44,-24.71),
+                 (13.66,2.71,-17.71),(11.46,-9.06,-12.61)],1.17,'guard','rust2',14)

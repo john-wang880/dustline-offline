@@ -28,7 +28,9 @@ def verify(file,width,height,frames,decode):
         if file.parent.name=='motion':assert seq[0]!=seq[16],file
     return file.stat().st_size
 
-def expected(group):
+def expected(group,edition=None):
+    from revision_set import performances
+    if edition and group=='motion':raise ValueError('Use a character movie group with --edition')
     if group=='motion':
         index={r['id']:r for r in read_rows()}
         for row in table('action.csv'):
@@ -40,7 +42,7 @@ def expected(group):
     data.update({r['道具编号']:r['名称'] for r in table('equipped.csv')})
     skills=get()['strains']
     parts={(r['编号'],r['GLB动作名']):r for r in table('segments.csv')}
-    for row in table('performances.csv'):
+    for row in performances(edition,subset=bool(edition)):
         uid=row['id']
         if group=='skills':
             if uid not in skills:continue
@@ -55,12 +57,13 @@ def report(path):
 
 def check(args):
     group=args.group
-    source=args.source or ROOT/group
-    target=args.out or ROOT/'catalog'/(group+'.csv')
+    root=args.edition or ROOT
+    source=args.source or root/group
+    target=args.out or root/'catalog'/(group+'.csv')
     cached=report(target) if target.exists() and (args.resume or not args.reports) else {}
     rows=[]
-    all_movies=list(expected(group))
-    assert len(all_movies)=={'cinema':295,'motion':334,'skills':8}[group]
+    all_movies=list(expected(group,args.edition))
+    assert len(all_movies)==(8 if args.edition else {'cinema':295,'motion':334,'skills':8}[group])
     for uid,name,scene,original,key,first,last in all_movies:
         movie=source/(uid+'.mp4')
         info=args.reports/(uid+'.json') if args.reports else None
@@ -117,6 +120,6 @@ def check(args):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('group',choices=['motion','cinema','skills'])
-    for k in ('reports','out','source'):p.add_argument('--'+k,type=Path)
+    for k in ('reports','out','source','edition'):p.add_argument('--'+k,type=Path)
     for k in ('partial','decode','resume'):p.add_argument('--'+k,action='store_true')
     check(p.parse_args())

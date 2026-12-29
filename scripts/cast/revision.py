@@ -126,6 +126,9 @@ class Fitting(Brood):
         if self.runner:exposure.wind_chest(self,cy)
         if self.giant:exposure.bass_chest(self,cy)
 
+    def suit(self,cy):
+        exposure.carrier_suit(self,cy)
+
     def jacket(self,cy):
         return atelier.jacket(self,cy)
     def neck(self):
@@ -137,6 +140,7 @@ class Fitting(Brood):
     def shoulder(self,s,k):
         if self.runner:return exposure.wind_shoulder(self,s,k)
         if self.giant:return exposure.bass_shoulder(self,s,k)
+        if self.spitter:return exposure.carrier_shoulder(self,s,k)
         if self.queen:return atelier.shoulder(self,s,k)
         if self.k=='matron':return bell.mantle(self,s,k)
         if self.k=='eclipse':return self.citadel(s,k)
@@ -309,6 +313,7 @@ class Fitting(Brood):
     def back(self):
         if self.runner:return exposure.wind_back(self)
         if self.giant:return exposure.bass_back(self)
+        if self.spitter:return exposure.carrier_back(self)
         if self.queen:return atelier.trains(self)
         if self.k=='matron':return bell.back(self)
         if self.k=='iron':return self.cistern()
@@ -406,6 +411,7 @@ class Fitting(Brood):
         if self.queen:atelier.sleeve(self,s,k)
         if self.runner:exposure.wind_gear(self,s,k)
         if self.giant:exposure.bass_gear(self,s,k)
+        if self.spitter:exposure.carrier_gear(self,s,k)
 
     def pelvis(self):
         super().pelvis()

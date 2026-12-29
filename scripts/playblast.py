@@ -83,10 +83,12 @@ def main():
     ap.add_argument('--height',type=int,default=720)
     ap.add_argument('--samples',type=int,default=4)
     ap.add_argument('--only',default='');ap.add_argument('--resume',action='store_true')
+    ap.add_argument('--edition',type=Path)
     ap.add_argument('--out',type=Path,required=True);ap.add_argument('--reports',type=Path,required=True)
     args=ap.parse_args()
     for d in (args.out,args.reports):d.mkdir(parents=True,exist_ok=True)
-    rows={r['id']:r for r in table('performances.csv') if args.mode=='full' or r['id'].startswith('V')}
+    from revision_set import performances
+    rows={r['id']:r for r in performances(args.edition,subset=bool(args.edition)) if args.mode=='full' or r['id'].startswith('V')}
     take=select(rows,args.only)
     r=Renderer(args.width,args.height,args.samples)
     t=time.monotonic()

@@ -29,11 +29,13 @@ def track(source):
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument('--edition',type=Path)
     ap.add_argument('--only',default='')
     ap.add_argument('--resume',action='store_true')
     a=ap.parse_args()
     old=json.loads(a.out.read_text()) if a.resume and a.out.exists() else {}
-    rows=table('performances.csv')
+    from revision_set import performances
+    rows=performances(a.edition,subset=bool(a.edition))
     order='V008 V007 V001 V002 V003 V004 V005 V006 A002 C035 D010 P001 A117 A120'.split()
     rows.sort(key=lambda r:order.index(r['id']) if r['id'] in order else len(order))
     def save():

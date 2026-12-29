@@ -1,0 +1,185 @@
+{
+  "id": "V001",
+  "name": "脱缚",
+  "term": "疾风体",
+  "segments": [
+    {
+      "key": "idle",
+      "title": "待机",
+      "start": 1,
+      "end": 73,
+      "seconds": 3.0
+    },
+    {
+      "key": "ready",
+      "title": "警戒",
+      "start": 74,
+      "end": 93,
+      "seconds": 0.7916666666666666
+    },
+    {
+      "key": "guard",
+      "title": "戒备呼吸",
+      "start": 94,
+      "end": 138,
+      "seconds": 1.8333333333333333
+    },
+    {
+      "key": "step",
+      "title": "迈步",
+      "start": 139,
+      "end": 150,
+      "seconds": 0.4583333333333333
+    },
+    {
+      "key": "walk",
+      "title": "行走",
+      "start": 151,
+      "end": 175,
+      "seconds": 1.0
+    },
+    {
+      "key": "accelerate",
+      "title": "起跑",
+      "start": 176,
+      "end": 190,
+      "seconds": 0.5833333333333334
+    },
+    {
+      "key": "run",
+      "title": "奔跑",
+      "start": 191,
+      "end": 209,
+      "seconds": 0.75
+    },
+    {
+      "key": "brake",
+      "title": "收步",
+      "start": 210,
+      "end": 222,
+      "seconds": 0.5
+    },
+    {
+      "key": "crouch",
+      "title": "下蹲",
+      "start": 223,
+      "end": 236,
+      "seconds": 0.5416666666666666
+    },
+    {
+      "key": "low",
+      "title": "低姿警戒",
+      "start": 237,
+      "end": 274,
+      "seconds": 1.5416666666666667
+    },
+    {
+      "key": "rise",
+      "title": "站起",
+      "start": 275,
+      "end": 288,
+      "seconds": 0.5416666666666666
+    },
+    {
+      "key": "jump",
+      "title": "跳跃落地",
+      "start": 289,
+      "end": 328,
+      "seconds": 1.625
+    },
+    {
+      "key": "dodge",
+      "title": "侧闪",
+      "start": 329,
+      "end": 356,
+      "seconds": 1.125
+    },
+    {
+      "key": "hit",
+      "title": "受击",
+      "start": 357,
+      "end": 380,
+      "seconds": 0.9583333333333334
+    },
+    {
+      "key": "light",
+      "title": "爪击",
+      "start": 381,
+      "end": 406,
+      "seconds": 1.0416666666666667
+    },
+    {
+      "key": "heavy",
+      "title": "双爪重击",
+      "start": 407,
+      "end": 439,
+      "seconds": 1.3333333333333333
+    },
+    {
+      "key": "whirl",
+      "title": "暴走",
+      "start": 440,
+      "end": 479,
+      "seconds": 1.625
+    },
+    {
+      "key": "shell",
+      "title": "能量外壳",
+      "start": 480,
+      "end": 522,
+      "seconds": 1.75
+    },
+    {
+      "key": "serum",
+      "title": "解药",
+      "start": 523,
+      "end": 559,
+      "seconds": 1.5
+    },
+    {
+      "key": "down",
+      "title": "失衡跪地",
+      "start": 560,
+      "end": 590,
+      "seconds": 1.25
+    },
+    {
+      "key": "recover",
+      "title": "撑地起身",
+      "start": 591,
+      "end": 623,
+      "seconds": 1.3333333333333333
+    },
+    {
+      "key": "release",
+      "title": "解除警戒",
+      "start": 624,
+      "end": 644,
+      "seconds": 0.8333333333333334
+    }
+  ],
+  "frames": 644,
+  "preview": 110,
+  "armature": 65,
+  "meshes": 22,
+  "vertices": 91776,
+  "surfaces": 83893,
+  "fx_parts": 17,
+  "cameras": 6,
+  "camera_margin": 0.041284,
+  "translation_error": 3.1459e-05,
+  "axis_error": 3.7298e-05,
+  "prop_error": 0.0,
+  "arm_step": 35.966,
+  "wrist_step": 0.231,
+  "seconds": 11.01,
+  "size": 6349736,
+  "sha256": "b33661fb2a450d00c879764c63a396d48588bba05491c2a12fe7c0d9e3064f5a",
+  "clips": 23,
+  "nodes": 105,
+  "skin_bones": 65,
+  "glb_size": 15486248,
+  "sha256_glb": "19e3f6d64f8de9f22cfee2c66919e61c8700668307c231f912697f5eb936f62e",
+  "edition": 2,
+  "statement": "肩窄背弓、腕上带着破开的扣具，趾尖蹬地，手臂交替前送。"
+}

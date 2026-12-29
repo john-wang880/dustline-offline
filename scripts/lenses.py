@@ -34,8 +34,10 @@ if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('--only',default='')
     ap.add_argument('--out',required=True,type=Path)
+    ap.add_argument('--edition',type=Path)
     a=ap.parse_args(sys.argv[sys.argv.index('--')+1:])
-    rows=table('performances.csv')
+    from revision_set import performances
+    rows=performances(a.edition,subset=bool(a.edition))
     src={};total=0
     for row in rows:
         uid=row['id']
