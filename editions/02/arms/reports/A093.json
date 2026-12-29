@@ -90,7 +90,7 @@
   },
   "foreground": {
     "camera_samples": 318,
-    "error": 4.2173486998408657e-07
+    "error": 4.782612566588133e-07
   },
   "foreglb": {
     "id": "A093",
@@ -102,13 +102,40 @@
     "meshes": 26,
     "triangles": 55996,
     "camera_frames": 318,
-    "camera_error": "4.9952456e-07",
+    "camera_error": "4.97936767e-07",
     "pose_delta": 0,
     "path": "foreglb/A093.glb",
-    "bytes": 5190272,
-    "sha256": "302184934f50bc92ae71bb621a284018fa1d94bab05547a5d14c95a82283db22",
+    "bytes": 5190436,
+    "sha256": "cb2c5c16ef901e753f5b6e749c95ed43d8de9961d06ba02d9d661b1244d2ee80",
     "source_bytes": 8147292,
-    "source_sha256": "50b3e8018ab341b2e306df59c1a700900005a9930bf465d805d2d730b2007a53"
+    "source_sha256": "50b3e8018ab341b2e306df59c1a700900005a9930bf465d805d2d730b2007a53",
+    "framing": {
+      "kind": "long",
+      "hip": [
+        0.024,
+        1.554894,
+        0.224,
+        0.162,
+        0.035,
+        66.0
+      ],
+      "aim": [
+        -0.150978,
+        1.508796,
+        0.143,
+        0.044,
+        0.03037,
+        56.0
+      ],
+      "load": [
+        0.048,
+        1.609,
+        0.117,
+        1.041,
+        -0.032,
+        77.0
+      ]
+    }
   },
   "files": {
     "studio": {
@@ -153,13 +180,13 @@
     },
     "foreground": {
       "path": "foreground/A093.blend",
-      "bytes": 2366656,
-      "sha256": "06622bd2f6e49db2256ff60ccf01978bf44a75d8c9af65d0ba1d183d38cb1f09"
+      "bytes": 2363459,
+      "sha256": "518007242f91fb8df47b20841e3c89412dccb5148683fcbbd7303091ad2c921a"
     },
     "foreglb": {
       "path": "foreglb/A093.glb",
-      "bytes": 5190272,
-      "sha256": "302184934f50bc92ae71bb621a284018fa1d94bab05547a5d14c95a82283db22"
+      "bytes": 5190436,
+      "sha256": "cb2c5c16ef901e753f5b6e749c95ed43d8de9961d06ba02d9d661b1244d2ee80"
     }
   }
 }

@@ -37,6 +37,22 @@ python3 scripts/edition_arms/review.py --out editions/02/arms --ids A069,A113,A0
 
 将项目的 `scripts` 加入 Blender Python 模块路径。`edition_arms.build_static(uid)` 与 `build_fx(uid)` 会重建当前场景。先保存当前工作。`edition_arms.export(uid, root, targets)` 对应命令行导出。也可在 `equip.create` 返回的新场景中调用一次 `dress(book, samples, groups[1], groups[2])`。A093 需要先用 `tyrant.package` 适配旧动作名，完整用法见 `output.py`。
 
-B013、C032、C002、B036、A086、A125、C021、C025、D002、D016 的近景镜头单独校准。`foreglb` 的 `asset.extras.framing` 与报告 `foreglb.framing` 提供同一份取景值。读取这些值可覆盖旧取景表中的单个编号。其余型号继续沿用旧表。`hip`、`aim`、`load` 均依次存放 glTF 空间下的三轴位置、俯角与偏航弧度、垂直视角度数。两台相机实体含逐帧变换，换弹的视角变化另存于 `camera.extras.verticalFovDegrees`。打包 Godot 示例时用报告的 `held.segments` 更新片段，若存在新取景也一并替换条目的 `profile`。
+A093、B013、C032、C002、B036、A086、A125、C021、C025、D002、D016 的近景镜头单独校准。`foreglb` 的 `asset.extras.framing` 与报告 `foreglb.framing` 提供同一份取景值。读取这些值可覆盖旧取景表中的单个编号。其余型号继续沿用旧表。`hip`、`aim`、`load` 均依次存放 glTF 空间下的三轴位置、俯角与偏航弧度、垂直视角度数。两台相机实体含逐帧变换，换弹的视角变化另存于 `camera.extras.verticalFovDegrees`。打包 Godot 示例时用报告的 `held.segments` 更新片段，若存在新取景也一并替换条目的 `profile`。
 
 新版采用当前核订的操作表。A002 与 A012 更新触发节奏，A093 副动作标作下挂霰弹。A113 切换与换弹改为 7 和 36 帧，C032 切换改为 56 帧。绝对帧驱动的呼吸会随变更平移。复核对变速段按片段进度对齐，对呼吸相位差和位移设置上界。除上述已知差异外，复核仍检查旧版每帧的骨骼、持握与挂点。
+
+## 单独校准换弹镜头
+
+先用 Python 跑对照。脚本优先读取 `editions/02/arms` 中已导出持械片段的新报告，缺项回读原版。可通过 `--edition` 指定其他生成目录。
+
+~~~sh
+python3 scripts/edition_arms/calibrate.py --out ../build/reload-survey
+blender -b --factory-startup -t 1 --python-exit-code 1 --python scripts/edition_arms/calibrate.py -- \
+  --ids A093 --out ../build/reload-proof --stage
+~~~
+
+脚本只调整 `load`，保留持握和瞄准取景。对两个视角各采样九个换弹时刻，按手分别检查弹匣与主体。双持道具没有弹匣节点时检查两件主体，单持无弹匣和不含换弹的场次略过。已有手调换弹参数优先。
+
+`comparison.csv` 中 `before`、`after` 是采样点落在画幅内的比例，`worst` 两列取较低一侧，`body` 两列统计主体。它们不计遮挡，发布前要查看手套与衣袖是否挡住换弹处。`framing.json` 仅含本次发生变化的完整条目，按编号合入原取景表。
+
+`--stage` 需要 Blender 并显式列出编号。使用单独空目录，输出发生变化的 `foreground`、`foreglb` 和 `reports`。新版报告保留另八项的路径与摘要。原版回读只生成前景报告。已经采用相同手调值的编号会跳过。工具不写入原始工程。

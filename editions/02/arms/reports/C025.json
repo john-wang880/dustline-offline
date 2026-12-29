@@ -1,0 +1,185 @@
+{
+  "id": "C025",
+  "name": "彩虹激光剑",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/jzwq/576765.html",
+  "static": {
+    "meshes": 16,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 7336,
+    "triangles": 14388,
+    "work": "棱镜 · 八重虹"
+  },
+  "fx": {
+    "meshes": 16,
+    "moving": 14,
+    "effects": 9,
+    "vertices": 7336,
+    "triangles": 14388,
+    "work": "棱镜 · 八重虹"
+  },
+  "held": {
+    "id": "C025",
+    "operator": "P017",
+    "name": "彩虹激光剑",
+    "actor": "拂晓",
+    "frames": 90,
+    "preview": 22,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 12,
+        "seconds": 0.44
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 13,
+        "end": 28,
+        "seconds": 0.625
+      },
+      {
+        "key": "slash",
+        "title": "轻击",
+        "start": 29,
+        "end": 47,
+        "seconds": 0.7442409923213231
+      },
+      {
+        "key": "power",
+        "title": "重击／一闪",
+        "start": 48,
+        "end": 73,
+        "seconds": 1.04
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 74,
+        "end": 90,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 1,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 17,
+    "vertices": 30679,
+    "seconds": 1.26,
+    "translation_error": 2.21e-06,
+    "axis_error": 1.3798e-05,
+    "prop_error": 5.044e-06,
+    "arm_step": 28.233,
+    "wrist_step": 0.160474,
+    "edition_meshes": 25,
+    "edition_motion": 23,
+    "clips": 6,
+    "nodes": 99,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 180,
+    "error": 5.461889511751161e-07
+  },
+  "foreglb": {
+    "id": "C025",
+    "name": "彩虹激光剑",
+    "rig": "P017",
+    "frames": 90,
+    "takes": 5,
+    "joints": 55,
+    "meshes": 29,
+    "triangles": 42052,
+    "camera_frames": 180,
+    "camera_error": "7.86849362e-08",
+    "pose_delta": 0,
+    "path": "foreglb/C025.glb",
+    "bytes": 3720412,
+    "sha256": "939ba93da429c7fc50ce8ba9149f2d15ac7b4f17d8a5f3a9f8d5f9c848cb97cc",
+    "source_bytes": 6574816,
+    "source_sha256": "fe80826081c3b3129e4c391f183232e1147cfbf8bec8b426dfeacea6cd5e2d20",
+    "framing": {
+      "kind": "blade",
+      "hip": [
+        0.299,
+        1.523,
+        0.217,
+        0.231,
+        -0.513,
+        69.0
+      ],
+      "aim": [
+        0.291,
+        1.526,
+        0.214,
+        0.219,
+        -0.518,
+        66.0
+      ],
+      "load": [
+        0.0,
+        1.483071,
+        0.047,
+        0.152,
+        0.027,
+        69.0
+      ]
+    }
+  },
+  "files": {
+    "studio": {
+      "path": "studio/C025.blend",
+      "bytes": 788809,
+      "sha256": "d0b44e5ccde22a0e48cfeb0faf92826a74e5fd51bff91d5caeeded88828d1b2b"
+    },
+    "glb": {
+      "path": "glb/C025.glb",
+      "bytes": 1592436,
+      "sha256": "68bcf3ecaf9d3fa056a24d4147cd4226297beb9ea35143561d635ab772fb94b7"
+    },
+    "stills": {
+      "path": "stills/C025.png",
+      "bytes": 814799,
+      "sha256": "680ebd22a458c7c823f16b482b56c3e565296079bb517fddbbac5dda2063284d"
+    },
+    "action": {
+      "path": "action/C025.blend",
+      "bytes": 886672,
+      "sha256": "26d952806b7b14fbad9a3b8cd9089d0ffecf5be0632d844e7a0ee248be333b7b"
+    },
+    "actionglb": {
+      "path": "actionglb/C025.glb",
+      "bytes": 1873176,
+      "sha256": "93affdb0394d06444c2d113f248d12a1ece91da4331cca1efb45951f35720fbc"
+    },
+    "effects": {
+      "path": "effects/C025.png",
+      "bytes": 1503523,
+      "sha256": "81f039654545ca89e0ffb15a8f71edab86d7d84e24bc4a908f8e4cce460c8634"
+    },
+    "equipped": {
+      "path": "equipped/C025.blend",
+      "bytes": 2147532,
+      "sha256": "3a2dc49aaf3173297fdbe69659962e14c874c5bc8b00ac3712715708930b7ba5"
+    },
+    "playback": {
+      "path": "playback/C025.glb",
+      "bytes": 6574816,
+      "sha256": "fe80826081c3b3129e4c391f183232e1147cfbf8bec8b426dfeacea6cd5e2d20"
+    },
+    "foreground": {
+      "path": "foreground/C025.blend",
+      "bytes": 2123794,
+      "sha256": "4d0dca7c75fed1772d13689b6a049714982a1ae02db73272c8499b742bab181f"
+    },
+    "foreglb": {
+      "path": "foreglb/C025.glb",
+      "bytes": 3720412,
+      "sha256": "939ba93da429c7fc50ce8ba9149f2d15ac7b4f17d8a5f3a9f8d5f9c848cb97cc"
+    }
+  }
+}
