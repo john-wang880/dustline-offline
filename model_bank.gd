@@ -20,9 +20,17 @@ static func apply_detail(material:ShaderMaterial):
 static func has(id:String):
 	return id.length()==4 and id[0] in GROUPS and id.substr(1).is_valid_int()
 
+# Editor and one-file exports keep the packets in res://. The public
+# portable ZIP ships these large files beside the executable so each file
+# can be verified and backed up independently of the engine binary.
+static func packet_name(group:String)->String:
+	var internal=PLACE+group+".dlm"
+	if OS.has_feature("editor") or FileAccess.file_exists(internal): return internal
+	return OS.get_executable_path().get_base_dir().path_join("armory").path_join(group+".dlm")
+
 static func directory(group:String):
 	if group not in directories:
-		var file=FileAccess.open(PLACE+group+".dlm",FileAccess.READ)
+		var file=FileAccess.open(packet_name(group),FileAccess.READ)
 		if not file or file.get_buffer(4).get_string_from_ascii()!="DLM3":
 			push_error("Missing or corrupt armory group "+group)
 			return {"keys":{}}
@@ -37,7 +45,7 @@ static func fetch(id:String):
 	var source=directory(group)
 	if not source.keys.has(id): return {}
 	var record=source.keys[id]
-	var file=FileAccess.open(PLACE+group+".dlm",FileAccess.READ)
+	var file=FileAccess.open(packet_name(group),FileAccess.READ)
 	file.seek(source.start+int(record[0]))
 	var raw=file.get_buffer(int(record[1])).decompress(int(record[2]),FileAccess.COMPRESSION_ZSTD)
 	if raw.size()!=int(record[2]):
