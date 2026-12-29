@@ -1,0 +1,212 @@
+"""Re-open one output set. Compare its clip and socket data to the prior edition."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import struct
+import sys
+import numpy as np
+
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from sampler import Clip,tree
+from ledger import ROOT
+
+class Turntable(Clip):
+    def __init__(self,path):
+        content=path.read_bytes()
+        magic,version,total,n,kind=struct.unpack('<4sIII4s',content[:20])
+        assert (magic,version,total,kind)==(b'glTF',2,len(content),b'JSON')
+        self.doc=json.loads(content[20:20+n])
+        self.blob=content[28+n:]
+        self.length=self.doc['asset']['extras']['frames']
+        self.nodes=self.doc['nodes']
+        self.meshes=self.doc['meshes']
+        self.names={o['name']:i for i,o in enumerate(self.nodes)}
+        self.parents,self.order=tree(self.nodes)
+        if self.length==1:
+            assert not self.doc.get('animations')
+            self.doc['animations']=[{'name':'Preview','channels':[]}]
+        self.world=self.evaluate()
+
+def effects(clip):
+    result={}
+    for i,o in enumerate(clip.nodes):
+        if not o.get('extras',{}).get('动态层'):continue
+        key=np.linalg.norm(clip.world[:,i,:3,:3],axis=1).max(axis=1)
+        active=np.flatnonzero(key>.001)
+        assert len(active)>0,(o['name'],'inactive')
+        assert active[0]>0 and active[-1]+1<clip.length,(o['name'],'loop')
+        result[o['name']]=int(len(active))
+    return result
+
+def textures(clip):
+    signatures={}
+    for image in clip.doc.get('images',[]):
+        assert image['mimeType']=='image/png' and 'uri' not in image
+        view=clip.doc['bufferViews'][image['bufferView']]
+        start=view.get('byteOffset',0)
+        png=clip.blob[start:start+view['byteLength']]
+        assert png.startswith(b'\x89PNG\r\n\x1a\n')
+        signatures[image['name']]=hashlib.sha256(png).hexdigest()
+    return signatures
+
+def charts(clip):
+    checks={}
+    for node,skin,mat,attrs,indices in clip.primitives():
+        material=clip.doc['materials'][mat]
+        tex=material.get('pbrMetallicRoughness',{}).get('baseColorTexture')
+        if not tex:continue
+        obj=clip.nodes[node]
+        key=(obj['name'].split('.00')[0],material['name'].split('.00')[0])
+        assert not skin and tex.get('texCoord',0)==0
+        assert {'TEXCOORD_0','TEXCOORD_1','COLOR_0'}<=set(attrs)
+        mesh=clip.meshes[obj['mesh']]
+        assert mesh['extras']['uv0']=='Grain' and mesh['extras']['uv1']=='Panels'
+        for name in ('TEXCOORD_0','TEXCOORD_1'):
+            uv=attrs[name]
+            assert np.isfinite(uv).all() and uv.min()>=-1e-5 and uv.max()<=1.00001
+        assert not np.array_equal(attrs['TEXCOORD_0'],attrs['TEXCOORD_1'])
+        assert key not in checks
+        # Rest axes can change the order of triangulation in paired grips.
+        # Compare complete, paired per-vertex tuples including multiplicity.
+        rows=np.column_stack([attrs[k] for k in ('TEXCOORD_0','TEXCOORD_1','COLOR_0')])
+        ordered=rows[np.lexsort(rows.T)]
+        checks[key]=hashlib.sha256(ordered.tobytes()).hexdigest()
+    return checks
+
+def saw_hold(clip):
+    """Test the two samples on either side of the held pose without any arm movement."""
+    a,b=clip.span['slash']
+    k=a+round(.46*(b-a-1))
+    mount=clip.names['C032 主手 · Weapon']
+    teeth=[i for n,i in clip.names.items() if n.startswith('C032 活动齿 ')]
+    assert len(teeth)==42
+    local=np.linalg.inv(clip.world[k-1:k+2,mount])[:,None]@clip.world[k-1:k+2][:,teeth]
+    steps=np.diff(local[:,:,:3,3],axis=0)
+    d=np.linalg.norm(steps,axis=-1)
+    assert .065<d.min()<=d.max()<.074,(d.min(),d.max())
+    assert np.min(np.sum(steps[0]*steps[1],axis=-1))>0
+    return dict(frame=k+1,teeth=len(teeth),min_step=float(d.min()),max_step=float(d.max()))
+
+def pose_check(uid,old,new,first):
+    """Audit every unchanged pose and each affected window separately."""
+    assert list(old.span)==list(new.span) and new.span==first.span
+    assert new.takes==first.takes
+    assert [old.nodes[i]['name'] for i in old.joints]==[new.nodes[i]['name'] for i in new.joints]
+    assert np.array_equal(new.joint_mats,first.joint_mats)
+    for name,i in first.names.items():
+        if name in ('07 View','08 Sight'):continue
+        assert np.array_equal(new.world[:,new.names[name]],first.world[:,i]),(uid,name,'foreground')
+    idx=[o['name'] for o in old.nodes if o['name'].startswith(uid+' ')
+         and o['name'].endswith((' · Weapon',' · Feed',' · Slide',' · Pin'))]
+    assert idx
+    aligned=[]
+    strict=[]
+    changed={}
+    for prev,now in zip(old.takes,new.takes,strict=True):
+        key=now['key']
+        assert key==prev['key']
+        a,b=new.span[key]
+        c,d=old.span[key]
+        if uid=='A113' and key in ('draw','reload'):
+            assert b-a=={'draw':7,'reload':36}[key] and d-c=={'draw':13,'reload':44}[key]
+            changed[key]={'old':d-c,'new':b-a}
+        elif uid=='C032' and key=='draw':
+            assert b-a==56 and d-c==12 and now['seconds']==2.3
+            changed[key]={'old':d-c,'new':b-a}
+        else:assert b-a==d-c,(uid,key)
+        if uid=='A093' and key=='alt':
+            assert now['title']=='下挂霰弹'
+            changed[key]=now['title']
+        else:assert now['title']==prev['title']
+        aligned.extend(np.linspace(c,d-1,b-a))
+        if uid in ('A002','A012') and key=='shoot':
+            rate={'A002':8.6,'A012':9.09}[uid]
+            expected=[]
+            for i in range(30):
+                instant=round(round(.17*(b-a-1))+24*i/rate)
+                if instant>=.69*(b-a-1):break
+                expected.append(a+instant+1)
+            channel=new.world[:,new.names[uid+' 光效 · 内焰']]
+            actual=(1+np.flatnonzero(np.linalg.norm(channel[:,:3,0],axis=1)>.001)).tolist()
+            assert actual==expected,(uid,expected,actual)
+            changed[key]={'rate':rate,'frames':actual}
+            # The cue changes recoil of the arms, never the idle or reset keys.
+            strict.extend([a,a+1,b-2,b-1])
+        else:strict.extend(range(a,b))
+    phase=np.array(aligned)
+    nearest=np.rint(phase).astype(int)
+    assert len(nearest)==new.length
+    old_sel=old.joints+[old.names[n] for n in idx]
+    new_sel=new.joints+[new.names[n] for n in idx]
+    before=old.world[nearest][:,old_sel]
+    after=new.world[:,new_sel]
+    dist=np.linalg.norm(before[:,:,:3,3]-after[:,:,:3,3],axis=-1).max(axis=-1)
+    rot=np.linalg.norm(before[:,:,:3,:3]-after[:,:,:3,:3],axis=(2,3)).max(axis=-1)
+    if uid=='C032':
+        # Melee uses a 51 frame breathing period, rifles use 58 below.
+        drift=np.abs(np.sin(2*np.pi*nearest/51)-np.sin(2*np.pi*np.arange(new.length)/51))
+        dt=np.abs(phase-nearest)
+        assert np.max(dist-.008*drift-.071*dt)<1e-5,(uid,'position')
+        assert np.max(rot-.06*drift-.93*dt)<1e-5,(uid,'rotation')
+        assert np.max(dist)<.03 and np.max(rot)<.13
+        assert saw_hold(first)==saw_hold(new)
+    elif uid=='A113':
+        # The authored breathing signal uses absolute time. Its phase changes
+        # with the two shorter takes. Reload also requires fractional resampling.
+        drift=np.abs(np.sin(2*np.pi*nearest/58)-np.sin(2*np.pi*np.arange(new.length)/58))
+        dt=np.abs(phase-nearest)
+        assert np.max(dist-.013*drift-.062*dt)<1e-5,(uid,'position')
+        assert np.max(rot-.099*drift-.94*dt)<1e-5,(uid,'rotation')
+        assert np.max(dist)<.025 and np.max(rot)<.262
+    else:
+        assert old.span==new.span
+        assert dist[strict].max()<1e-5 and rot[strict].max()<1e-5,(uid,'unchanged frames')
+        if uid in ('A002','A012'):
+            assert np.max(dist)<.13 and np.max(rot)<1.31,(uid,'recoil')
+    errors=np.max(np.abs(old.joint_mats[nearest]-new.joint_mats),axis=(1,2,3))
+    if uid not in ('A113','C032'):assert errors[strict].max()<1e-5,(uid,'skeleton')
+    return dict(edits=changed,foreground_error=0,pose_samples=new.length,
+                max_delta_t=float(dist.max()),max_delta_matrix=float(errors.max()),
+                max_unchanged_matrix=float(errors[strict].max()) if uid not in ('A113','C032') else None)
+
+def check(root,uid):
+    doc=json.loads((root/'reports'/(uid+'.json')).read_text(encoding='utf8'))
+    for item in doc['files'].values():
+        buf=(root/item['path']).read_bytes()
+        assert len(buf)==item['bytes'] and hashlib.sha256(buf).hexdigest()==item['sha256']
+    model=Turntable(root/'glb'/(uid+'.glb'))
+    show=Turntable(root/'actionglb'/(uid+'.glb'))
+    assert model.length==1 and show.length==48
+    assert effects(show)
+    for name,i in model.names.items():
+        j=show.names[name]
+        delta=np.max(np.abs(model.world[0,i]-show.world[[0,-1],j]))
+        assert delta<2e-5,(uid,name,'loop',delta)
+    for clip in (model,show):
+        for i,_,_,attrs,tris in clip.primitives():
+            p=attrs['POSITION']
+            assert np.isfinite(p).all() and tris.min()>=0 and tris.max()<len(p)
+            uv=attrs['TEXCOORD_0']
+            assert np.isfinite(uv).all() and uv.min()>-1e-5 and uv.max()<1.00001
+    old=Clip(ROOT/'playback'/(uid+'.glb'))
+    new=Clip(root/'playback'/(uid+'.glb'))
+    first=Clip(root/'foreglb'/(uid+'.glb'))
+    assert effects(first)==effects(new)
+    assert textures(model)==textures(show)==textures(new)==textures(first)
+    if uid in ('A002','A012','A009','A093','C035','B003','B013','C032','D001','D010'):assert textures(model)
+    maps=charts(model)
+    assert maps==charts(show)==charts(new)==charts(first),(uid,'finish coordinates')
+    return dict(id=uid,frames=new.length,takes=len(new.takes),joints=len(new.joints),
+                **pose_check(uid,old,new,first),preview_fx=effects(show),held_fx=effects(new),
+                textures=list(textures(model)),textured_surfaces=len(maps),
+                **({'slash_hold':saw_hold(new)} if uid=='C032' else {}))
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--ids',required=True)
+    args=parser.parse_args()
+    for uid in args.ids.split(','):
+        print(json.dumps(check(args.out,uid),ensure_ascii=False),flush=True)

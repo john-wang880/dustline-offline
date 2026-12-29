@@ -1,0 +1,40 @@
+# 第二版独立道具
+
+沿用目录编号、动作名称和角色握持锚点，重新设计造型、表面和光效。史料名称只供查找。网格均为原创装饰道具，比例服务于展示与持械动作。
+
+## 生成与复核
+
+在项目根目录运行。已用 Blender 4.3.2 验证。复核脚本需要 Python 3 与 NumPy。
+
+~~~sh
+blender -b --factory-startup -t 1 --python-exit-code 1 --python scripts/edition_arms/forge.py -- \
+  --ids A069,A113,A034,A120,A097 --out editions/02/arms --width 1800 --samples 18
+python3 scripts/edition_arms/review.py --out editions/02/arms --ids A069,A113,A034,A120,A097
+~~~
+
+省略 `--ids` 会生成所有可用款。输出到单独目录，旧版文件仍供姿态比较。`--targets static,fx` 可只做展示版，亦可按单个目录选取。前景需要持械文件，生成器会补齐依赖。部分导出也会重写该编号的报告，建议使用独立的试片目录。整套复核需要同一轮完整输出。
+
+| 选项 | 目录 | 用途 |
+| --- | --- | --- |
+| static | studio、glb、stills | 静态资产、交换模型、透明 PNG |
+| fx | action、actionglb、effects | 单品动画和第 17 帧效果图 |
+| held | equipped、playback | 全身持械工程与分段动作 |
+| first | foreground、foreglb | 透明前景和 07、08 两台近景相机 |
+
+`reports` 记录几何统计、片段、镜头误差与文件摘要。独立展示动画为每秒 24 帧、共 48 帧，1 和 48 为静态复位姿势。持械和前景按各自场次保留原动作节奏。GLB 发光网格与挂件都可单独开关，并沿用完整动画 `Preview`。
+
+## 批次
+
+- 第一组 A069、A113、A034、A120、A097。分别研究铜线转子、层鳞翼片、冰晶、金饰扇片与星盘。
+- 第二组 A002、A012、A009、A093、C035。采用程序生成的木纹、织物、压纹橡胶和金属肌理。A093 下挂光效独立触发，C035 左右弧刃各自运动。
+- 第三组 D001、D010、B003、B013、C032。两款投掷物的挂环、手枪装饰匣底和双握套筒可分离。C032 有 42 个独立齿片，复核会抽取轻击 46% 附近连续三帧，相对握持节点检查运动。
+
+带贴图的网格在 Blender 中按层名读取 `Grain`。GLB 使用 TEXCOORD_0 读取嵌入 PNG，TEXCOORD_1 保留 0–1 分片展开 `Panels`。PBR 色值与 COLOR_0 可供不采样贴图的查看器使用。复核逐面材质对照四种 GLB 的贴图摘要、成组 UV 与顶点色，并逐帧比较全身和前景节点。
+
+## 在既有流程中使用
+
+将项目的 `scripts` 加入 Blender Python 模块路径。`edition_arms.build_static(uid)` 与 `build_fx(uid)` 会重建当前场景。先保存当前工作。`edition_arms.export(uid, root, targets)` 对应命令行导出。也可在 `equip.create` 返回的新场景中调用一次 `dress(book, samples, groups[1], groups[2])`。A093 需要先用 `tyrant.package` 适配旧动作名，完整用法见 `output.py`。
+
+B013 双持换弹与 C032 锯击使用独立镜头。`foreglb` 的 `asset.extras.framing` 与报告 `foreglb.framing` 提供同一份取景值。读取这些值可覆盖旧取景表中的单个编号。其余型号继续沿用旧表。`hip`、`aim`、`load` 均依次存放 glTF 空间下的三轴位置、俯角与偏航弧度、垂直视角度数。两台相机实体含逐帧变换，换弹的视角变化另存于 `camera.extras.verticalFovDegrees`。打包 Godot 示例时用报告的 `held.segments` 更新片段，若存在新取景也一并替换条目的 `profile`。
+
+新版采用当前核订的操作表。A002 与 A012 更新触发节奏，A093 副动作标作下挂霰弹。A113 切换与换弹改为 7 和 36 帧，C032 切换改为 56 帧。绝对帧驱动的呼吸会随变更平移。复核对变速段按片段进度对齐，对呼吸相位差和位移设置上界。除上述已知差异外，复核仍检查旧版每帧的骨骼、持握与挂点。
