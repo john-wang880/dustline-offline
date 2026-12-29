@@ -163,6 +163,7 @@ func shoot(g,charge:float=-1.):
 		if double: next_hand=-next_hand
 		buffered=0.
 		right_buffer=0.
+	g.player.concealed=false
 	if not special.magazine_free(id): g.mag[g.weapon]-=rounds
 	if id=="A097" and special.awoken:
 		special.awoken=false

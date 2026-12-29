@@ -58,6 +58,12 @@ var respawn := 0.0:
 var _blade_impact := 0.0
 var _fall_height := 0.0
 var protection := 0.0
+# The antidote grants two seconds of protection. Tie the two undocumented
+# durations to that same clock so firing only ends concealment.
+const RETURN_COVER := 2.
+const RETURN_SPEED := 1.25
+var returning := false
+var concealed := false
 var hurt := 0.0
 var chill := 0.0
 var stagger := 0.
@@ -222,6 +228,8 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	_fall_height=0.
 	cooldown=0.48
 	protection=1.2
+	returning=false
+	concealed=false
 	hurt=0
 	chill=0.
 	stagger=0.
@@ -254,6 +262,14 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 		else: model.setup(id,game.series.number,gun,hero)
 	else:
 		game.on_change()
+
+func redeploy():
+	position=game.spawn_for(self,true)
+	velocity=Vector3.ZERO
+	change(false)
+	protection=RETURN_COVER
+	returning=true
+	concealed=true
 
 func rush():
 	if not infected or respawn>0. or special>0. or stunned>0.: return
@@ -333,6 +349,9 @@ func _recover(dt:float):
 func tick(dt:float):
 	cooldown=maxf(cooldown-dt,0)
 	protection=game.after_tick(protection,dt)
+	if returning and protection<=0.:
+		returning=false
+		concealed=false
 	attack=maxf(attack-dt,0)
 	hurt=maxf(hurt-dt*4,0)
 	chill=maxf(0.,chill-dt)
@@ -449,11 +468,13 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 		if not launch: speed*=1.-tuck_ratio*.54
 	if infected: speed*=mobility(not grounded or launch)
 	elif howled>0.: speed*=.53
+	if returning: speed*=RETURN_SPEED
 	var walk=direction*speed
 	_heading=direction.normalized() if id and infected and speed>1. and grounded and not aimed_jump and not launch and _claw_target==null and pursuit.timer<=0. else Vector3.ZERO
 	var pass_by=Vector3.ZERO
 	for other in game.fighters:
 		if other==self or other.respawn>0 or phase>0. or other.phase>0. or absf(other.position.y-position.y)>1.35: continue
+		if (concealed or other.concealed) and infected!=other.infected: continue
 		var offset:Vector3=(position-other.position)*MASK_XZ
 		if offset.length_squared()<.81:
 			walk+=offset.normalized()*(.9-offset.length())*(12. if id>0 else 3.)
@@ -543,6 +564,7 @@ func _climb(direction:Vector3,jump_pressed:bool) -> bool:
 	return false
 
 func hidden_from(other)->bool:
+	if concealed and infected!=other.infected: return true
 	return veiled>0. and position.distance_squared_to(other.position)>game.strain.REVEAL*game.strain.REVEAL
 
 func _plan():
@@ -835,7 +857,7 @@ func react_to_blade(heavy:bool) -> void:
 
 func draw_actor(t:float):
 	if model:
-		visible=respawn<=0. or respawn>game.respawn_delay-1.
+		visible=(respawn<=0. or respawn>game.respawn_delay-1.) and not hidden_from(game.player)
 		if not visible: return
 		FieldFX.floor_spot(self,silhouette)
 		var armor=0.

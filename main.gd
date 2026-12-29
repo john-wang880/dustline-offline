@@ -1235,15 +1235,13 @@ func _local(dt):
 		cure_time=after_tick(cure_time,dt)
 		if cure_time<=0:
 			cured=true
-			player.position=spawn_for(player,true)
-			player.velocity=Vector3.ZERO
-			player.change(false)
+			player.redeploy()
 			# Face the arena, not the perimeter, at a fresh spawn.
 			yaw=atan2(player.position.x,player.position.z)
 			pitch=0.
 			sway=Vector2.ZERO
 			full_ammo()
-			tell("血清生效   已在新地点恢复为人类，弹药补满")
+			tell("解药生效   已恢复人类身份，弹药补满")
 			sfx.play("heal")
 	var sideways=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 	var forward=float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
@@ -1330,6 +1328,7 @@ func _local(dt):
 	elif not secondary and strain.cast<=0. and (toss_requested or (ballistics.wants_fire(self) if weapon<2 else fire) or (zoom and weapon>=2) or (weapon in [2,3] and edge.pending!=0)) and shoot_time<=0 and cure_time<=0:
 		if weapon==4:
 			if throw_count()>0:
+				player.concealed=false
 				heavy=toss_short if toss_requested else zoom
 				toss_requested=false
 				melee_length=.67
@@ -1379,6 +1378,7 @@ func shoot():
 	ballistics.shoot(self)
 
 func swipe(strong:bool=false):
+	player.concealed=false
 	if player.infected: strain.attack(self)
 	edge.pending=0
 	if intercept.active and strong and weapon==2: intercept.strike(self)

@@ -232,6 +232,7 @@ func link(g):
 	return true
 
 func storm(g,reaper:bool,volley=null):
+	g.player.concealed=false
 	if volley==null: volley=g.Impact.Volley.new(g)
 	var damage=(1320. if reaper else 1100.)*volley.power
 	var id="C035" if reaper else "A120"

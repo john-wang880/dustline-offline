@@ -178,6 +178,7 @@ func tick(g,dt):
 			var sound={"butt":"heavy","saber":"jump_arc","fang":"swing"}.get(mode,"lunge")
 			g.sfx.play(sound,.685,.106,.91)
 		_: return false
+	g.player.concealed=false
 	g.ballistics.timing_error=0.
 	g.ballistics.reserve_time[id]=g.shoot_time
 	return true

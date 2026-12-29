@@ -30,7 +30,7 @@ static func flat(v):
 
 static func known(g,actor):
 	var p=g.player
-	if actor==p or actor.respawn>0.: return false
+	if actor==p or actor.respawn>0. or actor.hidden_from(p): return false
 	if p.infected==actor.infected or actor.alpha or p.alpha: return true
 	if p.respawn>0. or p.position.distance_squared_to(actor.position)>18.*18.: return false
 	var target=actor.upper()

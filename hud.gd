@@ -671,7 +671,7 @@ func _game():
 	# Teammate and hostile markers stay occluded behind solid cover.
 	if p.respawn<=0:
 		for f in g.fighters:
-			if f==p or f.respawn>0: continue
+			if f==p or f.respawn>0 or f.hidden_from(p): continue
 			var pos=f.position+Vector3.UP*(2.54 if f.alpha else 2.24)
 			if g.cam.is_position_behind(pos) or not g.sightline(g.cam.position,f.position+Vector3.UP*1.2): continue
 			if g.cam.position.distance_to(pos)>28: continue
@@ -787,13 +787,20 @@ func _game():
 			var used=1.-g.cure_time/g.INJECTION_TIME
 			Front.panel(self,cx-144,h-91,288,49,Combat.TOP,Combat.DARK,Color(CYAN,.39))
 			icon("cross",cx-117,h-71,CYAN,.63)
-			txt("正在注射血清",cx-91,h-73,17,WHITE)
+			txt("正在注射解药",cx-91,h-73,17,WHITE)
 			txt("%.1f 秒"%g.cure_time,cx+118,h-73,16,CYAN,1.)
 			rect(cx-124,h-53,248,5,SOFT)
 			rect(cx-124,h-53,248.*used,5,CYAN)
 		elif g.serum>0:
 			cut(cx-145,h-85,290,39,PLATE)
-			txt("[ E ]   血清复原     %.1f s"%g.serum,cx,h-68,18,GOLD,.5)
+			txt("[ E ]   使用解药     %.1f 秒"%g.serum,cx,h-68,18,GOLD,.5)
+		elif p.returning:
+			Front.panel(self,cx-144,h-91,288,49,Combat.TOP,Combat.DARK,Color(CYAN,.39))
+			icon("shield",cx-117,h-71,CYAN,.65)
+			txt("无敌   隐身   加速" if p.concealed else "无敌   加速",cx-91,h-73,17,WHITE)
+			txt("%.1f 秒"%(ceilf(p.protection*10.)*.1),cx+118,h-73,16,CYAN,1.)
+			rect(cx-124,h-53,248,5,SOFT)
+			rect(cx-124,h-53,248.*p.protection/p.RETURN_COVER,5,CYAN)
 	Front.panel(self,width-323,h-48,299,63,Combat.TOP,Combat.DARK,Combat.BORDER,9)
 	var id=g.weapon_id()
 	Front.fit(self,Kit.nameplate(id),width-306,h-22,17,129,GOLD if id in Kit.HERO or Kit.is_gold(id) else WHITE)
@@ -829,7 +836,7 @@ func _game():
 	elif g.weapon==3 and not p.alpha and g.ultimate:
 		txt("X  进化母体" if p.can_promote() else "感染  %d / %d"%[p.infections,p.PROMOTION_TARGET],width-55,h-23,16,GOLD if p.can_promote() else WHITE,1.)
 		cut(width-278,h-85,244,31,PLATE,6)
-		txt("进化将消耗本次血清" if p.can_promote() else "感染三人可进化为母体",width-156,h-70,15,TEXT,.5)
+		txt("进化将消耗本次解药" if p.can_promote() else "感染三人可进化为母体",width-156,h-70,15,TEXT,.5)
 	elif g.weapon==4: txt("松开投掷" if g.pin_down else "左远投   右近投",width-55,h-23,15,GOLD,1.)
 	else: txt("右键突刺" if Kit.gesture(id)=="knife" else "右键重击",width-55,h-23,16,col,1.)
 	if g.scores and g.state=="active": _scoreboard()

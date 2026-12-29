@@ -52,6 +52,7 @@ static func shot(g,a,b,dist:float):
 		target+=Vector3(randf_range(-.9,.9),randf_range(-.73,.93),randf_range(-.5,.5))
 		var wall=g.ray(start,target)
 		if wall: target=wall.position
+	a.concealed=false
 	a.attack=.132
 	a.ammo-=1
 	a.salvo+=1

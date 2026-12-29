@@ -242,9 +242,7 @@ func treatment(f,dt:float):
 	if injection>0.:
 		injection=g.after_tick(injection,dt)
 		if injection<=0.:
-			f.position=g.spawn_for(f,true)
-			f.velocity=Vector3.ZERO
-			f.change(false)
+			f.redeploy()
 			cures+=1
 			var cue=g.steps.placement(g,f)
 			if cue.x>.045: g.sfx.play("heal",.52*cue.x,cue.y,cue.z)
