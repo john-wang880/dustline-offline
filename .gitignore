@@ -8,6 +8,9 @@ __pycache__/
 cinema/.*.mp4
 motion/.*.mp4
 skills/.*.mp4
+integration/firstperson/.godot/
+integration/firstperson/**/*.gd.uid
+integration/firstperson/**/*.import
 integration/godot/.godot/
 integration/godot/*.import
 integration/godot/**/*.gd.uid

@@ -51,6 +51,21 @@ def sample_docs(glbs):
     yield 'fp/finish/.gdignore',b''
 
 
+def source_files(check=False):
+    """Populate the local Godot project with its generated files only."""
+    rows=sorted(table('foreglb.csv'),key=lambda r:r['id'])
+    assert {r['id'] for r in rows}==ALL
+    count=0
+    for rel,body in sample_docs(rows):
+        if rel not in ('fp/manifest.json','fp/finish.gd') and not rel.startswith('fp/finish/'):continue
+        dest=THIS/rel
+        if check:assert dest.read_bytes()==body,dest
+        else:
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            if not dest.is_file() or dest.read_bytes()!=body:dest.write_bytes(body)
+        count+=1
+    print('FIRSTPERSON_PROJECT',len(rows),'items',count,'generated files')
+
 def prepare(args):
     ids=MINI if args.mini else ALL
     charts={}
@@ -103,9 +118,14 @@ if __name__=='__main__':
     p.add_argument('--blend',type=Path)
     p.add_argument('--blend-list',type=Path)
     p.add_argument('--glb',type=Path)
-    p.add_argument('--glb-list',type=Path,required=True)
+    p.add_argument('--glb-list',type=Path)
     p.add_argument('--mini',action='store_true')
     p.add_argument('--sample',action='store_true')
     p.add_argument('--sample-only',action='store_true')
-    p.add_argument('--out',type=Path,required=True)
-    prepare(p.parse_args())
+    p.add_argument('--out',type=Path)
+    p.add_argument('--project',action='store_true',help='Rebuild in-repository Godot demo support files')
+    p.add_argument('--check',action='store_true',help='Check existing in-repository project files')
+    args=p.parse_args()
+    if args.check or args.project:source_files(check=args.check)
+    elif not args.out or not args.glb_list or not args.glb:p.error('need --out, --glb and --glb-list for ZIP mode')
+    else:prepare(args)

@@ -113,7 +113,7 @@ func configure(root_path:String="",manifest:String="") -> Error:
         return ERR_FILE_UNRECOGNIZED
     var src:String=ProjectSettings.globalize_path(root_path if not root_path.is_empty() else base).simplify_path()
     var found:=""
-    for path in [src.path_join("foreglb"),src.path_join("../foreglb"),src.path_join("../../foreglb"),src]:
+    for path in [src.path_join("foreglb"),src.path_join("../foreglb"),src.path_join("../../foreglb"),src.path_join("../../../foreglb"),src]:
         var p:String=path.simplify_path()
         if not DirAccess.dir_exists_absolute(p):continue
         for code:String in data.items:

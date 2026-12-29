@@ -1,0 +1,18 @@
+{
+  "wood": {
+    "width_m": 0.293,
+    "resolution": 512
+  },
+  "metal": {
+    "width_m": 0.183,
+    "resolution": 512
+  },
+  "cloth": {
+    "width_m": 0.124,
+    "resolution": 512
+  },
+  "rubber": {
+    "width_m": 0.154,
+    "resolution": 512
+  }
+}

@@ -2,6 +2,8 @@
 
 一个编号对应两个文件。例如 AK47 的编号是 A002，夺命双镰是 C035，南瓜高爆是 D010。型号索引用于检索独立制作的模型。原游戏的专属外观、角色、声音和客户端数据未放入本包。
 
+从 GitHub 分支下载完整工程时，直接导入 `integration/firstperson/project.godot`，保留根目录下的 `foreglb` 文件夹。`foreground` 保存同编号的可编辑 Blender 文件。重新生成材质与动作清单可运行 `python3 scripts/firstkit.py --project`，再用 `python3 scripts/firstkit.py --check` 核对。
+
 若包内还包含 `FirstPerson/project.godot`，可在 Godot 4.7.2 导入该文件并按 **F5**。按 **0** 播放整段，按 **P** 保存当前帧的透明 PNG。其他操作见 `FirstPerson/fp/README.md`。
 
 ## 在 Blender 中直接用
