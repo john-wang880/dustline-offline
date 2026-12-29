@@ -5,6 +5,7 @@ extends RefCounted
 const Kit=preload("res://loadouts.gd")
 const Gold=preload("res://gold_set.gd")
 var gold=Gold.new()
+var saw=preload("res://saw_drive.gd").new()
 const MOON=["A124","B037","C036","D018"]
 const DEFLECT=["C025","C026","C028","C029"]
 const MELEE=["bayonet","butt","fang","saber"]
@@ -34,6 +35,7 @@ var toast_at=-5.
 
 func reset(g):
 	gold.reset()
+	saw.reset(g)
 	for id in FORMS: g.arms.choose_form(id,id)
 	g.arms.choose_form("A097","A097")
 	energy.clear()
@@ -59,6 +61,7 @@ func faction(g):
 	shape(g,"A097")
 
 func interrupt(g):
+	saw.stop(g)
 	ward=0.
 	riposte=false
 	if focus>=1.:
@@ -124,6 +127,7 @@ func landed(g,id,_damage,head,dead,direct=true):
 		g.sfx.play("heal",.32,.07,1.32)
 
 func tick(g,dt):
+	saw.recover(g,dt)
 	ward=g.after_tick(ward,dt)
 	dragon=g.after_tick(dragon,dt)
 	fast=g.after_tick(fast,dt)

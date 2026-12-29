@@ -124,7 +124,9 @@ func _knife(g,phase):
 	var when=Arm.HEAVY_HIT if g.heavy else Arm.LIGHT_HIT
 	var mark=Marks.hit(current,cut)
 	if mark<0.: return false
-	return _take(cut,map_hit(phase,when,mark),0.,g.cam.fov)
+	var sampled=_take(cut,map_hit(phase,when,mark),0.,g.cam.fov)
+	if sampled and g.skills.saw.active: Marks.hide_sweeps(pose)
+	return sampled
 
 func _toss(g,dt,phase):
 	if g.pin_down:
@@ -148,7 +150,7 @@ func _sample(g,dt,phase,loading):
 	if _switch!="":
 		if not _valid_cue(current,g.clock) or g.reload_time>0. or g.melee>0. or g.aux.stab>0. or g.arms.shot_age<g.clock-_at+.001:
 			_switch=""
-	if g.weapon==2 and g.melee>0.: return _knife(g,phase)
+	if g.weapon==2 and (g.melee>0. or g.skills.saw.active): return _knife(g,phase)
 	if g.weapon==4 and (g.pin_down or g.melee>0.): return _toss(g,dt,phase)
 	if g.aux.stab>0. and current==g.aux.last_id:
 		var t=1.-g.aux.stab/g.aux.THRUST

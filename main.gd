@@ -658,6 +658,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	_camera(0.)
 
 func _input_mode(capture):
+	skills.saw.stop(self)
 	aux.wipe_input()
 	pin_down=false
 	toss_requested=false
@@ -971,6 +972,9 @@ func select_weapon(slot:int,redraw:bool=false):
 			return
 		if weapon!=4: grenade_back=weapon
 		fire=false
+	# Never transfer a held starter to a live firearm, or a gun press to
+	# the saw. Each requires a new trigger after changing away or back.
+	if blade=="C032" and (slot==2 or weapon==2): fire=false
 	spin=0.
 	ballistics.interrupt(self)
 	if weapon==2: sfx.cancel_blade()
@@ -1122,7 +1126,7 @@ func _camera(dt:float):
 	var cut=Vector2.ZERO
 	if weapon==4 and pin_down: phase=.146
 	if weapon==2:
-		phase=edge.pose(phase,clock,heavy,blade=="axe",melee_length)
+		phase=skills.saw.pose(motion) if skills.saw.active else edge.pose(phase,clock,heavy,blade=="axe",melee_length)
 		var contact_phase=Equipment.HEAVY_HIT if heavy else Equipment.LIGHT_HIT
 		var sway_weight=smoothstep(.037,.15,absf(phase-contact_phase))
 		arms.position*=sway_weight
@@ -1314,6 +1318,7 @@ func _local(dt):
 		zoom=false
 		select_weapon(grenade_back)
 		return
+	if weapon==2 and blade=="C032" and skills.saw.drive(self,dt): return
 	if reload_time>0. and mag[weapon]>0 and Kit.GUNS[weapon_id()].get("shell",false) and (fire or ballistics.buffered>0.):
 		reload_time=0.
 	# The silver rifle can thrust mid-reload. The magazine stays out for
@@ -1407,9 +1412,6 @@ func swipe(strong:bool=false):
 	if weapon==2 and blade in Kit.ENTRIES:
 		if not strong:
 			shoot_time=clampf(Kit.EDGES[blade].period,.245,.66)
-			if blade=="C032":
-				shoot_time=.137
-				melee_length=.136
 		elif blade in skills.DEFLECT: skills.ward=.165
 		if blade=="C035" and skills.joined:
 			shoot_time*=1.22
@@ -1450,7 +1452,8 @@ func _contact():
 	var arc=.41 if sweep else (.72 if heavy else .47)
 	# A thrust can graze a shoulder but cannot cut a second body far
 	# to the side. Measure lateral offset in metres, independent of pitch.
-	var thrust=heavy and not player.infected and not joined and profile.style in ["point","pair"]
+	var powered=blade=="C032" and skills.saw.active and not heavy and not player.infected
+	var thrust=powered or (heavy and not player.infected and not joined and profile.style in ["point","pair"])
 	var side=Vector3.RIGHT.rotated(UP,yaw)
 	var targets=[]
 	var first=INF
@@ -1489,6 +1492,7 @@ func _contact():
 			var wound=Impact.blade(blade,eye,facing,f,heavy)
 			impact=wound.x*volley.power
 			crit=wound.y>0.
+			if powered: impact*=.45
 			if skills.riposte: impact*=2.5
 			if joined: impact*=1.48
 			if blade=="C032" and heavy and not f.anchored: f.velocity.y=6.
@@ -1518,7 +1522,8 @@ func _contact():
 	# A sweep may hit several targets. Give it one accent, not stacked audio.
 	if result!=Blade.MISS:
 		edge.land(clock,result)
-		sfx.blade(["","guard","bite","finish"][result],blade,heavy)
+		if powered and result!=Blade.FINISH: sfx.play("hit",.255,.06,1.43)
+		else: sfx.blade(["","guard","bite","finish"][result],blade,heavy)
 
 # A short bloom in world space follows the point of impact, not the HUD.
 # Depth testing keeps it behind cover when the player turns or moves past.

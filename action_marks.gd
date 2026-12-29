@@ -371,6 +371,14 @@ static func flash(pose, hand: int = 1, scale: float = 1.) -> void:
 static func hide_shots(pose) -> void:
 	flash(pose, 0, 0.)
 
+# The chain stays braced while powered. Keep the authored sweep for
+# the uppercut, without leaving a swinging trail frozen in the idle loop.
+static func hide_sweeps(pose) -> void:
+	var offset: int = pose._graph.parts.size()
+	for i in pose._graph.extras.size():
+		if int(pose._graph.extras[i][2])==2:
+			pose._mounts[offset+i][0].visible=false
+
 # A paired slash can use the second hand's crossing. Single edges use the
 # same point for both requests. Unknown actions return a negative phase.
 static func hit(code: String, key: String, hand: int = 1) -> float:

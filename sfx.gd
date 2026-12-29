@@ -15,6 +15,8 @@ var personal=preload("res://personal_media.gd").new()
 var _mix := PackedFloat32Array()
 var _rng := RandomNumberGenerator.new()
 var _voices: Array[AudioStreamPlayer] = []
+const SAW=preload("res://foley/saw_drive.wav")
+var _motor: AudioStreamPlayer
 var _cursor := 0
 var _main_bus: StringName
 var _pan_buses: Array[StringName] = []
@@ -39,6 +41,7 @@ func _ready() -> void:
 	_reform()
 	preload("res://strain_audio.gd").render(self)
 	for cue in MeleeAudio.loose_sounds(): loose[_bank[cue]]=true
+	_bank["saw_brake"]=preload("res://foley/saw_brake.wav")
 	_rng.randomize()
 
 	# Only the effects from this instance go through this limiter. All buses
@@ -58,6 +61,13 @@ func _ready() -> void:
 		panner.pan = float(i) / PAN_STEPS
 		AudioServer.add_bus_effect(_add_bus(bus, _main_bus), panner)
 		_pan_buses.append(bus)
+	# A sustained motor must neither steal a kill cue nor disappear when
+	# another fighter fires. Its stream loops only past the starter click.
+	_motor=AudioStreamPlayer.new()
+	_motor.bus=_main_bus
+	_motor.stream=SAW
+	_motor.volume_db=-7.4
+	add_child(_motor)
 	for i in VOICE_COUNT:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
@@ -73,6 +83,7 @@ func _add_bus(bus: StringName, destination: StringName) -> int:
 
 
 func _exit_tree() -> void:
+	saw_off()
 	for voice in _voices:
 		voice.stop()
 		voice.stream = null
@@ -86,12 +97,23 @@ func _exit_tree() -> void:
 # Freeze in-flight samples on the simulation clock. Menu sounds started
 # after the pause can still play, including the resume button click.
 func pause_match(paused:bool) -> void:
+	if paused: saw_off()
 	for voice in _voices:
 		if voice.playing or voice.stream_paused:
 			voice.stream_paused = paused
 
 
+func saw_on():
+	if not _motor or DisplayServer.get_name()=="headless": return
+	_motor.play()
+
+func saw_off(brake:bool=false,pressure:float=1.):
+	if not _motor or not _motor.playing: return
+	_motor.stop()
+	if brake: play("saw_brake",.42*clampf(pressure,.25,1.),.074,.82+.18*pressure)
+
 func clear_match() -> void:
+	saw_off()
 	for voice in _voices:
 		if voice.stream_paused or voice.playing:
 			voice.stop()

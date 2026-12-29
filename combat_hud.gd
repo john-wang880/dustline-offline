@@ -221,7 +221,22 @@ static func specialty(h,g,y):
 		note+="    烈风"+("就绪" if a.whirlwind>=1. else "  %d%%"%int(100*a.whirlwind))
 		gauge=a.whirlwind
 	elif id=="C038": note="右键   旋风扫击"
-	elif id=="C032": note="按住左键锯击   右键击飞"
+	elif id=="C032":
+		var saw=a.saw
+		gauge=saw.energy
+		if saw.winding():
+			note="启动锯齿   %.1f 秒"%(saw.spec.warm-saw.elapsed)
+			gauge=saw.elapsed/saw.spec.warm
+			tone=FROST
+		elif saw.active:
+			note="持续锯击   %.1f 秒   ·   右键击飞"%(saw.energy*saw.spec.duration)
+		elif gauge+.000001<saw.spec.restart:
+			note="电量不足   %.1f 秒后可启动"%((saw.spec.restart-gauge)*saw.spec.recovery)
+			tone=SCARLET
+		elif saw.locked:
+			note="松开后再按左键   ·   右键击飞"
+		else:
+			note="按住左键锯击   右键击飞" if gauge>=1. else "回充 %d%%   左键锯击   右键击飞"%floori(gauge*100)
 	elif id in a.DEFLECT: note="迎击时按右键   一闪反击"
 	elif id=="A078": note="击杀回填 5 发"
 	elif id=="B038": note="爆破弹   有卡壳风险"
