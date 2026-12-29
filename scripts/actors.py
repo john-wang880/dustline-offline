@@ -35,26 +35,28 @@ def annotated(sc,coll,rig,r,book):
     coll.asset_data.description='Archive 16 · '+r.name+' · 24 fps · '+str(len(book.takes))+' clips'
     for tag in ['Archive 16',r.uid,r.name,'变异体' if book.mon else '角色']:
         coll.asset_data.tags.new(tag)
-def build(uid,deep=True):
+def build(uid,deep=True,*,role=None,sculptor=None,choreography=None,effects_builder=None,surface=None):
     start=time.monotonic()
-    role=CAST[uid]
+    role=role or CAST[uid]
+    assert role.uid==uid
     monster=uid.startswith('V')
     sc=reset()
     b=(strain if monster else roster).stature(role)
     sk=Skeleton(b)
     group=collection('01 · '+uid+' '+role.name)
     rig=sk.spawn(uid,group)
-    sculpt=(Brood if monster else Tailor)(role,sk).draw()
+    sculpt=(sculptor or (Brood if monster else Tailor))(role,sk).draw()
     models=sculpt.finish(rig,group)
     if monster:paint(models,int(uid[1:]))
-    book=Solo(sk,role)
+    if surface:surface(models,role)
+    book=(choreography or Solo)(sk,role)
     samples=[book.at(i) for i in range(1,book.end+1)]
     segments,action=timeline(sc,rig,uid,book,samples)
     fxgroup=collection('02 · 技能')
     effects=[];points=[]
     if monster:
         from cast.field import syndrome
-        effects,points=syndrome(book,samples,fxgroup,models)
+        effects,points=(effects_builder or syndrome)(book,samples,fxgroup,models)
     stage=collection('03 · 摄影棚')
     if monster:moody(stage,b)
     else:illuminate(stage)

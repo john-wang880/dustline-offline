@@ -30,13 +30,17 @@ class Brood:
         for s,k in SIDES:
             self.leg(s,k)
             if self.runner and s==1 or self.giant and s<0:self.toes(s,k)
-            else:Tailor.boot(self,s,k)
+            else:self.boot(s,k)
             self.arm(s,k)
             self.hand(s,k)
             self.shoulder(s,k)
         self.back()
-        visage.head(self)
+        self.face()
         return self.c
+    def boot(self,s,k):
+        Tailor.boot(self,s,k)
+    def face(self):
+        visage.head(self)
     def torso(self):
         b=self.b;p=self.p;k=self.k;w=b.bulk
         # An articulated core with continuous sections at the lumbar and rib joints.

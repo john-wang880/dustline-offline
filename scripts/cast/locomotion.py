@@ -103,6 +103,14 @@ class Solo:
     end=Routine.end
     at=Routine.at
     location=Routine.location
+    def footwork(self,a,s,fixed,r,roll,out,toe):
+        return fixed,(r,roll,out),toe
+    def bend(self,a,s,shoulder,pole):
+        return pole
+    def stance(self,a,s,q):
+        return q
+    def gesture(self,a,s,q):
+        return q
     def biome(self,key,t):
         high=1 if self.mon else 0
         resting=key in ('idle','ready','release')
@@ -291,7 +299,7 @@ class Solo:
                     fixed.z+=lift_angle(r)*b.legs
                     toe=-62*fall
                 else:fixed.y-=2.8*self.h*fall
-            feet[s]=(fixed,(r,roll,out),toe)
+            feet[s]=self.footwork(a,s,fixed,r,roll,out,toe)
         p=V((shift,-fore,-dip+hop))*self.h
         twist=yaw*(.38-.95*g)
         hip=(lean*.23,tilt*.32,twist)
@@ -350,6 +358,7 @@ class Solo:
             tween(beta,17.3,33.61+6.41*s,-19+9.71*s,64.33-4.19*s,0,12,.27)
         if self.kind in ('silk','orchid'):
             tween(beta,12.11+5.1*s,28.06+7.44*s,-13.21-8.46*s,94.16-23.37*s,-17,12,.24)
+        q=self.stance(a,s,q)
         tween(low,10.87 if self.mon else 1.04,39.4+2.93*s,-14.21-s*7+breath,
              61.14 if self.mon else 102,11,7.,.32 if self.mon else .62)
         if g:
@@ -425,7 +434,7 @@ class Solo:
             elif key in ('fade','gate'):
                 tween(wind,-8.81,30.71,-12.6+8.02*s,96.47+16*s,31,24,.31)
                 tween(attack,15+18*s,34.41,-6-18*s,99.43-33*s,9.,3.,.18)
-        out,forward_y,up,theta,twist,angle,curl=q
+        out,forward_y,up,theta,twist,angle,curl=self.gesture(a,s,q)
         wrist=p.start('UpperArm'+k)+V((s*out,-forward_y,up))*self.reach
         if fall:
             anchor=V((s*30,-42.63+s*8.62,13.64 if not self.mon else 19.54))*self.h
@@ -443,6 +452,7 @@ class Solo:
         distance=wrist-shoulder
         pole=shoulder+V((s*(39.33+13.8*a['low']+11.3*fall),
                      24.33+20*g,-44.7+11*g))*self.reach
+        pole=self.bend(a,s,shoulder,pole)
         p.hand(s,wrist,direction@(-Y),direction@(-Z),pole,.16)
         index=mix(curl,.022,base) if key=='point' and front else None
         p.fingers(s,curl,index,.51 if self.kind=='matron' else .16 if self.mon else .19+.69*curl,
