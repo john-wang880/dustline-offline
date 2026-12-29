@@ -11,20 +11,25 @@ const ROWS=[
 	["支援转移","瞄准队友传送，双方各回最多 300 生命。","到达后加速 3 秒，可穿过人群。"]
 ]
 var pending=0
+var bonus=true
 
 func open(g):
 	if not g.ultimate or g.state!="menu" or g.panel!="": return
 	pending=g.strain.choice
+	bonus=g.strain.enhanced
 	g.panel="strain"
 
 func command(g,key:String):
 	if g.panel!="strain": return
 	if key=="close":
 		g.panel=""
+	elif key=="boost_strain":
+		bonus=not bonus
 	elif key.begins_with("strain_"):
 		pending=clampi(int(key.substr(7)),0,5)
 	elif key=="equip_strain" or key=="trial":
 		g.strain.select(pending)
+		g.strain.enhanced=bonus
 		g.panel=""
 		g.apply_options()
 		if key=="trial": g.strain.try_now(g)
@@ -38,6 +43,7 @@ func shortcut(h,event):
 		KEY_LEFT,KEY_A: h.activate("strain_"+str((pending+5)%6))
 		KEY_RIGHT,KEY_D: h.activate("strain_"+str((pending+1)%6))
 		KEY_UP,KEY_DOWN,KEY_W,KEY_S: h.activate("strain_"+str((pending+3)%6))
+		KEY_V: h.activate("boost_strain")
 		KEY_T: h.activate("trial")
 		KEY_ENTER,KEY_KP_ENTER: h.activate("equip_strain")
 		KEY_ESCAPE,KEY_Z: h.activate("close")
@@ -128,7 +134,7 @@ func _tile(h,id,x,y):
 	seal(h,c,24,id,tone)
 	h.txt(Kit.NAMES[id],x+106,y+39,25,Trim.LITE)
 	h.txt(ROWS[id][0],x+107,y+72,16,tone)
-	h.txt(int(Kit.HP[id]),x+314,y+72,17,Trim.LITE,1.)
+	h.txt(int(Kit.maximum(id,bonus)),x+314,y+72,17,Trim.FROST if bonus else Trim.LITE,1.)
 	h.txt("生命",x+262,y+72,14,Trim.COOL,1.)
 	if active:
 		h.cut(x+265,y+18,58,24,tone,4)
@@ -148,6 +154,13 @@ func draw(h,g):
 	h.txt("终极变异",x+207,y+47,17,Kit.COLOR[pending])
 	h.line(x+304,y+33,x+304,y+60,Trim.EDGE)
 	h.txt("被感染后生效，母体仍使用疾袭护盾。",x+327,y+47,17,Trim.COOL)
+	var booster=h.button("boost_strain",x+696,y+24,261,43)
+	var perk=Trim.FROST if bonus else Trim.COOL
+	Trim.panel(h,x+696,y+24,261,43,Trim.HOT if booster else Trim.PANEL,Trim.DIM,perk if booster or bonus else Trim.EDGE,5)
+	h.cut(x+709,y+33,27,25,Color(perk,.18),3.)
+	h.txt("V",x+722,y+45,16,perk,.5)
+	h.txt("变异强化",x+748,y+45,17,Trim.LITE)
+	h.txt("生命 +1000" if bonus else "已关闭",x+939,y+45,16,perk,1.)
 	var closing=h.button("close",x+973,y+24,116,43)
 	Trim.panel(h,x+973,y+24,116,43,Trim.HOT if closing else Trim.PANEL,Trim.DIM)
 	h.txt("Esc   返回",x+1031,y+45,16,Trim.LITE,.5)
@@ -160,7 +173,9 @@ func draw(h,g):
 	h.txt(hint,x+165,y+522,17,Trim.LITE)
 	h.txt("按 1 至 6 选择。试用会开始一场独立对局，不计入赛程。",x+35,y+558,16,Trim.COOL)
 	h.line(x+34,y+587,x+1089,y+587,Trim.EDGE)
-	h.txt("试用时直接以普通变异体加入当前地图",x+35,y+619,16,Trim.COOL)
+	h.txt("基础生命  %d"%int(Kit.HP[pending]),x+35,y+619,16,Trim.LITE)
+	h.txt("+ 1000" if bonus else "+ 0",x+173,y+619,16,perk)
+	h.txt("仅强化你的普通变异体，不影响母体或解药。",x+287,y+619,16,Trim.COOL)
 	var test=h.button("trial",x+618,y+498,219,66)
 	Trim.panel(h,x+618,y+498,219,66,Trim.HOT if test else Trim.PANEL,Trim.DIM,tone if test else Trim.EDGE,10)
 	h.txt("T    直接试用",x+728,y+530,20,Trim.LITE,.5)

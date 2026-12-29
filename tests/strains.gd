@@ -53,12 +53,22 @@ func _options():
 		cfg.set_value("game","strain",bad)
 		kit.load_choice(cfg)
 		check(kit.choice==S.WIND,"bad preference resets")
+	check(kit.enhanced,"fresh wind profile includes the health item")
+	cfg.set_value("game","strain",S.PLATE)
+	kit.load_choice(cfg)
+	check(not kit.enhanced and S.maximum(kit.choice,kit.enhanced)==4500.,"old plate profile keeps current health")
+	cfg.set_value("game","strain_boost",true)
+	kit.load_choice(cfg)
+	check(kit.enhanced and S.maximum(kit.choice,kit.enhanced)==5500.,"read explicit item choice")
+	kit.select(S.WIND)
 	g.ultimate=false
 	key(KEY_Z)
 	check(g.panel=="","no specials in classic")
 	g.ultimate=true
 	key(KEY_Z)
 	check(g.panel=="strain","skill page")
+	key(KEY_V)
+	check(not g.hud.strains.bonus and kit.enhanced,"booster pending until confirmation")
 	key(KEY_6)
 	check(g.hud.strains.pending==S.GATE,"direct selection")
 	key(KEY_RIGHT)
@@ -66,10 +76,12 @@ func _options():
 	key(KEY_DOWN)
 	check(g.hud.strains.pending==S.FADE,"second row")
 	key(KEY_ESCAPE)
-	check(g.panel=="" and kit.choice==S.WIND,"cancel pending choice")
+	check(g.panel=="" and kit.choice==S.WIND and kit.enhanced,"cancel pending choice and booster")
 	g.hud.activate("strain")
 	g.hud.activate("strain_4")
+	key(KEY_V)
 	key(KEY_ENTER)
+	check(not kit.enhanced and not g.options.get_value("game","strain_boost"),"save booster preference")
 	check(g.panel=="" and kit.choice==S.PLATE and g.options.get_value("game","strain")==S.PLATE,"save choice")
 	g.initial_team=1
 	g.final_start.selected=true
@@ -89,6 +101,18 @@ func _options():
 	g.initial_team=0
 
 func _forms():
+	var base=[3000.,4000.,3000.,3500.,4500.,3500.]
+	for i in 6:
+		kit.enhanced=true
+		_turn(i)
+		check(p.hp==base[i]+1000. and p.max_hp==p.hp,"ordinary health item "+str(i))
+		p.change(true,false,true)
+		check(is_equal_approx(p.hp,(base[i]+1000.)*1.22),"late scaling applied once "+str(i))
+		p.change(true,true)
+		check(p.hp==11000.,"no mother health item "+str(i))
+		p.change(true,true,true)
+		check(p.hp==40000.,"no final mother health item "+str(i))
+		kit.enhanced=false
 	for i in 6:
 		_turn(i)
 		check(kit.active==i and p.max_hp==S.HP[i] and p.hp==p.max_hp,"strain hp "+str(i))

@@ -5,7 +5,10 @@ extends RefCounted
 enum { WIND, HOWL, SNARE, FADE, PLATE, GATE }
 const NAMES=["疾袭","咆哮","缠绕弹","隐身","铁甲盾","相位传送"]
 const TAGS=["疾风","咆哮","缠绕","魅影","铁甲","相位"]
-const HP=[4000.,4000.,3000.,3500.,4500.,3500.]
+# Archive16, edition 02. All six ordinary strains share the optional
+# 1,000-point health item. It is separate from the cure earned by infection.
+const HP=[3000.,4000.,3000.,3500.,4500.,3500.]
+const BONUS=1000.
 const COOLDOWN=[12.,12.,12.,16.,0.,12.]
 const COLOR=[Color("6ee9cd"),Color("ff935e"),Color("b5eb69"),Color("73d2ff"),Color("ffcf76"),Color("c8a0ff")]
 const DURATION=6.
@@ -20,6 +23,7 @@ const ARMOR_MIN=15.
 const UP=Vector3.UP
 const FLAT=Vector3(1.,0.,1.)
 var choice=0
+var enhanced=true
 var active=-1
 var trial=false
 var plate=false
@@ -42,9 +46,15 @@ var _sphere:SphereMesh
 func select(index:int):
 	choice=clampi(index,0,NAMES.size()-1)
 
+static func maximum(kind:int,boosted:bool,late:bool=false) -> float:
+	return (HP[kind]+(BONUS if boosted else 0.))*(1.22 if late else 1.)
+
 func load_choice(cfg:ConfigFile):
 	var saved=cfg.get_value("game","strain",0)
 	choice=saved if saved is int and saved>=0 and saved<NAMES.size() else WIND
+	# Preserve the selected strain's health when loading a pre-item profile.
+	var bonus=cfg.get_value("game","strain_boost",choice==WIND)
+	enhanced=bonus if bonus is bool else choice==WIND
 
 func cancel(g):
 	if is_instance_valid(bolt): bolt.queue_free()
@@ -74,7 +84,7 @@ func faction(g):
 	var p=g.player
 	if not g.ultimate or g.practice or g.duel or not p.infected or p.alpha: return
 	active=choice
-	p.max_hp=HP[active]*(1.22 if p.ascended else 1.)
+	p.max_hp=maximum(active,enhanced,p.ascended)
 	p.hp=p.max_hp
 
 # Use one standalone match with real cooldowns and earnable serum. Keep the

@@ -312,6 +312,7 @@ func apply_options():
 	options.set_value("audio","effects",volume)
 	series.save_rules(options)
 	options.set_value("game","strain",strain.choice)
+	options.set_value("game","strain_boost",strain.enhanced)
 	options.set_value("game","ultimate",ultimate)
 	options.set_value("game","lethal_claws",lethal_claws)
 	options.set_value("gear","bags",bags)
