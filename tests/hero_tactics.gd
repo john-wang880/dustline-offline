@@ -1,6 +1,7 @@
 extends "res://tests/astral.gd"
 
 const H=preload("res://hero_tactics.gd")
+const HIT_FRAME=ceili(H.CUT_HIT/DT)
 var a
 var p
 var all
@@ -83,9 +84,10 @@ func _interruptions():
 
 func _blade():
 	_setup(2.78)
+	check(is_equal_approx(H.CUT_HIT,g.Kit.EDGES.claymore.wind),"same heavy contact time as the player's sword")
 	var count=h.connects
 	check(_wait_action(H.CUT) and h.mode==H.SWORD,"blade drawn in time")
-	_step(27)
+	_step(HIT_FRAME-1)
 	check(p.hp==p.max_hp and p.shield==180.,"no damage before impact")
 	check(h.threat(a,p)>.9,"sword cue leads impact")
 	g.cam.position=g._eye()
@@ -134,6 +136,50 @@ func _blade():
 	b.tick(4.01)
 	check(b.hp>0. and b.infected and b.protection>1. and b.respawn<=0.,"revival after AI slash")
 
+func _rush(distance:float,velocity:Vector3,behind:bool=false):
+	_setup(distance)
+	if behind: a.rotation.y=0.
+	for i in 4:
+		a.simulate(DT,Vector3.ZERO,0.,false)
+		p.simulate(DT,Vector3.ZERO,0.,false)
+	a.time_alive=1.
+	a.cooldown=0.
+	p.velocity=velocity
+	_step()
+
+func _countercharge():
+	for motion in [Vector3.RIGHT*6.,Vector3.BACK*6.,Vector3.FORWARD*2.]:
+		_rush(4.38,motion)
+		check(h.action==H.IDLE,"wait for an approaching threat "+str(motion))
+	_rush(4.93,Vector3.FORWARD*12.)
+	check(h.action==H.IDLE,"a sprint cannot trigger a distant swing")
+	_rush(2.74,Vector3.ZERO,true)
+	check(h.action==H.IDLE and h.threat(a,p)<0.,"turn before warning a threat behind the hero")
+	check(_wait_action(H.CUT) and h.face.dot(-a.basis.z)>=H.SWEEP_MIN_DOT,"swing only after facing the new threat")
+	_step(HIT_FRAME)
+	check(p.hp<p.max_hp,"complete the turn and strike")
+	for advance in [true,false]:
+		_rush(4.38,Vector3.FORWARD*6.)
+		check(h.action==H.CUT and h.threat(a,p)==0.,"warn on a charge before it enters sword range")
+		var start=a.position
+		for i in HIT_FRAME:
+			p.simulate(DT,Vector3.FORWARD if advance else Vector3.ZERO,6.,false)
+			_step()
+		if advance:
+			check(h.contact and p.hp<p.max_hp and a.position.distance_to(p.position)>a.CLAW_RANGE,"meet the charge outside claw range")
+			check((a.position-start).dot(h.face)<-.15 and a.velocity.dot(h.face)<-4.,"backpedal through contact")
+		else:
+			check(h.contact and p.hp==p.max_hp and p.shield==180.,"braking outside reach baits a miss")
+	var direction=Vector3(.36,0.,-1.).normalized()
+	_rush(1.88,direction*12.)
+	var facing=h.face
+	for i in HIT_FRAME:
+		p.simulate(DT,direction,12.,false)
+		_step()
+	var gap=p.position-a.position
+	check(gap.dot(facing)<0. and absf(gap.cross(facing).y)<H.SWEEP_HALF_WIDTH,"run past the shoulder into the hero's blind spot")
+	check(h.contact and h.face==facing and p.hp==p.max_hp and p.shield==180.,"committed stroke misses behind the hero")
+
 func _squad():
 	_setup(9.)
 	var b=all[2]
@@ -169,6 +215,13 @@ func _cover():
 	check(h.threat(a,p)>=0. and warning().is_empty(),"no cue through a solid wall")
 	_step(40)
 	check(not g.clear(p.position+UP,a.position+UP) and p.hp==p.max_hp and p.shield==180.,"wall blocks sword")
+	_setup(2.)
+	a.position.z=.8
+	a.guard=a.position
+	p.position.z=2.8
+	check(_wait_action(H.CUT),"swing with back to cover")
+	_step(HIT_FRAME)
+	check(is_equal_approx(a.position.z,.8) and p.hp<p.max_hp,"hold ground when the retreat is blocked")
 	_setup(10.)
 	_step(137)
 	check(h.action==H.IDLE and g.missiles.active.is_empty() and p.hp==p.max_hp,"wall blocks target acquisition")
@@ -187,6 +240,7 @@ func run():
 	_approach()
 	_interruptions()
 	_blade()
+	_countercharge()
 	_squad()
 	await _cover()
 	g.fighters=all

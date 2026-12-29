@@ -1,7 +1,7 @@
 extends RefCounted
 
 # All AI heroes, including those holding a roof, commit to a visible
-# sword stroke. The point of impact is fixed when the tell begins.
+# sword stroke. The direction is fixed when the tell begins.
 enum { RIFLE, MORTAR, SWORD }
 enum { IDLE, CHANGE, SIGHT, RECOIL, CUT }
 const UP=Vector3.UP
@@ -9,11 +9,14 @@ const FLAT=Vector3(1,0,1)
 const RAISE=.29
 const AIM_TIME=.48
 const CUT_LENGTH=1.04
-const CUT_HIT=.465
+const CUT_HIT=.381
 const CANNON_REST=1.5
 const EXIT_RADIUS=5.45
 const DRAW_RADIUS=4.56
 const STRIKE_RADIUS=3.57
+const READ_TIME=.183
+const MAX_LEAD=1.22
+const SWEEP_MIN_DOT=.46
 const SWEEP_HALF_WIDTH=1.83
 const ARMOR_DELAY=.65
 var mode=RIFLE
@@ -87,7 +90,7 @@ func footwork(f,target):
 	var gap=(target.position-f.position)*FLAT
 	if gap.dot(face)<.42 or gap.length()>2.76 or absf(gap.cross(face).y)>1.66: return Vector3.ZERO
 	if not f.squad._room(f,-face,1.04): return Vector3.ZERO
-	return -face*(.9 if contact else .69)
+	return -face*(1.16 if contact else 1.03)
 
 func _sweep(f):
 	var g=f.game
@@ -98,7 +101,7 @@ func _sweep(f):
 		if not victim.infected or victim.respawn>0. or victim.protection>0.: continue
 		var center=victim.position+UP*1.2
 		var delta=center-from
-		if delta.length()>=profile.reach+.47 or delta.normalized().dot(face)<.46: continue
+		if delta.length()>=profile.reach+.47 or delta.normalized().dot(face)<SWEEP_MIN_DOT: continue
 		if absf(delta.cross(face).y)>SWEEP_HALF_WIDTH: continue
 		if not g.clear(from,center): continue
 		# A cone fixed on wind-up allows a sidestep. No retargeting or
@@ -122,11 +125,17 @@ func tick(f,dt:float):
 
 func engage(f,target,dist:float):
 	if action!=IDLE or not f.hero: return
-	if dist>=STRIKE_RADIUS or f.cooldown>0. or f.time_alive<ARMOR_DELAY or target.protection>.25: return
+	if dist>=STRIKE_RADIUS+MAX_LEAD or f.cooldown>0. or f.time_alive<ARMOR_DELAY or target.protection>.25: return
 	var delta=target.position-f.position
-	if absf(delta.y)>1.92 or not f.game.sightline(f.upper(1.4),target.upper(1.14)): return
-	face=(delta*FLAT).normalized()
-	if face.is_zero_approx(): face=-f.basis.z
+	# Read only the component of a rush towards the sword. Starting
+	# early never extends the blade's reach or steers it after the cue.
+	var closing=maxf(0.,-target.velocity.dot(delta.normalized()))
+	if dist>=STRIKE_RADIUS+minf(MAX_LEAD,closing*READ_TIME): return
+	# Let the body turn into the arc before committing to a new flank.
+	var bearing=(delta*FLAT).normalized()
+	if absf(delta.y)>1.92 or bearing.dot(-f.basis.z)<SWEEP_MIN_DOT: return
+	if not f.game.sightline(f.upper(1.4),target.upper(1.14)): return
+	face=bearing
 	_begin(CUT,CUT_LENGTH)
 	swings+=1
 	f.cooldown=CUT_LENGTH+.046
