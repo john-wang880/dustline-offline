@@ -95,3 +95,9 @@ C023,荣耀尼泊尔,619303,2016-04-07,当期记录,lightWind=0.43 lightRecover=
 C028,木剑,j175886,2016-01-25,区分腿足与背部,"h=65,260,48 alt=90,360,67 back=81 backAlt=112 m=241,780,241 altM=334,1080,334 backM=241 backAltM=334",木剑轻重击。竞技脚48和67，腿另报65和90，腿足共用仍保留已知更高记录。变异足缺用腿，胸背相同,https://m.juxia.com/news/2016-1-25/175886.html
 C032,鬼绞,631450,2016-05-14,当期记录,swap=2.3 rate=8 wind=0.66 recover=0.54 sawWarm=0.6 sawDuration=16 sawRecharge=5,鬼绞轻锯每秒8次，另有预热、续航、恢复数据，重刀出收分开,https://news.4399.com/gonglue/ssjj/yxgl/wq/631450.html
 C033,喵刃,637620,2016-06-02,当期记录,"m=-,-,223,223 altM=-,-,447,447",喵刃变异非头部另补足腹，原文标0至5点误差,https://news.4399.com/gonglue/ssjj/yxgl/wq/637620.html
+D011,双响炮,488707,2015-03-03,第一响,flag=twice blastNear=96 blastMid=93 blastFar=86,第一响近、中、远的爆炸读数。未注明护甲及确切米数，仅作为普通目标的近似曲线。第二响跳离后重新判距，弹跳距离、二段伤害系数和延时为演示估计。,https://news.4399.com/gonglue/ssjj/yxgl/wq/488707.html
+D013,月饼高爆,676651,2016-09-20,同期爆炸,h=118 a=59 m=360,人类 118，有护甲 59，变异体 360。按近爆读数使用，未实测其他距离。,https://news.4399.com/gonglue/ssjj/yxgl/wq/676651.html
+D015,巴西足球高爆,667924,2016-08-25,脚下近爆,h=113 m=342 classicBio=342,同文脚下近爆人类 113，变异体 342。可切换此条测试的变异基准。,https://news.4399.com/gonglue/ssjj/yxgl/wq/667924.html
+D019,悟空高爆,622620,2016-04-18,出手至命中,fuse=3.2,从投出到造成伤害约 3.2 秒。另记 26 次每分钟与护甲修正 30%，两者不用于反推延时或有甲伤害。,https://news.4399.com/gonglue/ssjj/yxgl/wq/622620.html
+D015,巴西足球高爆,678922,2016-09-26,高伤记述,m=1300,脚下约 1300 以上。未说明加成，强档以 1300 演示。,https://news.4399.com/gonglue/ssjj/yxgl/wq/678922.html
+A083,M249狂蟒,552314,2015-09-07,榴弹半径,grenadeRadius=9,同文同时指出强制判定为胸部。,https://news.4399.com/gonglue/ssjj/yxgl/wq/552314.html

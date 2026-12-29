@@ -193,6 +193,8 @@ var load_time: float:
         if features.has("firstEmptyFactor") and not first_empty_used and ammo == 0:
             return _round(timing.reload*features.firstEmptyFactor)
         return values.get("burstReload",timing.reload) if burst_mode else timing.reload
+var throw_delay: float:
+    get: return values.get("fuse",3.2 if id=="D019" else 0.55)
 var range_metres: float:
     get: return metres if metres>0 else [1.5,20.0,40.0][distance]
 var saw_running: bool:
@@ -465,9 +467,12 @@ func _dispatch(item: Dictionary) -> void:
         "throw":
             _explode()
         "second":
-            impact(args.points,"第二响",{"count":args.count})
+            if args.band>2:
+                _record("miss","第二响 · 目标在范围外")
+            else:
+                impact(_double_blast(args.band,true),"第二响",{"count":args.count})
         "secondary":
-            impact(args.points,"榴弹爆炸",{"count":targets})
+            impact(args.points,"榴弹爆炸",{"count":targets,"region":0 if id=="A083" else part})
         "dot":
             if args.target == target_id:
                 impact(values.dot,"撕裂",{"count":args.count})
@@ -569,7 +574,7 @@ func impact(amount: float, caption: String, info: Dictionary = {}) -> int:
     if enemy:
         sync_enemy()
         var kind := "knife" if info.get("blade") else "bomb" if thrown or caption.contains("爆炸") else "effect" if caption == "撕裂" else shield_type(info.get("power",0.0))
-        var hit := enemy.hurt(points,{"type":kind,"part":part,"facing":"back" if behind else facing})
+        var hit := enemy.hurt(points,{"type":kind,"part":info.get("region",part),"facing":"back" if behind else facing})
         if not hit.is_empty():
             points = hit.loss
             if hit.blocked:
@@ -640,6 +645,8 @@ func hit_value(alt: bool = false, power: float = 0.0) -> int:
         value *= 1.33
     if id == "A124" and bio and pieces >= 4:
         value *= 1.72
+    if id=="D015" and bio and classic:
+        value = values.get("classicBio",342)
     if mode == "head" and index == 1:
         value *= 1.18
     if not melee and not alt and not thrown:
@@ -826,6 +833,21 @@ func _swing_contact(args: Dictionary) -> void:
     if not args.gale and id == "C035":
         _gain(8)
 
+func _double_blast(band:int,second:bool) -> float:
+    # The three historical readings only describe the opening burst. The
+    # repeat scale and both the jump distance and delay are game estimates.
+    if not second and mode=="match" and not armor:
+        return features.get("nearToFar",[96,93,86])[band]
+    return hit_value()*[1.0,0.70,0.31][band]*(0.65 if second else 1.0)
+
+func _jump_blast() -> void:
+    # The panel has no level geometry. Take a ray through the first contact.
+    # RangeShot replaces band using the current 3D distance at detonation.
+    var offset:float = (1.0 if _rand()>=0.5 else -1.0)*(0.9+2.7*_rand())
+    var gap:float = absf([0.35,1.8,3.2][distance]-offset)
+    var band := 0 if gap<=1.1 else 1 if gap<=2.5 else 2 if gap<=4.0 else 3
+    _schedule(0.42,"second",{"offset":offset,"band":band,"count":targets})
+
 func _explode() -> void:
     var falloff: float = [1.0,0.7,0.31][distance]
     if id == "D002":
@@ -836,8 +858,8 @@ func _explode() -> void:
     var fx := {"冻结":2.0,"减速":3.5} if id=="D016" and challenge else {"眩晕":1.15} if stun else {}
     var points := hit_value()*falloff
     if id == "D011":
-        impact(points*0.65,"第一响",{"count":targets})
-        _schedule(0.42,"second",{"points":points*0.65,"count":targets})
+        impact(_double_blast(distance,false),"第一响",{"count":targets})
+        _jump_blast()
     else:
         impact(points,"爆炸",{"count":targets,"status":fx})
 
@@ -848,7 +870,7 @@ func _throw() -> bool:
         return _wait("已投出，可重置后再试")
     stats.shots += 1
     _record("throw","已投出")
-    _schedule(0.55,"throw")
+    _schedule(throw_delay,"throw")
     return true
 
 func _auto_load() -> void:

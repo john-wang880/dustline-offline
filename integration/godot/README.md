@@ -2,6 +2,8 @@
 
 用 Godot 4.7.2 打开 `integration/godot/project.godot`，按 **F5** 运行。请先完整解压并保留 `Archive16` 的目录结构。可以离线使用。这个工程读取磁盘上的 GLB，无需在编辑器里批量导入数百个模型。
 
+如果下载的是 Range 系列，按 **F5** 进入[第一人称训练场](range/README.md)。左键进入训练，**Tab** 可选装备和目标，**Esc** 放开鼠标。另可打开 `studio.tscn` 按 **F6** 选模型，或打开 `trial/trial.tscn` 按 **F6** 单独看动作和规则。请保留下载包内的 `armory.json`，它带有当前文件的校验值和动作分段。
+
 如果下载的是 Live 系列，F5 直接启动[武器联动试用](trial/README.md)，右上角可返回模型库。若从备份分支打开，F5 先进入模型库，上方有「联动试用」。标准模型包只带模型库，可另加 Bridge 包并在 trial/trial.tscn 按 F6。
 
 |操作|结果|

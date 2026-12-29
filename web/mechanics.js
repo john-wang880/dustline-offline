@@ -330,7 +330,7 @@
       if(this.enemy){
         this.syncEnemy();
         const type=opts.blade?'knife':this.thrown||label.includes('爆炸')?'bomb':label==='撕裂'?'effect':this.shieldType(opts.power);
-        const hit=this.enemy.hurt(points,{type,part:this.part,facing:this.behind?'back':this.facing});
+        const hit=this.enemy.hurt(points,{type,part:opts.region??this.part,facing:this.behind?'back':this.facing});
         if(hit){
           points=hit.loss;
           if(hit.blocked)label+=' · 减伤';
@@ -389,6 +389,7 @@
       }
       if(this.bio&&this.w.modes.bio&&!this.w.values.m&&!alt)score*=1.33;
       if(this.id==='A124'&&this.bio&&this.set>=4)score*=1.72;
+      if(this.id==='D015'&&this.bio&&this.classic)score=this.val.classicBio??342;
       if(this.mode==='head'&&part===1)score*=1.18;
       if(!this.melee&&!alt&&!this.thrown){
         if(this.gold?.active)score*=this.gold.effect.damage??1;
@@ -505,6 +506,21 @@
       });
       return true;
     }
+    get throwDelay(){return this.val.fuse??(this.id==='D019'?3.2:.55)}
+    doubleBlast(band,second){
+      if(!second&&this.mode==='match'&&!this.armor)return (this.features.nearToFar||[96,93,86])[band];
+      return this.hitValue()*[1,.70,.31][band]*(second?.65:1);
+    }
+    jumpBlast(){
+      const offset=(this.rand()>=.5?1:-1)*(.9+2.7*this.rand()),n=this.targets;
+      const gap=Math.abs([.35,1.8,3.2][this.distance]-offset);
+      const band=gap<=1.1?0:gap<=2.5?1:gap<=4?2:3;
+      this.lastJump={offset,band};
+      this.push(.42,'second',()=>{
+        if(band>2)this.log('miss','第二响 · 目标在范围外');
+        else this.impact(this.doubleBlast(band,true),'第二响',{count:n});
+      });
+    }
     explode(){
       const uid=this.id;
       const dist=[1,.7,.31][this.distance],n=this.targets;
@@ -515,15 +531,15 @@
       const fx=uid==='D016'&&this.ch?{'冻结':2,'减速':3.5}:(uid==='D017'||uid==='D009'&&!this.classic)?{'眩晕':1.15}:{};
       const points=this.hitValue()*dist;
       if(uid==='D011'){
-        this.impact(points*.65,'第一响',{count:n});
-        this.push(.42,'second',()=>this.impact(points*.65,'第二响',{count:n}));
+        this.impact(this.doubleBlast(this.distance,false),'第一响',{count:n});
+        this.jumpBlast();
       }else this.impact(points,'爆炸',{count:n,status:fx});
     }
     throw(){
       if(this.id==='D004'&&!this.bio)return this.wait('变异手雷仅限变异模式');
       if(!this.spend())return this.wait('已投出，可重置后再试');
       this.stats.shots++;this.log('throw','已投出');
-      this.push(.55,'throw',()=>this.explode());return true;
+      this.push(this.throwDelay,'throw',()=>this.explode());return true;
     }
     automaticLoad(){
       if(!this.ammo&&this.reserve>0&&this.tm.load==='stream'){
@@ -719,7 +735,7 @@
         this.extra--;this.side=now+(v.grenadeRpm?60/v.grenadeRpm:1.45);this.stats.skills++;this.stats.subshots++;
         this.log('skill','榴弹余量 '+this.extra);
         const direct=this.bio?(v.grenadeBio||610):this.armor?(v.grenadeArmor||118):(v.grenadeHuman||118);
-        this.push(.29,'secondary',()=>this.impact(direct,'榴弹爆炸',{count:this.targets}));
+        this.push(.29,'secondary',()=>this.impact(direct,'榴弹爆炸',{count:this.targets,region:this.id==='A083'?0:this.part}));
         return true;
       }
       if(type==='dash'){

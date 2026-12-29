@@ -14,6 +14,8 @@ var enemy: Mutation
 var weapon_motion := ""
 var enemy_motion := ""
 var flash_frames: Array[int] = []
+var hand_indices := [-1,-1]
+var right_flash := -1
 var hit_frame := 0
 var tail_shot := -1
 var tail_until := -1.0
@@ -60,12 +62,25 @@ func configure(state: Weapon, body: Actor, other: Actor = null) -> Error:
     tail_shot = -1
     tail_until = -1.0
     flash_frames.clear()
+    hand_indices.fill(-1)
+    right_flash = -1
     if hero.record.clips.has("shoot"):
         var track := Marshalls.base64_to_raw(hero.record.follow)
         var shoot: Dictionary = hero.record.clips.shoot
         for f in range(int(shoot.start),int(shoot.end)+1):
             if track.decode_s16((f-1)*26+18)>100:
+                # The camera looks along +Z. Positive local X is the operator's left.
+                # The source take often opens on the opposite side from the first input.
+                var side := 0 if track.decode_s16((f-1)*26+12)>0 else 1
+                if hand_indices[side]<0:
+                    hand_indices[side] = flash_frames.size()
                 flash_frames.append(f)
+        if weapon.independent_hands and hero.record.clips.has("alt"):
+            var alt: Dictionary = hero.record.clips.alt
+            for f in range(int(alt.start),int(alt.end)+1):
+                if track.decode_s16((f-1)*26+18)>100 and track.decode_s16((f-1)*26+12)<0:
+                    right_flash = f
+                    break
     var err := _attach_enemy()
     if err != OK:
         return err
@@ -183,13 +198,18 @@ func _shot(e: Dictionary) -> void:
     _motion(key, clampf(1.0/maxf(weapon.rate,0.1),0.085,0.54))
     if independent:
         var row: Dictionary = hero.record.clips.alt
-        first = int(row.start)+roundi((row.end-row.start)*0.49)
+        if right_flash>0:
+            hit_frame = right_flash
+            first = mini(last,right_flash+1)
+            delay = minf(1.0/24.0,duration*0.48)
+        else:
+            first = int(row.start)+roundi((row.end-row.start)*0.49)
         return
     if flash_frames.is_empty():
         return
     var index := 0
-    if weapon.w.paired and int(e.hand) == 1 and flash_frames.size()>1:
-        index = 1
+    if weapon.w.paired or weapon.independent_hands:
+        index = maxi(0,hand_indices[int(e.hand)])
     # A full take can contain a burst. Use one flash per numeric fire event.
     hit_frame = flash_frames[index]
     first = hit_frame+1

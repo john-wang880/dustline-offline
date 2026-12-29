@@ -133,6 +133,27 @@ test('moon set and grenades',()=>{
  }
  const m=gun('D016','match',{hp:5000});m.tap();m.advance(.6);eq(m.effects['冻结'],undefined);
  const n=gun('D011','match',{hp:5000});n.tap();n.advance(1);eq(n.trace.filter(o=>o.type==='impact').length,2);
+ for(const [distance,first] of [96,93,86].entries()){
+   const g=gun('D011','match',{distance,hp:5000});
+   g.tap();g.advance(.552);eq(g.stats.damage,first);
+   assert(Math.abs(g.lastJump.offset)>=.9&&Math.abs(g.lastJump.offset)<=3.6);
+ }
+ const outcomes=new Set();
+ for(const seed of [12,650,2501,5091,8888,16030,37319]){
+   const g=gun('D011','match',{distance:2,seed,hp:5000});
+   g.tap();g.advance(.975);outcomes.add(g.lastJump.band>2);
+   eq(g.stats.hits,g.lastJump.band>2?1:2);
+ }
+ eq(outcomes.size,2);
+ for(const [id,normal,armor,mutant] of [['D013',118,59,360],['D015',113,null,1300]]){
+   for(const [mode,protectedTarget,want] of [['match',false,normal],['match',true,armor],['bio',false,mutant]]){
+     if(want===null)continue;
+     const g=gun(id,mode,{armor:protectedTarget,hp:5000});g.tap();g.advance(.56);eq(g.stats.damage,want);
+   }
+ }
+ const aug=gun('D015','bio',{goldProfile:'2016',hp:5000});aug.tap();aug.advance(.56);eq(aug.stats.damage,342);
+ const fuse=gun('D019','match',{hp:5000});fuse.tap();fuse.advance(3.19);eq(fuse.stats.hits,0);
+ fuse.advance(.02);eq(fuse.stats.hits,1);
 });
 test('deterministic timing',()=>{
  for(const id of ['A002','A049','A097','A124','C001']){

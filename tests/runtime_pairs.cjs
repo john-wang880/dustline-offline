@@ -65,6 +65,14 @@ const explicit={
  C035:['tap r',.29,'prime','tap right',.085,null,.43,'tap left',.4,'tap r'],
  D002:['down left',.4,'up left',.62],D011:['tap left',.56,null,.45],D016:['tap left',.6,null,2.4]
 };
+for(const distance of [0,1,2]){
+ for(const seed of [12,650,2501,5091,8888,16030,37319]){
+   run('D011','match',{distance,seed,hp:5000},['tap left',.56,null,.43]);
+ }
+ for(const armor of [true,false])run('D013','match',{distance,armor,hp:5000},['tap left',.54,null,.03]);
+ for(const goldProfile of ['2016','strong'])run('D015','bio',{distance,goldProfile,hp:5000},['tap left',.56]);
+ run('D019','match',{distance},['tap left',3.19,null,.02]);
+}
 for(const [key,seq] of Object.entries(explicit)){
  for(const mode of ['challenge','bio','mech'])run(key,mode,{targets:5,part:1,hp:key==='A121'?20000:75},seq);
 }

@@ -742,6 +742,12 @@ func _show_hint() -> void:
         var effect := _gold_help()
         var detail := "Y 自己拾取，U 给队友。" if shot.gold.skill=="aid" else "K 可更改目标数和配装。"
         hint.text = "F  "+effect+"    ·    "+detail
+    elif current_id=="D015" and shot.bio:
+        hint.text = ("近爆对照 342" if shot.classic else "近爆强档约 1300，加成条件未明")+"   ·   K 切换规则档"
+    elif current_id=="D011":
+        hint.text = "第一响后跳向旁边。第二响按新的爆点判距。"
+    elif current_id=="D019":
+        hint.text = "松手后约 3.2 秒结算。投出前按住可等待。"
     elif current_id=="D009":
         hint.text = ("2016 档无眩晕。" if shot.classic else "增强档附加眩晕。")+"    "+tip
     else:
@@ -792,6 +798,9 @@ func _state_note() -> String:
     if shot.loading:
         return "装填中"
     if shot.thrown and shot.ammo==0:
+        for action in shot.events:
+            if action.kind=="throw" or action.kind=="second":
+                return ("起爆 " if action.kind=="throw" else "第二响 ")+("%.2f" % maxf(0,action.at-shot.clock))
         return "已投出"
     if shot.clock<shot.ready_at:
         return "切换中"

@@ -13,7 +13,7 @@ folder=ROOT/'integration/godot'
 font=TTFont(src,fontNumber=2)
 sample='' if first else '\n'.join((folder/file).read_text() for file in ('studio.gd','archive_actor.gd','armory.json','project.godot'))
 if trial:
-    for section in ['trial','logic']:
+    for section in ['trial','logic','range']:
         for source in sorted((folder/section).glob('*.gd')):
             sample+='\n'+source.read_text()
     sample+='\n'+(folder/'logic/parameters.json').read_text()

@@ -41,7 +41,7 @@ ADDITIONS={
  'A077':'每发 6 颗，逐发装填。右键使用枪托近战。',
  'A069':'增加机枪备弹。初始 180／230 已计本枪加成，变异再加一个备用弹匣。个人经验与 GP 加 100%，同房间加 30%。',
  'A078':'背包中的狙击枪各增加 5 发备弹。击杀时补入当前弹匣，变异每次 5 发，其余每次 1 发，补至上限。瞬狙另记。',
- 'A083':'榴弹独立计数，每次间隔 1 秒。变异 5 发，其他模式 1 发。正中无甲 102、有甲 56、变异 391。',
+ 'A083':'榴弹爆炸半径 9 米，按胸部结算。榴弹独立计数，每次间隔 1 秒。变异 5 发，其他模式 1 发。正中无甲 102、有甲 56、变异 391。',
  'A086':'左右键各控制一支，按住两键齐射。单手每秒 11 发。变异双手合计 70／210，带冲锋枪弹匣 70／350，再加变异弹匣 70／420。',
  'A093':'右键下挂霰弹，每发 5 颗。变异、挑战各 4 发，其余 2 发。主匣同期 35／70，增强档取年份未核的图鉴 36／72。',
  'A095':'整条弹量连续使用。机枪弹匣与变异弹匣各追加 100 发，雷霆之怒额外增加 50 发。',
@@ -78,7 +78,10 @@ ADDITIONS={
  'D002':'对面向爆点的模拟目标遮蔽视野，不造成伤害。',
  'D004':'仅限变异模式使用，爆炸伤害随距离衰减。',
  'D009':'增强档采用 2017 年新增的命中眩晕，2016 档仅爆炸。',
- 'D011':'连续产生两次爆炸，依次结算。',
+ 'D011':'第一响爆炸后向旁边弹跳，第二响在新位置独立判距。近中远首响取 96、93、86，护甲条件未明。二段伤害与弹跳距离为估计。',
+ 'D013':'近爆人类 118，有甲 59，变异体 360。中远距离按示例衰减。',
+ 'D015':'脚下人类 113。变异近爆可选 342 或约 1300，默认取高。两者都是 2016 年报道，高伤条件不详。',
+ 'D019':'松手后约 3.2 秒结算爆炸。物品切换和投出后的等待分别计时。',
  'D016':'挑战模式产生减速和冻结，其他模式只结算普通爆炸。',
  'D017':'对受伤目标附加短暂眩晕。'
 }
@@ -218,6 +221,11 @@ def damage(uid,kind,score,o,alt):
     a=scale('a',h,ar)
     if uid=='A002' and not o.get('a'):a[0]=28
     m=scale('m',h,3.7 if hard else 3)
+    if kind=='thrown':
+        # An explosion has one radial value, not four body-region multipliers.
+        for vector in (h,a,m):vector[:]=[vector[0]]*4
+        if uid=='D011':
+            h[:]=[o['blastNear']]*4
     scale('wall',h,wall);scale('wa',a,wall)
     if alt in ('blade','bladeFX','viper','butt','heavy','lift','gale','parry','spinKick'):
         high=uid in uidset('A064 A080 A097 A108 A113 A120 B036 A060')
@@ -289,6 +297,10 @@ def build():
         for key,cn in [('reload','换弹'),('swap','切换'),('rate','频率'),('h0','身伤'),('h1','头伤'),('a0','有甲'),('m0','变异'),('alt0','副击')]:
             if key in origin or (key=='rate' and tm['rateReported']):status.append(cn)
         if kind=='melee':status=[s.replace('副击','重击') for s in status]
+        if kind=='thrown':
+            status=[s.replace('身伤','近爆') for s in status]
+            if 'blastNear' in origin:status.append('第一响近中远')
+            if 'fuse' in origin:status.append('投出至命中')
         info='、'.join(status)
         if 'h0' in origin:counters['body']+=1
         if any(k in DMG for k in o):counters['someHit']+=1
@@ -312,6 +324,7 @@ def build():
             'panelUrl':pn['属性出处'],'refUrl':r['source']}
         if uid in ('C035','A117'):attr['changed']=asnum(panels['H001' if uid=='C035' else 'H002'])
         upgrade(attr)
+        if uid=='D011':attr['features']['nearToFar']=[o[k] for k in ('blastNear','blastMid','blastFar')]
         if attr['spreadNotes']:counters['spread']+=1
         if attr['cluster']:counters['spreadModel']+=1
         rules[uid]=attr
@@ -349,10 +362,13 @@ def documents(data):
         for key,label in [('h','竞技'),('a','有甲'),('wall','穿透'),('wa','穿透有甲'),('m','变异'),('ma','有甲变异'),('alt','近战副击'),('altA','近战副击有甲'),('altM','近战副击变异'),('full','满蓄'),('fullM','满蓄变异'),('back','背后'),('backAlt','背后重击'),('backM','变异背后'),('backAltM','变异背后重击')]:
             if key not in dmg:continue
             if kind in ('melee','thrown') and key in ('wall','wa'):continue
-            if kind=='thrown' and key=='a':continue
+            if kind=='thrown' and key=='a' and not meta.get('a0'):continue
             ref=[meta.get(key+str(i),'') for i in range(4)]
             flags=['外推' if not n else n for n in ref]
-            if kind=='thrown':flags=['试算']*4
+            if kind=='thrown':
+                label+=' · '+('第一响近爆' if uid=='D011' else '中心爆炸')
+                flags=[(ref[0] or '试算')]*4
+                if uid=='D011' and key=='h':flags=['488707 条件外推']*4
             damage.append([*core,label,*dmg[key],*flags])
         skills.append([*core,primary,w['altName'],'切换组合' if uid=='C035' else '换弹' if p else '无',skill or '无',w['description'],' / '.join(w['refs']),w['refUrl']])
     return {

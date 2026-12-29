@@ -53019,10 +53019,11 @@
    "moon": false,
    "potential": 0,
    "retained": false,
-   "description": "榴弹独立计数，每次间隔 1 秒。变异 5 发，其他模式 1 发。正中无甲 102、有甲 56、变异 391。",
+   "description": "榴弹爆炸半径 9 米，按胸部结算。榴弹独立计数，每次间隔 1 秒。变异 5 发，其他模式 1 发。正中无甲 102、有甲 56、变异 391。",
    "known": "换弹、切换、频率、身伤、头伤、有甲、变异",
    "values": {
     "rate": 9.04,
+    "grenadeRadius": 9,
     "secondary": 1,
     "bioSecondary": 5,
     "reload": 3.4,
@@ -53065,6 +53066,7 @@
    },
    "origin": {
     "rate": "552314",
+    "grenadeRadius": "552314",
     "secondary": "553590",
     "bioSecondary": "553590",
     "reload": "643352_2",
@@ -71696,10 +71698,10 @@
    },
    "dmg": {
     "h": [
-     95,
-     95,
-     95,
-     95
+     96,
+     96,
+     96,
+     96
     ],
     "a": [
      95,
@@ -71748,16 +71750,30 @@
    "moon": false,
    "potential": 0,
    "retained": false,
-   "description": "连续产生两次爆炸，依次结算。",
-   "known": "",
-   "values": {},
-   "origin": {},
+   "description": "第一响爆炸后向旁边弹跳，第二响在新位置独立判距。近中远首响取 96、93、86，护甲条件未明。二段伤害与弹跳距离为估计。",
+   "known": "第一响近中远",
+   "values": {
+    "blastNear": 96,
+    "blastMid": 93,
+    "blastFar": 86
+   },
+   "origin": {
+    "blastNear": "488707",
+    "blastMid": "488707",
+    "blastFar": "488707"
+   },
    "refs": [
     "488707"
    ],
    "panelUrl": "https://news.4399.com/gonglue/ssjj/wuqi/tzwq/483486.html",
    "refUrl": "https://news.4399.com/gonglue/ssjj/wuqi/tzwq/483486.html",
-   "features": {},
+   "features": {
+    "nearToFar": [
+     96,
+     93,
+     86
+    ]
+   },
    "spreadNotes": [],
    "cluster": []
   },
@@ -71868,34 +71884,34 @@
    },
    "dmg": {
     "h": [
-     100,
-     100,
-     100,
-     100
+     118,
+     118,
+     118,
+     118
     ],
     "a": [
-     100,
-     100,
-     100,
-     100
+     59,
+     59,
+     59,
+     59
     ],
     "m": [
-     370,
-     370,
-     370,
-     370
+     360,
+     360,
+     360,
+     360
     ],
     "wall": [
-     43,
-     43,
-     43,
-     43
+     51,
+     51,
+     51,
+     51
     ],
     "wa": [
-     43,
-     43,
-     43,
-     43
+     25,
+     25,
+     25,
+     25
     ]
    },
    "score": {
@@ -71920,11 +71936,36 @@
    "moon": false,
    "potential": 0,
    "retained": false,
-   "description": "按爆点距离衰减。",
-   "known": "",
-   "values": {},
-   "origin": {},
-   "refs": [],
+   "description": "近爆人类 118，有甲 59，变异体 360。中远距离按示例衰减。",
+   "known": "近爆、有甲、变异",
+   "values": {
+    "h": [
+     118,
+     null,
+     null,
+     null
+    ],
+    "a": [
+     59,
+     null,
+     null,
+     null
+    ],
+    "m": [
+     360,
+     null,
+     null,
+     null
+    ]
+   },
+   "origin": {
+    "h0": "676651",
+    "a0": "676651",
+    "m0": "676651"
+   },
+   "refs": [
+    "676651"
+   ],
    "panelUrl": "https://news.4399.com/gonglue/ssjj/wuqi/tzwq/554939.html",
    "refUrl": "https://news.4399.com/gonglue/ssjj/wuqi/tzwq/554939.html",
    "features": {},
@@ -72038,34 +72079,34 @@
    },
    "dmg": {
     "h": [
-     100,
-     100,
-     100,
-     100
+     113,
+     113,
+     113,
+     113
     ],
     "a": [
-     100,
-     100,
-     100,
-     100
+     113,
+     113,
+     113,
+     113
     ],
     "m": [
-     370,
-     370,
-     370,
-     370
+     1300,
+     1300,
+     1300,
+     1300
     ],
     "wall": [
-     43,
-     43,
-     43,
-     43
+     49,
+     49,
+     49,
+     49
     ],
     "wa": [
-     43,
-     43,
-     43,
-     43
+     49,
+     49,
+     49,
+     49
     ]
    },
    "score": {
@@ -72090,11 +72131,32 @@
    "moon": false,
    "potential": 0,
    "retained": false,
-   "description": "按爆点距离衰减。",
-   "known": "",
-   "values": {},
-   "origin": {},
-   "refs": [],
+   "description": "脚下人类 113。变异近爆可选 342 或约 1300，默认取高。两者都是 2016 年报道，高伤条件不详。",
+   "known": "近爆、变异",
+   "values": {
+    "h": [
+     113,
+     null,
+     null,
+     null
+    ],
+    "m": [
+     1300,
+     null,
+     null,
+     null
+    ],
+    "classicBio": 342
+   },
+   "origin": {
+    "h0": "667924",
+    "m0": "678922",
+    "classicBio": "667924"
+   },
+   "refs": [
+    "667924",
+    "678922"
+   ],
    "panelUrl": "https://news.4399.com/gonglue/ssjj/wuqi/tzwq/663038.html",
    "refUrl": "https://news.4399.com/gonglue/ssjj/wuqi/tzwq/663038.html",
    "features": {},
@@ -72430,11 +72492,17 @@
    "moon": false,
    "potential": 0,
    "retained": false,
-   "description": "按爆点距离衰减。",
-   "known": "",
-   "values": {},
-   "origin": {},
-   "refs": [],
+   "description": "松手后约 3.2 秒结算爆炸。物品切换和投出后的等待分别计时。",
+   "known": "投出至命中",
+   "values": {
+    "fuse": 3.2
+   },
+   "origin": {
+    "fuse": "622620"
+   },
+   "refs": [
+    "622620"
+   ],
    "panelUrl": "",
    "refUrl": "https://news.4399.com/gonglue/ssjj/xinwen/623350.html",
    "features": {},

@@ -84,6 +84,8 @@ func weapon_sample(key: String) -> void:
         proof(w.stats.shots==1 and body.selected=="shoot","single")
         proof(driver.flash_frames.has(body.frame_number()),"fire frame")
         proof(body._field(9)>0.05,"flash")
+        if w.w.paired or w.independent_hands:
+            proof(body._field(6)>0.05,"left muzzle matches opening input")
     frame()
     driver.up("left")
     if w.timing.charge>0 and w.id!="A117" and body.record.clips.has("shoot"):
@@ -91,8 +93,22 @@ func weapon_sample(key: String) -> void:
     driver.up("right")
     driver.advance(0.042)
     frame()
-    driver.advance(1.7)
+    if w.id=="D019":
+        driver.advance(3.14)
+        proof(w.stats.damage==0,"Wukong fuse still running")
+        driver.advance(0.03)
+        proof(w.stats.damage>0,"Wukong fuse finished")
+    else:
+        driver.advance(1.7)
     proof(w.stats.shots>=1,"strike")
+    if w.w.paired or w.independent_hands:
+        var button := "right" if w.independent_hands else "left"
+        driver.down(button)
+        proof(w.stats.shots==2 and body._field(9)>0.05,"second shot")
+        proof(body._field(6)<-0.05,"right muzzle matches second input")
+        proof(body.selected==("alt" if w.independent_hands else "shoot"),"paired shot clip")
+        driver.up(button)
+        driver.advance(1.05)
     if w.id=="C032":
         # Sixth pulse began just before release. Its pending contact must resolve exactly once.
         proof(w.stats.shots==6 and not w.pending and body.selected=="aim" and w.saw_energy==1,"saw release")
@@ -182,7 +198,7 @@ func main() -> void:
         quit(1)
         return
     var sample := "sample" in args
-    var picks := "A002 A097 A035 A023 A113 A117 A120 A125 B028 B036 C025 C032 C035 D010 D016".split(" ")
+    var picks := "A002 A097 A035 A023 A040 A086 A101 B013 A113 A117 A120 A125 B028 B036 C025 C032 C035 D010 D016".split(" ")
     var n := 0
     for key in rules.weapon_ids():
         if sample and key not in picks:
