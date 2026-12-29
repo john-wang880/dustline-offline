@@ -69,10 +69,22 @@
       this.basicHP=Math.max(1,+opts.hp||mods[mode]);
       this.mutant=this.bio?(opts.mutant||''):'';
       this.facing=opts.facing||'front';this.late=!!opts.late;
+      this.withSerum=opts.withSerum!==false;this.stationary=!!opts.stationary;this.crouched=!!opts.crouched;
       this.targetMax=this.basicHP;this.hp=this.targetMax;
       this.disableUntil=0;this.slowUntil=0;
       this.targetId=0;this.effects={};this.loading=null;this.pending=0;
-      const {total,res,set,special}=stock(this.w,mode,opts);
+      this.gold=null;this.classic=opts.goldProfile==='2016';
+      if(this.classic&&id==='A127')this.tm={...this.tm,reload:2.44,swap:.75};
+      let {total,res,set,special}=stock(this.w,mode,opts);
+      if(data.gold&&(opts.goldPieces!=null||opts.goldIds!=null)){
+        const profile=this.classic?'2016':'strong';
+        const ids=opts.goldIds??ArchiveGold.loadout(data.gold,id,opts.goldPieces,profile);
+        const g=new ArchiveGold.Bench(data.gold,ids,mode,{profile,hp:this.vital,temporary:opts.temporary??[]});
+        if(!g.error&&g.ids.includes(id)){
+          this.gold=g;const bonus=g.stock(id);
+          total+=bonus.extraPool;res+=bonus.extraReserve;
+        }
+      }
       this.max=total;this.ammo=total;this.reserve=res;this.extra=special;this.set=set;
       this.arms=[Math.ceil(total/2),Math.floor(total/2)];
       this.capacity=[...this.arms];
@@ -84,9 +96,9 @@
     get buff(){return this.clock+1e-7<this.bonusUntil}
     get free(){return this.id==='A113'&&this.buff}
     get speed(){
-      if(this.buff&&this.id==='A113'&&this.ch)return 1.5;
-      if(this.buff&&this.id==='A118')return 1.4;
-      return 1;
+      const pace=this.buff&&this.id==='A113'&&this.ch?1.5:this.buff&&this.id==='A118'?1.4:1;
+      const scaled=this.gold?.active?pace*(this.gold.effect.speed??1):pace;
+      return !ok(this.clock,this.slowUntil)?scaled*this.data.mutation.estimates.howlSpeed:scaled;
     }
     get flight(){
       const aid=this.mech&&(this.id==='A115'||this.opts.road);
@@ -134,11 +146,11 @@
     get inspect(){
       const {kills,head,damage,blade,instant}=this.stats;
       return {kills,headRate:kills?Math.round(head*100/kills):0,damage,blade,instant,
-        kept:this.w.retained,stage:this.stage,name:this.name};
+        kept:this.gold?this.gold.stock(this.id).noDrop:this.w.retained,stage:this.stage,name:this.name};
     }
     clearTarget(){
       this.enemyStart=this.clock;
-      this.enemy=this.mutant?new ArchiveStrain.Example(this.data.mutation,this.mutant,{late:this.late}):null;
+      this.enemy=this.mutant?new ArchiveStrain.Example(this.data.mutation,this.mutant,{late:this.late,withSerum:this.withSerum,stationary:this.stationary,crouched:this.crouched}):null;
       this.targetMax=this.enemy?.maxHP??this.basicHP;
       this.hp=this.targetMax;this.targetId++;this.effects={};
       this.dot=0;
@@ -150,9 +162,15 @@
       this.targetMax=this.enemy.maxHP;
     }
     get disarmed(){return !this.thrown&&!this.melee&&!ok(this.clock,this.disableUntil)}
-    enemyFactor(alternate=false){
+    shieldType(power=0){
+      if(this.id==='A056')return 'bolt';
+      if(this.id==='A078')return 'flame';
+      if(this.id==='A110'&&power>=.9999)return 'frost';
+      return this.w.kind==='sniper'?'sniper':'bullet';
+    }
+    enemyFactor(alternate=false,power=0){
       if(!this.enemy)return 1;
-      return this.enemy.ratio(this.thrown?'bomb':this.melee||alternate?'knife':'bullet',this.behind?'back':this.facing);
+      return this.enemy.ratio(this.thrown?'bomb':this.melee||alternate?'knife':this.shieldType(power),this.behind?'back':this.facing,this.part);
     }
     activateEnemy(){
       if(!this.enemy)return false;
@@ -181,6 +199,7 @@
       if(this.bio&&values.mutant!=null)this.mutant=values.mutant;
       if(values.facing!=null)this.facing=values.facing;
       if(values.late!=null)this.late=!!values.late;
+      for(const k of ['withSerum','stationary','crouched'])if(values[k]!=null)this[k]=!!values[k];
       this.disableUntil=this.slowUntil=0;
       for(const k of ['armor','wall','moving','behind','boss','part','distance','targets','ideal'])
         if(values[k]!=null)this[k==='boss'?'isBoss':k]=values[k];
@@ -258,8 +277,8 @@
       let points=Math.max(0,Math.round(amount));
       if(this.enemy){
         this.syncEnemy();
-        const type=opts.blade?'knife':this.thrown||label.includes('爆炸')?'bomb':label==='撕裂'?'effect':'bullet';
-        const hit=this.enemy.hurt(points,{type,facing:this.behind?'back':this.facing});
+        const type=opts.blade?'knife':this.thrown||label.includes('爆炸')?'bomb':label==='撕裂'?'effect':this.shieldType(opts.power);
+        const hit=this.enemy.hurt(points,{type,part:this.part,facing:this.behind?'back':this.facing});
         if(hit){
           points=hit.loss;
           if(hit.blocked)label+=' · 减伤';
@@ -305,6 +324,7 @@
       if(this.id==='A124'&&this.bio&&this.set>=4)score*=1.72;
       if(this.mode==='head'&&part===1)score*=1.18;
       if(!this.melee&&!alt&&!this.thrown){
+        if(this.gold?.active)score*=this.gold.effect.damage??1;
         const k=this.w.kind==='sniper'?.025:this.w.pellets>1?.26:this.w.kind==='smg'?.16:.09;
         score*=1-k*this.distance;
       }
@@ -416,7 +436,7 @@
         const duration=this.behind?.25:2.2*dist;
         return this.impact(0,'闪光',{status:{'致盲':duration},count:n});
       }
-      const fx=uid==='D016'&&this.ch?{'冻结':2,'减速':3.5}:['D009','D017'].includes(uid)?{'眩晕':1.15}:{};
+      const fx=uid==='D016'&&this.ch?{'冻结':2,'减速':3.5}:(uid==='D017'||uid==='D009'&&!this.classic)?{'眩晕':1.15}:{};
       const points=this.hitValue()*dist;
       if(uid==='D011'){
         this.impact(points*.65,'第一响',{count:n});
@@ -424,6 +444,7 @@
       }else this.impact(points,'爆炸',{count:n,status:fx});
     }
     throw(){
+      if(this.id==='D004'&&!this.bio)return this.wait('变异手雷仅限变异模式');
       if(!this.spend())return this.wait('已投出，可重置后再试');
       this.stats.shots++;this.log('throw','已投出');
       this.push(.55,'throw',()=>this.explode());return true;
@@ -487,7 +508,7 @@
           count=Math.min(this.targets,1+Math.floor(power*3.02)+bonus);
           if(count>1)caption='贯穿';
         }
-        this.impact(points,caption,{head:this.part===1,count,status});
+        this.impact(points,caption,{head:this.part===1,count,status,power});
         this.sinceHit=this.clock;
         if(uid==='A121'&&!rage)this.incEnergy(34);
         if(['A097','A113','A120'].includes(uid)&&!awakening)this.incEnergy(uid==='A097'?13:8);
@@ -506,7 +527,46 @@
       this.automaticLoad();return true;
     }
 
+    goldSkill(){
+      const g=this.gold;
+      if(!g||!this.id.startsWith('A')||!g.counted.includes(this.id)||!g.skill||!this.ch)
+        return this.wait('需在挑战模式持有具备黄金技能的永久主武器');
+      if(this.loading||this.disarmed||!ok(this.clock,this.ready))return this.wait();
+      const fx=g.activate(this.targets);
+      if(!fx.ok)return this.wait(fx.reason==='dead'?'当前已倒下':'黄金技能冷却中');
+      this.stats.skills++;
+      this.log('skill',g.snapshot().label+' · '+g.level+' 级');
+      if(fx.damage&&fx.targets)this.impact(fx.damage/fx.targets,'撼地震击',{count:fx.targets,status:{'击退':.5}});
+      return true;
+    }
+    goldPickup(ally=false){
+      const g=this.gold;
+      if(!g||!g.alive)return false;
+      g.hp=this.vital;
+      const x=g.pickup(ally);
+      if(!x.ok)return this.wait(x.reason==='full'?'生命已满':'附近没有医疗包');
+      this.vital=g.hp;
+      this.log('heal',(ally?'队友':'自身')+'拾取医疗包 · +'+x.healed);
+      return true;
+    }
+    goldDown(){
+      if(!this.gold)return false;
+      const x=this.gold.death(this.id);
+      if(!x.ok)return false;
+      this.stop();this.cancelLoad();this.events=[];this.burst=this.pending=this.zoom=this.spool=0;
+      this.chargeStart=this.pin=-1;this.bonusUntil=this.allyUntil=this.vital=0;
+      this.log('down','阵亡 · '+(x.dropped?'武器掉落':'保留武器'));
+      return true;
+    }
+    goldRevive(){
+      if(!this.gold)return false;
+      const x=this.gold.respawn();
+      if(!x.ok)return this.wait('没有可用的免费复活次数');
+      this.vital=x.hp;this.log('revive','挑战复活 · 剩余 '+x.revives+' 次');
+      return true;
+    }
     skill(){
+      if(this.gold?.skill&&this.ch&&this.id.startsWith('A')&&!this.w.fSkill)return this.goldSkill();
       if(!this.canUse||!this.w.fSkill)return this.wait('该模式没有 F 技能');
       if(this.loading||!ok(this.clock,this.ready))return this.wait();
       if(this.energy<100||this.awake||this.buff)return this.wait('能量未满或技能仍在生效');
@@ -570,6 +630,8 @@
       return false;
     }
     down(key='left'){
+      if(this.gold&&!this.gold.alive)return this.wait('当前已倒下');
+      if(key==='left'&&this.id==='D004'&&!this.bio)return this.wait('变异手雷仅限变异模式');
       if(this.disarmed&&['left','right','r','f'].includes(key))return this.wait('缠绕 · 主副武器暂时封锁');
       if(key==='right'){
         if(this.rHeld)return false;
@@ -620,6 +682,7 @@
     }
     tick(dt){
       const newTime=this.clock+dt;
+      if(this.gold&&(this.gold.cooldown||this.gold.active||this.gold.pack))this.gold.advance(dt);
       if(this.tm.spin){
         const warm=(this.held||this.rHeld)&&!this.loading;
         this.spool=clamp(this.spool+dt*(warm?1:-2.6)/this.tm.spin,0,1);
@@ -660,6 +723,7 @@
         max:this.max,arms:[...this.arms],extra:this.extra,charge:round(this.charge),energy:round(this.energy),
         awake:this.awake,rage:this.rage,spool:round(this.spool),buff:round(Math.max(0,this.bonusUntil-this.clock)),
         ...(this.enemy?{enemy:{id:this.enemy.id,...this.enemy.numeric}}:{}),
+        ...(this.gold?{gold:{...this.gold.snapshot(),hp:this.vital}}:{}),
         status:{...this.effects},stats:{...this.stats},hp:this.hp,zoom:this.zoom,stage:this.stage,ice:this.ice,
         loading:this.loading?round(this.loading.until-this.clock):0};
     }

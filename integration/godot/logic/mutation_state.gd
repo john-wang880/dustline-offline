@@ -27,7 +27,19 @@ var bound := 0.0
 var shell := false
 var shell_break := 0.0
 var safe_since := 0.0
+# Equipment and the temporary cure from infecting a player are independent.
+var with_serum := true
+var crouched := false
+var stationary := false
+var can_revive := true
 var serum := 0.0
+var cure_at := 0.0
+var protected_until := 0.0
+var fade_until := 0.0
+var haste_until := 0.0
+var rest_at := 0.0
+var ray_ammo := 0
+var ray_at := 0.0
 var human := false
 var restocked := false
 var weapon := "claw"
@@ -38,18 +50,26 @@ var position := 0.0
 var transfer: Dictionary = {}
 
 var health_limit: int:
-    get: return roundi(actor.health * (estimates.lateHealth if late and id != "V008" else 1.0))
+    get:
+        var base: int = actor.health if with_serum else actor.baseHealth
+        return roundi(base * (estimates.lateHealth if late and id != "V008" else 1.0))
 var alive: bool:
     get: return hp > 0 and not human
 var active_now: bool:
     get: return _before(active)
 var phase: bool:
     get: return _before(intangible)
+var curing: bool:
+    get: return _before(cure_at)
+var can_rest: bool:
+    get: return stationary and alive and hp < max_hp
 var attack_factor: float:
     get: return estimates.lateAttack if late and id != "V008" else 1.0
 var movement: float:
     get:
-        if not alive or not transfer.is_empty():
+        if human:
+            return estimates.humanSpeed if _before(haste_until) else 1.0
+        if not alive or not transfer.is_empty() or curing:
             return 0.0
         var speed: float = estimates.lateWalk if late else 1.0
         if id == "V001":
@@ -63,7 +83,9 @@ var movement: float:
             speed *= estimates.wardSpeed
         return _round(speed)
 var visibility: float:
-    get: return rules.ghostOpacity if alive and ((id == "V004" and active_now) or _before(rebirth)) else 1.0
+    get:
+        var hidden := alive and ((id == "V004" and active_now) or _before(rebirth))
+        return rules.ghostOpacity if hidden or _before(fade_until) else 1.0
 
 static func supports(data: Dictionary, code: String) -> bool:
     return data.get("strains", {}).has(code) and data.has("estimates") and data.has("rules")
@@ -79,6 +101,12 @@ func _init(data: Dictionary, code: String, options: Dictionary = {}) -> void:
     actor = book.strains[code]
     id = code
     late = id == "V008" or options.get("late", false)
+    with_serum = options.get("withSerum",true)
+    crouched = options.get("crouched",false)
+    stationary = options.get("stationary",false)
+    rest_at = rules.restDelay
+    if id == "V008":
+        ray_ammo = int(estimates.beamCapacity)
     max_hp = health_limit
     hp = clampi(roundi(options.get("hp", max_hp)), 1, max_hp)
     ally = {"maxHP":4000, "hp":int(options.get("allyHP",2360)), "position":float(options.get("allyAt",12))}
@@ -109,6 +137,12 @@ func snapshot() -> Dictionary:
         "cooldown":_remaining(ready), "status":_remaining(active),
         "phase":_remaining(intangible), "revive":_remaining(rebirth),
         "slow":_remaining(slow), "disarm":_remaining(bound),
+        "targetSpeed":estimates.howlSpeed if _before(slow) else 1.0,
+        "withSerum":with_serum, "crouched":crouched, "stationary":stationary,
+        "canRevive":can_revive, "curing":_remaining(cure_at),
+        "protection":_remaining(protected_until), "fade":_remaining(fade_until),
+        "haste":_remaining(haste_until), "restIn":_remaining(rest_at) if can_rest else 0.0,
+        "rayAmmo":ray_ammo, "rayIn":_remaining(ray_at),
         "serum":_remaining(serum), "immune":shell, "ward":shield, "collision":not phase,
         "allyHP":ally.hp, "weapon":weapon, "points":points, "late":late, "position":position,
         "human":human, "restocked":restocked
@@ -118,11 +152,15 @@ func final_stage(seconds: float = 0.0) -> bool:
     if not is_finite(seconds) or seconds < 0 or seconds > rules.ultimateAt or late or not alive:
         return false
     var fraction := float(hp) / max_hp
+    if curing or _before(serum):
+        _record("expiry","进入终极时刻，解药失效")
+    cure_at = 0
+    serum = 0
     late = true
     max_hp = health_limit
     hp = maxi(1,roundi(max_hp*fraction))
     safe_since = time
-    _record("late","进入终极时刻")
+    _record("late","进入终极时刻，末段倍率为试算值")
     return true
 
 func evolve() -> bool:
@@ -138,6 +176,8 @@ func evolve() -> bool:
     serum = 0
     swing_ready = 0
     shield = false
+    ray_ammo = int(estimates.beamCapacity)
+    ray_at = 0
     _record("evolve","进化为终极母体")
     return true
 
@@ -149,7 +189,7 @@ func arm(button: int) -> bool:
     return true
 
 func revive() -> bool:
-    if alive or human:
+    if alive or human or not can_revive:
         return false
     hp = max_hp
     active = 0
@@ -160,30 +200,53 @@ func revive() -> bool:
     energy = 100
     safe_since = time
     shell = false
+    rest_at = time + rules.restDelay
+    if id == "V008":
+        ray_ammo = int(estimates.beamCapacity)
+        ray_at = 0
     _record("revive","重生隐身",{"seconds":rules.respawnHidden})
     return true
 
 func infect() -> bool:
     if not alive:
         return false
-    if id not in ["V007","V008"]:
+    if not late and not curing and id not in ["V007","V008"]:
         serum = time + rules.serum
-        _record("serum","血清可用时间刷新",{"seconds":rules.serum})
+        _record("serum","解药可用时间刷新至 %s 秒" % rules.serum,{"seconds":rules.serum})
     return true
 
 func recover() -> bool:
-    if not alive or not _before(serum):
+    if not alive or late or curing or not transfer.is_empty() or not _before(serum):
         return false
+    serum = 0
+    cure_at = time + rules.antidoteTime
+    _record("cure","开始使用解药 · %s 秒" % rules.antidoteTime)
+    return true
+
+func _complete() -> void:
     human = true
     restocked = true
     shield = false
     shell = false
+    shell_break = 0
+    cure_at = 0
     serum = 0
     active = 0
     intangible = 0
     rebirth = 0
     transfer.clear()
-    _record("recover","恢复人类状态和初始弹药")
+    protected_until = time + estimates.humanGrace
+    fade_until = time + estimates.humanFade
+    haste_until = time + estimates.humanBoost
+    _record("recover","变回人类，武器和弹药恢复到初始状态")
+
+func rest(value: bool = true) -> bool:
+    if not alive:
+        return false
+    if stationary != value:
+        stationary = value
+        rest_at = time + rules.restDelay
+        _record("rest","停止移动，准备恢复" if stationary else "移动，中断恢复")
     return true
 
 func heal(value: int) -> int:
@@ -194,7 +257,7 @@ func heal(value: int) -> int:
     return hp-old
 
 func use(options: Dictionary = {}) -> bool:
-    if not alive or not transfer.is_empty() or _before(ready):
+    if not alive or not transfer.is_empty() or curing or _before(ready):
         return false
     var key: String = actor.ability
     if key == "beam":
@@ -241,10 +304,16 @@ func use(options: Dictionary = {}) -> bool:
     return true
 
 func strike(options: Dictionary = {}) -> Dictionary:
-    if not alive or not transfer.is_empty() or _before(swing_ready):
+    if not alive or not transfer.is_empty() or curing or _before(swing_ready):
         return {}
     var ray := weapon == "beam"
     var strong: bool = options.get("heavy",false)
+    if ray:
+        if not ray_ammo:
+            return {}
+        ray_ammo -= 1
+        if ray_at == 0:
+            ray_at = time + estimates.beamRefill
     var reach: float = estimates.clawReach * (1.16 if id == "V006" and strong else 1.0)
     var hit: bool = not options.get("wall",false) and options.get("hit",true)
     hit = hit and (ray or options.get("distance",1.0) <= (reach if strong else reach*0.89))
@@ -262,30 +331,39 @@ func strike(options: Dictionary = {}) -> Dictionary:
         infect()
     return result
 
-func ratio(kind: String = "bullet", facing: String = "front") -> float:
+func ratio(kind: String = "bullet", facing: String = "front", part: int = 0) -> float:
     if id == "V007" and active_now:
         return rules.wardRatio
-    if shield and facing == "front":
+    if shield and facing == "front" and (part != 2 or crouched):
         match kind:
             "heroSword": return 0.0
             "heroBomb": return rules.shieldHeroBomb
             "knife": return estimates.shieldKnife
+            "sniper": return rules.shieldSniper
+            "flame": return rules.shieldFlame
+            "bolt": return rules.shieldBoltHead if part == 1 else rules.shieldBoltBody
+            "frost": return rules.shieldFrostHead if part == 1 else rules.shieldFrostChest
             "bullet": return rules.shieldRatio
     return 1.0
 
 func hurt(n: float, options: Dictionary = {}) -> Dictionary:
     if not alive or not is_finite(n) or n < 0:
         return {}
-    var scale := ratio(options.get("type","bullet"),options.get("facing","front"))
+    var kind: String = options.get("type","bullet")
+    var scale := ratio(kind,options.get("facing","front"),int(options.get("part",0)))
     var blocked := scale < 1.0
     var loss := roundi(n*scale)
     var immune := shell
     if loss > 0:
         hp = maxi(0,hp-loss)
         safe_since = time
+        rest_at = time + rules.restDelay
         if shell and shell_break == 0:
             shell_break = time + rules.shellLinger
     if hp == 0:
+        can_revive = kind not in ["knife","heroSword"]
+        cure_at = 0.0
+        ray_at = 0.0
         transfer.clear()
         shell = false
         shell_break = 0
@@ -306,6 +384,12 @@ func advance(dt: float) -> bool:
         var next := finish
         if not transfer.is_empty():
             next = minf(next, transfer.at)
+        if cure_at > 0:
+            next = minf(next,cure_at)
+        if ray_at > 0:
+            next = minf(next,ray_at)
+        if can_rest:
+            next = minf(next,rest_at)
         if shield:
             next = minf(next, t + energy/estimates.shieldDrain)
         if shell_break > 0:
@@ -320,11 +404,17 @@ func advance(dt: float) -> bool:
                 energy = 0
                 shield = false
                 _record("energy","能量耗尽，护盾收起")
+        if cure_at > 0 and not _before(cure_at):
+            _complete()
+        if ray_at > 0 and not _before(ray_at):
+            ray_ammo = mini(ray_ammo+1,int(estimates.beamCapacity))
+            ray_at = time+estimates.beamRefill if ray_ammo < estimates.beamCapacity else 0.0
         if not transfer.is_empty() and not _before(transfer.at):
             var other: Dictionary = transfer.to
             transfer.clear()
             if other.hp > 0:
                 position = other.position
+                rest_at = time + rules.restDelay
                 var personal := heal(int(rules.heal))
                 var group := mini(int(rules.heal),int(other.maxHP-other.hp))
                 other.hp += group
@@ -333,6 +423,10 @@ func advance(dt: float) -> bool:
                 _record("phase","传送完成",{"self":personal, "other":group})
             else:
                 _record("cancel","队友已倒下，传送取消")
+        if can_rest and not _before(rest_at):
+            var gain := heal(maxi(1,roundi(max_hp*estimates.restFraction)))
+            rest_at = time + 1
+            _record("regen","静止恢复 +%d" % gain,{"gain":gain})
         if shell_break > 0 and not _before(shell_break):
             shell = false
             shell_break = 0

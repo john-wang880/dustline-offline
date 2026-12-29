@@ -81,7 +81,7 @@
 @media(max-width:370px){#lab .modalbar .chip{display:none}.stage .seg{gap:0}.stage .seg button{padding:0 6px;font-size:12px}.stage .viewtop{left:9px;right:9px}.lab-actions button{font-size:11px}.lab-actions kbd{font-size:10px}.lab-pick select{font-size:12px}}
 
 #labMutant{border:1px solid var(--rim);background:var(--inner);border-radius:10px;padding:12px;margin:0 0 10px}
-#labMutant[hidden],#labOpponent[hidden]{display:none}
+#labMutant[hidden],#labOpponent[hidden],#labOptions[hidden],#labOptions [hidden]{display:none}
 #labOpponent{display:grid;grid-template-columns:82px minmax(0,1fr);gap:6px 13px;align-items:center;margin-top:13px}
 #labOpponent img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:7px}
 #labOpponent h3{font-size:14px;color:var(--accent);margin:0}
@@ -101,3 +101,22 @@
 .motionLink:hover{background:var(--rim);color:var(--ink)}
 #toCreature{padding:4px 0;border:0;font-size:13px}
 @media(max-width:370px){.introActions{gap:6px}.introActions #labOpen,.introActions .motionLink{font-size:13px;padding:8px;gap:6px}}
+
+#labGold{order:8;font-size:13px;background:var(--inner);margin-top:10px;border:1px solid var(--rim);border-radius:10px;min-width:0}
+#labGold summary{cursor:pointer;padding:10px 14px}
+#labGold summary span{margin-left:10px;color:#ecc492;font-size:12px}
+#labGold .lab-checks{margin:2px 14px 10px}
+#labGold select{font-size:12px;color:var(--ink);background:#111d27;border:1px solid var(--rim);border-radius:6px;padding:6px}
+#goldSlots,.lab-aux#goldControls{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:0 14px;margin:10px 0}
+#goldSlots span{font-size:12px;border:1px solid var(--rim);padding:3px 6px;border-radius:5px}
+#goldSlots .gilt,#goldCast{color:#ffd59c;border-color:#725c42;background:#342d26}
+#labGold p{margin:6px 14px 10px;line-height:1.55;overflow-wrap:anywhere}
+#goldReport{color:var(--accent);font-variant-numeric:tabular-nums}
+#labGold button[hidden]{display:none}
+@media(max-width:850px){#labGold{margin:0}}
+#goldEdit{margin:8px 14px 12px;display:grid;gap:6px}
+#goldEdit[hidden]{display:none}
+#goldEdit .slot{display:grid;grid-template-columns:48px minmax(0,1fr) 59px;gap:7px;align-items:center}
+#goldEdit select{min-width:0}
+#goldEdit label{white-space:nowrap;display:flex;align-items:center;font-size:12px}
+#goldEdit input{accent-color:#ffd59c}

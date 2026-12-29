@@ -151,7 +151,10 @@ for(const [uid,w] of Object.entries(data.weapons)){
     if(w.secondary==='hold')b.down('right');
     press(b,2.65);
     b.up('right');b.advance(1.7);
-    assert(shots(b)>0,uid+' '+key+' primary');check(b);
+    if(uid==='D004'&&key!=='bio'){
+      eq(shots(b),0);eq(b.ammo,1);assert(b.trace.some(e=>e.message.includes('仅限变异')));
+    }else assert(shots(b)>0,uid+' '+key+' primary');
+    check(b);
     b.prime();if(b.ch&&w.secondary==='parry')b.incoming(0);
     press(b,.21,'right');b.advance(1.95);check(b);
     b.skill();b.advance(.3);b.reload();b.advance(8.2);check(b);

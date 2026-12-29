@@ -69,6 +69,11 @@
        <label>命中方向<select id="labFace"><option value="front">正面</option><option value="side">侧面</option><option value="back">背面</option><option value="above">上方</option><option value="below">下方</option></select></label>
        <label class="mut-check"><input type="checkbox" id="labLate">终极时刻</label>
      </div>
+     <div class="lab-checks" id="labOptions" hidden>
+       <label><input id="labSerum" type="checkbox" checked>血清 +1000</label>
+       <label><input id="labRest" type="checkbox">目标静止恢复</label>
+       <label><input id="labCrouch" type="checkbox">蹲下护腿</label>
+     </div>
      <div id="labOpponent" hidden>
        <img id="labEnemyImage" alt="">
        <div>
@@ -95,6 +100,25 @@
       <label id="tierBox">潜能 <select id="labTier"><option value="0">初始</option><option value="200">Ⅰ</option><option value="600">Ⅱ</option><option value="2000">Ⅲ</option></select></label>
       <label id="extraBox">额外雷霆 <select id="labThunder"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
      </div>
+    </details>
+    <details id="labGold">
+     <summary>黄金套装 <span id="goldQuick"></span></summary>
+     <div class="lab-checks">
+      <label>规则 <select id="goldProfile"><option value="strong">增强档</option><option value="2016">2016 档</option></select></label>
+      <label>配装 <select id="goldPieces"><option value="1">仅当前武器</option><option value="2">补至 2 件</option><option value="3">补至 3 件</option><option value="4">补至 4 件</option><option value="-1">逐栏选择</option></select></label>
+     </div>
+     <div id="goldEdit" hidden></div>
+     <div id="goldSlots" aria-label="配装明细"></div>
+     <p id="goldBonus"></p>
+     <p id="goldReport"></p>
+     <div id="goldControls" class="lab-aux">
+      <button id="goldCast">挑战技能</button>
+      <button id="goldSelf">自己拾取</button>
+      <button id="goldAlly">队友拾取</button>
+      <button id="goldDown">模拟阵亡</button>
+      <button id="goldRevive">免费复活</button>
+     </div>
+     <p id="goldNote" class="quiet"></p>
     </details>
     <div class="lab-journal">
      <div class="lab-j-head"><h3>动作记录</h3><span id="labClock"></span>

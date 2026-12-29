@@ -5,12 +5,13 @@ from ledger import ROOT,table
 from distribute import digest,check_zip
 BASE=ROOT/'integration/godot/logic'
 SOURCE=BASE/'parameters.json'
-SCRIPTS=['archive_rules.gd','weapon_state.gd','mutation_state.gd','example.gd']
+SCRIPTS=['gold_set.gd','archive_rules.gd','weapon_state.gd','mutation_state.gd','example.gd']
 def parameters():
     data=json.loads((ROOT/'catalog/simulation.json').read_text())
+    data['gold']=json.loads((ROOT/'catalog/gold.json').read_text())
     data['mutation']=json.loads((ROOT/'catalog/mutation.json').read_text())
     full=json.loads((BASE.parent/'armory.json').read_text())
-    for field in ['mutation','weapons','modes']:
+    for field in ['mutation','weapons','modes','gold']:
         assert full[field]==data[field],field
     assert len(data['weapons'])==240 and len(data['mutation']['strains'])==8
     return json.dumps(data,ensure_ascii=False,indent=1)+'\n'
@@ -21,7 +22,7 @@ def write_zip(target):
     prefix='Archive16-Logic/'
     files=[BASE/f for f in SCRIPTS+['parameters.json','README.md']]
     docs=[ROOT/f for f in ['catalog/godot_logic.csv','catalog/gameplay.csv','catalog/functions.csv',
-        'catalog/damage.csv','catalog/mutants.csv','docs/controls.md','docs/mutation.md']]
+        'catalog/damage.csv','catalog/gold_sources.csv','catalog/gold_later.csv','catalog/mutation_evidence.csv','docs/gold.md','catalog/mutants.csv','docs/controls.md','docs/mutation.md']]
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         out=Path(tmp)/target.name
         with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=7) as z:

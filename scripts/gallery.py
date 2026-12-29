@@ -74,6 +74,7 @@ def page(rows, mode, source,partial=False):
     from profiles import get as mutation_data
     game=build()
     game['mutation']=mutation_data()
+    game['gold']=json.loads((ROOT/'catalog/gold.json').read_text())
     game['opponents']={k:'data:image/webp;base64,'+enc((ROOT/'portraits'/(k+'.webp')).read_bytes())
                        for k in game['mutation']['strains']}
     fx_by_id={r['编号']:r for r in table('fx.csv')}
@@ -106,7 +107,7 @@ def page(rows, mode, source,partial=False):
     base=ROOT/'web'
     html=(base/'catalog.html').read_text('utf-8')
     html=html.replace('<!--LAB_UI-->',(base/'lab.html').read_text('utf-8'))
-    for token,file in [('LAB_CSS','lab.css'),('STRAIN','strain.js'),('ENGINE','mechanics.js'),('LAB','lab.js'),('CSS','catalog.css'),('VIEWER','viewer.js'),('DUO','compare.js'),('LEDGER','ledger.js'),('APP','catalog.js')]:
+    for token,file in [('LAB_CSS','lab.css'),('STRAIN','strain.js'),('GOLD','gold.js'),('ENGINE','mechanics.js'),('LAB','lab.js'),('CSS','catalog.css'),('VIEWER','viewer.js'),('DUO','compare.js'),('LEDGER','ledger.js'),('APP','catalog.js')]:
         marker='/*#'+token+'#*/'
         body=(base/file).read_text('utf-8')
         if html.count(marker)!=1 or '</script' in body.lower() or '</style' in body.lower():

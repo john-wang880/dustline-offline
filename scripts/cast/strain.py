@@ -20,7 +20,7 @@ class Strain:
 SCENES={
     'whirl':'暴走','howl':'范围咆哮','snare':'缠绕弹','fade':'隐身','block':'铁甲盾',
     'gate':'相位传送','ward':'母体护盾','beam':'死亡射线','evolve':'终极时刻',
-    'shell':'能量外壳','switch':'射线切换','serum':'血清'
+    'shell':'能量外壳','switch':'射线切换','serum':'解药'
 }
 def build():
     data=[

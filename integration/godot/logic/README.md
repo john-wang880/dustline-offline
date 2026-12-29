@@ -67,11 +67,26 @@ print(result)
 ```
 
 - `use()` 施放当前技能。传送可传 `{"ally":{"hp":2300,"maxHP":4000,"position":12.0}}`，使用同一字典记录治疗。`strike` 可给出 `heavy`、`hero`、`hit`、`distance` 和 `wall`。终极母体用 `arm(2)` 切射线，`arm(3)` 切回近战。
-- `hurt(100,{"type":"bullet","facing":"front"})` 评估减伤及免击退。`snapshot()` 的 immune 表示免击退，仍会受到伤害。重生、感染、血清分别用 `revive()`、`infect()`、`recover()`。血清恢复标记 `restocked` 可由背包读取。
+- `hurt(100,{"type":"bullet","facing":"front"})` 评估减伤及免击退。`snapshot()` 的 immune 表示免击退，仍会受到伤害。重生、感染、使用解药分别用 `revive()`、`infect()`、`recover()`。2 秒使用完成后，背包可读取 `restocked`。开局的 `withSerum` 仅控制生命加成。
 - 独立实例自行调用 `advance(delta)`。武器自带的 `enemy` 由武器统一推进，使用 `activate_enemy()` 和 `enemy_evolve()` 即可。
+
+## 装备与目标选项
+
+六种常规体默认带变异血清。构造时传 `{"withSerum":false}` 查看基础生命。用 `rest(true)` 开始等待静止恢复，移动时调用 `rest(false)`。铁甲体 `crouched` 默认关闭，正面站立露腿。终极母体使用 `snapshot().rayAmmo` 和 `rayIn` 查看射线剩余和补充倒计时。历史依据和推算范围见配套资料表。
+
+```gdscript
+var gun = library.weapon("A127", "challenge", {"goldPieces":4, "goldProfile":"strong"})
+gun.gold_skill()
+gun.gold_pickup(true)
+print(gun.snapshot().gold)
+gun.gold_down()
+gun.gold_revive()
+```
+
+`goldProfile` 默认用 `strong`，也可传字符串 `"2016"`。只配当前黄金武器时取 `goldPieces=1`。逐槽指定可用 `goldIds` 数组，包含当前编号，同一栏位最多放一件。限期道具编号另列入 `temporary`，计算套装件数时将剔除。未传配装参数时沿用原有独立武器接口。战场急救的包需要拾取，传 `true` 交给队友。阵亡后需有免费次数才能复活。示例保留原弹量。
 
 ## 核验
 
 独立规则包的根目录含 project.godot，进入该目录后执行 `godot --headless --path . --script res://logic/example.gd`。示例使用 AK47 验证换弹到点扣备弹、魔龙骑士验证免耗弹、铁甲体验证盾的正反面、终极母体验证掩体。
 
-配套测试对 3,446 组输入的 13,236 个状态检查点进行数值和事件比较。基准来自同一项目的网页试算。相同输入得到一致结果，原作隐藏公式仍无法独立确认。请在规则包的 catalog 下查看 godot_logic.csv、gameplay.csv、functions.csv、damage.csv 和 mutants.csv。
+配套测试对 3,571 组输入的 14,036 个状态检查点进行数值和事件比较。基准来自同一项目的网页试算。相同输入得到一致结果，原作隐藏公式仍无法独立确认。请在规则包的 catalog 下查看 godot_logic.csv、gameplay.csv、functions.csv、damage.csv 和 mutants.csv。

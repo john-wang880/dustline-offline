@@ -3,7 +3,9 @@
 extends SceneTree
 const Weapon = preload("../integration/godot/logic/weapon_state.gd")
 const Mutation = preload("../integration/godot/logic/mutation_state.gd")
-const NAMES := {"activateEnemy":"activate_enemy","enemyEvolve":"enemy_evolve","finalStage":"final_stage"}
+const NAMES := {"activateEnemy":"activate_enemy","enemyEvolve":"enemy_evolve","finalStage":"final_stage",
+    "shieldType":"shield_type","enemyFactor":"enemy_factor",
+    "goldSkill":"gold_skill","goldPickup":"gold_pickup","goldDown":"gold_down","goldRevive":"gold_revive"}
 var data: Dictionary
 var cases := 0
 var samples := 0
@@ -66,6 +68,7 @@ func sample_state(unit: RefCounted) -> Dictionary:
     out["flight"] = b.flight
     out["inspect"] = b.inspect()
     out["estimate"] = [b.hit_value(false),b.hit_value(true),b.hit_value(false,0.63)]
+    out["shield"] = [b.shield_type(),b.shield_type(1),b.enemy_factor(),b.enemy_factor(true),b.enemy_factor(false,1)]
     out["energyLock"] = b.disarmed
     out["progress"] = [b.heat,b.kick,b.rate,b.load_time,b.vital,b.ally_until,b.slow_until]
     out["ink"] = b.markers.slice(-3)

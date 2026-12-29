@@ -3,16 +3,18 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 require('../web/strain.js');
+require('../web/gold.js');
 require('../web/mechanics.js');
 const data=require('../catalog/simulation.json');
 data.mutation=require('../catalog/mutation.json');
+data.gold=require('../catalog/gold.json');
 const {Bench,mods}=ArchivePlay;
 const sample=process.argv.includes('--sample');
 const to=fs.createWriteStream(process.argv[2]);
 const picks=new Set('A002 A019 A035 A060 A069 A078 A093 A097 A113 A117 A118 A120 A121 A124 A125 B036 B038 C032 C035 C038 D002 D010 D011 D016'.split(' '));
 let cases=0,steps=0,checkpoint=0;
 const snapshot=b=>({
-  ...b.snapshot(),aim:b.aim,speed:b.speed,flight:b.flight,inspect:b.inspect,
+  ...b.snapshot(),shield:[b.shieldType(),b.shieldType(1),b.enemyFactor(),b.enemyFactor(true),b.enemyFactor(false,1)],aim:b.aim,speed:b.speed,flight:b.flight,inspect:b.inspect,
   estimate:[b.hitValue(false),b.hitValue(true),b.hitValue(false,.63)],
   energyLock:b.disarmed,progress:[b.heat,b.kick,b.rate,b.loadTime,b.vital,b.allyUntil,b.slowUntil],
   ink:b.markers.slice(-3),events:b.trace.map(e=>[e.type,e.time,e.amount??null,e.bulletCount??null,e.hits??null])
@@ -78,5 +80,25 @@ for(const id of enemies){
     ['arm',2],['strike',{distance:22,wall:true}],1.32,['strike',{distance:22,hero:true}],.21,['hurt',90000],'revive',2.4,null,6]);
  run(id,'mutation',{},['use',2.6,null,4.2,null,'use',12.2,'use',1.2,'infect',15.01,'recover']);
 }
+for(const id of enemies){
+ run(id,'mutation',{withSerum:false,stationary:true,hp:31},[2.99,null,.01,null,.75,['hurt',18],1.36,['rest',false],3.21,null,['rest',true],5.6,null,32]);
+ run(id,'mutation',{},['infect',12,'infect',14.99,'recover',1.999,null,.001,null,1,null,1]);
+ run(id,'mutation',{},['infect',.4,'recover',1.27,['finalStage',43],1.89,null,'infect','recover',3]);
+ run(id,'mutation',{},['infect',.4,'recover',1.27,['hurt',85000,{type:'knife'}],2.15,null,'revive']);
+}
+for(const type of ['bullet','sniper','flame','bolt','frost','heroSword','heroBomb','knife']){
+ for(const crouched of [true,false])run('V005','mutation',{crouched},['use',...([0,1,2,3].flatMap(part=>[['hurt',443,{type,part}],.25,null]))]);
+}
+run('V008','mutation',{},[['arm',2],.03,...Array.from({length:31},(_,i)=>[['strike',{hero:true,distance:7,wall:i%2===0}],.32,...(i%5===0?[null]:[])]).flat(),null,['arm',3],1.78,null,27]);
+for(const id of ['A056','A078','A110','A097','B001'])for(const part of [0,1,2]){
+ run(id,'bio',{mutant:'V005',part,crouched:false,withSerum:false,stationary:true},
+    ['activateEnemy','down left',1.4,'up left',.31,null,3.21,null,['target',{crouched:true,withSerum:true}],'activateEnemy','down left',1.22,'up left',.41,null]);
+}
+for(const goldProfile of ['2016','strong'])for(const id of ['A127','A031','A057','A056','B006','C003','D009','A125','A002','A095']){
+  for(const goldPieces of [1,3,4]){
+    run(id,'challenge',{goldPieces,goldProfile,targets:3},['tap left',.23,'goldSkill',.13,null,'goldPickup',.2,'tap left',.4,null,'tap r',.11,'goldDown',null,'tap left','goldRevive',null,4,'tap q',.61,null,1,'tap left',17.1,'tap f',.2,['goldPickup',true],null]);
+  }
+}
+run('A127','challenge',{goldIds:['A127','B009','C011','D009'],temporary:['B009']},['tap f',['goldPickup',true],.2,'goldDown','goldRevive','goldDown','goldRevive','goldDown','goldRevive']);
 assert(cases>=(sample?200:3360));
 to.end(()=>console.log('PAIRS',cases,'operations',steps,'checkpoints',checkpoint));

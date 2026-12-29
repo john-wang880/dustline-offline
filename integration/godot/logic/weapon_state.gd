@@ -6,6 +6,7 @@ extends RefCounted
 signal event(data: Dictionary)
 
 const Mutation = preload("mutation_state.gd")
+const Gold = preload("gold_set.gd")
 const HP := {"match":100,"bio":2000,"challenge":1300,"mech":1950,"head":100,"chicken":100}
 const SKILLS := {"A097":"觉醒","A113":"龙威","A118":"狂热","A120":"能量风暴","A121":"暴怒","C035":"烈风"}
 const EPS := 0.0000001
@@ -76,6 +77,9 @@ var basic_hp := 1
 var mutant := ""
 var facing := "front"
 var late := false
+var with_serum := true
+var stationary := false
+var crouched := false
 var target_max := 1
 var hp := 1
 var disable_until := 0.0
@@ -94,6 +98,8 @@ var capacity: Array[int] = []
 var total_start := 0
 var enemy_start := 0.0
 var enemy: Mutation
+var gold: Gold
+var classic := false
 
 var buff: bool:
     get: return clock + EPS < bonus_until
@@ -101,9 +107,10 @@ var free_ammo: bool:
     get: return id == "A113" and buff
 var speed: float:
     get:
-        if buff and id == "A113" and challenge:
-            return 1.5
-        return 1.4 if buff and id == "A118" else 1.0
+        var pace := 1.5 if buff and id == "A113" and challenge else 1.4 if buff and id == "A118" else 1.0
+        if gold and gold.active > 0:
+            pace *= gold.effect.get("speed",1.0)
+        return pace * data.mutation.estimates.howlSpeed if clock + EPS < slow_until else pace
 var flight: Dictionary:
     get:
         var aid: bool = mech and (id == "A115" or options.get("road",false))
@@ -231,10 +238,17 @@ func _init(book: Dictionary, code: String, match_mode: String = "match", params:
     vital = int(params.get("health",65))
     kills_base = int(params.get("kills",0))
     basic_hp = maxi(1,int(params.get("hp",HP[mode])))
+    classic = params.get("goldProfile") == "2016"
+    if classic and id == "A127":
+        # Keep the shared timing table intact for other loadouts.
+        timing = timing.duplicate()
+        timing.reload = 2.44
+        timing.swap = 0.75
     var inv := stock(w,mode,params)
     max_ammo = inv.total
-    ammo = max_ammo
     reserve = inv.res
+    _configure_gold(params)
+    ammo = max_ammo
     extra = inv.special
     pieces = inv["set"]
     arms = [ceili(max_ammo*0.5),floori(max_ammo*0.5)]
@@ -244,14 +258,35 @@ func _init(book: Dictionary, code: String, match_mode: String = "match", params:
     if params.get("charged",false):
         prime()
 
+func _configure_gold(params: Dictionary) -> void:
+    if not data.get("gold") or (params.get("goldPieces") == null and params.get("goldIds") == null):
+        return
+    var profile := "2016" if classic else "strong"
+    var ids: Variant = params.get("goldIds")
+    if ids == null:
+        ids = Gold.loadout(data.gold,id,floori(params.goldPieces),profile)
+    if not ids is Array:
+        return
+    var temp: Variant = params.get("temporary")
+    var candidate := Gold.new(data.gold,ids,mode,{"profile":profile,"hp":vital,
+        "temporary":temp if temp != null else []})
+    if not candidate.error.is_empty() or id not in candidate.ids:
+        return
+    gold = candidate
+    var bonus := gold.stock(id)
+    max_ammo += int(bonus.extraPool)
+    reserve += int(bonus.extraReserve)
+
 func inspect() -> Dictionary:
     var pct := roundi(stats.head*100.0/stats.kills) if stats.kills else 0
+    var kept: bool = gold.stock(id).noDrop if gold else w.retained
     return {"kills":stats.kills,"headRate":pct,"damage":stats.damage,"blade":stats.blade,
-        "instant":stats.instant,"kept":w.retained,"stage":stage,"name":w.name}
+        "instant":stats.instant,"kept":kept,"stage":stage,"name":w.name}
 
 func clear_target() -> void:
     enemy_start = clock
-    enemy = Mutation.new(data.mutation,mutant,{"late":late}) if not mutant.is_empty() else null
+    enemy = Mutation.new(data.mutation,mutant,{"late":late,"withSerum":with_serum,
+        "stationary":stationary,"crouched":crouched}) if not mutant.is_empty() else null
     target_max = enemy.max_hp if enemy else basic_hp
     hp = target_max
     target_id += 1
@@ -263,11 +298,18 @@ func sync_enemy() -> void:
         hp = enemy.hp
         target_max = enemy.max_hp
 
-func enemy_factor(alternate: bool = false) -> float:
+func shield_type(power: float = 0.0) -> String:
+    match id:
+        "A056": return "bolt"
+        "A078": return "flame"
+        "A110" when power >= 0.9999: return "frost"
+    return "sniper" if w.kind == "sniper" else "bullet"
+
+func enemy_factor(alternate: bool = false, power: float = 0.0) -> float:
     if not enemy:
         return 1.0
-    var kind := "bomb" if thrown else "knife" if melee or alternate else "bullet"
-    return enemy.ratio(kind,"back" if behind else facing)
+    var kind := "bomb" if thrown else "knife" if melee or alternate else shield_type(power)
+    return enemy.ratio(kind,"back" if behind else facing,part)
 
 func activate_enemy() -> bool:
     if not enemy:
@@ -307,6 +349,9 @@ func target(params: Dictionary = {}) -> bool:
     mutant = params.get("mutant",mutant) if bio else ""
     facing = params.get("facing",facing)
     late = params.get("late",late)
+    with_serum = params.get("withSerum",with_serum)
+    stationary = params.get("stationary",stationary)
+    crouched = params.get("crouched",crouched)
     disable_until = 0
     slow_until = 0
     armor = params.get("armor",armor)
@@ -456,8 +501,8 @@ func impact(amount: float, caption: String, info: Dictionary = {}) -> int:
     var points := maxi(0,roundi(amount))
     if enemy:
         sync_enemy()
-        var kind := "knife" if info.get("blade") else "bomb" if thrown or caption.contains("爆炸") else "effect" if caption == "撕裂" else "bullet"
-        var hit := enemy.hurt(points,{"type":kind,"facing":"back" if behind else facing})
+        var kind := "knife" if info.get("blade") else "bomb" if thrown or caption.contains("爆炸") else "effect" if caption == "撕裂" else shield_type(info.get("power",0.0))
+        var hit := enemy.hurt(points,{"type":kind,"part":part,"facing":"back" if behind else facing})
         if not hit.is_empty():
             points = hit.loss
             if hit.blocked:
@@ -516,6 +561,8 @@ func hit_value(alt: bool = false, power: float = 0.0) -> int:
     if mode == "head" and index == 1:
         value *= 1.18
     if not melee and not alt and not thrown:
+        if gold and gold.active > 0:
+            value *= gold.effect.get("damage",1.0)
         var k := 0.025 if w.kind == "sniper" else 0.26 if w.pellets>1 else 0.16 if w.kind=="smg" else 0.09
         value *= 1.0 - k*distance
     return roundi(value)
@@ -671,7 +718,8 @@ func _explode() -> void:
         var seconds := 0.25 if behind else 2.2*falloff
         impact(0,"闪光",{"status":{"致盲":seconds},"count":targets})
         return
-    var fx := {"冻结":2.0,"减速":3.5} if id=="D016" and challenge else {"眩晕":1.15} if id in ["D009","D017"] else {}
+    var stun := id == "D017" or (id == "D009" and not classic)
+    var fx := {"冻结":2.0,"减速":3.5} if id=="D016" and challenge else {"眩晕":1.15} if stun else {}
     var points := hit_value()*falloff
     if id == "D011":
         impact(points*0.65,"第一响",{"count":targets})
@@ -680,6 +728,8 @@ func _explode() -> void:
         impact(points,"爆炸",{"count":targets,"status":fx})
 
 func _throw() -> bool:
+    if id == "D004" and not bio:
+        return _wait("变异手雷仅限变异模式")
     if not _spend():
         return _wait("已投出，可重置后再试")
     stats.shots += 1
@@ -795,7 +845,7 @@ func _projectile_hit(power: float, hits: int, pellets: int, tag: String, use_rag
         count = mini(targets,1+floori(power*3.02)+bonus)
         if count > 1:
             caption = "贯穿"
-    impact(points,caption,{"head":part==1,"count":count,"status":status})
+    impact(points,caption,{"head":part==1,"count":count,"status":status,"power":power})
     since_hit = clock
     if id == "A121" and not use_rage:
         _gain(34)
@@ -804,7 +854,65 @@ func _projectile_hit(power: float, hits: int, pellets: int, tag: String, use_rag
     if id == "A117" and count > 1:
         _record("honour","一击命中 %d 个目标" % count)
 
+func gold_skill() -> bool:
+    if not gold or not id.begins_with("A") or id not in gold.counted or not gold.skill or not challenge:
+        return _wait("需在挑战模式持有具备黄金技能的永久主武器")
+    if loading or disarmed or clock+EPS < ready_at:
+        return _wait()
+    var fx := gold.activate(targets)
+    if not fx.ok:
+        return _wait("当前已倒下" if fx.reason == "dead" else "黄金技能冷却中")
+    stats.skills += 1
+    _record("skill","%s · %d 级" % [gold.snapshot().label,gold.level])
+    if fx.damage and fx.targets:
+        impact(float(fx.damage)/fx.targets,"撼地震击",{"count":fx.targets,"status":{"击退":0.5}})
+    return true
+
+func gold_pickup(ally: bool = false) -> bool:
+    if not gold or not gold.alive:
+        return false
+    gold.hp = vital
+    var result := gold.pickup(ally)
+    if not result.ok:
+        return _wait("生命已满" if result.reason == "full" else "附近没有医疗包")
+    vital = gold.hp
+    _record("heal",("队友" if ally else "自身")+"拾取医疗包 · +%d" % result.healed)
+    return true
+
+func gold_down() -> bool:
+    if not gold:
+        return false
+    var result := gold.death(id)
+    if not result.ok:
+        return false
+    stop()
+    cancel_load()
+    events.clear()
+    burst = 0
+    pending = false
+    zoom = 0
+    spool = 0
+    charge_start = -1
+    attack_at = -1
+    bonus_until = 0
+    ally_until = 0
+    vital = 0
+    _record("down","阵亡 · "+("武器掉落" if result.dropped else "保留武器"))
+    return true
+
+func gold_revive() -> bool:
+    if not gold:
+        return false
+    var result := gold.respawn()
+    if not result.ok:
+        return _wait("没有可用的免费复活次数")
+    vital = result.hp
+    _record("revive","挑战复活 · 剩余 %d 次" % result.revives)
+    return true
+
 func skill() -> bool:
+    if gold and gold.skill and challenge and id.begins_with("A") and not w.fSkill:
+        return gold_skill()
     if not can_use or not w.fSkill:
         return _wait("该模式没有 F 技能")
     if loading or clock+EPS < ready_at:
@@ -891,6 +999,10 @@ func _alt() -> bool:
     return true
 
 func down(key: String = LEFT) -> bool:
+    if gold and not gold.alive:
+        return _wait("当前已倒下")
+    if key == LEFT and id == "D004" and not bio:
+        return _wait("变异手雷仅限变异模式")
     if disarmed and key in [LEFT,RIGHT,"r","f"]:
         return _wait("缠绕 · 主副武器暂时封锁")
     match key:
@@ -963,6 +1075,8 @@ func stop() -> void:
 
 func _tick(dt: float) -> void:
     var end := clock+dt
+    if gold and (gold.cooldown > 0 or gold.active > 0 or gold.pack > 0):
+        gold.advance(dt)
     if timing.spin:
         var warm := (held or right_held) and loading.is_empty()
         spool = clampf(spool+dt*(1.0 if warm else -2.6)/timing.spin,0,1)
@@ -1011,4 +1125,8 @@ func snapshot() -> Dictionary:
         var opponent := enemy.snapshot()
         opponent["id"] = enemy.id
         state["enemy"] = opponent
+    if gold:
+        var loadout := gold.snapshot()
+        loadout.hp = vital
+        state["gold"] = loadout
     return state

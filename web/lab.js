@@ -29,10 +29,100 @@
    }
    for(const [k,label] of Object.entries(modes))mode.add(new Option(label,k));
    for(const r of Object.values(data.mutation.strains))$('labStrain').add(new Option(r.term+' · '+r.health,r.id));
+   const slots=['A','B','C','D'];
+   const goldSets=slots.map((slot,i)=>{
+     const row=element('div','slot');
+     const sel=element('select');sel.id='goldSlot'+slot;
+     const temp=element('input');temp.id='goldTemp'+slot;temp.type='checkbox';
+     const which=['主武器','副武器','近战','投掷'][i];
+     sel.setAttribute('aria-label',which);
+     temp.setAttribute('aria-label',which+'限期');
+     const lock=element('label');lock.append(temp,'限期');
+     row.append(element('span','',which),sel,lock);$('goldEdit').append(row);
+     sel.onchange=()=>{temp.checked=false;reset()};
+     temp.onchange=()=>reset();
+     return {slot,sel,temp};
+   });
+   function goldSelection(id){
+     const preset=n('goldPieces'),profile=$('goldProfile').value;
+     const ids=[],temporary=[];
+     const auto=ArchiveGold.loadout(data.gold,id,preset<0?1:preset,profile);
+     const tier=data.gold.profiles[profile];
+     const counted=k=>data.gold.items[k]?.gold||tier.added.includes(k);
+     const custom=preset<0;
+     $('goldEdit').hidden=!custom;
+     for(const {slot,sel,temp} of goldSets){
+       const held=id.startsWith(slot);
+       const previous=sel.value;
+       const want=held?id:custom?previous:auto.find(k=>k.startsWith(slot));
+       sel.replaceChildren(new Option('空位',''));
+       for(const k of Object.keys(data.gold.items)){
+         if(!k.startsWith(slot)||k!==id&&!counted(k))continue;
+         sel.add(new Option(data.gold.items[k].name,k));
+       }
+       sel.disabled=held;sel.value=want||'';
+       if(!sel.value)sel.value='';
+       temp.disabled=!sel.value||!counted(sel.value);
+       if(temp.disabled||!custom||previous!==sel.value)temp.checked=false;
+       if(sel.value){
+         ids.push(sel.value);
+         if(temp.checked)temporary.push(sel.value);
+       }
+     }
+     return {goldIds:ids,goldProfile:profile,temporary};
+   }
+   function equipGold(){
+     const g=b.gold;if(!g)return;
+     const s=g.snapshot(),a=g.stock(b.id);
+     const hud=$('labGold');
+     hud.open=s.counted.includes(b.id)||s.pieces>1||n('goldPieces')===-1||hud.contains(document.activeElement);
+     setText('goldQuick',(b.classic?'2016':'增强')+'  /  '+s.pieces+' 件'+(s.skill?'  /  '+s.label+' '+s.level+' 级':''));
+     $('goldSlots').replaceChildren(...s.ids.map(uid=>{
+       const tag=element('span',s.counted.includes(uid)?'gilt':'',weapons[uid].name+(b.opts.temporary.includes(uid)?' · 限期':''));
+       tag.title=uid;return tag;
+     }));
+     const lines=[s.pieces+' 件黄金装备'];
+     if(a.extraReserve)lines.push('本枪备弹 +'+a.extraReserve);
+     if(a.extraPool)lines.push('弹池 +'+a.extraPool);
+     if(s.xpBonus)lines.push('经验 +'+s.xpBonus+'%');
+     if(a.noDrop)lines.push('阵亡保留');
+     if(s.trail)lines.push('装备幻影');
+     setText('goldBonus',lines.join(' · '));
+     const note=[b.classic?'采用 2016 年套装条件。':'增强档含后来的弹匣、经验、快切快换、眩晕和神弓计件变化。'];
+     if(s.pieces<n('goldPieces')&&n('goldPieces')>1)note.push('保留选中的武器，不能重复占用同一槽位。');
+     if(!b.ch&&s.skill)note.push('切到挑战模式可使用黄金主武器技能。');
+     if(s.skill&&!b.id.startsWith('A'))note.push('使用技能需要切换到对应的主武器。');
+     if(s.pieces)note.push('自动补齐按永久装备试算，技能倍率、持续与冷却未完整实测。');
+     if(n('goldPieces')===-1)note.push('正在试用的栏位已锁定，限期件不计入套装。');
+     setText('goldNote',note.join(''));
+   }
+   function goldPanel(){
+     const g=b.gold;if(!g||!$('labGold').open)return;
+     const s=g.snapshot(),a=b.id.startsWith('A')&&s.skill&&b.ch;
+     const live=['自身 '+b.vital,'队友 '+s.allyHP];
+     if(b.ch)live.push('复活 '+s.revives+' 次');
+     if(s.cooldown)live.push('冷却 '+time(s.cooldown));
+     if(s.pack)live.push('医疗包 '+time(s.pack));
+     if(s.active)live.push('生效 '+time(s.active));
+     if(s.speed!==1)live.push('速度 ×'+s.speed);
+     if(s.damage!==1)live.push('伤害 ×'+s.damage);
+     if(s.jump!==1)live.push('跳跃 ×'+s.jump);
+     setText('goldReport',live.join('  ·  '));
+     setText('goldCast',s.label+' · '+s.level+' 级');
+     $('goldCast').hidden=!a;$('goldCast').disabled=paused||!s.alive||!!s.cooldown||!!b.loading;
+     for(const id of ['goldAlly','goldSelf']){
+       $(id).hidden=!a||s.skill!=='aid';$(id).disabled=paused||!s.pack||!s.alive;
+     }
+     $('goldDown').hidden=!s.alive;$('goldDown').disabled=paused;
+     $('goldRevive').hidden=s.alive;$('goldRevive').disabled=paused||!s.canRevive;
+     setText('goldRevive',s.canRevive?'免费复活':'请重置武器');
+   }
    function opponent(){
      $('labMutant').hidden=!b.bio;
      const e=b.enemy;
-     $('labOpponent').hidden=!e;
+     $('labOptions').hidden=$('labOpponent').hidden=!e;
+     $('labSerum').parentElement.hidden=!e?.actor.gearBonus;
+     $('labCrouch').parentElement.hidden=e?.id!=='V005';
      $('labLate').disabled=!e||$('labStrain').value==='V008';
      $('labFace').disabled=!e||b.behind;
      if(!e)return;
@@ -53,24 +143,25 @@
      $('labAbility').disabled=paused||values.cooldown>0||!!e.transfer||e.id==='V005'&&!e.shield&&e.energy<.001;
      $('labEvolve').disabled=$('labFast').disabled=paused;
      const detail=['移速 ×'+fmt(values.speed)];
-     if(e.id==='V005')detail.push('盾能量 '+pct(values.energy),b.behind?'背身':$('labFace').selectedOptions[0].textContent);
+     if(values.restIn)detail.push('下次恢复 '+time(values.restIn));
+     if(e.id==='V005')detail.push(e.crouched?'蹲下':'站立','盾能量 '+pct(values.energy),b.behind?'背身':$('labFace').selectedOptions[0].textContent);
      if(e.id==='V006')detail.push('队友生命 '+values.allyHP,e.transfer?'准备传送':values.phase?'相位移动':'可碰撞');
      if(e.id==='V008')detail.push(values.weapon==='beam'?'射线已选':'近战已选');
      if(values.vision<1)detail.push('不透明度 '+pct(values.vision*100));
      if(values.status)detail.push('技能剩余 '+time(values.status));
      if(values.cooldown)detail.push('冷却 '+time(values.cooldown));
      if(b.disarmed)detail.push('主副武器封锁 '+time(b.disableUntil-b.clock));
-     if(b.clock<b.slowUntil)detail.push('受到减速 '+time(b.slowUntil-b.clock));
+     if(b.clock<b.slowUntil)detail.push('受到减速 '+time(b.slowUntil-b.clock)+' · 自身移速 ×'+fmt(b.speed));
      if(values.immune)detail.push('能量外壳 · 免击退');
-     if(b.enemyFactor()<1)detail.push('当前减伤 '+pct((1-b.enemyFactor())*100));
+     if(b.enemyFactor(false,b.charge)<1)detail.push('当前减伤 '+pct((1-b.enemyFactor(false,b.charge))*100));
      if(values.late)detail.push('终极时刻');
      setText('labEnemyState',detail.join('   ·   '));
-     setText('labEnemyNote',r.hpNote+' '+r.estimate+' 选择新目标会重置目标状态。');
+     setText('labEnemyNote',r.hpNote+' '+r.estimate+' 选择新目标或更换命中部位会重置目标状态。');
    }
    const tune=()=>{
      const w=b.w,s=b.score,d=w.origin,tm=b.tm,g=b.w.kind,k=b.bio?'m':b.armor?'a':'h';
      const replaced=b.charge>.999||b.combined;
-     const sig=[b.id,b.part,b.mode,b.armor,b.wall,b.behind,b.distance,b.combined,b.burstMode,b.zoom,Math.floor(b.charge*100),b.set,b.enemyFactor(),b.enemyFactor(true)].join('_');
+     const sig=[b.id,b.part,b.mode,b.armor,b.wall,b.behind,b.distance,b.combined,b.burstMode,b.zoom,Math.floor(b.charge*100),b.set,b.gold?.active?b.gold.effect.damage||1:1,b.enemyFactor(false,b.charge),b.enemyFactor(true)].join('_');
      if(sig===lastTuning)return;
      lastTuning=sig;
      const rows=[];
@@ -90,7 +181,7 @@
      if(!b.thrown)put('携带',s.mobility,w.scoreId===b.id);
      if(s.power)put('威力',s.power,w.scoreId===b.id);
      const reliable=d[k+b.part]&&!b.ch&&!b.wall&&!b.behind&&!b.distance&&!replaced&&!b.charge&&!b.w.moon&&b.mode!=='head';
-     put(b.melee?'轻击伤害':b.thrown?'中心伤害':'单次全中',Math.round(b.hitValue(false,b.charge)*b.enemyFactor()),!!reliable&&!b.thrown&&b.enemyFactor()===1);
+     put(b.melee?'轻击伤害':b.thrown?'中心伤害':'单次全中',Math.round(b.hitValue(false,b.charge)*b.enemyFactor(false,b.charge)),!!reliable&&!b.thrown&&b.enemyFactor(false,b.charge)===1);
      if(w.dmg.alt)put(b.melee?'重击伤害':'近战伤害',Math.round(b.hitValue(true)*b.enemyFactor(true)),b.enemyFactor(true)===1&&!!(d[(b.bio?'altM':b.armor?'altA':'alt')+b.part]&&!b.behind&&!b.ch));
      if(w.pellets>1)put('单次弹丸',w.pellets,!!d.pellets);
      $('labTuning').replaceChildren(...rows);
@@ -106,6 +197,10 @@
      };
      link(w.panelUrl?'图鉴属性':'武器记录',w.panelUrl||w.refUrl);
      for(const ref of w.refs){const r=data.sources[ref];link(r.date,r.url,r.title)}
+     if(b.gold?.pieces){
+       link('套装记录','https://news.4399.com/gonglue/ssjj/yxgl/wq/664081.html');
+       if(!b.classic)link('后期改动','https://games.sina.com.cn/w/y/2017-06-13/fyfzhpq6855881.shtml');
+     }
    };
    function scatter(){
      ctx.clearRect(0,0,440,440);ctx.save();ctx.translate(220,210);ctx.lineWidth=1.5;
@@ -205,6 +300,8 @@
        bar=100*(now-b.loading.at)/(b.loading.until-b.loading.at);
      }else if(b.ready>now){status='切换中 · '+time(b.ready-now)}
      else if(!b.ammo&&!b.melee&&!b.free&&!b.rageMode&&b.extra<=0)status=b.reserve?'按 R 装填':'已用尽 · 重置后再试';
+     if(b.id==='D004'&&!b.bio)status='仅限变异模式';
+     if(b.gold&&!b.gold.alive)status=b.gold.revives?'阵亡 · 可免费复活':'阵亡 · 需重置';
      if(paused)status='暂停 · '+status;
      setText('labState',status);setText('labCharge',extra);
      $('labTimer').style.width=pct(bar);
@@ -221,7 +318,7 @@
      $('labRight').classList.toggle('held',b.rHeld);
      $('labCock').setAttribute('aria-pressed',String(b.rHeld));
      if(!b.melee&&!b.thrown)setText('rText',b.loading?'装填中':'换弹');
-     opponent();scatter();tune();
+     opponent();goldPanel();scatter();tune();
    }
 
 
@@ -234,21 +331,23 @@
      lastTime=now;loopId=requestAnimationFrame(frame);
    }
    function state(){
-     return {mutant:$('labStrain').value,facing:$('labFace').value,late:bool('labLate'),part:n('labPart'),distance:n('labDistance'),targets:n('labCount'),armor:bool('labArmor'),
+     return {mutant:$('labStrain').value,facing:$('labFace').value,late:bool('labLate'),withSerum:bool('labSerum'),stationary:bool('labRest'),crouched:bool('labCrouch'),part:n('labPart'),distance:n('labDistance'),targets:n('labCount'),armor:bool('labArmor'),
        wall:bool('labWall'),moving:bool('labMoving'),behind:bool('labBack'),ideal:bool('labIdeal')};
    }
    function reset(){
      if(b)b.stop();
      const uid=select.value,w=summary(uid);
      b=new Bench(data,uid,tmode(),{...state(),magazine:bool('labMag'),bioMag:bool('labBio'),
-       set:n('labSet'),thunder:n('labThunder'),kills:n('labTier'),road:bool('labRoad')});
+       ...goldSelection(uid),set:n('labSet'),thunder:n('labThunder'),kills:n('labTier'),road:bool('labRoad')});
      previewTo=0;stage='';lastEvent=-1;lastPaint=-1;lastTuning='';inspect=false;paused=false;
      setText('labPause','暂停');$('labPause').setAttribute('aria-pressed','false');
      setText('leftText',w.primary);setText('rightText',w.altName);
-     setText('rText',uid==='C035'?'切换形态':'换弹');setText('fText',w.fSkill||'技能');
+     const golden=b.ch&&uid.startsWith('A')&&b.gold?.skill?b.gold.snapshot().label:'';
+     setText('rText',uid==='C035'?'切换形态':'换弹');setText('fText',w.fSkill||golden||'技能');
+     equipGold();
      $('labR').disabled=uid!=='C035'&&!b.loadTime;
      $('labRight').disabled=w.secondary==='none';
-     $('labF').disabled=!b.canUse||!w.fSkill;
+     $('labF').disabled=(!b.canUse||!w.fSkill)&&!golden;
      $('labPrime').hidden=!b.canUse;
      $('labWarn').hidden=w.secondary!=='parry'||!b.ch;
      $('labDual').hidden=!b.leftRight;
@@ -323,13 +422,22 @@
    $('labPause').onclick=()=>pause(!paused);
    $('labReset').onclick=reset;
    $('labTarget').onclick=()=>{b.target(state());b.markers=[];b.log('setup','已重置目标');paint(true)};
-   for(const id of ['labStrain','labLate'])$(id).onchange=()=>{
+   $('labCrouch').onchange=()=>{b.crouched=bool('labCrouch');if(b.enemy)b.enemy.crouched=b.crouched;paint(true)};
+   $('labRest').onchange=()=>{b.stationary=bool('labRest');if(b.enemy)b.enemy.rest(b.stationary);paint(true)};
+   for(const id of ['labStrain','labLate','labSerum'])$(id).onchange=()=>{
+     for(const o of $('labStrain').options){
+       const item=data.mutation.strains[o.value];
+       if(item)o.textContent=item.term+' · '+(bool('labSerum')?item.health:item.baseHealth);
+     }
      b.target(state());b.markers=[];b.log('setup','已选择 '+(b.enemy?.actor.term||'基础靶'));paint(true);
    };
    $('labFace').onchange=()=>{b.facing=$('labFace').value;paint(true)};
    $('labAbility').onclick=()=>{if(change()){b.activateEnemy();paint(true)}};
    $('labEvolve').onclick=()=>{if(change()){b.enemyEvolve();paint(true)}};
    $('labFast').onclick=()=>{if(change()){b.stop();b.advance(1);lastTime=performance.now();paint(true)}};
+   $('labGold').ontoggle=()=>{if(b)goldPanel()};
+   for(const [id,fn] of Object.entries({goldCast:()=>b.goldSkill(),goldSelf:()=>b.goldPickup(),goldAlly:()=>b.goldPickup(true),goldDown:()=>b.goldDown(),goldRevive:()=>b.goldRevive()}))
+     $(id).onclick=()=>{if(change()){fn();paint(true)}};
    $('labPrime').onclick=()=>{if(change()){b.prime();paint(true)}};
    $('labWarn').onclick=()=>{if(change()){b.incoming(1.1);paint(true)}};
    $('labExport').onclick=()=>{
@@ -340,7 +448,7 @@
      setTimeout(()=>URL.revokeObjectURL(link.href),2000);
    };
    $('labClose').onclick=()=>modal.close();
-   for(const id of ['labWeapon','labMode','labMag','labBio','labThunder','labSet','labTier','labRoad'])$(id).onchange=reset;
+   for(const id of ['labWeapon','labMode','goldProfile','goldPieces','labMag','labBio','labThunder','labSet','labTier','labRoad'])$(id).onchange=reset;
    for(const id of ['labPart','labDistance','labCount','labArmor','labWall','labMoving','labBack','labIdeal'])$(id).onchange=()=>{
      b.target(state());b.markers=[];lastTuning='';paint(true);
    };
@@ -364,11 +472,11 @@
      const uid=data.variants[id]||id;
      if(!weapons[uid])return;
      select.value=uid;
-     mode.value=['A118','A120','A113','A097','A110','A125','C035','C038','C025','C026','C028','C029','D016'].includes(uid)?'challenge':
+     mode.value=data.gold.items[uid].skill?'challenge':uid==='D004'?'bio':['A118','A120','A113','A097','A110','A125','C035','C038','C025','C026','C028','C029','D016'].includes(uid)?'challenge':
        ['A115','A121'].includes(uid)?'mech':weapons[uid].moon?'bio':'match';
      $('labCount').value='1';$('labPart').value='0';$('labDistance').value='0';
-     for(const i of modal.querySelectorAll('input[type=checkbox]'))i.checked=i.id==='labIdeal';
-     for(const s of ['labThunder','labTier','labSet','labStrain','labFace'])$(s).selectedIndex=0;
+     for(const i of modal.querySelectorAll('input[type=checkbox]'))i.checked=i.id==='labIdeal'||i.id==='labSerum';
+     for(const s of ['labThunder','labTier','labSet','labStrain','labFace','goldPieces','goldProfile'])$(s).selectedIndex=0;
      if(shown&&shown[0]==='H'&&+shown.slice(1)>=4)$('labTier').selectedIndex=((+shown.slice(1)-4)%3)+1;
      $('labGear').open=false;
      if(!modal.open)modal.showModal();

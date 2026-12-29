@@ -125,8 +125,8 @@ A123,巴雷特荣耀,狙击枪,单发,切换瞄准倍率,换弹,无,右键进入
 A124,暗月双鱼,冲锋枪,左手开火,右手开火,换弹,无,左右独立开火，齐射同时消耗两发。 暗月套装 2 件加一个备用弹匣，3 件触发灰烬，4 件提升暗月双鱼的变异伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/708819.html
 A125,皓月神弓,弓弩,蓄力后松开,切换箭头,换弹,无,蓄力提高伤害与穿透。挑战可切换冰霜箭，满蓄必定触发范围暴击和冻结。阵亡不掉落。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/708845.html
 A126,RPK暗星,机枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/wuqi/wq/713734.html
-A127,黄金AK47,步枪,按住连发,刺刀,换弹,无,近战与快速换弹。现行图鉴另列黄金步枪急救，时期未核实，单列备注。,,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
-A128,黄金M4A1,步枪,按住连发,枪托,换弹,无,近战与快速换弹。现行图鉴另列黄金步枪急救，时期未核实，单列备注。,694163 / 685341,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
+A127,黄金AK47,步枪,按住连发,刺刀,换弹,无,刺刀，挑战可用战场急救。增强档加入 2017 年的快速切枪、快速换弹。,,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
+A128,黄金M4A1,步枪,按住连发,枪托,换弹,无,枪托近战与快速换弹，挑战可用战场急救。,694163 / 685341,https://news.4399.com/gonglue/ssjj/gonggao/344067.html
 A129,AK12悟空,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,593719 / 593719_2,https://news.4399.com/gonglue/ssjj/xinwen/595752.html
 A130,M14EBR悟空,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,620099,https://news.4399.com/gonglue/ssjj/xinwen/617790.html
 A131,AR15炫彩,步枪,按住连发,无独立副动作,换弹,无,按类别基础规则试算。,,https://news.4399.com/gonglue/ssjj/xinwen/620322.html
@@ -223,12 +223,12 @@ C040,纪念版尼泊尔,近战武器,轻击,重击,无,无,轻击与重击分开
 D001,高爆手雷,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/311388.html
 D002,闪光弹,投掷武器,松开投掷,无独立副动作,无,无,对面向爆点的模拟目标遮蔽视野，不造成伤害。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/311389.html
 D003,手雷,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/311390.html
-D004,变异手雷,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/348987.html
+D004,变异手雷,投掷武器,松开投掷,无独立副动作,无,无,仅限变异模式使用，爆炸伤害随距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/348987.html
 D005,幻彩高爆手雷,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/348991.html
 D006,糖果高爆,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/390437.html
 D007,白银高爆手雷,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/399568.html
 D008,甜心高爆,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/411106.html
-D009,黄金高爆,投掷武器,松开投掷,无独立副动作,无,无,命中时附带短暂眩晕。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/423274.html
+D009,黄金高爆,投掷武器,松开投掷,无独立副动作,无,无,增强档采用 2017 年新增的命中眩晕，2016 档仅爆炸。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/423274.html
 D010,南瓜高爆,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/443771.html
 D011,双响炮,投掷武器,松开投掷,无独立副动作,无,无,连续产生两次爆炸，依次结算。,488707,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/483486.html
 D012,愚人高爆,投掷武器,松开投掷,无独立副动作,无,无,按爆点距离衰减。,,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/499688.html

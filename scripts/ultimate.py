@@ -291,12 +291,12 @@ def build(path,selection):
     sc.frame_end=660
     sc['资料范围']='2016 年的六种常规体与两种母体状态，独立造型与动作'
     heads=['终极变异   /   2016.12','','用空格播放。00 场景将同类动作的起止对齐，用来观察八种体型和动作的差异。'
-           ,'F 110 观察戒备姿势，F 461 对照各自主技能。F 539 起的血清仅适用于六种常规体，两种母体保持原位。'
+           ,'F 110 观察戒备姿势，F 461 对照各自主技能。F 539 起的解药仅适用于六种常规体，两种母体保持原位。'
            ,'用顶部场景列表选择 V001–V008，进入对应的独立骨架和原始时间线。镜头 05 看面部，06 看完整技能。'
            ,'同屏场景与单体场景共用骨架数据、网格和动作。编辑时请留意共享数据。'
            ,'场景内的照明、配色和角色独立设计。游戏名称只供索引。参考表中的估计与公开记录已区分。','']
     for key,(a,b) in SPANS['V004'].items():
-        title={'fade':'技能同屏','heavy':'重击','light':'轻击','serum':'常规体血清'}.get(key,LABELS[key])
+        title={'fade':'技能同屏','heavy':'重击','light':'轻击','serum':'常规体解药'}.get(key,LABELS[key])
         sc.timeline_markers.new(title,frame=a)
     sc.timeline_markers.new('技能展示帧',frame=461);sc.timeline_markers.new('站姿对照',frame=110)
     data={}
