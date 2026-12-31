@@ -68,11 +68,21 @@ static func switch(h,label,key,choices,selected,x,y,w,locked=false):
 		elif i>0 and selected!=choices[i-1]: h.rect(xx-1,y+15,1,18,EDGE)
 		h.txt(b,xx+(each-2)*.5,y+22,20,Color("241813") if on else LITE,.5)
 
+static func option(h,key,x,y,w,label,on,tint):
+	var over=h.button(key,x,y,w,40)
+	panel(h,x,y,w,40,HOT if over else Color("173844") if on else PANEL,DIM,tint if over else Color(tint,.45) if on else EDGE,6.)
+	h.icon("shield" if key=="block" else "gear",x+21,y+20,tint if on else COOL,.65)
+	h.txt(label,x+41,y+19,16,LITE if on or over else COOL)
+	var track=Rect2(x+w-54,y+11,39,18)
+	h.cut(track.position.x,track.position.y,track.size.x,track.size.y,Color(tint,.32) if on else EDGE,6.)
+	h.draw_circle(Vector2(x+w-(25 if on else 44),y+20),6.,tint if on else COOL)
+	return over
+
 static func room(h,g):
 	var width=h.width
 	var height=h.height
 	var x=roundf(clampf(width*.049,54.,131.))
-	var y=roundf(height*.5-301.)
+	var y=roundf(height*.5-319.)
 	var w=472.
 	var mid=x+241
 	var half=231.
@@ -120,30 +130,34 @@ static func room(h,g):
 			h.line(xx+202,by+37,xx+213,by+24,GOLD,2.4)
 	var hint="每局 3 分钟，最后 45 秒按 E 变身，变异体自动强化。" if g.ultimate else "每局 3 分钟，攻击力满 250% 后按 E 变身英雄。"
 	if short_game: hint="4 人防守，%d 人进攻，按 E 变身。"%[g.series.size-4]
-	h.txt(hint,x+3,by+89,16,h.TEXT)
-	switch(h,"人数","players_",g.series.SIZES,g.series.size,x,by+116,half)
-	switch(h,"回合","rounds_",g.series.LENGTHS,g.series.length,mid,by+116,half,short_game)
-	value(h,"team",x,by+174,half,"阵营",["人类","母体","随机"][g.initial_team])
-	value(h,"claw_rule",mid,by+174,half,"感染","一爪感染" if g.lethal_claws else "常规")
-	if g.ultimate: value(h,"period",x,by+230,half,"时段","最后 45 秒" if short_game else "完整回合")
+	var serum_hover=option(h,"block",x,by+315,half,"个人防抓血清",g.block_enabled,FROST)
+	var learning=option(h,"learn",mid,by+315,half,"人机本地学习",g.pursuit_model.enabled,GOLD)
+	if serum_hover: hint="仅限本人，每回合抵挡一次爪击。切换背包不能补充。"
+	if learning: hint="追击时学习走位，已采集 %d 次。只在本机保存。"%(g.pursuit_model.counts[0]+g.pursuit_model.counts[1])
+	fit(h,hint,x+3,by+84,16,w-6,FROST if serum_hover else GOLD if learning else h.TEXT)
+	switch(h,"人数","players_",g.series.SIZES,g.series.size,x,by+104,half)
+	switch(h,"回合","rounds_",g.series.LENGTHS,g.series.length,mid,by+104,half,short_game)
+	value(h,"team",x,by+157,half,"阵营",["人类","母体","随机"][g.initial_team])
+	value(h,"claw_rule",mid,by+157,half,"感染","一爪感染" if g.lethal_claws else "常规")
+	if g.ultimate: value(h,"period",x,by+209,half,"时段","最后 45 秒" if short_game else "完整回合")
 	else:
-		panel(h,x,by+230,half,46,PANEL,DIM)
-		h.txt("母体将在 15 秒后变身",x+16,by+252,16,COOL)
-	value(h,"locker",mid,by+230,half,"背包 %d"%(g.bag+1),Kit.LABELS[g.primary])
-	switch(h,"队友武器","bot_",g.series.TIERS,g.series.TIERS[g.series.arsenal],x,by+287,w)
+		panel(h,x,by+209,half,46,PANEL,DIM)
+		h.txt("母体将在 15 秒后变身",x+16,by+231,16,COOL)
+	value(h,"locker",mid,by+209,half,"背包 %d"%(g.bag+1),Kit.LABELS[g.primary])
+	switch(h,"队友武器","bot_",g.series.TIERS,g.series.TIERS[g.series.arsenal],x,by+261,w)
 	var main_width=231 if g.has_drills else 316
-	primary(h,"play","开始战斗",x,by+352,main_width,70)
+	primary(h,"play","开始战斗",x,by+367,main_width,70)
 	var sx=x+main_width+10
 	var sw=110.5 if g.has_drills else 146.
 	for id in (["train","duel"] if g.has_drills else ["duel"]):
-		var hot=h.button(id,sx,by+352,sw,70)
-		panel(h,sx,by+352,sw,70,HOT if hot else PANEL,DIM,GOLD if hot else EDGE)
-		h.txt("跳箱练习" if id=="train" else "刀战特训",sx+sw*.5,by+376,19,LITE,.5)
-		h.txt("重刀迎击" if id=="duel" else ("%d 条路线"%g.courses().size()),sx+sw*.5,by+401,14,GOLD if hot else COOL,.5)
+		var hot=h.button(id,sx,by+367,sw,70)
+		panel(h,sx,by+367,sw,70,HOT if hot else PANEL,DIM,GOLD if hot else EDGE)
+		h.txt("跳箱练习" if id=="train" else "刀战特训",sx+sw*.5,by+391,19,LITE,.5)
+		h.txt("重刀迎击" if id=="duel" else ("%d 条路线"%g.courses().size()),sx+sw*.5,by+416,14,GOLD if hot else COOL,.5)
 		sx+=sw+10
 	for op in [["help","keys","操作说明",0],["settings","gear","游戏设置",168],["exit","exit","退出游戏",336]]:
 		var xx=x+op[3]+3
-		var yy=by+456
+		var yy=by+471
 		var tint=COOL if not h.button(op[0],xx-4,yy-20,130,42) else GOLD
 		h.icon(op[1],xx+13,yy,tint,.88)
 		h.txt(op[2],xx+36,yy-1,17,tint)
@@ -167,12 +181,15 @@ static func clock(h,g,cx):
 		h.txt("%02d"%count,cx+122*side,32,23,LITE,.5)
 		var order=0
 		for f in g.fighters:
-			if f.infected!=enemy: continue
+			if f.eliminated or f.infected!=enemy: continue
 			var sx=cx+side*(148+posmod(order,8)*7.)
 			var sy=25+floori(order/8.)*10
 			if f.respawn<=0.: h.rect(sx-2,sy,4,7,GOLD if f==g.player else tone)
 			else: h.draw_rect(Rect2(sx-2,sy,4,7),Color(tone,.49),false,1.)
 			order+=1
+	if g.out_count>0:
+		panel(h,cx+78,57,123,26,Color("331f24e6"),DIM,Color(EMBER,.28),5.)
+		h.txt("刀杀出局   %02d"%g.out_count,cx+139,69,14,GOLD,.5)
 	panel(h,cx-70,6,140,63,upper,DIM,rim,11)
 	var stage="第 %d / %d 回合"%[g.series.number,g.series.limit] if g.series.limit>1 else "终局练习"
 	if g.strain.trial: stage="技能试用"

@@ -105,10 +105,11 @@ func run():
 	check(target.hp==800. and g.windup>0.,"heavy hit waits for downswing")
 	g._local(.31)
 	check(g.heavy and g.melee_length>.5 and g.last_damage==800,"heavy melee swing")
-	check(target.respawn>0. and g.player.stats[0]>0,"knife and mutant respawn timer")
+	check(target.respawn>0. and g.player.stats[0]>0,"knife and mutant elimination")
 	target.respawn=.01
 	await frames(2)
-	check(target.hp>0 and target.respawn<=0,"respawn completed")
+	check(target.hp<=0 and target.eliminated and target.respawn>0,"no revival after slash")
+	target.change(true)
 	g.player.hp=24
 	g.power()
 	check(g.boost>0 and g.player.hp>24,"human healing skill")

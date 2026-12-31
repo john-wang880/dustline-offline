@@ -22,7 +22,6 @@ func _session(lane:int,reaction:int,release:int,attack:int):
 	step(84)
 	var valid=mode.waiting and coach.phase==coach.RUN and mode.attacking and enemy.tactics.shots==0
 	tap(KEY_F)
-	hold(KEY_SHIFT,true)
 	hold(KEY_W,true)
 	var hop=-1
 	var lift=-1
@@ -35,11 +34,10 @@ func _session(lane:int,reaction:int,release:int,attack:int):
 		var message=mode.hint(g)
 		if hop<0 and message=="空格起跳": hop=tick+reaction
 		if tick==hop: tap(KEY_SPACE)
-		if lift<0 and message=="松开前进和疾跑": lift=tick+release
+		if lift<0 and message=="松开前进键": lift=tick+release
 		if tick==lift:
 			forecast=coach.prediction
 			hold(KEY_W,false)
-			hold(KEY_SHIFT,false)
 		if lift>0 and tick>lift:
 			_track(enemy)
 			if attack>=0 and strike<0 and message=="右键重爪": strike=tick+attack
@@ -53,7 +51,6 @@ func _session(lane:int,reaction:int,release:int,attack:int):
 			if landed: landings+=1
 			break
 		if mode.captures>0 or p.respawn>0.:break
-	hold(KEY_SHIFT,false)
 	hold(KEY_W,false)
 	if attack>=0:
 		verdict=strike>lift and p.stats[1]==1 and mode.captures==1 and enemy.infected and p.respawn<=0.
@@ -74,12 +71,10 @@ func _deviate(i):
 	tap(KEY_T)
 	step(22)
 	tap(KEY_F)
-	hold(KEY_SHIFT,true)
 	hold(KEY_W,true)
 	step(13)
 	tap(KEY_SPACE)
 	step(21)
-	hold(KEY_SHIFT,false)
 	hold(KEY_W,false)
 	check(g.intercept.first_jump>0. and coach.phase==coach.AIR,"air state")
 	g.yaw+=PI

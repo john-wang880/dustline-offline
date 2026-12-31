@@ -193,14 +193,14 @@ func hint(g):
 		var progress=(p.position-entry).dot(direction)
 		if first_jump>0. and landing<=0.:
 			if g.clock-first_jump<(g.frontier.LEAPS[station].release/60.-.025 if g.frontier else .25): return "保持方向"
-			if p.velocity.y> -3.: return "松开前进和疾跑"
+			if p.velocity.y> -3.: return "松开前进键"
 			return "瞄准守卫    右键重爪"
 		if p.position.distance_to(perch)<3.72: return "瞄准守卫    右键重爪"
 		if first_jump>0. or p.position.y<entry.y-.30: return "沿梯子追击，或按 T 试跳"
 		if g.city and station==1 and progress>-.94 and p.run_time<=0.: return "先按 S 后退一步，再停稳"
-		if p.run_time<=0.: return "按 F 疾袭，再按住 Shift + W"
+		if p.run_time<=0.: return "按 F 疾袭，再按住 W"
 		if progress>(-.42 if g.city and station==1 else 1.05): return "空格起跳"
-		return "按住 Shift + W 助跑"
+		return "按住 W 助跑"
 	if g.weapon!=2: return "按 3 切刀"
 	if g.melee>0.: return ""
 	var dive=other.pounce
@@ -218,7 +218,7 @@ func draw(h,g):
 	h.txt("阵亡  %02d"%turnovers if attacking else "失守  %02d"%g.defeats,cx+91,32,18,h.WHITE)
 	var prompt=hint(g)
 	if prompt!="":
-		var strong=prompt in ["右键重击","空格起跳","松开前进和疾跑","右键重爪"]
+		var strong=prompt in ["右键重击","空格起跳","松开前进键","右键重爪"]
 		h.cut(cx-193,68,386,40,h.GOLD if strong else h.PLATE,7)
 		h.txt(prompt,cx,87,18,h.INK if strong else h.WHITE,.5)
 	if hints and not attacking and g.weapon==2: meter.draw(h,g,120)

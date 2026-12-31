@@ -34,6 +34,8 @@ func run():
 		p.position.x-=.91
 		g.strike(a,p,10.,false,"spore")
 		check(not p.infected and p.hp==90.,"ranged damage unaffected")
+		apply_attack(a,p)
+		check(not p.infected and p.hp==90. and not g.block_ready,"personal serum absorbs the first real claw hit")
 		p.change(false,true,true)
 		p.protection=0.
 		apply_attack(a,p)
@@ -58,6 +60,7 @@ func run():
 	check(not p.infected and g.defeats==0 and p.hp==47.,"training keeps its hit windows")
 	g.go_menu()
 	g.hud.activate("claw_rule")
+	g.hud.activate("block")
 	g.start()
 	await physics_frame
 	p=g.player

@@ -150,7 +150,7 @@ func draw(h,g):
 	var hint=lane[2+g.initial_team] if g.initial_team!=2 else "开局随机分配阵营。金色箭头从母体指向人类守点。"
 	if g.frontier:
 		if high:
-			hint=["留意飞扑，瞄准母体，用右键重刀迎击。","按 E 狂化，按 F 疾袭。Shift + W 助跑后按空格。","金色箭头为飞扑方向。按 J 可先单独练习。"][g.initial_team]
+			hint=["留意飞扑，瞄准母体，用右键重刀迎击。","按 E 狂化，按 F 疾袭。W 助跑后按空格。","金色箭头为飞扑方向。按 J 可先单独练习。"][g.initial_team]
 		var route=h.button("entry",r,y+474,334,44)
 		h.rect(r,y+474,334,44,HOVER if route else ROW)
 		h.txt("V   进攻路线",r+16,y+495,16,h.TEXT)

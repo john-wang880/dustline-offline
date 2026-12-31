@@ -51,6 +51,7 @@ var escape=preload("res://escape.gd").new()
 var pounce=preload("res://pounce.gd").new()
 var pursuit=preload("res://pursuit.gd").new()
 var tactics=preload("res://hero_tactics.gd").new()
+var eliminated:=false
 var respawn := 0.0:
 	set(value):
 		respawn=value
@@ -163,6 +164,7 @@ func promote():
 		game.tell("进化成功   终极母体   2 双束射线   3 利爪" if ascended else "进化成功   成为母体",1.9)
 
 func role():
+	if eliminated: return "本回合出局"
 	if hero: return "人类英雄"
 	if not infected: return "人类守卫"
 	if alpha: return "终极母体" if ascended else "变异母体"
@@ -190,6 +192,8 @@ func reset_motion(keep_jump:bool=false):
 	if not keep_jump and tuck_ratio>0.: _set_tuck(1.,false,has_footing())
 
 func change(mut:bool,leader:bool=false,final_form:bool=false):
+	eliminated=false
+	collision_layer=2
 	_form+=1
 	_claw_target=null
 	squad.reset()
@@ -372,6 +376,11 @@ func tick(dt:float):
 	special=game.after_tick(special,dt)
 	run_time=game.after_tick(run_time,dt)
 	guard_time=game.after_tick(guard_time,dt)
+	if eliminated:
+		# Preserve the fall animation. A positive value also keeps the actor
+		# out of every target query, even after the body fades from view.
+		respawn=maxf(1.,respawn-dt)
+		return
 	if respawn>0:
 		respawn=game.after_tick(respawn,dt)
 		if is_zero_approx(respawn):
@@ -394,7 +403,6 @@ func tick(dt:float):
 		reload_time=maxf(0.,reload_time-dt)
 		if reload_time<=0.: ammo=game.Kit.GUNS[gun].stock
 	if not infected and id==0: game.survival+=dt
-	if id!=0 and squad.treatment(self,dt): return
 	if id!=0 and can_promote(): promote()
 	if id!=0 and not game.ultimate and not game.duel and not infected and not hero and squad.damage_scale>=2.5:
 		evolve()
@@ -614,6 +622,12 @@ func _plan():
 		var rank=dist+(0. if clear else 9.)
 		if not infected and not hero and not game.duel: rank=squad.motive(other,dist)
 		if other==game.player and infected: rank*=.88
+		if infected and not game.duel and clear and dist>CLAW_RANGE:
+			if other.protection>.26: rank+=3.8
+			elif dist<14.:
+				if not other.hero and other.hp<=claw_damage(false): rank-=minf(1.5,dist*.24)
+				var loading=game.reload_time if other==game.player else other.reload_time
+				if loading>0.: rank-=.75
 		# At a fork two visible guards can keep trading places in the
 		# nearest-target ranking. Prefer the current chase unless a target
 		# is clearly closer. Smoke and a new victim in reach take priority.
@@ -641,7 +655,7 @@ func _plan():
 		approach={}
 		pursuit.clear()
 		return
-	think=randf_range(.18,.32)
+	think=randf_range(.18,.32) if game.duel else (randf_range(.112,.162) if aim else randf_range(.17,.265))
 	if infected: squad.hunt(self)
 	# Some attackers take a direct ladder shortcut while the rest flank via ramps.
 	if not climbing:
@@ -792,10 +806,14 @@ func _bot(dt:float):
 				rush()
 			if cooldown<=0 and dist<CLAW_RANGE and game.clear(position+UP*1.25,foe.upper(1.04)):
 				attack=CLAW_LENGTH
-				cooldown=.94
+				cooldown=.94 if game.duel else (.82 if alpha else .86)
 				_claw_target=foe
 				_claw_form=foe._form
 				_claw_face=face if not face.is_zero_approx() else -basis.z
+				if not game.duel and not squad.predicted.is_zero_approx() and dist>.9:
+					# Choose an angle now, then commit. No aim correction during wind-up.
+					var ahead=(squad.predicted*CLAW_HIT).limit_length(.45)
+					_claw_face=(delta*MASK_XZ+ahead).normalized()
 				if foe==game.player:
 					var cue=game.steps.placement(game,self)
 					game.sfx.play("claw",.38,cue.y,cue.z)

@@ -26,10 +26,8 @@ var goal=-1
 var routes=0
 var routes_started=0
 var drift=Vector3.ZERO
-var cures=0
-var serum=0.
-var injection=0.
-var consider=0.
+var observation={}
+var predicted=Vector3.ZERO
 
 func reset():
 	tag_time=-20.
@@ -47,9 +45,8 @@ func reset():
 	last_route=0.
 	goal=-1
 	drift=Vector3.ZERO
-	serum=0.
-	injection=0.
-	consider=0.
+	observation.clear()
+	predicted=Vector3.ZERO
 
 func motive(actor,distance:float):
 	# Prioritise a threat already charging a nearby teammate, then finish
@@ -151,19 +148,26 @@ func _stop(f):
 
 func hunt(f):
 	drift=Vector3.ZERO
+	predicted=Vector3.ZERO
 	var actor=f.foe
 	var g=f.game
 	if g.duel or not g.phased or actor==null or f.climbing or f.pursuit.timer>0.:
+		observation.clear()
 		_stop(f)
 		return
 	var delta=actor.position-f.position
 	var flat=delta*FLAT
 	var length=flat.length()
+	if f.aim and length>.25 and length<18. and g.pursuit_model.enabled and g.sightline(f.upper(1.42),actor.upper()):
+		predicted=g.pursuit_model.lead(actor,flat.normalized().cross(UP),observation,f.time_alive)
+	else:
+		observation.clear()
 	if f.aim and absf(delta.y)<1.5 and length<8. and f.has_footing():
 		# Intercept a moving survivor rather than chasing a stale position.
 		# A wall or a gap invalidates the lead before the turn starts.
 		var side=(actor.velocity*FLAT).slide(flat.normalized())
-		var advance_by=(side*clampf(length*.087,.08,.53)).limit_length(2.18)
+		if not observation.is_empty(): side=side.lerp(predicted,.76)
+		var advance_by=(side*clampf(length*.103,.12,.59)).limit_length(2.36)
 		var angle=(flat+advance_by).normalized()
 		drift=angle if side.length()>1.3 and _room(f,angle,1.2) else Vector3.ZERO
 	if crossing:
@@ -212,6 +216,11 @@ func hunt(f):
 		if gap<1.62: continue
 		var cover=not g.clear(actor.upper(1.33),pos+UP*1.09)
 		var weight=(2.43 if cover else .13)+.56*sign_side-.085*(total-cost)
+		# Leave a lane clear for a second attacker. Punish bunching even
+		# when several bots spot the same protected corner.
+		for mate in g.fighters:
+			if mate==f or not mate.infected or mate.respawn>0. or not mate.squad.crossing: continue
+			weight-=3.4*(1.-smoothstep(1.,5.,mate.squad.flank.distance_to(pos)))
 		if weight>best:
 			choice=pos
 			best=weight
@@ -227,39 +236,3 @@ func hunt(f):
 func angle_in(face:Vector3,distance:float):
 	if not drift.is_zero_approx() and distance>1.96 and face.dot(drift)>.79: return drift
 	return face
-
-func infection(f):
-	if not f.game.ultimate or f.game.finale or f.game.duel or f.respawn>0.: return
-	serum=f.game.SERUM_TIME
-	consider=3.+.31*(f.id%6)
-
-func treatment(f,dt:float):
-	var g=f.game
-	if not g.ultimate or g.finale or not f.infected:
-		serum=0.
-		injection=0.
-		return false
-	if injection>0.:
-		injection=g.after_tick(injection,dt)
-		if injection<=0.:
-			f.redeploy()
-			cures+=1
-			var cue=g.steps.placement(g,f)
-			if cue.x>.045: g.sfx.play("heal",.52*cue.x,cue.y,cue.z)
-		else:
-			f.simulate(dt,Vector3.ZERO,0.,false)
-		return true
-	if serum<=0.: return false
-	serum=maxf(0.,serum-dt)
-	consider-=dt
-	if consider>0. or serum<=0. or not f.has_footing() or f.stunned>0.: return false
-	consider=.67
-	# Defectors use the same finite serum and two-second channel as the
-	# player. Do not abandon the last opposing team or a jump in flight.
-	if f._claw_target or f.pounce.state or f.pursuit.timer>0. or f.climbing: return false
-	if g.mutants<=g.humans or g.humans<=0 or f.alpha: return false
-	if (f.id+g.series.number)%3!=0 and f.hp>f.max_hp*.29: return false
-	serum=0.
-	f.run_time=0.
-	injection=g.INJECTION_TIME
-	return true

@@ -10,10 +10,12 @@ const TRANSFER={
 	"quarry":[[23,10,10,23],[13,24],[36,52,7]],
 	"harbor":[[37,48,42,24],[34,51,9,18],[37,42]]}
 
-func _stroke(frames:int,tuck:bool=false,fast:bool=false):
+func _stroke(frames:int,tuck:bool=false,impulse:float=0.):
 	hold(KEY_W,true)
-	if fast: hold(KEY_SHIFT,true)
 	step(frames)
+	# At normal pace the first platform safely catches a straight jump.
+	# A forward knockback at takeoff still tests the overshoot diagnosis.
+	if impulse>0.: g.player.push=Vector3.FORWARD.rotated(UP,g.yaw)*impulse
 	tap(KEY_SPACE)
 	step(5)
 	if tuck: hold(KEY_CTRL,true)
@@ -21,15 +23,14 @@ func _stroke(frames:int,tuck:bool=false,fast:bool=false):
 		step()
 		if g.player.has_footing() or g.trial.failed: break
 	if tuck: hold(KEY_CTRL,false)
-	if fast: hold(KEY_SHIFT,false)
 	hold(KEY_W,false)
 	step(8)
 
-func _miss(route:int,frames:int,turn:float,fast:bool,reason:String,amount:float):
+func _miss(route:int,frames:int,turn:float,reason:String,amount:float,impulse:float=0.):
 	g.start(true,route)
 	step(12)
 	g.yaw+=turn
-	_stroke(frames,false,fast)
+	_stroke(frames,false,impulse)
 	var t=g.trial
 	var trace=t.trace
 	check(t.failed and trace.kind==reason and t.can_retry(g),"%s report %s at %s"%[reason,t.message,g.player.position])
@@ -131,12 +132,12 @@ func run():
 	g.set_process(false)
 	g.set_physics_process(false)
 	await _sync_navigation()
-	_miss(8,26,0.,false,"low",.131)
-	_miss(3,5,0.,false,"short",.49)
-	_miss(3,27,0.,true,"over",.41)
-	_miss(4,20,.24,true,"left",1.18)
-	_miss(4,12,-.495,false,"right",.59)
-	_miss(3,40,0.,false,"walk",0.)
+	_miss(8,26,0.,"low",.131)
+	_miss(3,5,0.,"short",.49)
+	_miss(3,27,0.,"over",.6076,11.)
+	_miss(4,19,.4,"left",.271)
+	_miss(4,12,-.495,"right",.59)
+	_miss(3,40,0.,"walk",0.)
 	await _all_starts("city")
 	_second()
 	_circuit()

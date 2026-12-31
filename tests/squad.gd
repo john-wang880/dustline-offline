@@ -98,7 +98,6 @@ func coordination():
 func serum():
 	var f=g.fighters[2]
 	var victim=g.fighters[3]
-	var enemy=g.fighters[4]
 	g.ultimate=true
 	g.finale=false
 	g.mutants=10
@@ -108,30 +107,11 @@ func serum():
 	victim.protection=0.
 	f.hp=1.
 	g.strike(f,victim,200.,false,"claws")
-	check(f.hp==f.max_hp and f.squad.serum==15.,"successful infection gives a charge and full health")
-	var before=f.position
-	f.squad.treatment(f,5.)
-	check(f.infected and f.squad.injection==2. and f.squad.serum==0.,"consume earned charge")
-	f.squad.treatment(f,1.99)
-	check(f.infected,"injection does not resolve early")
-	f.squad.treatment(f,.02)
-	check(not f.infected and f.protection>0. and f.position.distance_to(before)>2.,"safe random redeployment after serum")
-	floor_actor(f,Vector3(1.,.01,1.),true)
-	f.squad.infection(f)
-	f.squad.treatment(f,5.)
-	g.finale=true
-	f.squad.treatment(f,DT)
-	check(f.infected and f.squad.injection==0. and f.squad.serum==0.,"no injection in finale")
-	g.finale=false
-	f.squad.infection(f)
-	f.squad.treatment(f,5.)
-	enemy.change(false)
-	g.strike(enemy,f,1e5,false,enemy.gun)
-	f.tick(g.respawn_delay+.01)
-	check(f.infected and f.squad.injection==0. and f.squad.serum==0.,"death cancels injection")
+	check(f.hp==f.max_hp and victim.infected and f.stats[1]>0,"bot infection restores health")
+	check(g.serum==0. and g.block_ready,"AI cannot take or consume personal serum")
+	for i in 360: f.tick(DT)
+	check(f.infected and not f.returning,"bot stays infected")
 	g.ultimate=false
-	f.squad.infection(f)
-	check(f.squad.serum==0.,"no serum in standard mutation")
 
 func run():
 	g.set_process(false)

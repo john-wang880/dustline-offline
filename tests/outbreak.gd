@@ -74,11 +74,17 @@ func revivals():
 	check(changed and g.outbreak.recent.size()==2,"do not always reuse one reserve")
 	a.protection=0.
 	g.strike(h,a,5000.,false,"knife")
-	check(a.respawn==4. and g.knife_kills==1,"knife finish starts four-second timer")
+	check(a.eliminated and g.knife_kills==1,"knife finish eliminates a mutant")
+	a.tick(90.)
+	check(a.respawn>0. and a.hp<=0. and a.collision_layer==0,"no late respawn or collision")
+	a.change(true)
+	a.protection=0.
+	g.strike(h,a,1e5,false,g.primary)
+	check(not a.eliminated and a.respawn==4.,"guns retain four-second respawn")
 	a.tick(3.99)
 	check(a.respawn>0.,"timer cannot expire early")
 	a.tick(.011)
-	check(a.respawn==0. and a.infected and a.hp==a.max_hp and a.protection>1.,"full protected revival after a knife kill")
+	check(a.respawn==0. and a.infected and a.hp==a.max_hp and a.protection>1.,"full protected revival after a gun kill")
 	g.strike(h,a,5000.,false,"knife")
 	check(a.hp==a.max_hp and a.respawn==0.,"revival cannot be instantly farmed")
 

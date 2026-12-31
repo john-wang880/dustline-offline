@@ -48,7 +48,7 @@ func fail(what):
 func _physics_process(_dt):
 	if g.player==null: return false
 	frames+=1
-	if frames>10810 or g.fighters.size()!=g.series.size or g.humans+g.mutants!=g.series.size:
+	if frames>10810 or g.fighters.size()!=g.series.size or g.humans+g.mutants+g.out_count!=g.series.size:
 		fail("incomplete round or wrong team size")
 		return false
 	if g.phased:
@@ -74,6 +74,10 @@ func _physics_process(_dt):
 		round_index+=1
 		if round_index==SEEDS.size():
 			print("Finished ",round_index," rounds, ",finale_count," finales, ",revivals," respawns")
+			print("Local pursuit samples ",g.pursuit_model.counts," weights ",g.pursuit_model.weights)
+			if g.pursuit_model.counts[1]<=0:
+				fail("no pursuit observations during play")
+				return false
 			quit()
 		else: load_round()
 	return false

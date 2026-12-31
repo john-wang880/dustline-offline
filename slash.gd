@@ -13,7 +13,7 @@ const WASH := """
 <path fill="#ffbd35" d="M54 91Q88 40 141 42Q93 47 54 91ZM166 197Q208 182 229 151Q217 183 166 197ZM33 163L122 123L81 146ZM193 112L292 81L242 101Z"/>
 <path fill="#230909" d="M55 82Q89 31 163 27Q105 22 55 82ZM209 202L244 157L220 194ZM26 112L44 101L41 110ZM242 55L255 47L254 53L245 58ZM81 193L99 202L86 201Z"/>
 """
-const DURATION := .86
+const DURATION := 1.8
 static var _dot: Texture2D
 static var _ink: Texture2D
 static var _halo: GradientTexture2D
@@ -134,6 +134,35 @@ static func _cut(hud,t:float,level:int) -> void:
 	_glint(hud,_edge(head),(27.+25.*split)*flare,shine)
 
 
+# Two counter-sweeping, tapered arcs frame the brushwork. The long hold
+# stays below the sight line, with one glint as the outer edge cools.
+static func _rim(hud,t:float,alpha:float,level:int):
+	var kick:=1.-smoothstep(.0,.31,t)
+	var cool:=smoothstep(.24,1.24,t)
+	var r:=1.+.32*kick+.022*level
+	for sign_side in [-1.,1.]:
+		var start:=(-2.89 if sign_side<0 else .25)-.46*kick+.14*cool
+		var prev:=Vector2.ZERO
+		for i in 25:
+			var u:=i/24.
+			var a:=start+u*2.32
+			var point:=Vector2(cos(a)*102.,sin(a)*67.)*r
+			point.y-=point.x*.23
+			if i>0:
+				var taper:=sin(PI*(u-.02))
+				hud.draw_line(prev,point,Color(.25,.031,.021,alpha*.92),taper*8.+1.,true)
+				hud.draw_line(prev,point,Color(1.,.31+.42*u,.07,alpha*.95),taper*4.+.3,true)
+				if i>7: hud.draw_line(prev,point,Color(1.,.94,.63,alpha*.85),taper*1.4+.22,true)
+			prev=point
+		_glint(hud,prev,14.+kick*16.,alpha*(.35+kick*.6))
+	for i in 15:
+		var phase:=fposmod(t*(.49+.061*(i%4))+i*.317,1.)
+		var side:=1. if i%2 else -1.
+		var pos:=Vector2(side*(79.+(i*19%58)+16.*phase),36.-94.*phase+(i*29%47)-side*23.)
+		var power:=sin(phase*PI)*alpha
+		_sprite(hud,_dot,pos,Vector2.ONE*(1.7+float(i%3)),power,Color("ffbb55"))
+		if i%4==0: _glint(hud,pos,9.,.73*power)
+
 static func draw(hud,center:Vector2,elapsed:float,combo:int,custom:Texture2D=null) -> void:
 	if elapsed<0. or elapsed>=DURATION: return
 	var t:=elapsed
@@ -144,14 +173,16 @@ static func draw(hud,center:Vector2,elapsed:float,combo:int,custom:Texture2D=nul
 	var stamp:=smoothstep(.0,.062,t)*(1.-smoothstep(.062,.126,t))
 	var press:=smoothstep(.061,.12,t)*(1.-smoothstep(.12,.18,t))
 	var heat:=smoothstep(0.,.072,t)*(1.-smoothstep(.072,.185,t))
-	var leave:=smoothstep(.64,DURATION,t)
+	var leave:=smoothstep(1.42,DURATION,t)
 	var fade:=1.-leave
-	var p:=center+Vector2(-2.-7.*wind+11.*leave,159.+4.*wind+3.*press+6.*leave)*unit
+	var p:=center+Vector2(-2.-7.*wind+11.*leave,153.+4.*wind+3.*press+8.*leave)*unit
 	hud.draw_set_transform(p,0.,Vector2.ONE*unit)
 	_sprite(hud,_halo,Vector2.ZERO,Vector2(322,166),fade*(.19+.79*heat))
 	var scale:=(1.+.26*wind+.145*stamp-.052*press)*(1.+.024*level)*(1.-.145*leave)
-	if not custom: _sprite(hud,_ink,Vector2(2.,-1.),Vector2(225,147)*scale,fade*.91)
-	hud.draw_set_transform(p,0.,Vector2.ONE*unit*.82)
+	if not custom:
+		_sprite(hud,_ink,Vector2(2.,-1.),Vector2(254,165)*scale,fade*.96)
+		_rim(hud,t,fade*smoothstep(0.,.105,t),level)
+	hud.draw_set_transform(p,0.,Vector2.ONE*unit*.93)
 	_cut(hud,t,level)
 	_fragments(hud,t,level)
 	hud.draw_set_transform(p,-.096*wind,Vector2.ONE*unit)
@@ -160,7 +191,10 @@ static func draw(hud,center:Vector2,elapsed:float,combo:int,custom:Texture2D=nul
 		size*=minf(186./size.x,124./size.y)
 		_sprite(hud,custom,Vector2.ZERO,size*scale,fade)
 	else:
-		_sprite(hud,FINISH,Vector2.ZERO,Vector2.ONE*161.*scale,fade)
+		_sprite(hud,FINISH,Vector2(3.,6.),Vector2.ONE*184.*scale,fade*.91,Color("1d080b"))
+		_sprite(hud,FINISH,Vector2.ZERO,Vector2.ONE*181.*scale,fade)
+		var echo:=smoothstep(.49,.84,t)
+		_glint(hud,Vector2(-59.+119.*echo,29.-69.*echo)*scale,18.,sin(PI*echo)*fade)
 		var sweep:=smoothstep(.094,.33,t)
 		var glint_at:=Vector2(-65.+124.*sweep,48.-56.*sweep)
 		_glint(hud,glint_at*scale,21.+6.*level,sin(PI*sweep))
@@ -168,7 +202,7 @@ static func draw(hud,center:Vector2,elapsed:float,combo:int,custom:Texture2D=nul
 	if combo>=2:
 		# The count belongs only to blade finishes. Leave the upper sight
 		# and the lower ability strip clear at every supported resolution.
-		var origin:=p+Vector2(78.-10.*press,34.)*unit
+		var origin:=p+Vector2(91.-10.*press,38.)*unit
 		hud.draw_set_transform(origin,-.11,Vector2.ONE*unit*(1.+.16*stamp))
 		var w:=61. if combo<10 else 76.
 		hud.cut(-14,-14,w,30,Color(.09,.025,.019,.93*fade),9)

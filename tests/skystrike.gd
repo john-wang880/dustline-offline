@@ -24,7 +24,6 @@ func cross_hall(runup:int,brake:int,angle:float=0.,dash:bool=true,change:bool=tr
 	local(7)
 	if dash: tap(KEY_F)
 	hold(KEY_W,true)
-	hold(KEY_SHIFT,true)
 	local(runup)
 	var src=p.position
 	tap(KEY_SPACE)
@@ -34,12 +33,10 @@ func cross_hall(runup:int,brake:int,angle:float=0.,dash:bool=true,change:bool=tr
 	for i in 87:
 		if i==brake:
 			hold(KEY_W,false)
-			hold(KEY_SHIFT,false)
 		local()
 		up=up or p.launched
 		high=maxf(high,p.position.y)
 		if i>35 and p.has_footing() and landing==Vector3.ZERO:landing=p.position
-	hold(KEY_SHIFT,false)
 	hold(KEY_W,false)
 	var ok=absf(p.position.y-5.50)<.08 and p.has_footing() and p.position.distance_to(g.Astral.PALACE_POST)<3.65
 	var touched=landing.distance_to(g.Astral.PALACE_POST)<3.3
@@ -64,7 +61,9 @@ func run():
 			await physics_frame
 	check(cross_hall(22,21)[1]<.1,"too late after leaving the edge")
 	await physics_frame
-	check(cross_hall(13,21,0.,false)[1]<.1,"no rush cannot bridge the full gap")
+	var slow=cross_hall(13,21,0.,false)
+	# At walking pace the mother lands on the lower awning, below the roof.
+	check(not slow[0] and absf(slow[1]-2.78)<.08,"without rush the lower ledge catches the jump")
 	await physics_frame
 	check(cross_hall(13,21,0.,true,false)[1]<.1,"unevolved mother cannot use this line")
 	print(checks," checks, ",failures," failures")

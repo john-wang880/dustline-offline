@@ -83,14 +83,12 @@ func _attack(at:int):
 		hold(KEY_S,false)
 		step(8)
 	tap(KEY_F)
-	hold(KEY_SHIFT,true)
 	hold(KEY_W,true)
 	step(13)
 	tap(KEY_SPACE)
 	var landing=Vector3.ZERO
 	for n in 116:
 		if n==16:
-			hold(KEY_SHIFT,false)
 			hold(KEY_W,false)
 		if n==34:
 			var r=f.position+UP*1.26-g._eye()

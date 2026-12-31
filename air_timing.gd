@@ -63,9 +63,9 @@ func read(g,attempt):
 		if absf(across)>.79 or along< -1.85 or along>3.4:
 			advice="偏离起点    T 重来"
 		elif p.run_time<=0.:
-			advice="按 F 疾袭，再按住 Shift + W" if p.special<=0. else "疾袭冷却中    T 重来"
+			advice="按 F 疾袭，再按住 W" if p.special<=0. else "疾袭冷却中    T 重来"
 		elif along<MIN_RUN or p.velocity.dot(axis)<7.:
-			advice="按住 Shift + W 助跑"
+			advice="按住 W 助跑"
 		elif along<=MAX_RUN:
 			advice="空格起跳"
 			active=true
@@ -90,7 +90,7 @@ func read(g,attempt):
 	var near=p.position.distance_to(target.position)
 	var held=Input.is_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_W)
 	if held and along>=brake:
-		advice="松开前进和疾跑"
+		advice="松开前进键"
 		active=true
 		return
 	if along<brake-.035:

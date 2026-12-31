@@ -134,7 +134,7 @@ func _blade():
 	check(h.connects==count+2 and h.slays==old+1 and b.respawn==4.,"single arc catches two exposed targets")
 	check(a.merit()>=score+40 and g.knife_kills==0 and g.attack_percent==100,"score remains local to the sword user")
 	b.tick(4.01)
-	check(b.hp>0. and b.infected and b.protection>1. and b.respawn<=0.,"revival after AI slash")
+	check(b.hp<=0. and b.infected and b.eliminated and b.respawn>0.,"AI slash eliminates for the round")
 
 func _rush(distance:float,velocity:Vector3,behind:bool=false):
 	_setup(distance)

@@ -37,14 +37,12 @@ func run():
 			check(g.coach.elapsed==63,"paused demo clock")
 			g.resume()
 			hold(KEY_D,true)
-			hold(KEY_SHIFT,true)
 			tap(KEY_B)
 			tap(KEY_1)
 			for j in (1560 if g.circuit.active else 700):
 				if g.coach.rest>0: break
 				step()
 			hold(KEY_D,false)
-			hold(KEY_SHIFT,false)
 			check(g.progress==course.heights.size() and not g.trial.failed,"completed "+course.title+" at "+str(g.player.position))
 			check(g.weapon==2 and not g.trial.faster and not g.options.has_section_key("time_trials",g.trial.key),"no record for "+course.title)
 			step(83)

@@ -76,6 +76,16 @@ var outpost=preload("res://outpost.gd").new()
 var circuit=preload("res://skyline.gd").new()
 var rush_drill=false
 var lethal_claws=false
+# The personal blocker is spent once per round, independent of a mutant's
+# renewable antidote. A loadout swap or redeployment never refills it.
+var block_enabled=true
+var block_ready=false
+var blocked_at=-20.
+var cures_this_round=0
+var out_count=0
+var watching=-1
+var end_at=-20.
+var pursuit_model=preload("res://pursuit_model.gd").new()
 var cuts_stopped=0
 var launch_gap=-1.
 var last_claw=-10.
@@ -227,6 +237,8 @@ func _ready():
 		reticle=options.get_value("aim","color",0)
 		ultimate=options.get_value("game","ultimate",true)
 		lethal_claws=options.get_value("game","lethal_claws",false)
+		block_enabled=options.get_value("game","personal_serum",true)==true
+		pursuit_model.read(options)
 		classic_rotary=options.get_value("gear","classic_rotary",false)==true
 		low_football=options.get_value("gear","low_football",false)==true
 		bags=Kit.read_bags(options.get_value("gear","bags",Kit.BASES))
@@ -321,6 +333,8 @@ func apply_options():
 	options.set_value("game","strain_boost",strain.enhanced)
 	options.set_value("game","ultimate",ultimate)
 	options.set_value("game","lethal_claws",lethal_claws)
+	options.set_value("game","personal_serum",block_enabled)
+	pursuit_model.write(options)
 	options.set_value("gear","low_football",low_football)
 	options.set_value("gear","classic_rotary",classic_rotary)
 	options.set_value("gear","bags",bags)
@@ -495,7 +509,13 @@ func _arm_sentry():
 	guard._bend=guard._tilt
 	guard.animate(t,0.,0.,0.,0.)
 
+func store_training():
+	if prefs_path=="" or not pursuit_model.dirty: return
+	pursuit_model.write(options)
+	if options.save(prefs_path)==OK: pursuit_model.dirty=false
+
 func go_menu():
+	store_training()
 	series.begin(false)
 	state="menu"
 	final_start.active=false
@@ -584,6 +604,12 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	bob=0.
 	cleanup()
 	duel=sparring
+	watching=-1
+	out_count=0
+	end_at=-20.
+	block_ready=block_enabled and not training and not sparring
+	blocked_at=-20.
+	cures_this_round=0
 	intercept.active=aerial and duel and high_routes and ultimate
 	outpost.begin(self,holding,retry)
 	circuit.begin(self)
@@ -849,6 +875,12 @@ func _input(event):
 	if state!="active":
 		hud.menu_input(event)
 		return
+	if player.eliminated:
+		if event is InputEventMouseButton and event.pressed:
+			watch_next(-1 if event.button_index in [MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_WHEEL_UP] else 1)
+		elif event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE,KEY_LEFT,KEY_RIGHT]:
+			watch_next(-1 if event.keycode==KEY_LEFT else 1)
+		return
 	if intercept.active and event is InputEventKey and event.pressed and not event.echo:
 		if intercept.action(self,event.physical_keycode): return
 	if intercept.active and intercept.reset_delay>0.: return
@@ -1065,6 +1097,9 @@ func use_action():
 		player.evolve()
 		tell("母体狂化    2 双束射线    3 利爪" if player.infected else "英雄觉醒    1 利刃    2 英雄剑    V 切换")
 	elif ultimate and not finale and serum>0 and player.infected and cure_time<=0.:
+		if remain<=FINAL_WINDOW+INJECTION_TIME:
+			tell("即将进入终局   注射时间不足",1.)
+			return
 		strain.cancel(self)
 		cure_time=INJECTION_TIME
 		serum=0.
@@ -1119,7 +1154,33 @@ func sight_pose() -> Transform3D:
 	var roll=(sin(clock*54)*blast_kick*.022-.018*player.hurt)*weight+(sin(bob*.5)*.006*movement+lean)*anim
 	return Transform3D(Basis.from_euler(Vector3(clampf(pitch+shake,-1.535,1.535),yaw+kickback.offset.y,roll)),target)
 
+func watch_next(step:int):
+	for i in fighters.size():
+		watching=posmod(watching+step,fighters.size())
+		var f=fighters[watching]
+		if f!=player and f.infected and f.respawn<=0.: return
+	watching=-1
+
+func _observe():
+	arms.visible=false
+	hands.visible=false
+	cam.fov=68.
+	if watching<0 or fighters[watching].respawn>0. or not fighters[watching].infected:
+		watch_next(1)
+	if watching<0: return
+	var f=fighters[watching]
+	var pivot=f.upper(1.46)
+	var axis=f.basis.z
+	var eye=pivot+axis*3.05+UP*1.24
+	var wall=ray(pivot,eye)
+	if wall: eye=wall.position.lerp(pivot,.13)
+	cam.global_position=eye
+	cam.look_at(pivot-axis*2.1-UP*.23,UP)
+
 func _camera(dt:float):
+	if player.eliminated:
+		_observe()
+		return
 	var movement=clampf(Vector2(player.velocity.x,player.velocity.z).length()*.21,0.,1.)
 	# Only the weapon lags behind a mouse turn. The aiming ray stays centred.
 	var weight=1. if motion else 0.
@@ -1236,14 +1297,19 @@ func _physics_process(dt):
 	_local(dt)
 	_update_items(dt)
 	humans=0
+	out_count=0
 	for f in fighters:
-		if not f.infected: humans+=1
-	mutants=fighters.size()-humans
-	if humans==0 or remain<=0:
+		if f.eliminated: out_count+=1
+		elif not f.infected: humans+=1
+	mutants=fighters.size()-humans-out_count
+	# A mutant waiting for an ordinary respawn is still on its team.
+	if humans==0 or remain<=0 or (phased and mutants==0):
 		human_win=humans>0
 		win=human_win!=player.infected
 		state="end"
+		end_at=t
 		series.finish(self)
+		store_training()
 		sfx.play("win" if win else "lose")
 		_input_mode(false)
 
@@ -1266,6 +1332,7 @@ func _local(dt):
 		cure_time=after_tick(cure_time,dt)
 		if cure_time<=0:
 			cured=true
+			cures_this_round+=1
 			player.redeploy()
 			face_exit()
 			full_ammo()
@@ -1285,8 +1352,8 @@ func _local(dt):
 		forward=0.
 		jump_held=false
 	var dir=Vector3(sideways,0,forward).normalized().rotated(UP,yaw)
-	var low=player.has_footing() and (tuck or player.tuck_ratio>.2) and not jump_held
-	var running=not coach.running and not low and Input.is_key_pressed(KEY_SHIFT) and dir.length_squared()>0 and not fire and not zoom and aux.stab<=0. and not aux.trigger
+	# Shift has no movement binding. The mother's F jump still has its run-up.
+	var running=player.alpha and player.ascended and player.run_time>0. and forward<0. and not tuck
 	sprint=move_toward(sprint,1. if running else 0.,dt*5.)
 	ads=move_toward(ads,1. if zoom and weapon<2 and not ballistics.split(self) and reload_time<=0 else 0.,dt*6.)
 	var pace=[Fighter.RIFLE_PACE,5.55,6.28,preload("res://pounce.gd").CLAW_PACE,5.86,5.75][weapon]*(1. if practice or duel else ballistics.speed(weapon_id()))
@@ -1630,6 +1697,16 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		sfx.play("shield",.81,.0,1.38)
 		tell("一闪   反击强化",.8)
 		return
+	if source=="claws" and a.infected and amount>0. and not practice and not duel:
+		if b==player and block_ready:
+			block_ready=false
+			blocked_at=clock
+			sfx.play("shield",.83,0.,1.12)
+			sparks(b.upper(1.12),Color("5ef6d9"))
+			tell("防抓血清生效   已抵挡本次爪击",1.5)
+			return
+		if a==player and ultimate and not finale and a.respawn<=0. and cure_time<=0.:
+			serum=SERUM_TIME
 	# Use the source of a confirmed hit. An airborne projectile can outlive
 	# its shooter changing sides, and must never inherit a claw's infection.
 	if lethal_claws and (not duel or circuit.active) and not practice and a.infected and source=="claws" and not b.hero:
@@ -1712,7 +1789,15 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	if b.hp>0: return
 	if b.infected:
 		if intercept.active: intercept.stop(self,b)
+		b.eliminated=not duel and not practice and not strain.trial and (is_blade or source=="hero_cut")
 		b.respawn=respawn_delay
+		if b.eliminated:
+			b.velocity=Vector3.ZERO
+			b.collision_layer=0
+			if b==player:
+				fire=false
+				zoom=false
+				watch_next(1)
 		if b==player:
 			strain.cancel(self)
 			edge.pending=0
@@ -1749,7 +1834,6 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		b.change(true)
 		a.hp=a.max_hp
 		a.stats[1]+=1
-		if a!=player: a.squad.infection(a)
 		if ultimate and not a.alpha:
 			a.infections=mini(a.infections+1,Fighter.PROMOTION_TARGET)
 			if a==player and a.can_promote(): tell("感染达到三人   按 X 进化为母体",2.)
@@ -1760,7 +1844,11 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 func stamp_age() -> float:
 	# Six 60 Hz ticks may undershoot the exact audio cue by a few ulps.
 	var age=clock-slash_time-Blade.STAMP_DELAY
+	if state=="end": age+=maxf(0.,t-end_at)
 	return 0. if absf(age)<1.e-8 else age
+
+func finishing():
+	return state=="end" and clock-slash_time<.35 and stamp_age()<preload("res://slash.gd").DURATION
 
 func reward(action,via,critical=false,blade_finish=false):
 	combo=combo+1 if clock-last_kill<4.2 else 1

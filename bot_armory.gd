@@ -32,7 +32,8 @@ static func shot(g,a,b,dist:float):
 	var direction=start.direction_to(target)
 	var lateral=absf(b.velocity.dot(direction.cross(Vector3.UP)))
 	a.squad.track(b)
-	var success=randf()<minf(.92,chance(id,dist,lateral)+.103*a.squad.focus)
+	var pressure=0. if g.duel else (.043+.024*g.series.arsenal)*clampf(1.36-dist*.025,.38,1.)
+	var success=randf()<minf(.93,chance(id,dist,lateral)+.103*a.squad.focus+pressure)
 	var hits=1
 	var head=false
 	var pellet=spec.pellets>1
@@ -61,7 +62,7 @@ static func shot(g,a,b,dist:float):
 	a.cooldown=spec.period
 	if spec.period<.22 and a.salvo>=length:
 		a.salvo=0
-		a.cooldown+=randf_range(.124,.265)
+		a.cooldown+=randf_range(.093,.202)
 	if a.ammo<=0:
 		a.salvo=0
 		a.reload_time=spec.reload

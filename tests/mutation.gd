@@ -119,10 +119,10 @@ func revival():
 		victim.position=pos
 	check(sampled.size()>=6 and fair,"protected spawn diversity %d"%sampled.size())
 	victim.protection=0.
-	g.strike(g.player,victim,victim.hp+1.,false,g.blade)
+	g.strike(g.player,victim,victim.hp+1.,false,g.primary)
 	var at=victim.position
 	victim.tick(g.respawn_delay+.01)
-	check(victim.hp==victim.max_hp and victim.protection>0. and victim.position.distance_to(at)>2.,"knife death still gives a random revival")
+	check(victim.hp==victim.max_hp and victim.protection>0. and victim.position.distance_to(at)>2.,"gun death still gives a random revival")
 
 func injection():
 	var p=g.player
@@ -151,10 +151,10 @@ func injection():
 	g.use_action()
 	for i in 33: g._physics_process(DT)
 	g._camera(.16)
-	check(g.cure_time>0. and g.arms._injector.visible,"injection still visible before 45 seconds")
+	check(g.cure_time==0. and g.serum>0. and not g.arms._injector.visible,"insufficient time does not consume the last dose")
 	g._physics_process(DT)
 	g._camera(DT)
-	check(g.finale and p.infected and not g.arms._injector.visible and g.can_evolve() and g.cure_time==0.,"finale interrupts the injection and returns E to the mother")
+	check(g.finale and p.infected and not g.arms._injector.visible and g.can_evolve() and g.cure_time==0.,"finale clears the unused dose and returns E to the mother")
 	for hand in g.arms._talons:
 		check(absf(hand.rotation.x)+absf(hand.rotation.y)<.0001,"restore claw orientation after serum")
 

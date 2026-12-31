@@ -230,6 +230,11 @@ func activate(key):
 			if g.state=="menu" and g.ultimate and g.final_start.selected: g.panel="briefing"
 		"period":
 			if g.state=="menu" and g.ultimate: g.final_start.selected=not g.final_start.selected
+		"block","learn":
+			if g.state!="menu": return
+			if key=="block": g.block_enabled=not g.block_enabled
+			else: g.pursuit_model.enabled=not g.pursuit_model.enabled
+			g.apply_options()
 		"claw_rule":
 			if g.state!="menu": return
 			g.lethal_claws=not g.lethal_claws
@@ -264,6 +269,7 @@ func _draw():
 	if g.state=="menu": _menu()
 	else: _game()
 	if g.state=="active" and g.map_open and not g.scores: chart.draw(self,g)
+	if g.finishing(): return
 	if g.state in ["paused","end"] or g.panel!="":
 		buttons.clear()
 		rect(0,0,width,height,Color("05101cbe"))
@@ -652,6 +658,18 @@ func _game():
 	if not p: return
 	var cx=center.x
 	var cy=center.y
+	if p.eliminated:
+		Front.clock(self,g,cx)
+		Front.panel(self,cx-211,height-130,422,96,Combat.TOP,Combat.DARK,Combat.BORDER,12.)
+		txt("被刀杀   本回合出局",cx,height-108,19,Front.EMBER,.5)
+		var label="等待队友复活"
+		if g.watching>=0:
+			var ally=g.fighters[g.watching]
+			label="观战    %s      %d / %d" % [ally.title,ceili(ally.hp),ceili(ally.max_hp)]
+		txt(label,cx,height-79,19,WHITE,.5)
+		txt("空格 / 鼠标左右键   切换队友",cx,height-52,15,TEXT,.5)
+		if g.scores and g.state=="active": _scoreboard()
+		return
 	var col=RED if p.infected else (GOLD if p.hero else CYAN)
 	var low=p.hp<=p.max_hp*.33
 	draw_texture_rect(shade,Rect2(Vector2.ZERO,size),false,Color(1.,.06,.01,.78*g.harm_time+(.32 if low else 0.)))
@@ -741,7 +759,7 @@ func _game():
 		txt("变异倒计时",cx-23,159,23,WHITE,.5)
 		txt(ceili(g.countdown),cx+77,157,32,GOLD,.5)
 		txt(["抢占高台，保护队友","即将成为母体，靠近人群","随机阵营，留意身边的队友"][g.initial_team],cx,210,17,WHITE,.5,true)
-	elif g.announce_time>0 and g.clock-g.slash_time>1.1:
+	elif g.announce_time>0 and g.clock-g.slash_time>Slash.DURATION:
 		cut(cx-208,132,416,48,PLATE)
 		txt(g.announcement,cx,154,20,WHITE,.5)
 	if p.infected: strains.battle(self,g)
@@ -753,6 +771,7 @@ func _game():
 		if g.finale: _danger(p)
 	var h=height-34
 	Combat.vitals(self,g,h,col,low)
+	Combat.personal(self,g,h)
 	if p.guard_time>0. and p.respawn<=0.:
 		cut(25,h-148,201,27,PLATE,6)
 		txt("疾袭护盾   %.1f s"%p.guard_time,43,h-135,15,CYAN)
@@ -792,8 +811,7 @@ func _game():
 			rect(cx-124,h-53,248,5,SOFT)
 			rect(cx-124,h-53,248.*used,5,CYAN)
 		elif g.serum>0:
-			cut(cx-145,h-85,290,39,PLATE)
-			txt("[ E ]   使用解药     %.1f 秒"%g.serum,cx,h-68,18,GOLD,.5)
+			Combat.antidote(self,g,cx,h)
 		elif p.returning:
 			Front.panel(self,cx-144,h-91,288,49,Combat.TOP,Combat.DARK,Color(CYAN,.39))
 			icon("shield",cx-117,h-71,CYAN,.65)

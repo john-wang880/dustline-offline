@@ -131,7 +131,6 @@ func navigate(step):
 	press(KEY_S,tactic and distance<(.99 if p.infected else 1.55 if p.hero else 9.))
 	press(KEY_A,sidestep and step%234<105)
 	press(KEY_D,sidestep and step%234>=126)
-	press(KEY_SHIFT,not tactic and advance)
 	if (advance and p.has_footing() and (p.velocity*FACE).length()<.92 and step%24==0): tap(KEY_SPACE)
 
 var run_id=""
@@ -152,7 +151,7 @@ func invalid(detail:String):
 		printerr("FAIL ",first_fault)
 
 func inspect_tick(step:int,chosen:Array):
-	if g.fighters.size()!=g.series.size or g.humans+g.mutants!=g.series.size:
+	if g.fighters.size()!=g.series.size or g.humans+g.mutants+g.out_count!=g.series.size:
 		invalid("missing fighters")
 	if not is_equal_approx(g.remain,maxf(0.,180.-(step+1)*DT)) or g.phased!=(step>=899):
 		invalid("round time or outbreak boundary")
@@ -180,7 +179,9 @@ func inspect_tick(step:int,chosen:Array):
 			if f.mobility()<.3999 or f.mobility()>1.0001: invalid("mobility")
 		if previous_dead[f.id] and f.respawn<=0.: revivals+=1
 		if previous_human[f.id] and f.infected: forms+=1
-		if not previous_human[f.id] and not f.infected: recoveries+=1
+		if not previous_human[f.id] and not f.infected:
+			if f!=p: invalid("a bot recovered using the player antidote")
+			recoveries+=1
 		previous_human[f.id]=not f.infected
 		previous_dead[f.id]=f.respawn>0.
 	if people!=g.humans: invalid("HUD team count")
@@ -229,7 +230,7 @@ func play_round():
 	reset_input()
 	if g.state!="end" or g.human_win!=(g.humans>0) or g.win!=(g.human_win!=p.infected): invalid("match result")
 	if not g.series.closed or g.series.humans+g.series.infected!=g.series.number: invalid("score accumulation")
-	if g.humans>0 and g.remain!=0.: invalid("clock expired early")
+	if g.humans>0 and g.mutants>0 and g.remain!=0.: invalid("clock expired early")
 	var total=0
 	for f in g.fighters: total+=f.stats[0]
 	for n in g.ballistics.actions.values(): firings+=n

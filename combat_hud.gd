@@ -76,6 +76,28 @@ static func crest(h,x,y,c,mutant=false):
 		h.line(x-3*s,y+12,x-13*s,y+2,c,2.5)
 		h.line(x-8*s,y+7,x-15*s,y+14,c,3.)
 
+static func personal(h,g,y):
+	if g.player.infected or g.duel or g.practice or not g.block_enabled: return
+	var active=g.block_ready
+	var flash_amount=1.-smoothstep(0.,.87,g.clock-g.blocked_at)
+	var tone=FROST if active else DIM.lerp(SUN,flash_amount)
+	Paint.panel(h,24,y-155,185,32,Color("173847") if active else TOP,DARK,Color(tone,.57),6.)
+	h.icon("shield",43,y-139,tone,.59)
+	h.txt("防抓血清" if flash_amount<.01 else "已拦截爪击",63,y-140,15,tone)
+	h.cut(153,y-148,43,19,Color(tone,.16),4)
+	h.txt("× 1" if active else "耗尽",174,y-139,14,WHITE if active else tone,.5)
+
+static func antidote(h,g,cx,y):
+	var remaining=minf(g.serum,maxf(0.,g.remain-g.FINAL_WINDOW))
+	var ready=g.remain>g.FINAL_WINDOW+g.INJECTION_TIME
+	var color=FROST if ready else SCARLET
+	Paint.panel(h,cx-164,y-96,328,48,TOP,DARK,Color(color,.6),8.)
+	h.cut(cx-149,y-87,29,25,color,4)
+	h.txt("E",cx-135,y-76,17,DARK,.5)
+	h.txt("使用解药   恢复人类" if ready else "终局将至   无法注射",cx-106,y-76,17,WHITE)
+	h.txt("%.1f 秒"%remaining,cx+145,y-76,16,color,1.)
+	ramp(h,cx-149,y-57,298.*clampf(remaining/g.SERUM_TIME,.001,1.),4.,0.,color,ICE)
+
 static func vitals(h,g,y,col,low):
 	var p=g.player
 	var fill=clampf(p.hp/p.max_hp,0.,1.)
