@@ -1,0 +1,185 @@
+{
+  "id": "A040",
+  "name": "双持蓝魔",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/wq/371726.html",
+  "static": {
+    "meshes": 14,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 11696,
+    "triangles": 22152,
+    "work": "钴蓝 · 裂晶"
+  },
+  "fx": {
+    "meshes": 14,
+    "moving": 4,
+    "effects": 6,
+    "vertices": 11696,
+    "triangles": 22152,
+    "work": "钴蓝 · 裂晶"
+  },
+  "held": {
+    "id": "A040",
+    "operator": "P001",
+    "name": "双持蓝魔",
+    "actor": "砾岩",
+    "frames": 125,
+    "preview": 26,
+    "grips": 2,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 16,
+        "seconds": 0.62
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 17,
+        "end": 32,
+        "seconds": 0.625
+      },
+      {
+        "key": "shoot",
+        "title": "交替射击",
+        "start": 33,
+        "end": 52,
+        "seconds": 0.79
+      },
+      {
+        "key": "reload",
+        "title": "整匣换弹",
+        "start": 53,
+        "end": 108,
+        "seconds": 2.28
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 109,
+        "end": 125,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 4,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 17,
+    "vertices": 29784,
+    "seconds": 2.17,
+    "translation_error": 8.077e-06,
+    "axis_error": 1.4253e-05,
+    "prop_error": 9.379e-06,
+    "arm_step": 10.518,
+    "wrist_step": 0.039538,
+    "edition_meshes": 20,
+    "edition_motion": 10,
+    "clips": 6,
+    "nodes": 97,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 250,
+    "error": 4.812805474100948e-07
+  },
+  "foreglb": {
+    "id": "A040",
+    "name": "双持蓝魔",
+    "rig": "P001",
+    "frames": 125,
+    "takes": 5,
+    "joints": 55,
+    "meshes": 24,
+    "triangles": 49552,
+    "camera_frames": 250,
+    "camera_error": "4.80145161e-07",
+    "pose_delta": 0,
+    "path": "foreglb/A040.glb",
+    "bytes": 4504064,
+    "sha256": "031e9468588a4bc2f85cb18da363e0fe5305eda7b0dc6b334bee487658961fc0",
+    "source_bytes": 7371256,
+    "source_sha256": "8c600468e6f42d22d6104942d1dd55e873bab0c13a356052c8cf5343811cfc35",
+    "framing": {
+      "kind": "dual",
+      "hip": [
+        0.0,
+        1.529606,
+        0.122,
+        0.139,
+        0.0,
+        69.0
+      ],
+      "aim": [
+        0.0,
+        1.529606,
+        0.122,
+        0.139,
+        0.0,
+        61.0
+      ],
+      "load": [
+        0.016,
+        1.553,
+        0.069,
+        0.822,
+        0.022,
+        73.0
+      ]
+    }
+  },
+  "files": {
+    "studio": {
+      "path": "studio/A040.blend",
+      "bytes": 987398,
+      "sha256": "4ffaf3ace564ce1baffc58fa6314072c9966f7720a383666e252d210263b9f00"
+    },
+    "glb": {
+      "path": "glb/A040.glb",
+      "bytes": 2425872,
+      "sha256": "054088b4f8895ea897f12fa65c39da2017dd8c8fbdd855fdcfead3b70e7ee64a"
+    },
+    "stills": {
+      "path": "stills/A040.png",
+      "bytes": 3726875,
+      "sha256": "ea492e9afc8a3544a59b01cf652589cc5281d49eae50f6bf175c76996092c3b4"
+    },
+    "action": {
+      "path": "action/A040.blend",
+      "bytes": 1017216,
+      "sha256": "7edbe579035f334c17394762cc92a40a75b26cca498e9b12d3747e101b40a392"
+    },
+    "actionglb": {
+      "path": "actionglb/A040.glb",
+      "bytes": 2614976,
+      "sha256": "b392e97f8daa4049baad84862b958ae026faa62a4b116d4cb772acb2d4a8d3fd"
+    },
+    "effects": {
+      "path": "effects/A040.png",
+      "bytes": 1445885,
+      "sha256": "2fdc24e510e8cbdd33c9bd0d9ed4848f7e26de1c067e384ea2ed3042adb075ff"
+    },
+    "equipped": {
+      "path": "equipped/A040.blend",
+      "bytes": 2300546,
+      "sha256": "8614aea676f3bc5290aaa70818b214f252aaafa2080562c1739de614a33e8c73"
+    },
+    "playback": {
+      "path": "playback/A040.glb",
+      "bytes": 7371256,
+      "sha256": "8c600468e6f42d22d6104942d1dd55e873bab0c13a356052c8cf5343811cfc35"
+    },
+    "foreground": {
+      "path": "foreground/A040.blend",
+      "bytes": 2282764,
+      "sha256": "7ac815dceaa6e72b74cb5a53cc567835a256e1abef5577ba851c88ea34b50ac7"
+    },
+    "foreglb": {
+      "path": "foreglb/A040.glb",
+      "bytes": 4504064,
+      "sha256": "031e9468588a4bc2f85cb18da363e0fe5305eda7b0dc6b334bee487658961fc0"
+    }
+  }
+}

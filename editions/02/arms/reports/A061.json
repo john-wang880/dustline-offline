@@ -1,0 +1,185 @@
+{
+  "id": "A061",
+  "name": "双持MAUL",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/wq/433683.html",
+  "static": {
+    "meshes": 12,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 16360,
+    "triangles": 31032,
+    "work": "砂轮 · 黄线"
+  },
+  "fx": {
+    "meshes": 12,
+    "moving": 2,
+    "effects": 4,
+    "vertices": 16360,
+    "triangles": 31032,
+    "work": "砂轮 · 黄线"
+  },
+  "held": {
+    "id": "A061",
+    "operator": "P010",
+    "name": "双持MAUL",
+    "actor": "枫影",
+    "frames": 147,
+    "preview": 30,
+    "grips": 2,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 20,
+        "seconds": 0.78
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 21,
+        "end": 36,
+        "seconds": 0.625
+      },
+      {
+        "key": "shoot",
+        "title": "交替射击",
+        "start": 37,
+        "end": 57,
+        "seconds": 0.8315935977731385
+      },
+      {
+        "key": "reload",
+        "title": "整匣换弹",
+        "start": 58,
+        "end": 130,
+        "seconds": 3.0
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 131,
+        "end": 147,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 17,
+    "vertices": 30527,
+    "seconds": 4.72,
+    "translation_error": 8.225e-06,
+    "axis_error": 1.6961e-05,
+    "prop_error": 1.1637e-05,
+    "arm_step": 8.254,
+    "wrist_step": 0.030575,
+    "edition_meshes": 16,
+    "edition_motion": 6,
+    "clips": 6,
+    "nodes": 91,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 294,
+    "error": 4.908843141771306e-07
+  },
+  "foreglb": {
+    "id": "A061",
+    "name": "双持MAUL",
+    "rig": "P010",
+    "frames": 147,
+    "takes": 5,
+    "joints": 55,
+    "meshes": 20,
+    "triangles": 57936,
+    "camera_frames": 294,
+    "camera_error": "4.95966361e-07",
+    "pose_delta": 0,
+    "path": "foreglb/A061.glb",
+    "bytes": 5389864,
+    "sha256": "7c32e409c4cb48558f250b57444a0aab0ba78046cb4e878fc9934381da862716",
+    "source_bytes": 8239208,
+    "source_sha256": "45f93ac3d5b4adf3b941d9d7ea4636c763532c76fb629dae79e9475ac92cdeed",
+    "framing": {
+      "kind": "dual",
+      "hip": [
+        0.0,
+        1.503098,
+        0.122,
+        0.139,
+        0.0,
+        69.0
+      ],
+      "aim": [
+        0.0,
+        1.503098,
+        0.122,
+        0.139,
+        0.0,
+        61.0
+      ],
+      "load": [
+        0.016,
+        1.525,
+        0.079,
+        0.697,
+        0.031,
+        75.0
+      ]
+    }
+  },
+  "files": {
+    "studio": {
+      "path": "studio/A061.blend",
+      "bytes": 1242242,
+      "sha256": "cffa25d912293bc74cc1b83349a9ab123baf13a5ff08c1cb7897caa4ad080eb9"
+    },
+    "glb": {
+      "path": "glb/A061.glb",
+      "bytes": 3260876,
+      "sha256": "87d99887d2a2ae005dcc14d4fe9d4db4045ce73d821568682c053f59f10402b1"
+    },
+    "stills": {
+      "path": "stills/A061.png",
+      "bytes": 2897310,
+      "sha256": "9d973f0fa514fa6f00101d50badf13d405f10cb314778b73fbb7fc1f42866078"
+    },
+    "action": {
+      "path": "action/A061.blend",
+      "bytes": 1281116,
+      "sha256": "66d97ff4bbd8e75804120569d179893e82acac3e7643d8efd8770a70c170e156"
+    },
+    "actionglb": {
+      "path": "actionglb/A061.glb",
+      "bytes": 3450872,
+      "sha256": "4349d3e279774f5802a5d55d32eb0ff321b3108ea8685249ae215ad6c60ddd61"
+    },
+    "effects": {
+      "path": "effects/A061.png",
+      "bytes": 1650115,
+      "sha256": "2c94516c6c35de859c9f4adb95044257041b123736da70cbe45e71060b710f10"
+    },
+    "equipped": {
+      "path": "equipped/A061.blend",
+      "bytes": 2536779,
+      "sha256": "1059866fa1f5c01fadd2223ecd5a936a8b1e79d3105f98d567b5be5852d2a905"
+    },
+    "playback": {
+      "path": "playback/A061.glb",
+      "bytes": 8239208,
+      "sha256": "45f93ac3d5b4adf3b941d9d7ea4636c763532c76fb629dae79e9475ac92cdeed"
+    },
+    "foreground": {
+      "path": "foreground/A061.blend",
+      "bytes": 2517935,
+      "sha256": "16eab4bb8d79793497fbab3fb963323a0b30cd16376fac5f6a5d9b238726e82e"
+    },
+    "foreglb": {
+      "path": "foreglb/A061.glb",
+      "bytes": 5389864,
+      "sha256": "7c32e409c4cb48558f250b57444a0aab0ba78046cb4e878fc9934381da862716"
+    }
+  }
+}
