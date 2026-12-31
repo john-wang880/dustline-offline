@@ -9,6 +9,9 @@ package dust {
         private var slot:int=0,section:int=0,pending:int=0,search:String="",typing:Boolean=false;
         private var edit:Array,choose:String="",lineage:int=0;
         private var activeMap:int=0;
+        private var beforeGold:Array=[];
+        private static const GOLD_KITS:Array=[["A127","B006","C003","D009"],
+            ["A030","B009","C011","D009"],["A031","B015","C009","D009"]];
         private static const SLOTS:Array=["主武器","副武器","近战","投掷"];
         private static const HINTS:Array=[
             "挠中人类获得解药，最后 45 秒开启英雄对决",
@@ -20,20 +23,20 @@ package dust {
             super(keys);cfg=prefs;bank=data;audio=sound;activeMap=cfg.map;
         }
         public function refresh():void {changed=true;}
-        public function open(p:String,session:Match):void {
-            prev=page;page=p;game=session;changed=true;
+        public function open(p:String,session:Match,from:String=""):void {
+            prev=from || page;page=p;game=session;changed=true;
             if (p=="bag" && prev!="inspect") {
-                origin=prev;pending=cfg.bag;edit=[];
+                origin=prev;pending=cfg.bag;edit=[];beforeGold=[];
                 for each (var kit:Array in cfg.bags) edit.push(kit.concat());
                 slot=game && game.arms.slot<4 ? game.arms.slot : 0;
                 pickSlot(slot);
             }
             if (p=="inspect") {inspectClip=0;inspectTime=0;freeze=false;selected=edit[pending][slot];}
             if (p=="maps") activeMap=cfg.map;
-            if (p=="options") origin=prev;
+            if (p=="options") {origin=prev;activeMap=cfg.map;drag=-1;rulePage=false;}
         }
         public function render(dt:Number):String {
-            if (!changed && !mouse.pointer && !mouse.menuKeys.length && !mouse.wheel && !mouse.taps[1] && page!="inspect") return "";
+            if (!changed && !mouse.focusLost && !mouse.pointer && !mouse.menuKeys.length && !mouse.wheel && !mouse.taps[1] && page!="inspect") return "";
             changed=false;begin();
             var result:String="";
             if (page=="lobby") result=lobby();
@@ -113,16 +116,22 @@ package dust {
                 cfg.count=[12,16][row("人数",37,357,["12 人","16 人"],cfg.count==16?1:0,278)];
                 cfg.rounds=Settings.ROUNDS[row("回合",37,401,["5","7","13"],Settings.ROUNDS.indexOf(cfg.rounds),278)];
                 cfg.side=row("阵营",37,445,Settings.SIDES,cfg.side,278);
-                cfg.difficulty=row("队友",37,489,Settings.LEVELS,cfg.difficulty,278);
-                cfg.infect=row("感染",37,533,["常规","一爪感染"],int(cfg.infect),278)==1;
-                cfg.serum=row("防抓血清",37,577,["关闭","仅本人"],int(cfg.serum),278)==1;
-                label("开局 15 秒后变异     /     每回合 03:00",38,641,14,MUTED,"left",350);
+                cfg.difficulty=row("队友武器",37,489,Settings.LEVELS,cfg.difficulty,278);
+                cfg.hunter=row("变异体 AI",37,533,Settings.HUNTERS,cfg.hunter,278);
+                cfg.infect=row("感染",37,577,["常规","一爪感染"],int(cfg.infect),278)==1;
+                cfg.serum=row("防抓血清",37,621,["关闭","本人 ×5"],int(cfg.serum),278)==1;
+                cfg.checkRules();
+                label("开局变异体",37,674,15,FROST);
+                if (button("−",122,664,44,34) && cfg.starters>1) {cfg.starters--;tick();cfg.save();}
+                if (button("+",214,664,44,34) && cfg.starters<cfg.count-1) {cfg.starters++;tick();cfg.save();}
+                label(cfg.starters,190,668,19,GOLD,"center");
+                label((cfg.count-cfg.starters)+" 人类 对 "+cfg.starters+" 变异体",270,674,14,MUTED,"left",132);
             } else {
                 label(mode==2?"跳跃动作":"近战动作",38,360,22,WHITE);
                 var lines:Array=mode==2 ? [
                     ["WASD","移动，落地后松开可以急停"],["空格","起跳，长按可以连续起跳"],["Ctrl","空中收腿，也可再按空格"],
                     ["N","换路线"],["R","重回当前路线的起点"]] : [
-                    ["3","切换近战武器"],["右键","重刀，约 0.3 秒后命中"],["1 / 2","装备枪托或刺刀后按右键"],
+                    ["3","切换近战武器"],["右键","重刀，约 0.3 秒后命中"],["1 / 2","按住右键，逐次刺击或砸击"],
                     ["B","更换装备"],["T","复位练习目标"]];
                 for (i=0;i<lines.length;i++) {
                     keyCap(lines[i][0],37,412+i*44,65,GOLD);label(lines[i][1],118,412+i*44,16,FROST,"left",280);
@@ -130,7 +139,7 @@ package dust {
             }
             label("本地单人",1057,30,14,WHITE,"right",200,1,true);
             disk(974,40,4,GREEN);
-            if (button("设置    K",1084,21,111,38,false,false,15)||k[75]) return "options";
+            if (button("设置  F2",1084,21,111,38,false,false,15)||k[75]||k[113]) return "options";
             if (button("×",1205,21,41,38,false,false,24)) return "exit";
             for (i=0;i<4;i++) {
                 var a:String=cfg.kit[i];x=496+i*118;
@@ -185,7 +194,7 @@ package dust {
             label("战斗暂停",460,134,35,WHITE);
             label(Settings.TITLES[cfg.map]+"     /     "+Settings.MODES[cfg.mode],460,192,16,FROST);
             if (button("继续战斗    ESC",460,247,370,58,false,true,21) || mouse.taps[27] || mouse.taps[13]) return "play";
-            if (button("游戏设置    K",460,319,370,55)||mouse.taps[75]) return "options";
+            if (button("对局设置    F2",460,319,370,55)||mouse.taps[75]||mouse.taps[113]) return "options";
             if (!game.me.infected && !game.me.hero && game.me.active) {
                 if (button("调整背包    B",460,389,370,55)||mouse.taps[66]) return "bag";
             } else label("当前形态无法更换背包",645,407,16,MUTED,"center");
@@ -193,34 +202,141 @@ package dust {
             if (button("退出游戏",460,529,370,55)) return "exit";
             return "";
         }
-        private function options():String {
-            darkPage();navTitle("游戏设置","SYSTEM    /    键鼠与显示");
-            var values:Array=["鼠标灵敏度","主音量"];
-            for (var i:int=0;i<2;i++) {
-                var y:Number=167+65*i,val:Number=i==0?cfg.sensitivity:cfg.vol;
-                label(values[i],266,y,19,FROST);
-                box(491,y+7,309,9,EDGE);
-                box(491,y+7,309*(i==0?(val-.25)/2.25:val),9,GOLD);
-                label(int(val*100+.5)+"%",881,y,18,WHITE,"right",70);
-                var shift:Number=0;
-                if (button("−",433,y-8,38,38)) shift=-1;
-                if (button("+",904,y-8,38,38)) shift=1;
-                if (shift || clicked(484,y-8,325,38)) {
-                    if (i==0) cfg.sensitivity=Math.max(.25,Math.min(2.5,shift?val+shift*.05:.25+2.25*(mouse.mx-490)/310));
-                    else cfg.vol=Math.max(0,Math.min(1,shift?val+shift*.05:(mouse.mx-490)/310));
-                    tick();
+        private var drag:int=-1,rulePage:Boolean=false;
+        private static const KNOBS:Array=["鼠标灵敏度","开镜灵敏度","音效音量","护盾持续","开启间隔","每次感染","开局变异体"];
+        private function slider(i:int,y:Number):void {
+            var x:Number=242,w:Number=238;
+            var low:Number=[.1,.1,0,1,1,0,1][i],hi:Number=[4,4,1,5,90,100,cfg.count-1][i];
+            var value:Number=[cfg.sensitivity,cfg.scope,cfg.vol,cfg.ward,cfg.interval,cfg.bonus,cfg.starters][i];
+            var hover:Boolean=within(x-7,y-2,w+14,39);
+            var direction:int=0;
+            if (button("−",187,y,35,35)) direction=-1;
+            if (button("+",558,y,35,35)) direction=1;
+            if (mouse.wheel && hover) direction=-mouse.wheel;
+            if (mouse.taps[1] && hover) drag=i;
+            if (drag==i || direction) {
+                var next:Number=direction ? value+direction*(i>=3?1:.05) : low+(hi-low)*(mouse.mx-x)/w;
+                value=Math.round(Math.max(low,Math.min(hi,next))*100)/100;
+                if (i==0) cfg.sensitivity=value;
+                else if (i==1) cfg.scope=value;
+                else if (i==2) cfg.vol=value;
+                else {
+                    value=Math.round(value);
+                    if (i==3) cfg.ward=value;
+                    else if (i==4) cfg.interval=value;
+                    else if (i==5) cfg.bonus=value;
+                    else cfg.starters=value;
+                    cfg.checkRules();
+                    if (i==4) value=cfg.interval;
                 }
+                if (!mouse.held[1]) drag=-1;
+                if (direction || mouse.released[1]) tick();
             }
-            cfg.effects=row("镜头动效",267,302,["关闭","开启"],int(cfg.effects),590,43)==1;
-            cfg.voice=row("英文播报",267,364,["关闭","开启"],int(cfg.voice),590,43)==1;
-            cfg.highDetail=row("画面",267,426,["流畅","精细"],int(cfg.highDetail),590,43)==1;
-            label("F11 切换全屏    ·    仅保存到这台电脑",267,510,16,MUTED);
-            if (button("确认并返回",721,582,305,58,false,true,21) || mouse.taps[27] || mouse.taps[13] || mouse.taps[75]) {
-                cfg.save();return origin=="pause"?"pause":"lobby";
+            var d:Number=w*(value-low)/(hi-low),accent:uint=hover || drag==i ? WHITE : GOLD;
+            label(KNOBS[i],62,y+7,16,FROST);
+            box(x,y+15,w,5,EDGE);box(x,y+15,d,5,accent);
+            if (i<2) box(x+w*.9/3.9,y+24,1,4,MUTED);
+            disk(x+d,y+17.5,7,accent);
+            disk(x+d,y+17.5,3,NAVY);
+            var unit:String=i>=3 ? (i==6?value+" 人":i==5?"+"+value+"%":value+" 秒") : (i==2 ? Math.round(value*100)+"%" : value.toFixed(2)+"×");
+            label(unit,546,y+7,16,WHITE,"right",61);
+        }
+        private function mutationRules():void {
+            label("母体护盾与攻击力",62,128,21,WHITE);
+            if (button("恢复默认",464,122,129,32,false,false,14)) {
+                cfg.resetRules();drag=-1;tick();
+            }
+            slider(3,178);slider(4,235);
+            label("开启时开始冷却，下一次开盾时应用调整。",62,291,15,MUTED);
+            label("只限母体    /    减伤 50%    /    进化和复活保留冷却",62,318,15,AQUA);
+            line(62,358,592,358,EDGE);
+            slider(5,386);
+            label("成功感染时提高幸存人类攻击力，上限 250%。",62,441,15,MUTED);
+            label("100%     →     "+(100+cfg.bonus)+"%",62,475,26,GOLD);
+            slider(6,534);
+            label("变异体配合",667,128,21,WHITE);
+            cfg.coordination=row("协作程度",667,178,["各自追击","就近配合","协同围猎"],cfg.coordination,466,40);
+            label(["各选目标，自行追击。","只配合 6 米内看得见的同伴。","分配追击目标，从不同方向包抄。"][cfg.coordination],751,239,16,AQUA);
+            cfg.hunter=row("个人难度",667,292,Settings.HUNTERS,cfg.hunter,466,40);
+            label(Settings.HUNTS[cfg.hunter],751,354,15,MUTED);
+            line(667,401,1217,401,EDGE);
+            label("本地规则",667,426,19,WHITE);
+            label("下回合 "+(cfg.count-cfg.starters)+" 名人类 对 "+cfg.starters+" 名变异体，含 1 名母体。",667,471,16,FROST);
+            label("普通变异体复活后不增加基础生命。",667,504,16,FROST);
+            label("准备 15 秒后同时变身，开局变身不增加攻击力。",667,537,16,FROST);
+        }
+        private function options():String {
+            darkPage();navTitle("对局设置","F2      /      键鼠、画面与本地对局");
+            var k:Vector.<Boolean>=mouse.taps;
+            var i:int,x:Number,y:Number;
+            if (mouse.focusLost) drag=-1;
+            for (i=0;i<6;i++) if (k[49+i] || k[97+i]) {activeMap=i;tick();}
+            if (k[37] || k[39]) {activeMap=(activeMap+(k[37]?5:1))%6;tick();}
+            if (k[38] || k[40]) {cfg.hunter=(cfg.hunter+(k[38]?1:2))%3;tick();}
+            if (k[189] || k[187] || k[109] || k[107]) {
+                cfg.sensitivity=Settings.speed(cfg.sensitivity+(k[189] || k[109] ? -.05 : .05));tick();
+            }
+            label(game ? "对局已暂停" : "本地单人",1242,39,16,AQUA,"right");
+            box(36,111,586,485,NAVY,.97);box(642,111,602,485,NAVY,.97);
+            box(36,111,4,48,GOLD);box(642,111,4,48,GOLD);
+            if (button("常规设置",660,27,138,40,!rulePage,false,16)) {rulePage=false;drag=-1;tick();}
+            if (button("变异规则    Tab",806,27,176,40,rulePage,false,16)) {rulePage=true;drag=-1;tick();}
+            if (k[9]) {rulePage=!rulePage;drag=-1;tick();changed=true;}
+            if (rulePage) mutationRules();
+            else {
+            label("操作与音画",62,128,21,WHITE);
+            if (button("重置灵敏度",464,122,129,32,false,false,14)) {
+                cfg.sensitivity=cfg.scope=1;drag=-1;tick();
+            }
+            for (i=0;i<3;i++) slider(i,177+i*57);
+            label("滚轮微调    ·    战斗中按 − / + 调整当前视角灵敏度",62,349,14,MUTED,"left",520);
+            line(62,383,592,383,EDGE);
+            cfg.effects=row("镜头动效",62,401,["关闭","开启"],int(cfg.effects),447,39)==1;
+            cfg.voice=row("英文播报",62,460,["关闭","开启"],int(cfg.voice),447,39)==1;
+            cfg.highDetail=row("画面细节",62,519,["流畅","精细"],int(cfg.highDetail),447,39)==1;
+
+            label("作战区域",667,128,21,WHITE);
+            label("数字键 1 – 6    /    点击预览",1217,133,14,MUTED,"right");
+            for (i=0;i<6;i++) {
+                x=668+187*(i%3);y=170+113*int(i/3);
+                var hover:Boolean=within(x,y,176,100);
+                if (clicked(x,y,176,100)) {activeMap=i;tick();}
+                var current:Boolean=i==activeMap;
+                image(Art.level(i),x,y,176,100);
+                if (!current && !hover) box(x,y,176,100,BLACK,.23);
+                shade(x,y+30,176,70,BLACK,BLACK,.04,.94,Math.PI*.5);
+                label(Settings.TITLES[i],x+11,y+69,17,current?GOLD:WHITE,"left",148,1,true);
+                keyCap(String(i+1),x+9,y+8,22,current?GOLD:WHITE);
+                if (cfg.map==i) {
+                    box(x+124,y+8,45,21,BLACK,.88);
+                    label("当前",x+146,y+10,13,AQUA,"center");
+                }
+                border(x,y,176,100,current?GOLD:hover?WHITE:EDGE,1,current?2:1);
+            }
+            line(667,405,1217,405,EDGE);
+            cfg.hunter=row("变异体 AI",667,421,Settings.HUNTERS,cfg.hunter,466,39);
+            label(Settings.HUNTS[cfg.hunter],751,467,14,MUTED);
+            cfg.difficulty=row("队友武器",667,506,Settings.LEVELS,cfg.difficulty,466,39);
+            label(game ? "武器档位从下一回合生效" : "只影响人类队友的配枪",751,552,14,MUTED);
+            }
+            var swap:Boolean=activeMap!=cfg.map;
+            label(swap ? Settings.TITLES[cfg.map]+"   →   "+Settings.TITLES[activeMap] :
+                "当前地图    /    "+Settings.TITLES[cfg.map],38,617,20,swap?GOLD:WHITE);
+            label(swap && game ? "确认换图将重新开局并重置本场比分，Esc 保留当前对局" :
+                "F11 切换全屏    ·    除地图外，其余调整自动保存在本机",38,656,15,swap&&game?ORANGE:MUTED,"left",650);
+            var cancel:Boolean=button(swap?"取消换图    ESC":"返回    ESC",698,622,205,58,false,false,17) || k[27] || k[113] || k[75];
+            var ok:Boolean=button(swap ? (game?"换图并重开":"选择地图") : (game?"继续战斗":"确认并返回"),919,622,325,58,false,true,21) || k[13];
+            if (cancel || ok) {
+                drag=-1;
+                if (swap && ok && !cancel) {cfg.map=activeMap;cfg.drill=0;}
+                cfg.save();
+                if (!game) return "lobby";
+                if (cancel) return origin=="pause"?"pause":"play";
+                return swap ? "start" : "play";
             }
             return "";
         }
-private function pickSlot(index:int):void {
+        private function pickSlot(index:int):void {
             slot=index;typing=false;search="";
             choose=edit[pending][slot];
             section=int(bank.ids[slot].indexOf(choose)/12);
@@ -288,7 +404,7 @@ private function pickSlot(index:int):void {
                 border(x,y,210,122,current?GOLD:over?AQUA:EDGE,1,current?2:1);
                 box(x+1,y+1,2,25,accent);
                 label(id,x+11,y+7,12,MUTED);
-                if (r.hero || r.gold) label(r.hero?"英雄":"黄金",x+198,y+7,12,accent,"right");
+                if (r.hero || r.gold) label(r.hero?"英雄":"黄金 ×2",x+198,y+7,12,accent,"right");
                 image(Art.icon(id),x+22,y+15,166,79);
                 label(r.name,x+11,y+94,15,current?GOLD:WHITE,"left",156);
                 if (current) label("已选",x+199,y+95,12,GOLD,"right");
@@ -297,14 +413,24 @@ private function pickSlot(index:int):void {
             r=bank.items[edit[pending][slot]];
             var stats:Object=r.stats;
             var info:String=r.family+"    /    "+r.action;
-            if (slot<2) info+="      伤害 "+Math.round(stats.damage)+"    弹匣 "+stats.stock+"    换弹 "+Number(stats.reload).toFixed(2)+" s";
+            if (slot<2) info+="      伤害 "+Math.round(stats.damage*Math.max(1,int(stats.pellets)))+"    弹匣 "+stats.stock+"    换弹 "+Number(stats.reload).toFixed(2)+" s";
             if (slot==2) info+="      重击 "+stats.strong+"    距离 "+Number(stats.reach).toFixed(2)+" m    命中 "+Number(stats.wind).toFixed(2)+" s";
             if (slot==3) info+="      伤害 "+stats.damage+"    半径 "+Number(stats.radius).toFixed(1)+" m";
             label(r.name,373,572,20,GOLD,"left",310);
             label(info,1243,577,14,FROST,"right",564);
             label(r.desc,373,610,15,WHITE,"left",839);
             if (button("动作预览    I",37,630,305,56,false,false,18) || !wasTyping && k[73]) return "inspect";
-            label("滚轮翻页    /    1 – 4 栏位    /    回车装备",373,662,14,MUTED);
+            if (button(beforeGold[pending]?"G   还原配装":"G   黄金套装",789,641,174,51,false,false,17) || !wasTyping && k[71]) {
+                if (beforeGold[pending]) {edit[pending]=beforeGold[pending];beforeGold[pending]=null;}
+                else {
+                    beforeGold[pending]=edit[pending].concat();
+                    for (i=0;i<4;i++)
+                        if (!bank.items[edit[pending][i]].gold) edit[pending][i]=GOLD_KITS[pending][i];
+                }
+                pickSlot(slot);tick();
+            }
+            label("本包黄金 "+bank.pieces(edit[pending])+"/4    ·    全背包备弹 +"+bank.magazines(edit)+" 匣",373,643,16,GOLD,"left",404);
+            label("每件加一匣，取最高件数    /    同包两件开启幻影",373,671,14,MUTED,"left",404);
             if (button("确认装备    B",984,641,260,51,false,true,18) || !wasTyping && (k[66] || k[13])) {
                 cfg.bags=edit;cfg.bag=pending;cfg.save();
                 if (game) game.arms.bagChange();
@@ -347,9 +473,9 @@ private function pickSlot(index:int):void {
         }
         private function strains():String {
             darkPage();navTitle("变异技能","MUTATION    /    普通变异体");
-            var names:Array=["疾行","潜行","再生","弹跳","硬化","束缚"];
-            var info:Array=["快速接近目标","短暂隐身潜行","立即恢复 950 生命","向上跃起","短暂免疫伤害","减速附近人类"];
-            var values:Array=[4000,3700,4300,3850,3600,4100];
+            var names:Array=["疾行","潜行","再生","弹跳","突围","束缚"];
+            var info:Array=["快速接近目标","短暂隐身潜行","立即恢复 950 生命","向上跃起","解除减速，快速脱身","减速附近人类"];
+            var values:Array=[3000,3000,3000,3000,3000,3000];
             for (var i:int=0;i<6;i++) {
                 var x:Number=66+392*(i%3),y:Number=146+173*int(i/3);
                 var active:Boolean=cfg.strain==i;
@@ -361,7 +487,7 @@ private function pickSlot(index:int):void {
                 if (clicked(x,y,361,150)||mouse.taps[49+i]) {cfg.strain=i;tick();}
             }
             cfg.enhance=row("强化",66,533,["关闭","生命 +1000"],int(cfg.enhance),302,41)==1;
-            label("变异后按 F 使用技能。母体固定拥有疾袭和减伤。",66,615,16,FROST);
+            label("变异后按 F 使用技能。母体开盾仅减伤 50%，不加速。",66,615,16,FROST);
             if (button("确认    ENTER",900,593,310,60,false,true,20)||mouse.taps[13]||mouse.taps[27]||mouse.taps[90]) {
                 cfg.save();return "lobby";
             }

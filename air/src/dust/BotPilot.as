@@ -20,7 +20,8 @@ package dust {
         private var avoid:Number, side:Number;
         private var mx:Number, mz:Number, pace:Number;
         private var jump:Boolean, duck:Boolean, precise:Boolean;
-        public var visible:Boolean;
+        public var visible:Boolean,backpedal:Boolean;
+        public var hunter:int=1;
         public var yaw:Number = 0;
         // Combat opts in for the duration of a weapon's finishing action.
         // Zero restores the normal ranged movement decisions.
@@ -41,7 +42,7 @@ package dust {
             enemy = null;
             visible = jumpTuck = needPath = false;
             clock = refresh = stuck = avoid = 0;
-            finisher = 0;
+            finisher = 0;backpedal=false;
             dodge = .63+(id*7%13)*.12;
             side = id%2 ? -1 : 1;
         }
@@ -104,7 +105,7 @@ package dust {
                        d<stopAt && Math.abs(target.y-body.y)<1.18) {
                 // Keep the blade in reach but outside the shorter claw.
                 precise = true;
-                if (body.meleeOnly && d<2.36 && safe(-dx,-dz)) {
+                if ((body.meleeOnly || backpedal) && d<stopAt-.15 && safe(-dx,-dz)) {
                     mx = -dx;
                     mz = -dz;
                 }
@@ -258,11 +259,19 @@ package dust {
         // spoils straight-line shots, fading away as the claw comes in range.
         private function pursue(dx:Number,dz:Number,d:Number,team:Array):void {
             path.length = index = 0;
-            if (body.infected && d<.88) return;
+            // Brake before the claw overlaps a stationary target. Carry
+            // only the target's outward speed, still capped by damage and
+            // post-swipe recovery. Never correct separation by pushing.
+            if (body.infected && d<2.1 && body.grounded && Math.abs(body.y-enemy.y)<.62) {
+                if (d<.88) return;
+                var opening:Number=Math.max(0,enemy.vx*dx+enemy.vz*dz);
+                pace=Math.min(pace,opening+Math.max(0,d-1.03)*8);
+            }
             var lead:Number = Math.min(.36,d/(pace+1)*.38);
-            var flank:Number = body.infected && d>3.2 ?
+            if (body.infected) lead*=Tactics.PREDICT[hunter];
+            var flank:Number = body.infected && hunter>0 && d>3.2 ?
                                .27*Math.sin(clock*3.1+id*1.91) : 0;
-            if (team && body.infected && d>2.3 && d<15 && body.grounded) {
+            if (team && body.infected && hunter>0 && d>2.3 && d<15 && body.grounded) {
                 // Split to the free side when several pursuers approach
                 // shoulder to shoulder. Keep the last two metres straight.
                 var crowd:Number = 0, balance:Number = 0;
@@ -277,13 +286,13 @@ package dust {
                 }
                 if (crowd>0) {
                     var split:Number = balance==0 ? side : (balance>0 ? -1 : 1);
-                    flank = flank*.43+split*Math.min(.53,.28+crowd*.09)*Math.min(1,(d-2.3)*.5);
+                    flank = flank*.43+split*Math.min(.53,.28+crowd*.09)*Math.min(1,(d-2.3)*.5)*(hunter==2?1.16:1);
                     if (!safe(dx-dz*flank,dz+dx*flank)) flank = 0;
                 }
             }
             mx = dx-dz*flank+enemy.vx*lead/Math.max(1,d);
             mz = dz+dx*flank+enemy.vz*lead/Math.max(1,d);
-            if (body.infected && body.grounded && dodge<=0 && d>5.3 && d<10 &&
+            if (body.infected && hunter>0 && body.grounded && dodge<=0 && d>5.3 && d<10 &&
                 nav.world.canStand(body.x,body.y,body.z,4.35,body.radius)) {
                 jump = true;
                 dodge = 2.3+(id*5%11)*.13;
@@ -335,8 +344,9 @@ package dust {
                 }
             }
             var pressure:Number = d<5.4 ? -1.05 : d<8 ? -.46 : d>15 ? .7 : 0;
+            if (backpedal && !high && d<9) pressure=-1.55;
             var drift:Number = Math.sin(clock*2.36+id*1.713);
-            var strafe:Number = (drift<0 ? -1 : 1)*side*(d<6.4 ? .52 : .9);
+            var strafe:Number = Math.max(-1,Math.min(1,drift*2.1))*side*(d<6.4 ? .52 : .9);
             if (high) {
                 pressure = d<4 ? -.6 : 0;
                 pace *= .64;

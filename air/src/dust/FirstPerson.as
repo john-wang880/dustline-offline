@@ -114,6 +114,7 @@ package dust {
             h.scale=1.0;
             h.horizontal=(a.slot==1 && !r.dual && !u.hero ? .067 : a.isGun ? .014 : .0)*(1-aim);
             h.vertical=(a.isGun ? a.slot==1 ? -.124 : -.064 : -.009)*(1-aim);
+            if (a.code=="A110") {h.horizontal+=.335;h.vertical-=.18;h.rz-=.115;}
             if (clip=="draw") {
                 var out:Number=1-CameraRig.smooth(0,.67,q);
                 var lock:Number=Math.sin(Math.PI*CameraRig.smooth(.46,1,q));

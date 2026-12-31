@@ -65,6 +65,14 @@ package dust {
             // The small Windows host wraps an invisible cursor inside its own
             // foreground game window. Synthetic discontinuities aren't turns.
             if (seen && captured) {
+                if (nativeWrap) {
+                    // The foreground host shifts the cursor by 7/8 of the
+                    // viewport. A single event may also include real travel.
+                    if (u>610) u-=1120;else if (u< -610) u+=1120;
+                    if (v>340) v-=630;else if (v< -340) v+=630;
+                    if (Math.abs(u)<.55) u=0;
+                    if (Math.abs(v)<.55) v=0;
+                }
                 if (Math.abs(u)<610) dx+=u;
                 if (Math.abs(v)<340) dy+=v;
             }

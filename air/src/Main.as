@@ -82,6 +82,7 @@ package {
             initialized=true;
             if (flags.mode!=null) {
                 cfg.mode=int(flags.mode);cfg.map=int(flags.map);cfg.side=int(flags.side);
+                cfg.validate(bank);
                 startGame();
             } else switchTo("lobby");
             startAt=last=getTimer();
@@ -94,12 +95,13 @@ package {
             if (page=="lobby") {bus.clear();game=null;cfg.save();}
             if (page=="bag" && game && (game.me.hero || game.me.infected || !game.me.active)) return;
             if (game && page!="play") game.arms.disarm();
+            var prior:String=state;
             state=page;
             ctl.capture(page=="play");ctl.clear();sim=0;
             background.visible=false;
             hud.visible=page=="play";
             menu.visible=page!="play";
-            if (page!="play") menu.open(page,game);
+            if (page!="play") menu.open(page,game,prior);
             staticImage=false;
             last=getTimer();
             trace("STATE",state);
@@ -140,6 +142,15 @@ package {
                 return;
             }
             if (ctl.taps[27] || ctl.focusLost) {switchTo(game.complete?"lobby":"pause");return;}
+            if (ctl.taps[113] && !game.complete && game.over<=0) {switchTo("options");return;}
+            var adjust:int=(ctl.taps[187] || ctl.taps[107] ? 1 : 0)-(ctl.taps[189] || ctl.taps[109] ? 1 : 0);
+            if (adjust && !game.complete) {
+                var sight:Boolean=game.arms.aimed;
+                if (sight) cfg.scope=Settings.speed(cfg.scope+adjust*.05);
+                else cfg.sensitivity=Settings.speed(cfg.sensitivity+adjust*.05);
+                game.hint((sight ? "开镜倍率    " : "鼠标灵敏度    ")+(sight?cfg.scope:cfg.sensitivity).toFixed(2)+"×");
+                cfg.save();
+            }
             if (ctl.taps[66] && game.me.active && !game.me.hero && !game.me.infected && game.over<=0) {
                 switchTo("bag");return;
             }

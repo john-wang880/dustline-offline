@@ -9,20 +9,40 @@ package dust {
         public static const ROUNDS:Array=[5,7,13];
         public static const SIDES:Array=["人类","母体","随机"];
         public static const LEVELS:Array=["基础","标准","精英"];
+        public static const HUNTERS:Array=["简单","标准","困难"];
+        public static const HUNTS:Array=[
+            "正面追击为主，出爪后恢复较慢",
+            "预判移动，抓住时机疾袭",
+            "更快锁定和疾袭，出爪后恢复较快"];
         public static const MODES:Array=["终极变异","经典变异","跳箱训练","近战对练"];
-        public var map:int=0,mode:int=0,count:int=16,rounds:int=7,side:int=0,difficulty:int=1;
+        public var map:int=0,mode:int=0,count:int=16,rounds:int=7,side:int=0,difficulty:int=1,hunter:int=1;
         public var bag:int=0,drill:int=0,strain:int=0;
+        public var ward:int=3,interval:int=30,bonus:int=25,coordination:int=0,starters:int=6;
+        public function resetRules():void {ward=3;interval=30;bonus=25;coordination=0;starters=6;}
+        public function checkRules():void {
+            ward=Math.min(5,Math.max(1,ward));
+            interval=Math.min(90,Math.max(ward,interval));
+            bonus=Math.min(100,Math.max(0,bonus));
+            coordination=Math.min(2,Math.max(0,coordination));
+            starters=Math.min(count-1,Math.max(1,starters));
+        }
         public var serum:Boolean=true,infect:Boolean=false,voice:Boolean=true,effects:Boolean=true;
-        public var vol:Number=.74,sensitivity:Number=1,enhance:Boolean=true,highDetail:Boolean=true;
-        public var bags:Array=[["A080","B006","C002","D009"],["A113","B036","C012","D016"],["A009","B003","C032","D010"]];
+        public var vol:Number=.74,sensitivity:Number=1,scope:Number=1,enhance:Boolean=false,highDetail:Boolean=true;
+        private static const DEFAULTS:Array=[["A080","B006","C002","D009"],["A113","B036","C012","D016"],["A009","B003","C032","D010"]];
+        public var bags:Array=[DEFAULTS[0].concat(),DEFAULTS[1].concat(),DEFAULTS[2].concat()];
         private var so:SharedObject;
-        private static const SAVED:Array=["map","mode","count","rounds","side","difficulty","bag","serum","infect","voice","effects","vol","sensitivity","bags","strain","enhance","highDetail"];
-        public function Settings() {
+        private static const SAVED:Array=["map","mode","count","rounds","side","difficulty","hunter","scope","bag","serum","infect","voice","effects","vol","sensitivity","bags","strain","enhance","highDetail","ward","interval","bonus","coordination","starters"];
+        public function Settings(persist:Boolean=true) {
+            if (!persist) return;
             try {
                 so=SharedObject.getLocal("Dustline9");
                 var d:Object=so.data;
                 if (d.version==1) for each (var k:String in SAVED) if (d.hasOwnProperty(k)) this[k]=d[k];
             } catch (e:Error) {trace("Local preferences unavailable",e);}
+        }
+        public static function speed(x:Number):Number {
+            if (!isFinite(x)) return 1;
+            return Math.min(4,Math.max(.1,Math.round(x*100)*.01));
         }
         public function validate(bank:Archive):void {
             map=Math.min(MAPS.length-1,Math.max(map,0));mode=Math.min(3,Math.max(mode,0));
@@ -30,9 +50,24 @@ package dust {
             if (ROUNDS.indexOf(rounds)<0) rounds=7;
             bag=Math.min(2,Math.max(0,bag));side=Math.min(2,Math.max(0,side));
             difficulty=Math.min(2,Math.max(0,difficulty));
-            for (var b:int=0;b<3;b++) for (var k:int=0;k<4;k++) {
-                if (bank.ids[k].indexOf(bags[b][k])<0) bags[b][k]=bank.ids[k][0];
+            hunter=Math.min(2,Math.max(0,hunter));
+            strain=Math.min(5,Math.max(0,strain));checkRules();
+            sensitivity=speed(sensitivity);scope=speed(scope);
+            vol=isFinite(vol) ? Math.min(1,Math.max(0,vol)) : .74;
+            // Always copy into fresh arrays. A corrupt or older local save
+            // may omit a bag, share its slots, or reference retired IDs.
+            var restored:Array=[];
+            for (var b:int=0;b<3;b++) {
+                var bagSlots:Array=bags && bags[b] is Array ? bags[b] as Array : [];
+                var valid:Array=[];
+                for (var k:int=0;k<4;k++) {
+                    var id:String=bagSlots[k] is String ? bagSlots[k] : "";
+                    if (bank.ids[k].indexOf(id)<0) id=DEFAULTS[b][k];
+                    valid.push(bank.ids[k].indexOf(id)>=0 ? id : bank.ids[k][0]);
+                }
+                restored.push(valid);
             }
+            bags=restored;
         }
         public function save():void {
             if (!so) return;

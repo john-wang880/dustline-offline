@@ -42,6 +42,19 @@ package dust {
                 age=m.clock-b.time;
                 if (!lens.screen(b.x,b.y,b.z)) continue;
                 px=lens.x;py=lens.y;
+                if (b.type=="glint") {
+                    // Small, foot-level afterimage only. Keep the sight line open.
+                    if (age>.62 || py<448 || lens.z>6 || m.watched!=m.me || m.me.infected || !a.gold) continue;
+                    fade=Math.sin(age/.62*Math.PI)*.66;
+                    k=Math.min(1.75,3/lens.z);
+                    for (i=-1;i<=1;i++) {
+                        x=px+i*(11+age*36)*k;y=py-k*(age*43+7*(i&1));
+                        ink.poly([x-10*k,y,x,y-4*k,x+10*k,y,x,y+4*k],GOLD,.33*fade);
+                        ink.line(x-7*k,y,x+7*k,y,WHITE,1.55,fade);
+                        ink.line(x,y-8*k,x,y+5*k,GOLD,1.4,fade);
+                    }
+                    continue;
+                }
                 var blow:Boolean=b.type=="blast" || b.type=="storm" || b.type=="ice";
                 var beam:Boolean=b.type=="beam";
                 col=b.type=="ice"||b.type=="storm"?AQUA:b.type=="hit"?0xc6f97b:beam?0xb97fff:0xffc85f;

@@ -21,7 +21,8 @@ package dust {
             landAge=age=4;hurt=0;
         }
         public function look(dx:Number,dy:Number,ads:Number):void {
-            var factor:Number=.00259*m.cfg.sensitivity*(1-(m.arms.scoped ? .67 : .26)*ads);
+            var scoped:Number=(m.arms.scoped ? .256/(1+m.arms.scopeBlend) : .60)*m.cfg.scope;
+            var factor:Number=.0022*m.cfg.sensitivity*(1+(scoped-1)*ads);
             yaw-=dx*factor;
             pitch=Math.max(-1.47,Math.min(1.47,pitch-dy*factor));
             swayX=Math.max(-.083,Math.min(.083,swayX+dx*factor*.31));
@@ -70,7 +71,9 @@ package dust {
             var zoom:Number=self ? a.zoom : 0;
             var head:Number=amount*(1-.82*zoom);
             var stride:Number=move*head;
-            var fov:Number=65.3-zoom*(a.scoped ? 43.8 : 13.9);
+            // Magnification is a ratio of focal lengths, not degrees.
+            var lens:Number=a.scoped ? 2*Lens.DEG*Math.atan(Math.tan(65.3/(2*Lens.DEG))/(4+4*a.scopeBlend)) : 51.4;
+            var fov:Number=65.3+zoom*(lens-65.3);
             var torque:Number=0;
             if (a.cutting && a.contact>0) {
                 var wind:Number=a.age/a.contact;

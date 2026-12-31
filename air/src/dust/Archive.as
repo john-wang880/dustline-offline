@@ -8,7 +8,62 @@ package dust {
      * compressed block. Opening the menu never decompresses the entire armory. */
     public final class Archive {
         public var files:Object={};
-        public var items:Object, rigs:Object, banks:Array, ids:Array=[[],[],[],[]];
+        public var rigs:Object, banks:Array, ids:Array=[[],[],[],[]];
+        private var catalog:Object;
+        public function get items():Object {return catalog;}
+        public function pieces(bag:Array):int {
+            var count:int=0;
+            for (var i:int=0;i<4;i++) {
+                var id:String=bag[i];
+                if (id && id.charAt(0)=="ABCD".charAt(i) && catalog[id] && catalog[id].gold) count++;
+            }
+            return count;
+        }
+        public function magazines(bags:Array):int {
+            var most:int=0;
+            for each (var bag:Array in bags) most=Math.max(most,pieces(bag));
+            return most;
+        }
+        public function set items(ledger:Object):void {
+            // Never edit kit.json or the shared replay fixture. Both players
+            // and computer-controlled defenders read the same tuned copy.
+            catalog={};
+            for (var id:String in ledger) {
+                var raw:Object=ledger[id];
+                var alt:String=raw.alt;
+                var mount:Boolean=(alt=="bayonet" || alt=="butt");
+                var edge:Boolean=id.charAt(0)=="C" || id=="E004" || id=="E007";
+                if (!edge && !mount && alt!="saber" && alt!="fang" && (!raw.gold && raw.family!="狙击" || "ABCD".indexOf(id.charAt(0))<0)) {
+                    catalog[id]=raw;
+                    continue;
+                }
+                var rec:Object={},stats:Object={},impact:Object={};
+                var key:String;
+                for (key in raw) rec[key]=raw[key];
+                for (key in raw.stats) stats[key]=raw.stats[key];
+                if (mount) {
+                    if (alt=="bayonet") rec.reach=4.20;
+                    if (id=="B006") rec.mount=[.24,.66];
+                    else if (id=="A097") rec.mount=[.42,.96];
+                    else if (id=="A100") rec.mount=[.43,.87];
+                    else if (id=="A077") rec.mount=[.54,1.04];
+                    else if (id!="A064" && id!="A113")
+                        rec.mount=alt=="butt" ? [.53,1] : [.30,.80];
+                }
+                if (!raw.impact || !raw.impact.base) {catalog[id]=rec;continue;}
+                var sniper:Number=raw.family=="狙击" ? (stats.period<.7 ? 1.8 : 2.3) : 1;
+                for (key in raw.impact) {
+                    var zones:Array=[];
+                    for each (var value:Number in raw.impact[key])
+                        zones.push(Math.round(value*sniper)*(raw.gold ? 2 : 1));
+                    if (zones.length>1 && (edge || key=="heavy" && (mount || alt=="fang" || alt=="saber"))) zones[1]=Math.round(zones[1]*1.50);
+                    impact[key]=zones;
+                }
+                stats.damage=impact.base[0]/Math.max(1,int(stats.pellets));
+                if (id.charAt(0)=="C") stats.strong=impact.heavy[0];
+                rec.impact=impact;rec.stats=stats;catalog[id]=rec;
+            }
+        }
         public var report:Function;
         private var queue:Array, ready:Function, first:Boolean=true;
         private var reader:URLLoader=new URLLoader(), reading:String;

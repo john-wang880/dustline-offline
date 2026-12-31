@@ -11,16 +11,42 @@ package dust {
         public var timer:Number=0,record:Boolean=false;
         public var frame:int=0,quiet:Boolean=false;
         private var callAt:Number=0,callName:String="";
+        private var resultAt:Number=0,resultName:String="",voiceEnd:Number=0;
         public function AudioBus(options:Settings) {cfg=options;}
         public function clear():void {
-            SoundMixer.stopAll();callName="";last={};announcer=null;
+            SoundMixer.stopAll();last={};clearVoice();
+        }
+        public function clearVoice():void {
+            if (announcer) announcer.stop();
+            announcer=null;callName=resultName="";voiceEnd=0;
+        }
+        public function outcome(human:Boolean):void {
+            if (!cfg.voice || quiet) return;
+            resultName=human?"call_humans":"call_mutants";resultAt=timer+.4;
+            // Collapse the middle line if three calls would outlast the break.
+            if (callName && voiceEnd>timer &&
+                voiceEnd-timer+duration(callName)+duration(resultName)+.26>5) callName="";
+        }
+        private function duration(key:String):Number {
+            var snd:Sound=sample(key);
+            return snd ? snd.length*.001 : 0;
+        }
+        private function say(key:String):void {
+            if (announcer) announcer.stop();
+            announcer=play(key,.93);
+            voiceEnd=timer+(announcer ? duration(key)+.13 : 0);
         }
         public function step(dt:Number):void {
             timer+=dt;
-            if (callName && timer>=callAt) {
-                if (announcer) announcer.stop();
-                announcer=play(callName,.93);
-                callName="";
+            if (!cfg.voice) {
+                if (callName || resultName || announcer) clearVoice();
+                return;
+            }
+            if (timer<voiceEnd) return;
+            if (callName) {
+                if (timer>=callAt) {say(callName);callName="";}
+            } else if (resultName && timer>=resultAt) {
+                say(resultName);resultName="";
             }
         }
         public function call(combo:int,cut:Boolean,head:Boolean,zombie:Boolean):void {
@@ -29,16 +55,21 @@ package dust {
                 cut ? "blade" : head ? "head" : zombie ? "infect" : "";
             if (name) {callName="call_"+name;callAt=timer+(cut ? .205 : .082);}
         }
-        public function play(key:String,gain:Number=1,pan:Number=0,interval:Number=0):SoundChannel {
-            if (!key || gain<=.005 || quiet || cfg.vol==0) return null;
-            if (interval>0 && last[key]!=null && timer-last[key]<interval) return null;
-            last[key]=timer;
+        private function sample(key:String):Sound {
             var sound:Sound=instances[key] as Sound;
             if (!sound) {
                 var make:Class=Cues.bank[key] as Class;
                 if (!make) {trace("Unknown cue",key);return null;}
                 instances[key]=sound=new make();
             }
+            return sound;
+        }
+        public function play(key:String,gain:Number=1,pan:Number=0,interval:Number=0):SoundChannel {
+            if (!key || gain<=.005 || quiet || cfg.vol==0) return null;
+            if (interval>0 && last[key]!=null && timer-last[key]<interval) return null;
+            last[key]=timer;
+            var sound:Sound=sample(key);
+            if (!sound) return null;
             if (record) trace("CUE",frame,key,gain*cfg.vol,pan);
             return sound.play(0,0,new SoundTransform(gain*cfg.vol,pan));
         }

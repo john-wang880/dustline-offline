@@ -180,8 +180,9 @@ package dust {
             var name:String=f.infected?f.alpha?f.ascended?"终极母体":"变异母体":"变异体":f.hero?"人类英雄":"人类守卫";
             label(name,38,625,14,col);
             if (f==me && !f.infected && !f.hero) {
-                label(m.serum?"防抓血清   ×1":"血清   ×0",259,625,13,m.serum?GREEN:MUTED,"right",112);
-            } else if (f.protect>0 || f.alpha && f.skill>0) label("保护中",255,625,13,WHITE,"right");
+                label("防抓血清   ×"+m.serum,259,625,13,m.serum?GREEN:MUTED,"right",112);
+            } else if (f.guarded) label("减伤 50%",255,625,13,AQUA,"right");
+            else if (f.protect>0) label("保护中",255,625,13,WHITE,"right");
             box(40,657,18,6,col);box(46,651,6,18,col);
             label(int(Math.ceil(hp)),69,641,29,hp<f.maxHP*.25?RED:WHITE,"left",111,1,false,0,true);
             label("/  "+int(f.maxHP),259,653,15,FROST,"right",98);
@@ -189,21 +190,29 @@ package dust {
             box(38,680,225*hp/f.maxHP,6,hp<=f.maxHP*.25?RED:col);
             for (var i:int=1;i<10;i++) box(38+22.5*i,680,1,6,BLACK,.52);
             if (f==me && f.active) {
-                var skill:String=me.infected ? me.alpha?"疾袭护盾":["疾行","潜行","再生","弹跳","硬化","束缚"][m.cfg.strain] :
-                    me.hero?"切换刀剑":a.item.ability || "战斗激励";
+                var skill:String=me.infected ? me.alpha?"母体护盾":["疾行","潜行","再生","弹跳","突围","束缚"][m.cfg.strain] :
+                    me.hero?"切换刀剑":a.item.ability || (a.haste>0?"无限弹药":"战斗强化");
                 plate(20,581,148,29,BLACK,.75,6);
                 box(34,585,22,20,me.cool>0?EDGE:col);
                 label(me.hero?"V":"F",45,587,14,BLACK,"center");
                 label(skill,65,586,14,WHITE,"left",75);
-                if (me.cool>0) label(Math.ceil(me.cool),154,586,14,GOLD,"right",25);
-                if (me.skill>0 || a.haste>0) box(26,608,137,2,col);
+                if (me.alpha && me.skill>0) {
+                    label((Math.ceil(me.skill*10)/10).toFixed(1),154,586,14,AQUA,"right",32);
+                    box(26,608,137*me.skill/me.wardLength,2,AQUA);
+                } else if (a.haste>0) {
+                    label((Math.ceil(a.haste*10)/10).toFixed(1),154,586,14,GOLD,"right",32);
+                    box(26,608,137*a.haste/5.5,2,GOLD);
+                } else {
+                    if (me.cool>0) label(Math.ceil(me.cool),154,586,14,GOLD,"right",25);
+                    if (me.skill>0 || a.haste>0) box(26,608,137,2,col);
+                }
                 if (!f.infected && !f.hero && a.item.ability) box(27,609,136*a.charge,2,GOLD);
             }
         }
         private function ammo():void {
             if (!me.active) return;
             var col:uint=me.infected?RED:a.item.gold?GOLD:a.item.hero?ORANGE:AQUA;
-            var low:Boolean=a.isGun && a.mag[a.slot]<=a.maxima[a.slot]*.22;
+            var low:Boolean=!a.infinite && a.isGun && a.mag[a.slot]<=a.maxima[a.slot]*.22;
             var load:Boolean=a.action=="reload" || a.loadPaused;
             poly([984,618,1259,618,1259,696,985,696,966,678],BLACK,.8);
             box(1255,618,4,78,col);box(992,618,263,1,0x9fb8c8,.45);
@@ -222,7 +231,7 @@ package dust {
             if (a.isGun || a.beam) {
                 var current:int=a.beam ? int(a.cell) : a.mag[a.slot];
                 var full:int=a.beam ? 20 : a.reserve[a.slot];
-                label(current,1166,641,35,low?RED:WHITE,"right",81,1,false,0,true);
+                label(a.infinite?"∞":String(current),1166,641,35,a.infinite?GOLD:low?RED:WHITE,"right",81,1,false,0,true);
                 label("/",1180,650,23,MUTED,"right");
                 label(full,1238,653,18,FROST,"right",56,1,false,0,true);
                 var w:Number=load?a.loadProgress:a.beam?a.cell/20:current/a.maxima[a.slot];
@@ -249,7 +258,8 @@ package dust {
                 if (m.injection>0) {title="正在注射";value=m.injection.toFixed(1)+" s";fill=1-m.injection/2;}
                 else if (m.dose>0) {title="E   注射解药";fill=m.dose/15;value=Math.ceil(m.dose)+" s";accent=GREEN;}
                 else if (m.finale && me.alpha) {title=me.ascended?"2 切射线":"E   终极进化";value=me.ascended?"3 切爪":"就绪";}
-                else {title="感染";value=me.clawed+" 人";fill=Math.min(1,me.clawed/3);}
+                else if (me.alpha) {title="母体感染";value=me.clawed+" 人";}
+                else {title=m.ultimate && !m.finale?"击中可获解药":"感染";value=me.clawed+" 人";}
             } else if (m.parkour) {
                 title="水平速度";value=Math.sqrt(me.body.vx*me.body.vx+me.body.vz*me.body.vz).toFixed(2)+" m/s";
                 fill=Math.min(1,Number(parseFloat(value))/6.28);accent=AQUA;
@@ -294,6 +304,13 @@ private function aim():void {
             }
             line(313,360,481,360,BLACK,5);line(799,360,967,360,BLACK,5);line(640,527,640,686,BLACK,5);
             disk(640,360,3.6,BLACK);disk(640,360,2.4,m.impact>0?GOLD:0xff3524);
+            if (a.scopeLevel>0) {
+                box(679,535,64,24,BLACK,.76);
+                label(a.scopeLevel==2?"8×":"4×",711,537,16,GOLD,"center",58,1,true);
+                if (a.code=="A117") {
+                    box(679,561,64,3,BLACK,.75);box(679,561,64*a.focus,3,GOLD);
+                }
+            }
         }
         private function awards():void {
             var slash:Boolean=m.blade>0,combo:int=m.comboCount;
@@ -373,15 +390,20 @@ private function aim():void {
         private function watch():void {
             shade(405,431,235,74,BLACK,BLACK,0,.81);
             shade(640,431,235,74,BLACK,BLACK,.81,0);
-            label(me.out?"已被斩杀    本回合出局":"复活倒计时    "+Math.ceil(me.respawn),640,437,23,RED,"center",401,1,true);
+            label(m.injection>0?"恢复人类    "+m.injection.toFixed(1)+" s":me.out?"已被斩杀    本回合出局":"复活倒计时    "+Math.ceil(me.respawn),640,437,23,RED,"center",401,1,true);
             label("正在观战    "+m.watched.name+"      空格切换",640,475,15,WHITE,"center",358,1,true);
         }
         private function score():void {
             box(0,0,1280,720,BLACK,.63);
             box(142,40,996,638,NAVY,.96);box(142,40,996,3,GOLD);
-            var result:String=m.over>0 ? m.complete ? "全场结束" : m.won?"人类胜利":"变异体胜利" : "战场排行";
-            label(result,175,62,29,GOLD);
+            var result:String=m.over>0 ? (m.victoryHuman?"人类":"变异体")+(m.complete?"赢得比赛":"胜利") : "战场排行";
+            var tone:uint=m.over<=0?GOLD:m.victoryHuman?AQUA:RED;
+            label(result,175,62,29,tone);
             label(m.map.title+"     /     "+Settings.MODES[m.cfg.mode],403,73,16,FROST);
+            if (m.over>0) {
+                label(m.victoryHuman?"HUMANS WIN":"MUTANTS WIN",758,68,20,tone,"center");
+                line(642,80,664,80,tone);line(852,80,874,80,tone);
+            }
             label("人类  "+two(m.humanWins)+"    :    "+two(m.mutantWins)+"  变异",1105,64,22,WHITE,"right");
             var titles:Array=["排名","队员","阵营","击杀","感染","连杀","阵亡","累计伤害","本轮","总分"];
             var pos:Array=[192,250,422,504,586,668,750,914,1008,1093];

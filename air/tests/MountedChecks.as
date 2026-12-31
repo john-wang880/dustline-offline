@@ -154,6 +154,49 @@ package {
             press(2);step(2);game.me.form(true);w.reset(false);step(period*2);
             check(!w.repeatHeld && !w.loadPaused && hits.length==0,"infection cancels pending damage");
         }
+        private function optics():void {
+            var raws:Object=MotionKit.items();
+            var count:int=0,gold:int=0;
+            for (var id:String in bank.items) {
+                if ("ABCD".indexOf(id.charAt(0))<0) continue;
+                var raw:Object=raws[id],tuned:Object=bank.items[id];
+                var high:Boolean=raw.family=="狙击";
+                var boost:Number=high ? (raw.stats.period<.7?1.8:2.3) : 1;
+                if (raw.gold) gold++;
+                for (var key:String in raw.impact) for (var j:int=0;j<raw.impact[key].length;j++) {
+                    var want:Number=Math.round(raw.impact[key][j]*boost)*(raw.gold?2:1);
+                    if (j==1 && (id.charAt(0)=="C" || key=="heavy" && ["bayonet","butt","saber","fang"].indexOf(raw.alt)>=0)) want=Math.round(want*1.50);
+                    check(tuned.impact[key][j]==want,id+" power "+key+j);
+                }
+                if (!high) continue;
+                count++;equip(id);cfg.effects=false;
+                var fov:Number=game.cam.view().fov;
+                var reference:Number=Math.tan(fov/(2*Lens.DEG));
+                for (var i:int=1;i<=2;i++) {
+                    press(2);step(48);press(2);step(50);
+                    check(w.aimed && w.scopeLevel==i && !w.repeatHeld,"one edge per hold");
+                    release(2);step(20);
+                    var observed:Number=reference/Math.tan(game.cam.view().fov/(2*Lens.DEG));
+                    check(w.scopeLevel==i && Math.abs(observed-4*i)<.001,"magnification "+observed);
+                    var oldHP:Number=target.hp;
+                    game.cam.reset(0);game.cam.pitch=i==1?-.19:.012;
+                    game.strength=100;
+                    press(1);step();release(1);step();
+                    var expected:Number=(id=="A117"?tuned.impact.full:tuned.impact.base)[i-1];
+                    check(oldHP-target.hp==expected,"live shot "+(oldHP-target.hp)+" vs "+expected);
+                    check(w.scopeLevel==i && w.aimed,"firing keeps stage");
+                    if (i==2) break;
+                    step(ticks(tuned.stats.period)+5);
+                }
+                press(2);step(60);
+                check(!w.aimed && !w.scopeLevel && w.zoom==0,"third press leaves scope during cooldown");
+                release(2);step();press(2);step();release(2);step();press(2);step();
+                w.select(1,true);
+                check(!w.zoom && !w.aimed && !w.scopeLevel,"switching resets optics");
+            }
+            check(count==24 && gold==30,"sniper and gold roster");
+            trace("POWER",count,"rifles",gold,"gold items");
+        }
         private function regressions():void {
             for each (var id:String in ["A120","B036"]) {
                 equip(id);press(2);step(230);
@@ -161,7 +204,8 @@ package {
             }
             equip("A117");press(2);step(150);release(2);step(5);
             check(w.aimed && !w.repeatHeld && starts.length==0,"scope still toggles");
-            press(2);step(10);check(!w.aimed,"scope releases with second press");
+            press(2);step(10);check(w.aimed && w.scopeLevel==2,"second press 8x");
+            release(2);step();press(2);step();check(!w.aimed,"scope releases with third press");
             equip("A033");game.start();w.select(0,true);
             var me:Fighter=game.me;
             for (var i:int=0;i<12;i++) {
@@ -184,6 +228,45 @@ package {
                 }
             }
         }
+        private function loadouts():void {
+            equip("A127");
+            var plain:Array=["A012","B001","C002","D001"],set:Array=["A127","B006","C003","D009"];
+            cfg.bags=[plain.concat(),plain.concat(),plain.concat()];
+            w.reset(true);
+            var rifle:int=w.full[0],pistol:int=w.full[1],i:int;
+            for (i=0;i<=4;i++) {
+                cfg.bags[2]=set.slice(0,i).concat(plain.slice(i));
+                cfg.bags[1]=cfg.bags[2].concat();w.bagChange();
+                check(w.goldMags==i && !w.gold,"best set across bags supplies ammunition only");
+                check(w.reserve[0]==rifle+i*w.maxima[0] && w.reserve[1]==pistol+i*w.maxima[1],"one spare magazine per gold part");
+            }
+            w.reserve[0]--;w.reserve[1]-=6;
+            cfg.bags[1]=cfg.bags[2]=plain.concat();w.bagChange();
+            check(w.reserve[0]==rifle && w.reserve[1]==pistol,"detach a partially spent set");
+            cfg.bags[2]=set.concat();w.bagChange();
+            check(w.reserve[0]==w.full[0]-1 && w.reserve[1]==w.full[1]-6,"restore partial extras");
+            w.reserve[0]=w.reserve[1]=0;
+            for (i=0;i<3;i++) {
+                cfg.bags[2]=plain.concat();w.bagChange();
+                cfg.bags[2]=set.concat();w.bagChange();
+                check(w.reserve[0]==0 && w.reserve[1]==0,"switching sets cannot restore spent ammunition");
+            }
+            w.refill();w.bagChange();
+            check(w.reserve[0]==w.full[0] && w.reserve[1]==w.full[1],"physical pickup refills the whole kit");
+            cfg.bags[0]=["A095","B001","C002","D001"];w.bagChange();
+            check(w.maxima[0]==900 && w.mag[0]==900 && w.reserve[0]==0,"continuous feed extensions");
+            w.mag[0]=41;cfg.bags[2]=plain.concat();w.bagChange();
+            cfg.bags[2]=set.concat();w.bagChange();
+            check(w.mag[0]==41,"no cell created when removing an empty extension");
+            cfg.bags[0]=set.concat();w.reset(true);w.select(0,true);
+            check(w.gold && w.maxima[0]==38 && w.full[0]==342,"four gold items and a phantom");
+            w.mag[0]=0;
+            press(70);press(1);step();release(70);step(60);
+            check(w.infinite && w.mag[0]==0 && w.shotAge<.20 && w.reserve[0]==342,"empty rifle fires during enhancement");
+            release(1);step(280);
+            check(!w.infinite && w.mag[0]==0 && w.reserve[0]==342,"finite magazines after 5.5s");
+            cfg.bags=[plain.concat(),plain.concat(),plain.concat()];input.clear();
+        }
         private function advance(e:Event):void {
             if (codes.length) {
                 var id:String=codes.shift();
@@ -191,7 +274,7 @@ package {
                 exercise(id,.98,false);interruptions(id);return;
             }
             removeEventListener(Event.ENTER_FRAME,advance);
-            regressions();
+            optics();regressions();loadouts();
             trace("MOUNTED checks",checks,"errors",errors);
             fscommand("quit");
         }

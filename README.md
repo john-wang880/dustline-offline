@@ -1,5 +1,9 @@
 # 赤砂防线 · Dustline
 
+**本分支为 AS3 / Stage3D 开发版。** [开发说明与测试方法](air/README.md)　·　[Windows 整包 8.4.4](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.8)　·　[当前 Godot 源码](https://github.com/john-wang880/dustline-offline/tree/main)
+
+下面保留本分支建立时的 Godot 版本记录。
+
 **3.0.3 试玩 8.3**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.3)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
 
 离线第一人称变异战。把 ZIP **完整解压**，双击 `Dustline.exe`，按 **Enter** 开战。无需登录或安装 Godot。程序未签名，需支持 OpenGL 3.3。按 **F11** 切换全屏。

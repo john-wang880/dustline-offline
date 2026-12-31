@@ -16,7 +16,7 @@ package {
         private var options:Object;
         private var levels:Array = MotionMaps.all();
         private var bank:Archive = new Archive();
-        private var cfg:Settings = new Settings();
+        private var cfg:Settings = new Settings(false);
         private var input:Controls;
         private var game:Match;
         private var levelIndex:int, rounds:int, hz:int, start:int;
@@ -38,22 +38,24 @@ package {
             seed = options.seed ? uint(options.seed) : 24091;
             mode = int(options.mode);
             first = int(options.first);
-            cfg.count = 16;
+            cfg.count = int(options.count)==12 ? 12 : 16;
+            cfg.hunter = options.hunter!=null ? int(options.hunter) : 1;
             cfg.difficulty = options.difficulty ? int(options.difficulty) : 1;
             cfg.mode = mode;
             cfg.rounds = Math.max(5,rounds);
             cfg.vol = 0;
             cfg.voice = false;
-            cfg.infect = false;
+            cfg.infect = options.lethal=="1";
             cfg.serum = true;
-            cfg.enhance = true;
+            cfg.enhance = options.enhance=="1";
+            cfg.coordination=options.coordination!=null ? int(options.coordination) : 0;
             cfg.sensitivity = 1;
             cfg.strain = cfg.bag = 0;
             cfg.bags = [["A080","B006","C002","D009"],["A113","B036","C012","D016"],["A009","B003","C032","D010"]];
             bank.items = MotionKit.items();
             input = new Controls(stage);
             clock = getTimer();
-            trace("RUN",seed,hz,rounds,mode,cfg.difficulty,"input",options.idle ? "idle" : "scripted");
+            trace("RUN",seed,hz,rounds,mode,cfg.difficulty,"hunter",cfg.hunter,"count",cfg.count,"input",options.idle ? "idle" : "scripted");
             addEventListener(Event.ENTER_FRAME,advance);
         }
 
@@ -94,7 +96,7 @@ package {
             rival = null;
             start = getTimer();
             check(initial==(cfg.side==1),"local starting side");
-            check(game.units.length==16 && !game.autoTest,"full roster");
+            check(game.units.length==cfg.count && !game.autoTest,"full roster");
             trace("BEGIN",game.map.id,game.roundNo,initial ? "mother" : "human",game.ultimate);
         }
 
@@ -136,8 +138,8 @@ package {
             var ax:Number = yaw-game.cam.yaw+.031*Math.sin(game.elapsed*7.6);
             ax = Math.atan2(Math.sin(ax),Math.cos(ax));
             var ay:Number = pitch-game.cam.pitch+.021*Math.sin(game.elapsed*5.9);
-            input.dx = -Math.max(-5/hz,Math.min(5/hz,ax*.21))/.00259;
-            input.dy = -Math.max(-4/hz,Math.min(4/hz,ay*.21))/.00259;
+            input.dx = -Math.max(-5/hz,Math.min(5/hz,ax*.21))/.0022;
+            input.dy = -Math.max(-4/hz,Math.min(4/hz,ay*.21))/.0022;
             var close:Boolean = me.infected || me.hero;
             var clear:Boolean = game.canSee(p,q);
             press(87,close && Math.abs(ax)<1 && distance>(me.hero ? 2 : 1.1));
@@ -171,10 +173,10 @@ package {
                 tick++;
                 if (!game.started && me.body.landed) landings++;
                 if (!entered && game.started) {
-                    check(game.elapsed>=15 && game.elapsed<=15+1.1/hz && game.mutants==2,"incubation");
+                    check(game.elapsed>=15-.000001 && game.elapsed<=15+1.1/hz && game.mutants==cfg.starters,"incubation");
                     entered = true;
                 }
-                if (game.started && game.humans<14 && firstInfection<0) firstInfection = game.elapsed;
+                if (game.started && game.humans<cfg.count-cfg.starters && firstInfection<0) firstInfection = game.elapsed;
                 if (me.infected && turned<0) turned = game.elapsed;
                 if (sample<TIMES.length && game.elapsed>=TIMES[sample]) {
                     snapshots.push(game.humans);
@@ -194,18 +196,24 @@ package {
                         humanRounds++;
                         if (!me.infected) humanSurvived++;
                     }
-                    var damage:int = 0, cuts:int = 0;
+                    var damage:int = 0, cuts:int = 0, mothers:int=0, recoveries:int=0;
                     for each (var f:Fighter in game.units) {
                         damage += f.roundDamage;
+                        if (f.alpha) mothers++;
+                        recoveries+=f.returns;
+                        check(!(f.alpha && (f.dose>0 || f.injection>0)),"mother cure");
+                        check(f.alpha || !f.guarded,"unshielded runner");
+                        check(f.body.y>-4 && isFinite(f.body.x+f.body.y+f.body.z),"actor stayed in arena");
                         if (f.out) cuts++;
                     }
+                    check(mothers==1,"one mother per round");
                     permanent += cuts;
                     trace("RESULT",game.map.id,game.roundNo,initial ? "mother" : "human",
                           game.won ? "humans" : "mutants",game.elapsed.toFixed(2),
                           "first",firstInfection.toFixed(2),"humanTrace",snapshots.join("/"),
                           "left",game.humans,game.mutants,"cuts",cuts,"damage",damage,
                           "local",turned.toFixed(2),me.kills-initialKills,me.down-initialDown,
-                          "boxes",landings,"ms",getTimer()-start);
+                          "boxes",landings,"ms",getTimer()-start,"remedies",recoveries);
                     if (game.roundNo>=rounds || tick>181*hz) { game = null; break; }
                 }
             }
