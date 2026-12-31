@@ -78,6 +78,7 @@ const LIGHT_LENGTH := .32
 const HEAVY_HIT := .30 / HEAVY_LENGTH
 const LIGHT_HIT := .075 / LIGHT_LENGTH
 const DRAW_RATE := 5.2
+const Motion=preload("res://weapon_motion.gd")
 var _parts := {}
 var _old_rig: Node3D
 var _old_p := Vector3.ZERO
@@ -773,7 +774,10 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 	var unit := minf(0.023,0.023/z_fix)
 	scale = Vector3(unit,unit,unit*z_fix)
 	var blade:bool = weapon in Kit.EDGES
-	_draw = maxf(0,_draw - dt*DRAW_RATE)
+	var tune=Motion.ROWS.get(weapon)
+	var raise_rate=1./tune[Motion.DRAW] if tune and not blade else DRAW_RATE
+	_draw = maxf(0,_draw - dt*raise_rate)
+	if tune and (shot_age<.08 or melee>0. or stab>0. or reload_progress>0.): _draw=0.
 	if _old_rig:
 		var drop := smoothstep(0.0,.126 if blade else .333,1.0-_draw)
 		_old_rig.position = _old_p+Vector3(.338,-3.172,.389)*drop
@@ -984,7 +988,21 @@ func update_view(time: float, dt: float, weapon: String, move: float, ads: float
 				elif spec.pellets>2 or attachment: fire.scale*=1.41
 	var draw := 0.0 if blade else smoothstep(0.,.824,_draw)
 	p += Vector3(.619,-3.226,.187)*draw
-	r += Vector3(-.438,-.27,-.495)*draw
+	r += Vector3(-.438,-.27,deg_to_rad(tune[Motion.ROLL]) if tune else -.495)*draw
+	if tune:
+		if blade and melee>0.:
+			var contact=HEAVY_HIT if heavy else LIGHT_HIT
+			var load=Motion.cut_load(melee/contact,tune)
+			r.z+=deg_to_rad(tune[Motion.LIFT])*.43*load
+			p.z+=tune[Motion.DRIVE]*.013*load
+		elif weapon in Kit.GUNS and stab<=0. and shot_age<tune[Motion.SETTLE] and Kit.GUNS[weapon].sight!="dual":
+			var thrust=Motion.impulse(shot_age,tune[Motion.SETTLE])*(1.-ads*.83)
+			p.z+=tune[Motion.DRIVE]*.024*thrust
+			r.x+=deg_to_rad(tune[Motion.LIFT])*.56*thrust
+		elif weapon in Kit.UTILITY and melee>0. and melee<.37:
+			var load=Motion.cut_load(melee/.37,tune)
+			p.z+=tune[Motion.DRIVE]*.022*load
+			r.z+=deg_to_rad(tune[Motion.LIFT])*.58*load
 	var shake := (1.0-ads*0.941)
 	if blade and melee > 0.:
 		# Keep idle sway from sliding the point of contact during a hit stop.
@@ -1677,7 +1695,7 @@ func _dual_action(part,wide,aim,reload,recoil,sprint,time):
 
 # The two wrists are posed independently, keeping a separate elbow for each.
 func _pair_pose(part,t,strong,wide,lower,move):
-	if t>0. and (_prev_melee==0. or _prev_melee>t): _attacker=1-_attacker
+	if _current not in Kit.ENTRIES and t>0. and (_prev_melee==0. or _prev_melee>t): _attacker=1-_attacker
 	var age=(1.-_draw)/DRAW_RATE
 	var mark=HEAVY_HIT if strong else LIGHT_HIT
 	var pull=smoothstep(.0,mark*.58,t)

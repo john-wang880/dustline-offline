@@ -129,8 +129,9 @@ func phase()->float:
 	var elapsed=cycle-stab
 	if elapsed<wind:
 		var t=elapsed/wind
-		return .5*lerpf(t,t*t*t,.46 if wind>.3 else .23)
-	return .5+.5*maxf(0.,elapsed-wind-hit_pause)/(cycle-wind-hit_pause)
+		return .5*Mounted.travel(last_id,t,false,wind>.3)
+	var recovery=clampf((elapsed-wind-hit_pause)/(cycle-wind-hit_pause),0.,1.)
+	return .5+.5*Mounted.travel(last_id,recovery,true,wind>.3)
 
 func _swing(g):
 	var mode=Kit.ALT[last_id]

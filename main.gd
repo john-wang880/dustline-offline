@@ -165,6 +165,8 @@ var warning=false
 var ads=0.
 var reload_time=0.
 var reload_max=1.42
+var shell_index=0
+const Motion=preload("res://weapon_motion.gd")
 var recoil=0.
 var kick=0.
 var shoot_time=0.
@@ -1064,6 +1066,9 @@ func load_rounds(slot:int,one:bool):
 	ballistics.top_off(id,mag[slot],n)
 	mag[slot]+=n
 
+func last_shell():
+	return mag[weapon]+1>=stock[weapon] or reserve[weapon]<=1
+
 func reload_gun():
 	if skills.link(self): return
 	if weapon>1 or aux.stab>0. or reload_time>0 or mag[weapon]>=stock[weapon] or reserve[weapon]==0: return
@@ -1077,7 +1082,10 @@ func reload_gun():
 		reload_max*=spec.first_empty
 	if player.hero or boost>0: reload_max*=.65
 	reload_time=reload_max
-	sfx.play("reload",.7)
+	shell_index=0
+	if weapon_id() in Motion.ROWS:
+		sfx.play("unlatch",.54,.09,clampf(1.18-.047*Motion.ROWS[weapon_id()][Motion.DRIVE],.8,1.2))
+	else: sfx.play("reload",.7)
 
 func power():
 	if player.respawn>0 or cure_time>0 or skills.activate(self): return
@@ -1435,7 +1443,9 @@ func _local(dt):
 	# exactly the duration of the thrust. The refill still happens once.
 	if reload_time>0. and aux.stab>0.: return
 	if reload_time>0:
+		var start=1.-reload_time/reload_max
 		reload_time=after_tick(reload_time,dt)
+		Motion.reload_tick(self,weapon_id(),start,1.-reload_time/reload_max)
 		if reload_time==0:
 			var shell=Kit.GUNS[weapon_id()].get("shell",false)
 			load_rounds(weapon,shell)
@@ -1443,7 +1453,7 @@ func _local(dt):
 				var spec=Kit.GUNS[weapon_id()]
 				reload_max=clampf(spec.reload/spec.stock,.34,.83)*(.65 if boost>0 else 1.)
 				reload_time=reload_max
-				sfx.play("clink",.47,.15,1.026)
+				shell_index+=1
 	elif weapon==5:
 		if player.ray_cells>0 and (fire or missiles.primed) and shoot_time<=0. and windup<=0. and missiles.cooldown<=0.:
 			missiles.primed=false
@@ -1521,6 +1531,9 @@ func swipe(strong:bool=false):
 		shoot_time=(maxf(.52,duration) if heavy else clampf(.25+Kit.EDGES[blade].wind*.47,.33,.46))*(.85 if player.ascended else 1.)
 	if weapon==2 and blade in Kit.ENTRIES:
 		if not strong:
+			# Commit the hand at input time, even when the wind-up spans
+			# zero rendered frames or the camera is sampled repeatedly.
+			if Kit.EDGES[blade].style=="pair": arms._attacker=1-arms._attacker
 			shoot_time=clampf(Kit.EDGES[blade].period,.245,.66)
 			# Carry the blade through a complete rhythm instead of resetting
 			# to an idle grip between successive light attacks.

@@ -284,3 +284,21 @@ func sample_frame(at:float,aim:float=0.,camera_fov:float=0.,scale_z:float=1.):
 	var xy = scale_z
 	if camera_fov>0.: xy *= tan(deg_to_rad(camera_fov)*.5)/tan(deg_to_rad(lens)*.5)
 	transform = Transform3D(Basis.from_scale(Vector3(xy,xy,scale_z)),Vector3.ZERO)*view.affine_inverse()
+
+# Apply the small additional recoil about a single wrist. The shot track
+# still owns the elbow, slide and fingers. Update child sockets in the same
+# pass so the flash and tracer follow the barrel even with split triggers.
+func wrist_kick(side:int,travel:float,radians:float):
+	var wrist=10 if side==0 else 30
+	var origin=_world[wrist].origin
+	var eye=transform.affine_inverse()
+	var twist=Basis(eye.basis.x.normalized(),radians)
+	var kick=Transform3D(twist,origin-twist*origin+eye.basis.z*travel)
+	var joint=_world[int(_graph.joints[wrist][0])].affine_inverse()*kick*_world[wrist]
+	_skeleton.set_bone_pose_position(wrist,joint.origin)
+	_skeleton.set_bone_pose_rotation(wrist,joint.basis.get_rotation_quaternion())
+	for i in range(wrist,_world.size()):
+		if _limb[i]==side+1: _world[i]=kick*_world[i]
+	for record in _mounts:
+		if record[1]>=0 and _limb[record[1]]==side+1:
+			record[0].transform=kick*record[0].transform

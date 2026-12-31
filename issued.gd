@@ -2,6 +2,7 @@ extends RefCounted
 # Hand-frame conversion for the player and third-person weapons. The poses
 # animate grip nodes. Magazine, bolt, string and rotor move under the grip.
 const Kit=preload("res://loadouts.gd")
+const Motion=preload("res://weapon_motion.gd")
 const Bank=preload("res://model_bank.gd")
 const Marks=preload("res://action_marks.gd")
 const Frames=preload("res://armory/grips.gd").PIECES
@@ -160,16 +161,25 @@ static func _gun(m,rig,id,key,side):
 	return data
 
 static func pose(m,data,id,time,dt,wide,ads,reload,recoil,sprint):
+	var profile=Motion.ROWS.get(id,Motion.DEFAULT)
+	var seats=Motion.seat_times(profile)
 	var q=sin(reload*PI)
-	var lower=smoothstep(.125,.414,reload)-smoothstep(.552,.825,reload)
-	var reach=smoothstep(0.,.174,reload)-smoothstep(.75,.96,reload)
-	var cock=sin(PI*clampf((reload-.787)*6.3,0.,1.))
 	var dual=data.has("pair")
 	var shell=Kit.GUNS[id].get("shell",false)
 	var arm=data
 	for side in (2 if dual else 1):
 		if side==1: arm=data.pair
 		var s=1. if side==0 else -1.
+		var t=reload
+		if seats.y>0.:
+			var split=(seats.x+seats.y)*.5
+			t=clampf(reload/split,0.,1.) if side==0 else clampf((reload-split)/(1.-split),0.,1.)
+			t=Motion.warp(t,seats.x/split if side==0 else (seats.y-split)/(1.-split),.807)
+		else:
+			t=Motion.warp(t,seats.x,.807)
+		var lower=smoothstep(.125,.414,t)-smoothstep(.552,.825,t)
+		var reach=smoothstep(0.,.174,t)-smoothstep(.75,.96,t)
+		var cock=sin(PI*clampf((t-.787)*6.3,0.,1.))
 		var back=recoil if not dual or m.hand_fired==0 or is_equal_approx(float(m.hand_fired),s) else 0.
 		if dual:
 			arm.root.position=Vector3(s*(2.42*wide-.63*ads),-.12+.51*q-.35*sprint,.43*back-.25*q)
@@ -190,7 +200,7 @@ static func pose(m,data,id,time,dt,wide,ads,reload,recoil,sprint):
 		if arm.has("support"):
 			var from=arm.seat
 			var delta=arm.magazine-arm.handle
-			if shell: delta+=Vector3(.12,-.32,.64)*sin(reload*TAU*3.)
+			if shell: delta+=Vector3(.12,-.32,.64)*sin(t*PI)
 			arm.support.position=from+delta*reach+Vector3(-.27,-2.77,.54)*lower+Z*(.31*back)
 		if arm.pull:
 			var grip=arm.bow.position

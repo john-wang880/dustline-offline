@@ -1,8 +1,19 @@
 # 赤砂防线 · Dustline
 
-**3.0.0 试玩 7**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.0)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
+**3.0.0 试玩 8**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.0)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
 
 离线第一人称变异战。把 ZIP **完整解压**，双击 `Dustline.exe`，按 **Enter** 开战。无需登录或安装 Godot。程序未签名，需支持 OpenGL 3.3。按 **F11** 切换全屏。
+
+## 试玩 8
+
+[按背包编号查动作和实战出处](docs/motion.md)　·　[查看上一版的命中时点与弹药规则](docs/trial7.md)
+
+- **切换和射击**　精细持握为 142 把主武器、39 把副武器、40 件近战武器、19 件投掷物分别读取动作参数。轻枪更快稳住，重狙需要更长时间回落。双枪分开表现两只手的后坐，蝰蛇开枪时左手的刀保持戒备。
+- **装填**　弹匣卡入、推弹和闭锁声跟随动作。双持分两次压匣。M3、XM1014、毁灭者、M1887、M1887秘银每补一发做一次推弹，只在起手和最后一发时抬枪、收枪。G11门神和雪球炮保留连续供弹。
+- **近战**　22 把有近身攻击的枪分别调整起手加速和收招。双持毒牙、拳套等 9 件双手近战武器左键逐次换手，右键保留重击。切枪可以打断未命中的动作，斩杀规则、伤害、射速和攻击判定时点沿用上一版。
+- **投掷**　投掷物分别调整引腕距离和出手弧度。按住左键再松开时，动作从已拔销的姿势继续。
+
+在游戏设置选择「精细持握」，按 **B** 配好背包。用 **A080** 和 **B006** 交替按右键，再切 **C012** 连点左键。另可用 **A077** 打掉三发后按 **R**，听每次推弹的声音。
 
 ## 试玩 7
 

@@ -683,6 +683,31 @@ func _reload() -> void:
 	_ring(1.033, 0.104, 0.63, 303, 154)
 	_ring(1.038, 0.146, 0.11, 3536, 3388)
 	_save("reload", 0.57)
+	# Separate mechanical transients can follow the player's reload
+	# clock through haste, cancellation, a paused thrust or single loads.
+	_noise(0.,.181,.67,420.,3500.,.027)
+	_clack(.047,.64,1420.)
+	_clack(.106,.47,782.)
+	_noise(.127,.135,.84,414.,3200.,.028,1.65)
+	_save("unlatch",.49)
+	_clack(0.,.85,781.)
+	_clack(.027,.83,433.)
+	_noise(.016,.098,1.27,95.,1340.)
+	_ring(.01,.094,.77,261.,116.)
+	_save("mag_seat",.61)
+	_clack(.0,.76,1767.)
+	_ring(.002,.077,.45,914.,612.)
+	_clack(.048,.72,581.)
+	_save("shell_seat",.54)
+	_noise(0.,.085,.78,510.,4410.)
+	_ring(.019,.14,.47,462.,238.)
+	_clack(.009,.5,1228.)
+	_save("round_seat",.42)
+	_noise(.0,.086,1.11,572.,6480.,.021)
+	_clack(.036,.76,1631.)
+	_clack(.075,1.08,559.)
+	_ring(.075,.106,.52,288.,161.)
+	_save("bolt_close",.55)
 
 
 func _surfaces() -> void:

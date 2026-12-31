@@ -9,6 +9,8 @@ const Blade=preload("res://blade_feedback.gd")
 const Marks=preload("res://action_marks.gd")
 const Gold=preload("res://gilding.gd")
 const DEPTH=.198
+const Motion=preload("res://weapon_motion.gd")
+var profile=Motion.DEFAULT
 const CACHE=6
 const UNCUT=["H001","H007","H008","H009"]
 var pose
@@ -86,6 +88,7 @@ func _equip(code,clock):
 	entered=clock if _worn else clock-1.
 	_worn=true
 	current=code
+	profile=Motion.ROWS.get(code,Motion.DEFAULT)
 	draw_span=raise_time(code)
 	_seated=entered<clock
 	var spec=Kit.GUNS.get(code,{})
@@ -96,10 +99,10 @@ func _equip(code,clock):
 	_alt=Marks.shot(code,1,true)
 	_dual=spec.get("sight","")=="dual"
 	_left=Marks.shot(code,-1) if _dual else {}
-	_window=clampf(spec.get("period",.19)*.957,.089,.37)
+	_window=clampf(profile[Motion.SETTLE],.078,.37)
 	if spec.get("effect","") in ["bolt","lever","pump","heavy"] or code=="B019":
 		_window=clampf(spec.period*.86,.27,.88)
-	elif spec.get("effect","") in ["arrow","stone"]: _window=.312
+	elif spec.get("effect","") in ["arrow","stone"]: _window=maxf(_window,.312)
 	_pin_at=0.
 	_prime=0.
 	return true
@@ -126,14 +129,8 @@ static func map_hit(t:float,contact:float,mark:float) -> float:
 # Let the weapon's mass determine how long the wrist settles. Gameplay
 # remains interruptible as soon as the existing input gate opens.
 static func raise_time(code:String) -> float:
-	if code not in Kit.ENTRIES: return Blade.READY if code in Kit.EDGES else .165
-	var gear=Kit.ENTRIES[code]
-	var weight=clampf(gear.swap,.25,1.25)
-	match code[0]:
-		"C": return clampf(.169+.37*weight+(.057 if gear.stats.style=="pair" else 0.),.24,.49)
-		"B": return .127+.205*weight
-		"A": return .175+.24*weight
-	return .165
+	if code in Motion.ROWS: return Motion.ROWS[code][Motion.DRAW]
+	return Blade.READY if code in Kit.EDGES else .165
 
 static func draw_frame(u:float):
 	# Travel rapidly out of the holster, then ease into the shoulder.
@@ -154,7 +151,10 @@ func _knife(g,phase):
 	var when=Arm.HEAVY_HIT if g.heavy else Arm.LIGHT_HIT
 	var mark=Marks.hit(current,cut)
 	if mark<0.: return false
-	var at=cut_curve(phase,when,mark,g.heavy)
+	var timed=phase
+	if phase<when:
+		timed=when*Motion.warp(phase/when,profile[Motion.SEAT],.55)
+	var at=cut_curve(timed,when,mark,g.heavy)
 	if g.skills.saw.active: at=map_hit(phase,when,mark)
 	var elapsed=g.melee_length-g.melee
 	var previous=age-elapsed
@@ -164,6 +164,21 @@ func _knife(g,phase):
 		if bounds:
 			pose.blend_frame=lerpf(bounds[0],bounds[1],draw_frame(previous/draw_span))
 			pose.blend_weight=1.-smoothstep(0.,blend,elapsed)
+	if not g.heavy and Kit.EDGES[g.blade].style=="pair" and Marks.hit(current,cut,-1)>mark:
+		# Two contacts in one authored take. Follow the chest as it turns
+		# towards the active hand. Ease into guard at the middle crossover.
+		var second=Marks.hit(current,cut,-1)
+		var left=g.arms._attacker==1
+		var local=cut_curve(timed,when,.5,false)
+		var middle=.5*(mark+second)
+		var lead=lerpf(middle,second,local*2.) if left else mark*local*2.
+		var trail=lerpf(second,1.,2.*local-1.) if left else lerpf(mark,middle,2.*local-1.)
+		at=lead if local<.5 else trail
+		var guard=1.-smoothstep(.0,.46,local) if left else smoothstep(.54,1.,local)
+		if guard>pose.blend_weight:
+			var rest=pose.span("aim")
+			pose.blend_frame=.5*(rest[0]+rest[1])
+			pose.blend_weight=guard
 	var sampled=_take(cut,at,0.,g.cam.fov)
 	pose.blend_weight=0.
 	if sampled:
@@ -193,7 +208,8 @@ func _toss(g,dt,phase):
 	# The baked preview contains a second airborne prop. Once released,
 	# only the world projectile is allowed to move through the scene.
 	var mark=Marks.release(current)
-	var u=lerpf(_pin_at,mark,phase/.37) if phase<.37 else lerpf(mark,1.,(phase-.37)/.63)
+	var apex=clampf((16./37.-_pin_at)/(mark-_pin_at),.35,.79)
+	var u=lerpf(_pin_at,mark,Motion.warp(phase/.37,profile[Motion.SEAT],apex)) if phase<.37 else lerpf(mark,1.,(phase-.37)/.63)
 	if not _throw_pose(u,g.cam.fov): return false
 	if g.windup<=0.:
 		Marks.hide_throw(pose)
@@ -219,8 +235,12 @@ func _sample(g,dt,phase,loading):
 			g.aux.Mounted.take(pose,current,Kit.ALT[current]=="butt",t,g.aux.hit_pause>0.)
 		return true
 	if g.reload_time>0.:
-		if _take("reload",loading,0.,fov): return true
-		return _take("nock",loading,0.,fov)
+		var spec=Kit.GUNS.get(current,{})
+		var at=Motion.magazine(profile,loading)
+		if spec.get("shell",false):
+			at=Motion.shell(profile,loading,spec.stock,g.shell_index,g.last_shell())
+		if _take("reload",at,0.,fov): return true
+		return _take("nock",at,0.,fov)
 	if g.weapon<2 and _gun(g,aim,fov): return true
 	if current==_switch:
 		var u=(g.clock-_at)/_seconds
@@ -240,7 +260,8 @@ static func _frame(record,at,period):
 	var u=clampf(at/period,0.,1.)
 	var turn=clampf(.033/period,.09,.37)
 	if u<turn: return record.tail+u/turn
-	return lerpf(record.tail+1.,record.end,(u-turn)/(1.-turn))
+	var recovery=(u-turn)/(1.-turn)
+	return lerpf(record.tail+1.,record.end,recovery*(1.34-.34*recovery))
 
 func _pair(g,aim,fov):
 	if _left.is_empty(): return false
@@ -251,6 +272,12 @@ func _pair(g,aim,fov):
 	var right=_frame(active,elapsed.x,_window) if elapsed.x<_window else middle
 	var left=_frame(_left,elapsed.y,_window) if elapsed.y<_window else middle
 	pose.sample_pair(right,left,aim,fov,DEPTH)
+	# Anchor each wrist separately. A shot on one trigger must not
+	# rotate the other pistol, its muzzle or its support geometry.
+	for side in 2:
+		var punch=Motion.impulse(elapsed[side],profile[Motion.SETTLE])*(1.-aim*.61)
+		if punch!=0.:
+			pose.wrist_kick(side,punch*profile[Motion.DRIVE]*.001,punch*deg_to_rad(profile[Motion.LIFT]))
 	segment="shoot"
 	progress=clampf(g.arms.shot_age/_window,0.,1.)
 	return true
@@ -317,17 +344,36 @@ func _layer(g,move,sprint,phase):
 		var seat=sin(PI*smoothstep(.37,1.,u))
 		var weight=clampf(draw_span/.32,.68,1.31)
 		shift+=Vector3(.007*drop,-.024*drop+.003*seat,.006*drop-.004*seat)*weight
-		tilt+=Vector3(-.124*drop+.027*seat,.071*drop,-.16*drop+.054*seat)*weight
+		var roll=deg_to_rad(profile[Motion.ROLL])
+		tilt+=Vector3(-.124*drop+.027*seat,.071*drop,roll*(drop-.28*seat))*weight
 	elif segment in ["power","slash"] and not g.skills.saw.active:
-		var wind=smoothstep(.0,.61,phase/notch)-smoothstep(.62,1.,phase/notch)
-		var follow_through=smoothstep(notch,notch+.124,phase)-smoothstep(notch+.18,.93,phase)
+		var wind=Motion.cut_load(phase/notch,profile)
+		var follow_through=Motion.carry((phase-notch)*g.melee_length,minf(profile[Motion.SETTLE],g.melee_length*(1.-notch)))
 		var point=Kit.gesture(current)=="knife"
 		var weight=1. if g.heavy else .56
-		var cross=0. if point else 1.
-		shift+=Vector3(.007*cross,.002,.008)*wind*weight
-		shift+=Vector3(-.008*cross,-.003,-.006)*follow_through*weight
-		tilt+=Vector3(.038,-.055*cross,-.098*cross)*wind*weight
-		tilt+=Vector3(-.035,.051*cross,.093*cross)*follow_through*weight
+		var cross=0. if point else (-1. if current=="C016" else 1.)
+		if Kit.EDGES[g.blade].style=="pair": cross*=(-.32 if not g.heavy and g.arms._attacker==1 else .32)
+		var lift=deg_to_rad(profile[Motion.LIFT])
+		var drive=profile[Motion.DRIVE]*.001
+		shift+=Vector3(.007*cross,.002,drive)*wind*weight
+		shift+=Vector3(-.008*cross,-.003,-drive*.74)*follow_through*weight
+		tilt+=Vector3(.46,-.53*cross,-cross)*lift*wind*weight
+		tilt+=Vector3(-.38,.47*cross,.89*cross)*lift*follow_through*weight
+	elif segment=="throw":
+		var wind=Motion.cut_load(phase/.37,profile)
+		var stretch=Motion.carry((phase-.37)*g.melee_length,profile[Motion.SETTLE])
+		var pressure=wind-stretch*.73
+		tilt+=Vector3(.62,-.20,-.47)*deg_to_rad(profile[Motion.LIFT])*pressure
+		shift.z+=profile[Motion.DRIVE]*.001*pressure
+	elif segment in ["reload","nock"]:
+		var t=1.-g.reload_time/g.reload_max
+		var times=Motion.seat_times(profile)
+		if Kit.GUNS.get(current,{}).get("shell",false):
+			times.x=Motion.shell_seat(profile,g.shell_index==0,g.last_shell())
+		var contact=Motion.impulse((t-times.x)*g.reload_max,.115)
+		if times.y>0.: contact+=Motion.impulse((t-times.y)*g.reload_max,.115)
+		shift.y+=.0025*contact
+		tilt.z+=.021*contact
 	if g.aux.settle>0.:
 		var fixed=smoothstep(0.,1.,g.aux.settle)
 		shift=shift.lerp(Vector3(-.011,.005,-.006),fixed*.9)
@@ -335,10 +381,16 @@ func _layer(g,move,sprint,phase):
 	if current=="B028" and g.aux.trigger:
 		shift.z+=.006*g.aux.tension
 		tilt.x+=.036*g.aux.tension
-	if not _dual and g.weapon<2 and segment!="alt" and g.arms.shot_age<.15:
-		var kick=sin(PI*smoothstep(0.,.15,g.arms.shot_age))*(1.-.75*g.ads)
-		tilt+=Vector3(.017,.002,.008)*kick
-		shift.z+=.003*kick
+	if not _dual and g.weapon<2 and segment!="alt" and g.arms.shot_age<profile[Motion.SETTLE]:
+		var kick=Motion.impulse(g.arms.shot_age,profile[Motion.SETTLE])*(1.-.79*g.ads)
+		var lift=deg_to_rad(profile[Motion.LIFT])
+		var drive=profile[Motion.DRIVE]*.001
+		if current=="B036":
+			# The Viper's support hand carries a separate knife.
+			pose.wrist_kick(0,drive*kick,lift*kick)
+		else:
+			tilt+=Vector3(lift,.12*lift,.32*lift)*kick
+			shift.z+=drive*kick
 	rotation=tilt
 	position=shift
 
