@@ -5,7 +5,7 @@ extends "res://tests/astral.gd"
 # kills. Defaults to one live round. Extra arguments follow "--":
 # maps (comma separated), roster, tier (0..2), seed index, repetitions,
 # mode (both/classic/ultimate), initial team (0..2), one-claw (0..1),
-# series length (0/5/7/13), bag index (0..2).
+# series length (0/5/7/13), bag index (0..2), starting mutants (1..roster-1).
 const FACE=Vector3(1,0,1)
 var directions={}
 var clicks={}
@@ -156,7 +156,7 @@ func inspect_tick(step:int,chosen:Array):
 		invalid("round time or outbreak boundary")
 	if step==898 and (g.outbreak.booked!=chosen or g.mutants!=0):
 		invalid("carrier assignments before 15 seconds")
-	if step==899 and (g.outbreak.previous!=chosen or g.mutants!=6):
+	if step==899 and (g.outbreak.previous!=chosen or g.mutants!=chosen.size()):
 		invalid("wrong carriers at 15 seconds")
 	if g.finale!=(g.ultimate and step>=8099): invalid("final window")
 	var p=g.player
@@ -209,8 +209,8 @@ func play_round():
 	previous_dead.resize(g.series.size)
 	previous_dead.fill(false)
 	var chosen=g.outbreak.booked.duplicate()
-	if chosen.size()!=6 or g.phased or g.mutants!=0:
-		invalid("choose six starters at round start")
+	if chosen.size()!=g.rules.opening(g.series.size) or g.phased or g.mutants!=0:
+		invalid("choose the requested number of starters at round start")
 	if g.initial_team!=2 and (0 in chosen)!=(g.initial_team==1): invalid("starting side")
 	var survived=0.
 	var p=g.player
@@ -236,7 +236,7 @@ func play_round():
 	for f in g.fighters: total+=f.stats[0]
 	for n in g.ballistics.actions.values(): firings+=n
 	if first_fault.is_empty(): reached+=1
-	print("MATCH ",JSON.stringify({"id":run_id,"roster":g.series.size,"map":g.arena,"tier":g.series.arsenal,
+	print("MATCH ",JSON.stringify({"id":run_id,"roster":g.series.size,"starters":chosen.size(),"map":g.arena,"tier":g.series.arsenal,
 		"ultimate":g.ultimate,"round":g.series.number,"won":g.win,"seconds":snappedf(g.clock,.01),
 		"survived":int(survived),"at135":at_final,"humans":g.humans,"kills":total,"mine":p.stats[0],
 		"infected":p.stats[1],"damage":p.stats[2],"hero":hero_at,"injects":remedies,"gains":stocked,
@@ -246,7 +246,7 @@ func play_round():
 func run():
 	g.set_process(false)
 	g.set_physics_process(false)
-	var args=["harbor","16","1","0","1","ultimate","0","0","0","0"]
+	var args=["harbor","16","1","0","1","ultimate","0","0","0","0","6"]
 	var cli=OS.get_cmdline_user_args()
 	for i in mini(args.size(),cli.size()): args[i]=cli[i]
 	var maps=args[0].split(",")
@@ -257,6 +257,11 @@ func run():
 	var length=int(args[8])
 	if length>0: g.series.length=length
 	g.equip(int(args[9]))
+	g.rules.starters=int(args[10])
+	if g.rules.starters!=g.rules.opening(g.series.size):
+		printerr("FAIL invalid initial count ",args[10])
+		quit(2)
+		return
 	if not g.series.size in g.series.SIZES or not g.series.arsenal in [0,1,2] or not length in [0,5,7,13] or not args[5] in ["both","classic","ultimate"]:
 		printerr("FAIL invalid match options ",args)
 		quit(2)
