@@ -1,8 +1,16 @@
 # 赤砂防线 · Dustline
 
-**3.0.0 试玩 3**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.0)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
+**3.0.0 试玩 4**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.0)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
 
 离线第一人称变异战。把 ZIP **完整解压**，双击 `Dustline.exe`，按 **Enter** 开战。无需登录或安装 Godot。程序未签名，需支持 OpenGL 3.3。按 **F11** 切换全屏。
+
+## 试玩 4
+
+- **左上角**　圆形雷达随视角旋转，显示脚下楼层、坡道和补给。青色圆点代表人类，红色菱形代表变异体，远处目标用箭头标方向。按 **M** 看全图。
+- **右上角**　只显示你的战果。首击显示武器和击杀方式，4.2 秒内再次击杀会亮起连击数。下沿细线显示剩余时间。扔雷后切枪，爆破仍显示手雷图标。
+- **右下角**　武器图和背包一致，大号数字是弹匣余弹，小号数字是备弹。余弹不足时数字变红，换弹时下方分段条显示进度。切到近战、投掷物和变异技能时，面板会跟着换成对应的按键或剩余次数。
+
+![试玩 4，赤湾船坞 16 人终极变异，三连击界面演示](docs/trial4.jpg)
 
 ## 试玩 3
 

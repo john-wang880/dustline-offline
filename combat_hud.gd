@@ -24,46 +24,6 @@ static func flash(h,x,y,s,c):
 	for i in 8: v.append(p+Vector2.from_angle(i*PI*.25)*s*(.233 if i%2 else 1.))
 	h.draw_colored_polygon(v,c)
 
-# Only the player's latest streak and the confirmed weapon go here. The
-# leading face of the medallion catches the light once per kill.
-static func streak(h,g):
-	if g.feed.is_empty() or g.duel: return
-	var card=g.feed[0]
-	var age=g.clock-card.at
-	if age<0. or age>=4.2: return
-	var count=card.combo
-	var tint=SCARLET if card.infected else (SUN if count>1 or card.action=="斩杀" else FROST)
-	var x=h.width-303.+87.*(1.-smoothstep(.0,.093,age))+286.*smoothstep(3.93,4.2,age)
-	var y=29.
-	var hit=1.-smoothstep(0.,.218,age)
-	ramp(h,x+15,y+5,266.,54.,12.,Color("183346ef"),Color("06101af7"))
-	h.cut(x+31,y+4,245,2,Color(tint,.6),1)
-	h.cut(x+18,y+57,250.*(1.-age/4.21),2,Color(tint,.94),.1)
-	var name=Kit.LABELS.get(card.id,"近战")
-	if card.id in ["claws","spore","claymore","hero_knife"]:
-		crest(h,x+103,y+31,tint,card.id=="claws" or card.id=="spore")
-	else:
-		h.locker._pic(h,card.id,x+103,y+34,83.,Color(.05,.07,.13,.88))
-		h.locker._pic(h,card.id,x+103,y+31,83.)
-	h.line(x+147,y+14,x+142,y+50,Color(ICE,.23))
-	Paint.fit(h,name,x+157,y+20,16,106,WHITE)
-	Paint.fit(h,card.action,x+157,y+41,14,106,tint)
-	var center=Vector2(x+35,y+31)
-	h.draw_set_transform(center,-.056*hit,Vector2.ONE*(1.+hit*.26))
-	var rim=PackedVector2Array([Vector2(-34,-20),Vector2(-19,-29),Vector2(19,-29),Vector2(34,-20),Vector2(26,16),Vector2(0,34),Vector2(-26,16)])
-	h.draw_colored_polygon(rim,Color("100e14"))
-	h.draw_polygon(rim,PackedColorArray([tint,tint,WHITE,tint,SCARLET,GOLD,tint]))
-	var inset=PackedVector2Array()
-	for p in rim: inset.append(p*.91)
-	h.draw_colored_polygon(inset,Color("261d20") if count>1 else DARK)
-	h.cut(-36,-20,11,4,tint,2.)
-	h.cut(25,-20,11,4,tint,2.)
-	h.txt("×", -18,-5,18,tint,.5)
-	h.txt(count,6,-6,28 if count<10 else 22,WHITE,.5)
-	h.txt("连击",0,15,12,tint,.5)
-	flash(h,19,-26,12.*hit+.1,Color(WHITE,hit))
-	h.draw_set_transform(Vector2.ZERO)
-
 static func crest(h,x,y,c,mutant=false):
 	if mutant:
 		for j in 3:
@@ -313,15 +273,19 @@ static func specialty(h,g,y):
 	elif id in Kit.GUNS and Kit.GUNS[id].get("charge",false) and mode!="arrowhead":
 		note="按住左键蓄力   松开发射"
 	if note.is_empty() and extra.is_empty(): return
-	var w=clampf(h.FONT.get_string_size(note,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+52,174,294)
-	var x=h.width-24-w
-	var t=y-122
+	var space=126. if g.player.hero else 145.
+	var w=clampf(h.FONT.get_string_size(note,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+24,space,294.)
+	var t=y-111.
+	var x=h.width-392.
+	if w>space:
+		x=h.width-24.-w
+		t-=37.
 	if not note.is_empty():
-		ramp(h,x,t,w,30,7,TOP,DARK)
-		h.txt(note,x+w*.5,t+14,15,tone,.5)
+		ramp(h,x,t,w,34,7,TOP,DARK)
+		Paint.fit(h,note,x+w*.5,t+15,15,w-16,tone,.5)
 		if gauge>=0.:
-			h.rect(x+3,t+27,w-13,3,Color("476175"))
-			if gauge>0.: h.rect(x+3,t+27,(w-13)*gauge,3,tone)
-		t-=32
+			h.rect(x+3,t+31,w-13,3,Color("476175"))
+			if gauge>0.: h.rect(x+3,t+31,(w-13)*gauge,3,tone)
+		t-=37.
 	if not extra.is_empty():
-		h.txt(extra,h.width-39,t+14,15,SUN,1.,true)
+		h.txt(extra,h.width-39,t+16,15,SUN,1.,true)

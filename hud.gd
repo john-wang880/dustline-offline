@@ -1,5 +1,6 @@
 extends Control
 const Optics=preload("res://optics.gd")
+const EquipmentHud=preload("res://equipment_hud.gd")
 const Combat=preload("res://combat_hud.gd")
 const Front=preload("res://front.gd")
 const Slash=preload("res://slash.gd")
@@ -22,8 +23,10 @@ const PLATE=Color("0a1724d8")
 const SOFT=Color("eefaff40")
 const FONT=preload("res://display.ttf")
 var g
-const RADAR_RADIUS=78.
-const RADAR_SCALE=3.74
+const Radar=preload("res://field_radar.gd")
+var radar
+const RADAR_RADIUS=Radar.R
+const RADAR_SCALE=Radar.SCALE
 const RADAR_RANGE=RADAR_RADIUS/RADAR_SCALE
 var rim:=PackedVector2Array()
 var buttons={}
@@ -401,40 +404,8 @@ func _radar_footprint(r:Rect2,view:Transform2D,offset:Vector2):
 	return quad
 
 func _radar():
-	var p=Vector2(101,100)
-	var k=RADAR_SCALE
+	if not radar: radar=Radar.new()
 	var pos=g.player.position
-	var offset=Vector2(pos.x,pos.z)
-	draw_circle(p,81,Color("081319bd"),true,-1,true)
-	draw_arc(p,79,0,TAU,80,Color("b1cacdcb"),1.5,true)
-	draw_arc(p,39,0,TAU,64,Color("9ebfc334"),1,true)
-	for j in 16:
-		var u=Vector2.from_angle(j*PI*.125)
-		draw_line(p+u*78,p+u*(71 if j%4==0 else 75),Color("b1cacd95"),1.2,true)
-	# Clip the world footprint polygons to the rotating, player-centred disc.
-	var view=Transform2D(g.yaw,Vector2.ZERO).scaled(Vector2.ONE*k)
-	view.origin=-(view*offset)
-	draw_set_transform(p)
-	for r in g.map.footprints:
-		var footprint=_radar_footprint(r,view,offset)
-		if not footprint.is_empty(): draw_colored_polygon(footprint,Color("d2cfbf61"))
-	draw_set_transform(Vector2.ZERO)
-	for drop in g.supply:
-		if drop.delay>0: continue
-		var rel=view*Vector2(drop.pos.x,drop.pos.z)
-		if rel.length()<74: icon("cross",p.x+rel.x,p.y+rel.y,Color("abf69b"),.29)
-	if g.cache.available>0. and not g.player.infected:
-		var beacon=view*Vector2(g.cache.pos.x,g.cache.pos.z)
-		g.cache.marker(self,p+beacon.limit_length(70),7.9)
-	for f in g.fighters:
-		if not chart.known(g,f): continue
-		var q=p+(view*Vector2(f.position.x,f.position.z)).limit_length(74)
-		if f.alpha or f.hero: draw_circle(q,6.1,GOLD,false,1.45,true)
-		draw_circle(q,4.4,INK,true,-1,true)
-		draw_circle(q,3.4,RED if f.infected else CYAN,true,-1,true)
-		if f.position.y>pos.y+1.7: line(q.x-2,q.y-6,q.x+2,q.y-6,WHITE,1.35)
-	poly([p,p+Vector2(-35,-49),p+Vector2(35,-49)],Color("ffe08f30"))
-	poly([p+Vector2(0,-9),p+Vector2(6,6),p+Vector2(0,3),p+Vector2(-6,6)],GOLD)
 	var loc="南广场" if pos.z>8. else ("北集市" if pos.z< -7. else "拱门长街")
 	if abs(pos.x)>8.: loc="西侧高台" if pos.x<0. else "东侧高台"
 	if abs(pos.x)>15.: loc="西巷" if pos.x<0. else "东巷"
@@ -443,7 +414,7 @@ func _radar():
 		elif abs(pos.x)<8 and pos.z< -5: loc="北木桥"
 		elif pos.y>4.3 and abs(pos.x)<10: loc="拱门顶"
 	if g.has_drills: loc=g.map.location(pos)
-	txt(loc+("    M 选路线" if g.practice or g.circuit.active else ("    M 选守点" if g.outpost.active else "   M")),p.x,197,15,WHITE,.5,true)
+	radar.paint(self,g,loc)
 
 func _scoreboard():
 	var roster=[]
@@ -753,7 +724,7 @@ func _game():
 			txt("C   返回跳箱",width-137,widget+78,16,TEXT,.5)
 	else:
 		Front.clock(self,g,cx)
-	Combat.streak(self,g)
+	EquipmentHud.streak(self,g)
 	if g.countdown>0:
 		cut(cx-173,135,346,51,PLATE)
 		txt("变异倒计时",cx-23,159,23,WHITE,.5)
@@ -785,18 +756,6 @@ func _game():
 		var blue=Color("90caff")
 		icon("shield",48,h-68,blue,.69)
 		txt("护盾  "+str(ceili(p.shield)),68,h-68,16,blue,0,true)
-	if not p.infected:
-		if p.hero:
-			cut(width-337,h-85,312,34,PLATE,6)
-			txt("1  利刃",width-317,h-68,16,GOLD if g.blade=="hero_knife" else TEXT)
-			txt("2  英雄剑",width-226,h-68,16,GOLD if g.blade=="claymore" else TEXT)
-			txt("V  切换",width-48,h-68,15,CYAN,1.)
-		else:
-			cut(width-407,h-85,380,34,PLATE,6)
-			txt(("B  补给" if g.cache.equipped else "B  背包 0%d"%(g.bag+1)),width-390,h-69,15,TEXT)
-			txt("4  %s × %d"%[Kit.LABELS[g.payload],g.grenades],width-290,h-69,15,GOLD if g.grenades>0 else TEXT)
-			txt("5  %s × %d"%[Kit.LABELS[g.backup_throw()],g.pouch],width-46,h-69,15,CYAN if g.pouch>0 else TEXT,1.)
-			if g.weapon==4: rect(width-155 if g.belt_active else width-290,h-55,105,2,CYAN if g.belt_active else GOLD)
 	Combat.ability(self,g,h)
 	if p.respawn<=0:
 		if g.can_evolve():
@@ -819,57 +778,8 @@ func _game():
 			txt("%.1f 秒"%(ceilf(p.protection*10.)*.1),cx+118,h-73,16,CYAN,1.)
 			rect(cx-124,h-53,248,5,SOFT)
 			rect(cx-124,h-53,248.*p.protection/p.RETURN_COVER,5,CYAN)
-	Front.panel(self,width-323,h-48,299,63,Combat.TOP,Combat.DARK,Combat.BORDER,9)
-	var id=g.weapon_id()
-	Front.fit(self,Kit.nameplate(id),width-306,h-22,17,129,GOLD if id in Kit.HERO or Kit.is_gold(id) else WHITE)
-	if g.weapon<=2: Combat.specialty(self,g,h)
-	if g.weapon<2:
-		var spec=Kit.GUNS[id]
-		var current=g.mag[g.weapon]
-		var free=g.skills.magazine_free(id)
-		var low_ammo=not free and current<maxi(1,mini(8,ceili(g.stock[g.weapon]*.22)))
-		txt("∞" if free and id=="A113" else current,width-111,h-25,31,GOLD if free else RED if low_ammo else WHITE,1.)
-		txt("/  %d"%g.reserve[g.weapon] if spec.effect!="cell" else "余量",width-54,h-21,16,TEXT,1.)
-		rect(width-305,h+1,259,5,SOFT)
-		rect(width-305,h+1,259.*current/g.stock[g.weapon],5,RED if low_ammo else col)
-		if g.reload_time>0:
-			txt("换弹中",cx,cy+72,16,WHITE,.5,true)
-			rect(cx-72,cy+92,144,6,PLATE)
-			rect(cx-72,cy+92,144.*(1.-g.reload_time/g.reload_max),6,CYAN)
-		elif low_ammo:
-			txt("[ R ]  换弹" if g.reserve[g.weapon]>0 else "寻找绿色补给箱",cx,cy+71,16,GOLD,.5,true)
-	elif g.weapon==5:
-		var progress=1.-g.windup/g.missiles.CHARGE
-		var color=Color("72fbd5")
-		var reserve_color=GOLD if p.ray_cells<=4 else color
-		var note="按住连射"
-		if p.ray_cells==0: note="回充中"
-		elif g.windup>0.: note="蓄力中"
-		elif g.missiles.cooldown>.1: note="冷却  %.1f 秒"%g.missiles.cooldown
-		cut(width-294,h-85,266,32,PLATE,6)
-		txt(note,width-276,h-69,16,reserve_color)
-		txt("3    切回利爪",width-46,h-69,16,WHITE,1.)
-		txt(str(p.ray_cells),width-104,h-25,31,reserve_color,1.)
-		txt("/  %d"%p.CELL_LIMIT,width-53,h-21,16,TEXT,1.)
-		_ray_meter(p,h,reserve_color)
-		if g.windup>0.:
-			draw_arc(center,23.,-PI*.5,-PI*.5+TAU*progress,36,color,2.8,true)
-	elif g.weapon==3 and p.alpha and p.ascended:
-		txt("2   双束射线   %d / %d"%[p.ray_cells,p.CELL_LIMIT],width-46,h-23,16,Color("72fbd5"),1.)
-		_ray_meter(p,h,Color("72fbd5"))
-	elif g.weapon==3 and not p.alpha and g.ultimate:
-		txt("X  进化母体" if p.can_promote() else "感染  %d / %d"%[p.infections,p.PROMOTION_TARGET],width-55,h-23,16,GOLD if p.can_promote() else WHITE,1.)
-		cut(width-278,h-85,244,31,PLATE,6)
-		txt("进化将消耗本次解药" if p.can_promote() else "感染三人可进化为母体",width-156,h-70,15,TEXT,.5)
-	elif g.weapon==4: txt("松开投掷" if g.pin_down else "左远投   右近投",width-55,h-23,15,GOLD,1.)
-	else: txt("右键突刺" if Kit.gesture(id)=="knife" else "右键重击",width-55,h-23,16,col,1.)
+	EquipmentHud.draw(self,g,h)
 	if g.scores and g.state=="active": _scoreboard()
-
-func _ray_meter(p,h,tint):
-	for cell in p.CELL_LIMIT:
-		var x=width-305+cell*13.
-		rect(x,h+1,11,5,tint if cell<p.ray_cells else SOFT)
-		if cell==p.ray_cells: rect(x,h+1,11.*p.cell_progress,5,WHITE)
 
 func _crosshair():
 	var gap=6+g.kick*5+g.sprint*4
