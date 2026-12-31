@@ -1,0 +1,192 @@
+{
+  "id": "A125",
+  "name": "皓月神弓",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/wq/708845.html",
+  "static": {
+    "meshes": 12,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 10148,
+    "triangles": 19412,
+    "work": "望舒 · 霜羽"
+  },
+  "fx": {
+    "meshes": 12,
+    "moving": 5,
+    "effects": 4,
+    "vertices": 10148,
+    "triangles": 19412,
+    "work": "望舒 · 霜羽"
+  },
+  "held": {
+    "id": "A125",
+    "operator": "P013",
+    "name": "皓月神弓",
+    "actor": "铜羽",
+    "frames": 160,
+    "preview": 29,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 19,
+        "seconds": 0.74
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 20,
+        "end": 35,
+        "seconds": 0.625
+      },
+      {
+        "key": "pull",
+        "title": "拉满与释放",
+        "start": 36,
+        "end": 72,
+        "seconds": 1.51
+      },
+      {
+        "key": "nock",
+        "title": "搭箭",
+        "start": 73,
+        "end": 106,
+        "seconds": 1.36
+      },
+      {
+        "key": "tip",
+        "title": "切换箭头",
+        "start": 107,
+        "end": 143,
+        "seconds": 1.48
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 144,
+        "end": 160,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 5,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 16,
+    "vertices": 28826,
+    "seconds": 6.44,
+    "translation_error": 7.591e-06,
+    "axis_error": 1.4514e-05,
+    "prop_error": 1.0324e-05,
+    "arm_step": 20.914,
+    "wrist_step": 0.092614,
+    "edition_meshes": 14,
+    "edition_motion": 7,
+    "clips": 7,
+    "nodes": 94,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 320,
+    "error": 3.878297989155921e-07
+  },
+  "foreglb": {
+    "id": "A125",
+    "name": "皓月神弓",
+    "rig": "P013",
+    "frames": 160,
+    "takes": 6,
+    "joints": 55,
+    "meshes": 21,
+    "triangles": 50268,
+    "camera_frames": 320,
+    "camera_error": "1.35050791e-07",
+    "pose_delta": 0,
+    "path": "foreglb/A125.glb",
+    "bytes": 4660572,
+    "sha256": "9e19e4aedbf54ba02ba82a5a072c44801da78f56260c485d5f34b5c617cc8bb9",
+    "source_bytes": 7266332,
+    "source_sha256": "88bad7518bc7b2b2949d21923929e69f757446abc7f16ef4d4a480d538154248",
+    "framing": {
+      "kind": "bow",
+      "hip": [
+        0.216,
+        1.586,
+        -0.073,
+        0.268,
+        -0.339,
+        68.0
+      ],
+      "aim": [
+        0.131,
+        1.609,
+        -0.019,
+        0.279,
+        -0.268,
+        71.0
+      ],
+      "load": [
+        -0.048,
+        1.583599,
+        0.11,
+        0.122,
+        0.035,
+        70.0
+      ]
+    }
+  },
+  "files": {
+    "studio": {
+      "path": "studio/A125.blend",
+      "bytes": 956991,
+      "sha256": "7858388450c8261c1d345a44d700397fcbc06ce15f3feb5b7b1e104fddec8a61"
+    },
+    "glb": {
+      "path": "glb/A125.glb",
+      "bytes": 2176892,
+      "sha256": "a696ed93668229e5aea3f67420d7d0c5f25611460c214a76618d0838fb96af03"
+    },
+    "stills": {
+      "path": "stills/A125.png",
+      "bytes": 5364684,
+      "sha256": "6e6fe85b879955208a70432d843814eec69a6e19733a405abff89af9497f14a8"
+    },
+    "action": {
+      "path": "action/A125.blend",
+      "bytes": 1057928,
+      "sha256": "83bf9a321a0b858defd902fbb68e58daf0307ffb11705460939cea402034c12a"
+    },
+    "actionglb": {
+      "path": "actionglb/A125.glb",
+      "bytes": 2620792,
+      "sha256": "d2a1915b5507ec3ea5a0bbeaee9a838d295f8d723c2be572c4b9cbcea7bfd5b2"
+    },
+    "effects": {
+      "path": "effects/A125.png",
+      "bytes": 1541065,
+      "sha256": "09819d1b36cd88db2e7fd01fa6d4971affc2eeff0eab67148f19b363a4b341af"
+    },
+    "equipped": {
+      "path": "equipped/A125.blend",
+      "bytes": 2385725,
+      "sha256": "ff399d5408ca7ba3986d4838eb4ea35622a6b8bb81d3a2b706c078761792fc66"
+    },
+    "playback": {
+      "path": "playback/A125.glb",
+      "bytes": 7266332,
+      "sha256": "88bad7518bc7b2b2949d21923929e69f757446abc7f16ef4d4a480d538154248"
+    },
+    "foreground": {
+      "path": "foreground/A125.blend",
+      "bytes": 2360436,
+      "sha256": "b1e52c1ce89a0e1c0a86ae0d9c70a66fe128bacb2d04565022b39952fc0efe18"
+    },
+    "foreglb": {
+      "path": "foreglb/A125.glb",
+      "bytes": 4660572,
+      "sha256": "9e19e4aedbf54ba02ba82a5a072c44801da78f56260c485d5f34b5c617cc8bb9"
+    }
+  }
+}

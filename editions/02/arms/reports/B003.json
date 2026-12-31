@@ -1,0 +1,158 @@
+{
+  "id": "B003",
+  "name": "沙漠之鹰",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/fwq/311386.html",
+  "static": {
+    "meshes": 7,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 10730,
+    "triangles": 19968,
+    "work": "霁光 · 镍银"
+  },
+  "fx": {
+    "meshes": 7,
+    "moving": 3,
+    "effects": 3,
+    "vertices": 10730,
+    "triangles": 19968,
+    "work": "霁光 · 镍银"
+  },
+  "held": {
+    "id": "B003",
+    "operator": "P007",
+    "name": "沙漠之鹰",
+    "actor": "潮汐",
+    "frames": 122,
+    "preview": 25,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 15,
+        "seconds": 0.58
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 16,
+        "end": 31,
+        "seconds": 0.625
+      },
+      {
+        "key": "shoot",
+        "title": "射击",
+        "start": 32,
+        "end": 51,
+        "seconds": 0.79
+      },
+      {
+        "key": "reload",
+        "title": "整匣换弹",
+        "start": 52,
+        "end": 105,
+        "seconds": 2.22
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 106,
+        "end": 122,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 17,
+    "vertices": 29805,
+    "seconds": 5.55,
+    "translation_error": 4.524e-06,
+    "axis_error": 1.4544e-05,
+    "prop_error": 6.312e-06,
+    "arm_step": 9.952,
+    "wrist_step": 0.043854,
+    "edition_meshes": 10,
+    "edition_motion": 6,
+    "clips": 6,
+    "nodes": 85,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 244,
+    "error": 4.3180175603385634e-07
+  },
+  "foreglb": {
+    "id": "B003",
+    "name": "沙漠之鹰",
+    "rig": "P007",
+    "frames": 122,
+    "takes": 5,
+    "joints": 55,
+    "meshes": 14,
+    "triangles": 45888,
+    "camera_frames": 244,
+    "camera_error": "4.81548639e-07",
+    "pose_delta": 0,
+    "path": "foreglb/B003.glb",
+    "bytes": 4133228,
+    "sha256": "f7d91057ae68c5279f2a7b0307610214f85ea1206a4dc171b87961f32ab55401",
+    "source_bytes": 6886172,
+    "source_sha256": "48c45c309ba29b7d56886f4926ad4fc26253062c9458e750702812ef31308703"
+  },
+  "files": {
+    "studio": {
+      "path": "studio/B003.blend",
+      "bytes": 851594,
+      "sha256": "49280fa8a0208136a0bb033f9cabc3550affaa872c655e2c0a7882c761e71473"
+    },
+    "glb": {
+      "path": "glb/B003.glb",
+      "bytes": 2128840,
+      "sha256": "46189ee397138c7404494e6972bae4f315459b73d3cfed117573522b3904611c"
+    },
+    "stills": {
+      "path": "stills/B003.png",
+      "bytes": 3007006,
+      "sha256": "f1fbaf66085111d30f7285ce548a3bf38fa9efdb7da9a5266252e4185569cd17"
+    },
+    "action": {
+      "path": "action/B003.blend",
+      "bytes": 847336,
+      "sha256": "e276158f2f5dcd2aa1b263cbf809b0717931ed2570b15af1ba305bd565ffed2f"
+    },
+    "actionglb": {
+      "path": "actionglb/B003.glb",
+      "bytes": 2239520,
+      "sha256": "5e704cfc1ca07f17fe2397e43d64d6c625642a68569629fe6f1245d3282b9b06"
+    },
+    "effects": {
+      "path": "effects/B003.png",
+      "bytes": 1767381,
+      "sha256": "64aa77743e1c3b3d65d694b07238abfa14f9c717c1ef2610547eea67f1ffced5"
+    },
+    "equipped": {
+      "path": "equipped/B003.blend",
+      "bytes": 2166247,
+      "sha256": "8110b908814362f25a18de550a5149451944ea1a032f817d85dc98835eb5dbe1"
+    },
+    "playback": {
+      "path": "playback/B003.glb",
+      "bytes": 6886172,
+      "sha256": "48c45c309ba29b7d56886f4926ad4fc26253062c9458e750702812ef31308703"
+    },
+    "foreground": {
+      "path": "foreground/B003.blend",
+      "bytes": 2148863,
+      "sha256": "ec744299f347da3d36f8dcb2afcea935c354d6f5fea41c31cfe3334f4fd80cf5"
+    },
+    "foreglb": {
+      "path": "foreglb/B003.glb",
+      "bytes": 4133228,
+      "sha256": "f7d91057ae68c5279f2a7b0307610214f85ea1206a4dc171b87961f32ab55401"
+    }
+  }
+}
