@@ -21,7 +21,11 @@ package dust {
         private var mx:Number, mz:Number, pace:Number;
         private var jump:Boolean, duck:Boolean, precise:Boolean;
         public var visible:Boolean,backpedal:Boolean;
-        public var hunter:int=1;
+        public var hunter:int=1,coordination:int=0;
+        public var threatened:Boolean=false,warded:Boolean=false,inLane:Boolean=false;
+        private var crossing:Number=0;
+        public var cover:HunterCover;
+        private var juke:Number=0,drive:Number=0;
         public var yaw:Number = 0;
         // Combat opts in for the duration of a weapon's finishing action.
         // Zero restores the normal ranged movement decisions.
@@ -32,18 +36,25 @@ package dust {
             body = actor;
             body.local = false;
             id = number;
+            cover=new HunterCover(body);
             reset();
         }
 
         public function reset():void {
+            // Fighter.form resets immediately. Do not wipe freshly assigned
+            // guard/evasion controls on the first tick after a change of side.
+            wasInfected = body.infected;
+            rally = false;
+            slotX = slotZ = 0;
             path.length = 0;
             index = 0;
             flight = ladder = null;
             enemy = null;
             visible = jumpTuck = needPath = false;
             clock = refresh = stuck = avoid = 0;
-            finisher = 0;backpedal=false;
-            dodge = .63+(id*7%13)*.12;
+            finisher = 0;backpedal=threatened=warded=false;juke=drive=0;cover.reset();
+            inLane=false;crossing=.32+(id*5%7)*.039;
+            dodge = body.infected ? .17+(id*7%11)*.029 : .63+(id*7%13)*.12;
             side = id%2 ? -1 : 1;
         }
 
@@ -56,9 +67,9 @@ package dust {
 
         /** team is optional. Supply live Motor instances, never eliminated fighters. */
         public function step(dt:Number, target:Motor, speed:Number, team:Array=null):void {
+            cover.advance(dt);
             if (wasInfected!=body.infected) {
                 reset();
-                wasInfected = body.infected;
             }
             // A same-side stationary target is the rally point assigned
             // before infection. Changing rivals must not abort a jump or
@@ -80,6 +91,8 @@ package dust {
             clock += dt;
             refresh -= dt;
             dodge -= dt;
+            juke = Math.max(0,juke-dt);
+            crossing = Math.max(0,crossing-dt);
             avoid -= dt;
             var dx:Number = target.x-body.x, dz:Number = target.z-body.z;
             var dy:Number = target.chestY-body.eyeY;
@@ -106,6 +119,10 @@ package dust {
                 approachLadder();
             } else if (flight) {
                 landOn(flight);
+            } else if (body.infected && !warded && (cover.active || threatened && !rally) &&
+                       cover.consider(target,d,hunter,side)) {
+                mx=cover.x-body.x;mz=cover.z-body.z;
+                precise=true;
             } else if (rally) {
                 muster(dx,dz,d,team);
             } else if (stopAt>0 && !body.infected && visible &&
@@ -288,9 +305,22 @@ package dust {
                     }
                 }
             }
-            var flank:Number = body.infected && hunter>0 && d>3.2 ?
-                               .27*Math.sin(clock*3.1+id*1.91) : 0;
-            if (team && body.infected && hunter>0 && d>2.3 && d<15 && body.grounded) {
+            var flank:Number=0;
+            if (body.infected && hunter>0 && d>3.2 && d<16 && body.grounded) {
+                // Sidestep the line of fire, not the clock. No ritual hop
+                // in a straight chase. Traversal jumps stay on the nav path.
+                if (threatened && dodge<=0) {
+                    side=-side;
+                    var strength:Number=hunter==2?.68:.49;
+                    drive=side*strength;
+                    if (!safe(dx-dz*drive,dz+dx*drive)) drive=-drive;
+                    if (!safe(dx-dz*drive,dz+dx*drive)) drive=0;
+                    juke=.42+(id%4)*.068;
+                    dodge=(hunter==2?.93:1.25)+(id*7%9)*.083;
+                }
+                if (juke>0) flank=drive*Math.min(1,juke/.17,(d-3.2)*.57);
+            }
+            if (team && coordination>0 && body.infected && hunter>0 && d>2.3 && d<15 && body.grounded) {
                 // Split to the free side when several pursuers approach
                 // shoulder to shoulder. Keep the last two metres straight.
                 var crowd:Number = 0, balance:Number = 0;
@@ -311,11 +341,35 @@ package dust {
             }
             mx = dx-dz*flank+enemy.vx*lead/Math.max(1,d);
             mz = dz+dx*flank+enemy.vz*lead/Math.max(1,d);
-            if (body.infected && hunter>0 && body.grounded && dodge<=0 && d>5.3 && d<10 &&
-                nav.world.canStand(body.x,body.y,body.z,4.35,body.radius)) {
-                jump = true;
-                dodge = 2.3+(id*5%11)*.13;
+            // Cross an exposed firing lane with a normal player jump. No
+            // impulse or invulnerability, and never chase by hopping on a timer.
+            if (inLane && body.infected && hunter && !warded && body.grounded && crossing<=0 &&
+                pace>=3.75 && d>5.44 && d<(hunter==2?11.45:9.18) && Math.abs(body.y-enemy.y)<.92) {
+                crossing=.35;
+                if (clearCrossing(mx,mz,d)) {
+                    jump=precise=true;
+                    juke=0;
+                    crossing=5.1+(id*3%7)*.29;
+                }
             }
+        }
+
+        private function clearCrossing(x:Number,z:Number,d:Number):Boolean {
+            var seconds:Number=2*body.jumpSpeed/Motor.GRAVITY;
+            var travel:Number=seconds*pace;
+            // Leave enough space to touch down on this side of the target.
+            if (travel>d-1.06) return false;
+            var scale:Number=travel/Math.max(.001,Math.sqrt(x*x+z*z));
+            var world:CollisionWorld=nav.world;
+            for (var j:int=0;j<=8;j++) {
+                var f:Number=j/8;
+                var px:Number=body.x+x*scale*f,pz:Number=body.z+z*scale*f;
+                var t:Number=seconds*f;
+                var y:Number=body.y+t*(body.jumpSpeed-.5*Motor.GRAVITY*t);
+                if (!world.canStand(px,y+.015,pz,Motor.HEIGHT+.09,body.radius+.05)) return false;
+                if (j>=5 && Math.abs(world.ground(px,body.y+.18,pz)-body.y)>.17) return false;
+            }
+            return true;
         }
 
         // Keep a firing lane. Give up some distance to sidestep instead of

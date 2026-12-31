@@ -6,6 +6,7 @@ package dust {
         public var world:CollisionWorld=new CollisionWorld(),nav:BotNav;
         public var units:Vector.<Fighter>=new Vector.<Fighter>(),me:Fighter,watched:Fighter;
         public var team:Array=[],poses:Array=[],drops:Array=[],events:Array=[],popups:Array=[],bursts:Array=[];
+        public var traces:Array=[];
         public var arms:Arsenal,cam:CameraRig,console:LocalConsole;
         public var clock:Number=0,elapsed:Number=0,remaining:Number=180,roundNo:int=0;
         public var humanWins:int=0,mutantWins:int=0,humans:int=0,mutants:int=0;
@@ -28,6 +29,7 @@ package dust {
         private var seed:uint=0;
         private var tactics:Tactics;
         public var defense:DefensePlan,sparring:Sparring;
+        public var history:ScoreHistory=new ScoreHistory();
         public function Match(level:Levels,prefs:Settings,assets:Archive,sound:AudioBus,input:Controls,lock:uint=0,session:LocalConsole=null) {
             console=session || new LocalConsole();
             map=level;cfg=prefs;bank=assets;audio=sound;controls=input;seed=lock ? lock : (Math.random()*1000000+1);
@@ -83,21 +85,38 @@ package dust {
             defense.reset();
             var dx:Number,dz:Number,rank:Number;
             var u:Fighter;
-            // Do not let a chosen carrier queue in the middle of a firing
-            // line during the warm-up. They still walk there in real time.
+            // Reserve separate staging positions before the reveal. Prefer
+            // side streets with a short approach over the farthest open
+            // spawn. This is only a walking goal, never a teleport.
             var assigned:Array=[];
             for each (u in units) if (u!=me && u.starter) {
                 var goal:Object=null,score:Number=-1e9;
+                var pressure:Boolean=cfg.hunter>0 && cfg.starters<=units.length*.61;
+                var lane:Number=pressure ? (u.marked?7.6:8.6+(u.id*7+roundNo*3)%5) : 16;
                 for each (var home:Object in map.spawns) {
-                    var separation:Number=30;
+                    var separation:Number=30,spacing:Number=30,open:int=0;
                     dx=home.x-u.body.x;dz=home.z-u.body.z;
                     var travel:Number=Math.sqrt(dx*dx+dz*dz);
                     for each (var peer:Fighter in units) if (!peer.starter || assigned.indexOf(peer)>=0) {
                         var ref:Motor=peer==me?peer.body:peer.post;
                         dx=home.x-ref.x;dz=home.z-ref.z;
-                        separation=Math.min(separation,Math.sqrt(dx*dx+dz*dz));
+                        var gap:Number=Math.sqrt(dx*dx+dz*dz);
+                        if (peer.starter) spacing=Math.min(spacing,gap);
+                        else {
+                            separation=Math.min(separation,gap);
+                            if (pressure && gap<22) {
+                                var dy:Number=ref.eyeY-(home.y+1.27);
+                                var range:Number=Math.sqrt(gap*gap+dy*dy);
+                                if (world.raycast(home.x,home.y+1.27,home.z,-dx,dy,-dz,range)>=range-.04) open++;
+                            }
+                        }
                     }
-                    rank=Math.min(16,separation)-travel*.12+rand()*2.4;
+                    rank=Math.min(16,separation,spacing)-travel*.12+rand()*2.4;
+                    if (pressure) {
+                        rank=-Math.abs(separation-lane)*.83-Math.max(0,6.8-separation)*2.7-
+                            Math.max(0,6.5-spacing)*2.6-Math.min(4,open)*1.17-
+                            travel*.064+rank*.23;
+                    }
                     if (rank>score) {goal=home;score=rank;}
                 }
                 u.post.reset(goal.x,goal.y+.01,goal.z);assigned.push(u);
@@ -111,7 +130,7 @@ package dust {
             infections=cures=eliminated=added=0;lastBonus=-9;
             toast=combo=blade=impact=bodyFlash=hurt=cueTime=0;
             comboCount=0;lastHit=0;watched=me;
-            events.length=drops.length=popups.length=bursts.length=0;
+            events.length=drops.length=popups.length=bursts.length=traces.length=0;
             var order:Array=[],i:int,j:int,p:int;
             for (i=1;i<map.spawns.length;i++) order.push(i);
             for (i=order.length-1;i>0;--i) {
@@ -152,7 +171,7 @@ package dust {
                 sparring.reset(true);arms.select(2,true);
                 say("近战对练","G 切换训练    ·    H 目标血量    ·    T 复位",2.3);
             }
-            tally();console.start(this);
+            tally();console.start(this);history.begin(this);
         }
         public function training(index:int):void {
             if (!map.drills.length) return;
@@ -181,6 +200,7 @@ package dust {
             started=true;
             var total:int=0;
             for each (var u:Fighter in units) if (u.starter) {infect(u,u.marked);total++;}
+            history.current.outbreak(this);
             if (!me.infected) say("变异爆发",total+" 名变异体    ·    含 1 名母体",1.6);
             audio.play("roar",.58);
         }
@@ -226,6 +246,7 @@ package dust {
         }
         private function beginCure(u:Fighter):void {
             if (!ultimate || finale || u.alpha || !u.active || !u.infected || u.injection>0 || u.dose<=0) return;
+            history.current.inject(this,u);
             u.injection=2;u.dose=u.decide=u.skill=u.attack=u.delayed=0;
             u.locked=u.enemy=null;
             if (u==me) {arms.cancel();audio.play("heal",.61);hint("注射解药中",2);}
@@ -235,6 +256,7 @@ package dust {
                 u.injection=Fighter.afterTick(u.injection,dt);
                 if (u.injection>0) return;
                 u.form(false);u.returns++;respawn(u);u.protect=u.vanish=2;
+                history.current.recover(this,u);
                 u.ammo=bank.items[u.botCode].stats.stock;
                 if (u==me) {
                     arms.refill();say("解药生效","弹药补满    ·    2 秒保护");audio.play("reform",.8);
@@ -252,9 +274,10 @@ package dust {
             // last-chance carriers always take the dose. No round use cap.
             var deadline:Boolean=remaining<=45+u.attack+2*dt;
             if (!deadline && u.attack>0) return;
-            if (!deadline && u.followUp>0 && u.hp>u.maxHP*.27 && u.enemy &&
-                u.enemy.active && !u.enemy.infected && u.enemy.protect<=0 && u.enemy.vanish<=0 &&
-                (distance(u.body,u.enemy.body)<10.5 || u.pilot.visible)) {
+            var chasing:Boolean=u.enemy && u.enemy.active && !u.enemy.infected && u.pilot.visible &&
+                u.enemy.protect<=0 && u.enemy.vanish<=0;
+            if (!deadline && u.followUp>0 && u.hp>u.maxHP*.27 &&
+                (chasing || u.senses.closeLead(this,u))) {
                 u.decide=.21;
                 return;
             }
@@ -268,6 +291,7 @@ package dust {
         public function step(dt:Number):void {
             var u:Fighter;
             clock+=dt;audio.step(dt);
+            history.input(this);
             if (over>0) {
                 // No damage or input after the outcome. Let the finisher,
                 // medal and last casualty finish before the scoreboard.
@@ -284,7 +308,7 @@ package dust {
                     impact-=dt;hurt-=dt;bodyFlash-=dt;combo-=dt;blade-=dt;
                     arms.endPose(dt);cam.advance(dt);cleanup();
                 }
-                over=Math.max(.001,over-dt);
+                if (over>5 || !controls.held[9]) over=Math.max(.001,over-dt);
                 if (!complete && (over<=.001 || controls.taps[13])) start();
                 return;
             }
@@ -391,6 +415,7 @@ package dust {
         }
         private function cleanup():void {
             while (popups.length && clock-popups[0].time>.87) popups.shift();
+            while (traces.length && clock-traces[0].time>.19) traces.shift();
             while (bursts.length && clock-bursts[0].time>1.2) bursts.shift();
             while (events.length && clock-events[events.length-1].time>4.8) events.pop();
         }
@@ -411,6 +436,7 @@ package dust {
             over=5+(me.active ? Math.max(0,blade,combo) : 0);won=human;
             if (human) humanWins++;else mutantWins++;
             complete=roundNo>=cfg.rounds;
+            history.current.snapshot(this,true);
             audio.play(human!=me.infected ? "win" : "lose",.72);
             audio.outcome(victoryHuman);
             trace("ROUND",roundNo,won,elapsed,humans,mutants);
@@ -465,7 +491,7 @@ package dust {
             if (!ray && b==me && arms.bladeDrive.parry(arms,a)) return true;
             if (practice && b==me) {sparring.received();hurtBy(a);return true;}
             if (!ray && b==me && serum>0 && !b.hero && !practice && !parkour) {
-                serum--;hint("血清已抵挡爪击    剩余 "+serum+" 次",1.45);
+                serum--;history.current.rows[me.id].guard++;hint("血清已抵挡爪击    剩余 "+serum+" 次",1.45);
                 audio.play("shield",.86);bodyFlash=.22;return true;
             }
             if (!ray) earnDose(a);
@@ -477,6 +503,7 @@ package dust {
             b.hp-=dealt;b.hit=1;
             account(a,dealt);
             if (a==me) markHit(b,dealt,false,b.hp<=0);
+            if (!ray) history.current.earned(a,b,b.hp<=0);
             if (b==me) hurtBy(a);
             if (b.hp<=0) {
                 if (!a.alpha) a.hp=a.maxHP;
@@ -497,6 +524,7 @@ package dust {
                     added=clock-lastBonus<.06 ? added+gain : gain;
                     lastBonus=clock;strength+=gain;
                 }
+                history.current.infect(this,a,b,ray,heavy);
                 if (a==me) {hint(a.alpha?"感染成功":a.dose>0?"感染成功    生命回满    E 注射解药":"感染成功    生命回满");audio.play("capture",.76);}
             }
             return true;
@@ -566,6 +594,7 @@ package dust {
                 if (b==me) {lastDeath=clock;arms.cancel();}
                 a.kills++;a.award(cut ? 40 : 10);
                 recordEvent(a,b,label,cut,head,false);
+                history.current.kill(this,a,b,cut,head,label);
                 if (a==me) {
                     if (a.hero) a.hp=Math.min(a.maxHP,a.hp+540);
                     if (!cut) audio.play(head ? "headshot" : "kill",.76);

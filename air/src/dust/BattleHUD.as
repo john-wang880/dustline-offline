@@ -656,35 +656,131 @@ package dust {
             label("正在观战    "+m.watched.name+"      空格切换",640,475,15,WHITE,"center",358,1,true);
         }
         private function score():void {
-            box(0,0,1280,720,BLACK,.63);
-            box(142,40,996,638,NAVY,.96);box(142,40,996,3,GOLD);
-            var result:String=m.over>0 ? (m.victoryHuman?"人类":"变异体")+(m.complete?"赢得比赛":"胜利") : "战场排行";
-            var tone:uint=m.over<=0?GOLD:m.victoryHuman?AQUA:RED;
-            label(result,175,62,29,tone);
-            label(m.map.title+"     /     "+Settings.MODES[m.cfg.mode],403,73,16,FROST);
-            if (m.over>0) {
-                label(m.victoryHuman?"HUMANS WIN":"MUTANTS WIN",758,68,20,tone,"center");
-                line(642,80,664,80,tone);line(852,80,874,80,tone);
+            var h:ScoreHistory=m.history,b:RoundBook=h.selected;
+            var drill:Boolean=m.parkour || m.practice;
+            if (b==h.current) b.snapshot(m);
+            var series:Boolean=m.complete && b==h.current;
+            var win:int=series ? (m.victoryHuman ? 1 : -1) : b.winner;
+            var result:String=win==0 ? (drill ? "训练成绩" : "战场排行") : (win>0 ? "人类" : "变异体")+(series ? "赢得比赛" : "胜利");
+            var tone:uint=win==0 ? GOLD : win>0 ? AQUA : RED;
+            box(0,0,1280,720,BLACK,.58);
+            box(117,22,1046,676,NAVY,.975);
+            shade(117,22,1046,53,0x213749,NAVY,1,.22);
+            box(117,22,1046,3,tone);
+            logo(138,38,.86,tone);
+            label(result,181,34,26,tone,"left",225);
+            if (win!=0) label(win>0 ? "HUMANS WIN" : "MUTANTS WIN",434,40,18,tone,"left",180,1,false,1,true);
+            else label(m.map.title+"    /    "+Settings.MODES[m.cfg.mode],408,42,16,FROST);
+            if (!drill) {
+                label("回合   "+two(b.round)+" / "+two(m.cfg.rounds),766,41,16,b==h.current ? WHITE : GOLD,"center");
+                label("人类   "+two(b.humanWins),994,37,22,AQUA,"right");
+                label(":",1010,35,24,MUTED,"center");
+                label(two(b.mutantWins)+"   变异",1027,37,22,RED);
             }
-            label("人类  "+two(m.humanWins)+"    :    "+two(m.mutantWins)+"  变异",1105,64,22,WHITE,"right");
-            var titles:Array=["排名","队员","阵营","击杀","感染","连杀","阵亡","累计伤害","本轮","总分"];
-            var pos:Array=[192,250,422,504,586,668,750,914,1008,1093];
-            box(166,112,948,33,0x203546);
-            for (var i:int=0;i<titles.length;i++) label(titles[i],pos[i],119,14,FROST,i==1?"left":i==0?"center":"right");
-            var rows:Array=m.ranking();
+            line(139,111,1141,111,EDGE);
+            var captions:Array=drill ? ["训练排行"] : ["全场排行","回合表现","变异记录"];
+            for (var i:int=0;i<captions.length;i++) {
+                var x:int=140+i*151;
+                if (i==h.panel) {
+                    shade(x,75,144,36,GOLD,GOLD,.015,.18,Math.PI*.5);
+                    box(x,108,144,3,GOLD);
+                }
+                label(captions[i],x+72,80,17,i==h.panel ? GOLD : FROST,"center");
+            }
+            if (drill) {
+                label(m.practice ? "G 切换目标    ·    H 调整血量    ·    T 复位" : "R 重来    ·    N 下一条路线",144,120,16,FROST);
+            } else {
+                if (b==h.current) {
+                    label(b.winner ? "回合结束" : b.open ? "对局进行中" : "准备阶段",1126,82,15,FROST,"right");
+                } else label(m.map.title+"    /    历史回合",1126,82,15,GOLD,"right");
+                if (b.open) {
+                    label("开局  "+b.opening,154,122,16,WHITE);
+                    label("+  感染  "+b.infections,266,122,16,RED);
+                    label("−  回人  "+b.returns,397,122,16,AQUA);
+                    label("−  出局  "+b.eliminations,527,122,16,FROST);
+                    label("=  变异体  "+b.mutants,656,120,19,WHITE);
+                    label(b.pending ? b.pending+" 人注射中" : "含待复活",855,123,14,b.pending ? GREEN : MUTED,"center");
+                    line(937,121,937,142,EDGE);
+                    label("人类攻击力",957,122,15,FROST);
+                    label(b.power+"%",1125,118,21,GOLD,"right");
+                } else {
+                    label("变异倒计时    "+Math.ceil(Math.max(0,b.time-165))+" 秒",155,120,17,GOLD);
+                    label("变身名单将在倒计时结束后公布",1124,122,15,MUTED,"right");
+                }
+            }
+            if (h.panel==2) historyRows(h,b);
+            else scoreRows(b,h.panel==0);
+            line(140,624,1140,624,EDGE);
+            if (!drill) {
+                label("←  →   切换栏目",152,638,15,WHITE);
+                if (h.books.length>1) label("PgUp / PgDn   切换回合",319,638,15,WHITE);
+                if (h.panel==2) label("↑  ↓   翻页      End   最新",550,638,15,WHITE);
+                var help:String=h.panel==2 ? "红色为新增变异体，蓝色为恢复人类。注射完成才扣减人数。" :
+                    h.panel==1 ? "刀杀包含刺刀和枪托。已注射的变异体被刀杀后仍会回人。血清已抵挡 "+b.rows[0].guard+" 次爪击。" :
+                    "连杀按回合累计，感染与复活保留连杀。只有新增感染会提升人类攻击力。";
+                label(help,152,664,14,MUTED,"left",800);
+            }
+            var follow:String=m.complete ? "Enter   返回大厅" : m.over>0 ?
+                (mouse.held[9] ? "倒计时已暂停    ·    Enter  下一回合" : "Enter   下一回合    "+Math.ceil(m.over)+" s") : "松开 Tab 返回战斗";
+            label(follow,1128,636,16,GOLD,"right",304);
+            if (m.over>0 && !m.complete && !mouse.held[9]) label("按住 Tab 暂停倒计时",1128,664,14,FROST,"right");
+        }
+        private function scoreRows(b:RoundBook,total:Boolean):void {
+            var titles:Array=total ? ["排名","队员","阵营","击杀","感染","连杀","阵亡","累计伤害","本轮","总分"] :
+                ["排名","队员","开局","击杀","爆头","刀杀","感染","回人","阵亡","回合伤害","得分"];
+            var pos:Array=total ? [176,231,416,514,601,683,765,921,1019,1118] :
+                [176,231,404,494,566,638,709,778,849,1014,1118];
+            box(140,154,1000,28,0x203546);
+            var i:int,j:int;
+            for (i=0;i<titles.length;i++) label(titles[i],pos[i],159,14,FROST,i==1 ? "left" : i==0 || i==2 ? "center" : "right");
+            var rows:Array=b.sorted(total);
             for (i=0;i<rows.length;i++) {
-                var f:Fighter=rows[i],y:Number=148+i*29,col:uint=f==me?GOLD:f.out?MUTED:WHITE;
-                if (f==me) {box(166,y,948,28,0x4b4331);box(166,y,4,28,GOLD);}
-                else if ((i&1)==0) box(166,y,948,28,0x132535);
-                var row:Array=[i+1,f.name,f.out?"已出局":f.infected?(f.alpha?"母体":"变异体"):f.hero?"英雄":"人类",
-                    f.kills,f.infects,f.chain,f.down,f.damage,f.roundPoints,f.points];
-                for (var j:int=0;j<row.length;j++)
-                    label(row[j],pos[j],y+4,15,j==2?(f.infected?RED:AQUA):j==9?GOLD:j==5&&f.chain>1?TINT[Math.min(10,f.chain)]:col,j==1?"left":j==0?"center":"right");
+                var r:Object=rows[i],y:int=184+i*27,col:uint=r.id==0 ? GOLD : r.side==4 ? MUTED : WHITE;
+                if (r.id==0) {box(140,y,1000,26,0x4b4030);box(140,y,4,26,GOLD);}
+                else if ((i&1)==0) box(140,y,1000,26,0x142738);
+                var team:int=total ? r.side : r.initial;
+                var side:String=team==4 ? "已出局" : team==3 ? "母体" : team==2 ? "变异体" : team==1 ? "英雄" : "人类";
+                if (!total && !b.open) side="待定";
+                if (total && r.waiting) side+=" · 倒地";
+                if (total && r.pending) side="注射中";
+                var row:Array=total ? [i+1,r.name,side,r.frags,r.infects,r.chain,r.down,r.totalDamage,r.points,r.total] :
+                    [i+1,r.name,side,r.kills,r.heads,r.cuts,r.converts,r.cures,r.lost,r.damage,r.points];
+                for (j=0;j<row.length;j++) {
+                    var color:uint=j==2 ? team==4 ? MUTED : team>=2 ? RED : AQUA : j==row.length-1 ? GOLD :
+                        total && j==5 && r.chain>1 ? TINT[Math.min(10,r.chain)] : col;
+                    label(row[j],pos[j],y+3,15,color,j==1 ? "left" : j==0 || j==2 ? "center" : "right",j==2 ? 103 : 120);
+                }
             }
-            line(166,619,1114,619,EDGE);
-            label("回合   "+two(m.roundNo)+" / "+two(m.cfg.rounds),177,637,16,FROST);
-            label(m.over>0 ? m.complete?"Enter   返回大厅":"Enter   下一回合    "+Math.ceil(m.over)+" s" : "松开 Tab 返回战斗",
-                1107,637,16,GOLD,"right");
+        }
+        private function historyRows(h:ScoreHistory,b:RoundBook):void {
+            box(140,154,1000,28,0x203546);
+            var head:Array=["剩余时间","事件","发起人","目标 / 药源","方式","变化","变异体","人类攻击力"];
+            var px:Array=[201,331,460,576,716,907,993,1116];
+            for (var i:int=0;i<head.length;i++)
+                label(head[i],px[i],159,14,FROST,i<2 ? "center" : i<5 ? "left" : "right");
+            var names:Object={start:"开局变身",infect:"新增感染",inject:"开始注射","return":"恢复人类",out:"刀杀出局",saved:"刀杀 · 已注射"};
+            if (!b.open) label("等待变异爆发",640,370,19,MUTED,"center");
+            for (i=h.end-1;i>=h.first;i--) {
+                var lineItem:Object=b.lines[i],y:int=185+(h.end-1-i)*36;
+                var tone:uint=lineItem.kind=="infect" ? RED : lineItem.kind=="return" ? AQUA :
+                    lineItem.kind=="out" ? GOLD : lineItem.kind=="start" ? ORANGE : FROST;
+                var mine:Boolean=lineItem.actor==me.name || lineItem.target==me.name;
+                if (mine) box(140,y,1000,35,0x433b2e);
+                else if (((h.end-i)&1)==1) box(140,y,1000,35,0x142738);
+                label(timeCode(lineItem.seconds),201,y+7,16,FROST,"center");
+                disk(263,y+17,3.5,tone);
+                label(names[lineItem.kind],331,y+7,16,tone,"center",120);
+                label(lineItem.actor,460,y+7,16,lineItem.actor==me.name ? GOLD : WHITE);
+                label(lineItem.target || "—",576,y+7,16,lineItem.target==me.name ? GOLD : FROST);
+                label(lineItem.reason,716,y+8,15,WHITE,"left",151);
+                label(lineItem.delta==0 ? "—" : (lineItem.delta>0 ? "+" : "")+lineItem.delta,907,y+6,17,tone,"right");
+                label(lineItem.count,993,y+6,17,WHITE,"right");
+                label(lineItem.power+"%",1116,y+6,17,lineItem.gain ? GOLD : FROST,"right");
+            }
+            if (b.open) {
+                label("最近事件在上    ·    "+(h.first+1)+" - "+h.end+"  /  "+b.lines.length+" 条",153,591,15,FROST);
+                label(h.end==b.lines.length ? "最新记录" : "正在回看",1125,590,15,h.end==b.lines.length ? AQUA : GOLD,"right");
+            }
         }
         private function mapScreen():void {
             box(0,0,1280,720,BLACK,.67);

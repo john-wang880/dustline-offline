@@ -3,6 +3,7 @@ package dust {
         public var postId:int=-1;
         public var id:int,name:String,body:Motor,pilot:BotPilot,post:Motor,enemy:Fighter;
         public var aim:FireControl=new FireControl();
+        public var senses:FieldSense;
         public var hp:Number,maxHP:Number;
         public var alpha:Boolean,hero:Boolean,infected:Boolean,ascended:Boolean;
         public var active:Boolean=true,out:Boolean=false,marked:Boolean=false,starter:Boolean=false;
@@ -32,7 +33,7 @@ package dust {
             "影刃","寒汀","火绒","青藤","极昼","弦音","疾风","北港"];
         public function Fighter(index:int,world:CollisionWorld,nav:BotNav) {
             id=index;name=NAMES[id];body=new Motor(world);post=new Motor(world);
-            if (index!=0) pilot=new BotPilot(nav,body,index);
+            if (index!=0) {pilot=new BotPilot(nav,body,index);senses=new FieldSense(world);}
             view={id:id,protect:0,attack:0,dead:0,hit:0,reload:0,crouch:0};
             form(false);
         }
@@ -51,7 +52,7 @@ package dust {
             protect=mutant ? 0 : 1.2;vanish=0;respawn=fall=hit=slow=toxin=attack=delayed=reload=skill=recoverClaw=0;cool=remaining;
             rest=.36;slowFactor=1;check=0;enemy=null;
             melee=false;
-            aim.reset();if (pilot) pilot.reset();
+            aim.reset();if (pilot) {pilot.reset();senses.reset();}
         }
         public function rush(cfg:Settings):Boolean {
             if (!infected || !active || out || cool>0 || stunned>0) return false;
@@ -100,6 +101,7 @@ package dust {
             v.ascended=ascended;v.skill=skill;v.vanish=vanish;
             v.infected=infected;v.alpha=alpha;v.hero=hero;v.airborne=!body.grounded;
             v.attack=attack>0 ? 1-attack/span : 0;
+            v.wind=locked ? delayed : 0;v.climbing=body.climbing;v.life=incarnation;
             v.blade=melee;v.heavy=heavy;v.bash=!melee && !infected && !hero && span>.5;v.code=botCode;
             v.contact=wind>0 && span>0 ? wind/span : infected ? .36 : .45;
             v.dead=active ? 0 : Math.max(.0001,fall);v.hit=Math.max(0,hit);

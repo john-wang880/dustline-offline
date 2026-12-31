@@ -1,8 +1,16 @@
 # 赤砂防线 · ActionScript 3 / Stage3D
 
-[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.4)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
+[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.5)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
 
 本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。六张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
+
+## 0.9.5 战报与追击
+
+- 按住 `Tab`，按左右方向键在「全场排行」「回合表现」「变异记录」间切换。`PgUp`、`PgDn` 切换回合。变异记录按上下方向键翻页，按 `End` 回到最新。实战继续计时，结算时可以一直按住 `Tab`，读完再松开或按回车。
+- 每次感染都记录双方、爪击或射线、攻击力与人数。开始注射时会列出解药的来源，恢复人形时再扣减人数。确认注射后被刀杀只在恢复时扣一次。开局、枪杀和刀杀均不会给人类加攻击力。人数过于悬殊时大厅出现橙色提醒，仍可自由选人数。
+- 人类人机会先转身、跟枪，再扣扳机。枪口抬升、移动和突然变向都会影响准度。子弹有实际落点，会先命中前排变异体。穿透弹可继续飞行，遇到实墙停止。霰弹分弹丸判定。可在设置中关闭战斗特效。
+- 变异体丢失视线后先追到最后看到的位置，再循枪声、脚步声搜寻。掩体后慢行能甩掉追兵。标准和困难难度会判断换弹空当、绕掩体、侧移躲枪。困难更早判断枪口朝向。准备阶段各自走到待命点，15 秒后在原位变身。
+- 想打守点战可以先设 16 人、6 名初始变异体、小队 2 人。想减少变异体之间的配合，把「协作程度」设为「各自追击」。武器档位和追击难度分开设置。
 
 ## 0.9.4 近战与投掷
 
@@ -91,12 +99,14 @@ tools/strike.py 在构建时调整 16 件上举挥砍类武器的手腕和手肘
 测试使用随游戏生成的碰撞和装备数据。保留 trace 输出，检查最后一行的 errors 字段。测试程序会在结束时请求退出。
 
 ```sh
-for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PayloadChecks SparChecks MatchChecks
+for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PayloadChecks SparChecks LogChecks CrossfireChecks SenseChecks BodyChecks MatchChecks
 do
   mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAYERGLOBAL" -source-path+=src -source-path+=build/sim -default-frame-rate=60 -use-network=false -static-link-runtime-shared-libraries -compiler.omit-trace-statements=false -output "build/$test.swf" "tests/$test.as"
   RUST_LOG=error,avm_trace=info ruffle --no-gui -v 0 "build/$test.swf"
 done
 ```
+
+LogChecks 逐条核对感染、注射、出局、攻击力与跨回合翻页。CrossfireChecks 检查射线、弹丸顺序、跟枪延迟和遮挡。SenseChecks 检查视野、位置记忆与掩体路线。BodyChecks 按不同帧率检查步幅、转向与动作切换。StageReplay 可使用 `-Pclip=score`、`-Pclip=crossfire` 和 `-Pclip=footwork`，后两项支持 `-Pclean=1`。这些是脚本控制的镜头。对局模拟可加 `--metrics` 查看近身率和减速等信息。
 
 BladeChecks 检查迎击、锯击、双镰和武器进阶。ViewerChecks 遍历所有外观和动作。PayloadChecks 检查 19 种投掷物的脱手帧、引信、反弹和遮挡。SparChecks 在六张地图轮流执行对练和真实迎击。StageReplay 支持 `-Pclip=spar -Pblade=C029`、`-Pclip=lob -Pthrowable=D011` 和 `-Pclip=scythe -Pblade=C035`。按键操作由脚本送入游戏，对练使用真实人机出爪。
 

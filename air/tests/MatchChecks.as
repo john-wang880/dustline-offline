@@ -217,6 +217,24 @@ package {
                     check(game.strength==Math.min(250,100+converted*cfg.bonus),"team attack tracks only infections");
                     check(game.mutants==cfg.starters+converted-recoveries-cuts,"mutant roster accounting");
                     check(game.eliminated==cuts && game.cures==recoveries && game.infections==converted,"team HUD event counters");
+                    var sheet:RoundBook=game.history.current;
+                    check(sheet.winner==(game.won ? 1 : -1) && sheet.mutants==game.mutants &&
+                        sheet.power==game.strength && sheet.infections==converted && sheet.returns==recoveries &&
+                        sheet.eliminations==cuts && sheet.opening==cfg.starters,"Tab ledger and actual roster");
+                    var rp:int=100,roster:int=0,doses:int=0;
+                    for each (var entry:Object in sheet.lines) {
+                        if (entry.kind=="inject") doses++;
+                        if (entry.kind=="return") doses--;
+                        roster+=entry.delta;rp+=entry.gain;
+                        check(rp==entry.power && entry.count==roster && roster>=0 && roster<=cfg.count &&
+                            (entry.kind=="infect" || entry.gain==0) && doses>=0,"running record");
+                    }
+                    check(rp==game.strength && roster==game.mutants && doses==sheet.pending,"complete record");
+                    for each (f in game.units) {
+                        var r:Object=sheet.rows[f.id];
+                        check(r.kills+r.converts==f.chain && r.converts==f.clawed && r.cures==f.returns &&
+                            r.damage==f.roundDamage && r.points==f.roundPoints,"Tab round totals");
+                    }
                     permanent += cuts;
                     trace("RESULT",game.map.id,game.roundNo,initial ? "mother" : "human",
                           game.won ? "humans" : "mutants",game.elapsed.toFixed(2),

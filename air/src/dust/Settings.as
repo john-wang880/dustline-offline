@@ -1,7 +1,7 @@
 package dust {
     import flash.net.SharedObject;
     public final class Settings {
-        public static const VERSION:String="0.9.4";
+        public static const VERSION:String="0.9.5";
         public static const MAPS:Array=["harbor","pass","quarry","city","depot","fort"];
         public static const TITLES:Array=["赤湾船坞","白砾关城","雾岭矿场","星井古城","沙港货场","日灼要塞"];
         public static const DESCRIPTIONS:Array=[
@@ -23,6 +23,10 @@ package dust {
         public var squad:int=2;
         public var bag:int=0,drill:int=0,strain:int=0;
         public var ward:int=3,interval:int=30,bonus:int=25,coordination:int=0,starters:int=6;
+        public function get overrun():Boolean {return count-starters<=Math.max(2,int(count*.2));}
+        public function get pressureHint():String {
+            return "仅剩 "+(count-starters)+" 名人类，容易被迅速感染。可减少开局变异体。";
+        }
         public function resetRules():void {ward=3;interval=30;bonus=25;coordination=0;starters=6;squad=2;}
         public function checkRules():void {
             ward=Math.min(5,Math.max(1,ward));

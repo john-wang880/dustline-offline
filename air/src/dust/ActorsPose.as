@@ -16,6 +16,8 @@ package dust {
         private var transition:Number = -10;
         private var tilt:Number = 0, pace:Number = 0;
         private var knife:Number = 0;
+        private var motion:BodyMotion = new BodyMotion();
+        private var life:int=-1;
 
         public function ActorsPose() {}
 
@@ -32,11 +34,11 @@ package dust {
                                constants:Vector.<Number>):void {
             var id:int = item.id, x:Number = item.x, z:Number = item.z;
             var dt:Number = time-previousTime, dx:Number = x-px, dz:Number = z-pz;
-            var reset:Boolean = model != kind || dt > .22 || dt < 0 ||
+            var reset:Boolean = model != kind || life!=int(item.life) || dt > .22 || dt < 0 ||
                 dx*dx+dz*dz > (.64+dt*17)*(.64+dt*17);
             var inAir:Boolean = Boolean(item.airborne);
             if (reset) {
-                model = kind;
+                model = kind;life=int(item.life);
                 gait = (id*.3712)%1;
                 dt = dx = dz = angle = action = 0;
                 airborne = reverse = false;
@@ -48,7 +50,8 @@ package dust {
             previousTime = time;
             px = x;
             pz = z;
-            var c:Number = Math.cos(item.yaw), s:Number = Math.sin(item.yaw);
+            var bearing:Number=motion.turn(item.yaw,dt,kind<2,Number(item.wind || 0),reset);
+            var c:Number = Math.cos(bearing), s:Number = Math.sin(bearing);
             var travel:Number = Math.sqrt(dx*dx+dz*dz);
             // Drive cadence from actual travel. Velocity is a useful starting
             // estimate on spawn, but cannot make a blocked actor run in place.
@@ -57,7 +60,8 @@ package dust {
             var speed:Number = Math.sqrt(vx*vx+vz*vz);
             pace += (speed-pace)*(reset ? 1 : 1-Math.exp(-dt*28));
             var standing:Boolean = pace < (clip == IDLE ? .25 : .18);
-            var running:Boolean = pace > (clip == RUN ? 2.13 : 2.57);
+            var mix:Number=BodyMotion.runMix(pace,kind);
+            var running:Boolean=mix>=(clip==RUN?.455:.545);
             var dead:Number = item.dead ? unit(item.dead) : 0;
             var forward:Number = -s*vx-c*vz, sideways:Number = c*vx-s*vz;
             var steer:Number = 0;
@@ -67,9 +71,7 @@ package dust {
                 steer = Math.max(-1.03, Math.min(1.03, steer));
                 // Two footfalls per cycle. These distances are measured from
                 // the planted heel samples, including the alpha's body scale.
-                var step:Number = running ? 1.94 : 1.055;
-                if (kind < 2) step = running ? 3.36 : 1.143;
-                if (kind == 1) step *= 1.19;
+                var step:Number=BodyMotion.stride(mix,kind);
                 gait += (reverse ? -travel : travel)/step;
                 gait -= Math.floor(gait);
             }
@@ -93,7 +95,7 @@ package dust {
                 p = 0;
             }
             if (next != clip) {
-                if (clip >= 0) {
+                if (clip>=0 && !((clip==RUN || clip==WALK) && (next==RUN || next==WALK))) {
                     transition = time;
                     previousFrame = frame;
                 }
@@ -110,6 +112,14 @@ package dust {
             var upperMix:Number = 0;
             layer = layerMix > 0 ? previousFrame : frame;
 
+            // Match the foot phase of the two gaits. A slowed runner should
+            // shorten stride smoothly instead of holding an old leg pose.
+            if ((clip==WALK || clip==RUN) && mix>0 && mix<1 && layerMix<.01) {
+                var secondary:int=clip==RUN ? WALK : RUN;
+                var length:int=mesh.length[secondary];
+                layer=mesh.start[secondary]+int(gait*length+.5)%length;
+                layerMix=clip==RUN ? 1-mix : mix;
+            }
             var attack:Number = item.attack ? unit(item.attack) : 0;
             if (attack > 0 && (action <= 0 || attack < action-.35)) offhand = !offhand;
             action = attack;
@@ -169,7 +179,8 @@ package dust {
             constants[11] = recoil;
             constants[12] = Math.cos(angle)-1;
             constants[13] = Math.sin(angle);
-            constants[14] = (id & 1 ? -.032 : .032)*recoil;
+            constants[14] = (id & 1 ? -.032 : .032)*recoil-
+                motion.bank*.038*mix*(1-dead)*(inAir?0:1);
             constants[15] = -.049*recoil-upperMix*(mesh.height[layer]-hip);
             constants[32] = tint;
             constants[33] = kind < 2 ? -.05 : -.44*tint;

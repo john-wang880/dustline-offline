@@ -22,6 +22,7 @@ package {
             prevSlow=new Vector.<Boolean>(n,true);
             stats={lives:0,approaches:0,contacts:0,clawHits:0,clawStarts:0,shots:0,
                    alive:0,slowed:0,seen:0,exposed:0,crossfire:0,
+                   searching:0,investigating:0,patrolling:0,blind:0,stationary:0,jumps:0,cover:0,
                    close:0,stuck:0,forward:0,starved:0,doses:0,leaders:0,guards:0,crowds:0,ownsPost:0};
         }
         public function step(tick:int):void {
@@ -65,9 +66,18 @@ package {
                 if (f.roundDamage>damage[i]) stats.clawHits++;
                 damage[i]=f.roundDamage;
                 if (f.injection==2) stats.doses++;
+                if (f.active && f.body.launched) stats.jumps++;
                 if (!f.active || !sample || f.injection>0) continue;
                 stats.alive++;
                 if (f.slow>0) stats.slowed++;
+                if (f.pilot.cover.active) stats.cover++;
+                if (!f.enemy) {
+                    stats.searching++;
+                    if (f.senses.reason=="patrol") stats.patrolling++;
+                    else if (f.senses.reason!="") stats.investigating++;
+                }
+                if (f.body.grounded && f.body.vx*f.body.vx+f.body.vz*f.body.vz<.09 && f.lifeAge>1.2) stats.stationary++;
+                if (f.enemy && !f.pilot.visible && !f.locked) stats.blind++;
                 if (incoming[i]>0) stats.exposed++;
                 if (incoming[i]>1) stats.crossfire++;
                 if (f.body.blocked && f.body.grounded && f.body.vx*f.body.vx+f.body.vz*f.body.vz<1) stats.stuck++;

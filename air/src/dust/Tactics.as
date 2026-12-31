@@ -20,18 +20,27 @@ package dust {
             var reach:Number=sentry && m.bank.items[u.botCode].family=="狙击" ? 36 : 25.5;
             var fx:Number=-Math.sin(u.yaw),fz:Number=-Math.cos(u.yaw);
             for each (var f:Fighter in m.units) {
-                if (f.infected==u.infected || !f.active || f.vanish>0) continue;
+                if (f.infected==u.infected || !f.active || f.vanish>0) {
+                    u.senses.forget(f);
+                    continue;
+                }
                 var q:Motor=f.body;
                 var d:Number=Match.distance(p,q);
                 var rank:Number=d+(f==u.enemy ? -1.75 : 0)+Math.max(0,f.protect)*5;
                 // Riflemen hear nearby footsteps. Farther away they need a
                 // forward sight line, not a global view through their backs.
-                if (sentry && d>7.8) {
-                    if (d>reach || (f!=u.enemy && fx*(q.x-p.x)+fz*(q.z-p.z)<-.12*d)) continue;
+                if (sentry && d>6.5) {
+                    var alignment:Number=fx*(q.x-p.x)+fz*(q.z-p.z);
+                    var cone:Number=reach>30 ? .52 : .25;
+                    if (u.attack>0 && u.method=="shot") cone+=.15;
+                    if (d>reach || (f!=u.enemy && alignment<cone*d)) continue;
                 }
                 var sight:Boolean=d<=37 && m.canSee(p,q);
-                if (sentry && !sight && d>6.5) continue;
-                if (!sight) rank+=u.infected ? 4.3 : 14;
+                if (!sight) {
+                    if (!sentry) u.senses.listen(m,u,f,d);
+                    continue;
+                }
+                if (!sentry) u.senses.sight(m,u,f);
                 if (u.infected) {
                     if (level>0) {
                         var same:int=0;
@@ -41,9 +50,9 @@ package dust {
                         // Finish weak stragglers. Don't let an entire pack
                         // converge on one roof while its flank is undefended.
                         rank+=same*Math.min(3.25,d*.25);
-                        if (sight) rank+=opportunity(u,f,d,level);
+                        rank+=opportunity(u,f,d,level);
                     }
-                } else if (sight) {
+                } else {
                     // A shield in arm's reach needs immediate attention.
                     // Distant enemies already shielded are lower priority.
                     if (f.alpha && f.skill>0) rank+=d<5.7 ? -2.1 : 2.6;
@@ -54,7 +63,7 @@ package dust {
                 }
                 if (rank<best) {enemy=f;best=rank;}
             }
-            return enemy;
+            return u.senses.keep(m,u,enemy) ? null : enemy;
         }
 
         // Compare openings a single hunter can see. Do not use a defended
@@ -110,7 +119,8 @@ package dust {
 
         public function step(u:Fighter,dt:Number):void {
             var b:Motor=u.body,level:int=m.cfg.hunter;
-            u.pilot.hunter=level;
+            u.pilot.hunter=level;u.pilot.coordination=m.cfg.coordination;
+            u.pilot.warded=u.guarded;
             if (u.stunned>0 || u.injection>0) {
                 b.step(dt,0,0,0,false);
                 return;
@@ -147,12 +157,20 @@ package dust {
                 u.reload-=dt;
                 if (u.reload<=0) u.ammo=gun.stats.stock;
             }
+            if (target && !u.locked && !m.canSee(b,target.body)) {
+                // Lose live tracking on the first occluded tick. Keep the
+                // location last observed, then check again on the next scan.
+                target=u.enemy=null;
+                u.check=Math.min(u.check,.09);
+            }
             if (!target) {
                 if (able) equip(u,false,gun);
-                var home:Motor=able && u.postId!=-1 ? u.post : null;
+                var home:Motor=able ? (u.postId!=-1 ? u.post : null) : u.senses.trail(m,u);
+                u.pilot.finisher=0;u.pilot.backpedal=false;
                 u.pilot.step(dt,home,speed,m.team);
+                u.pilot.visible=false;
                 if (home) {
-                    if (!u.melee && u.equipping<=0 && u.attack<=0 && u.reload<=0 && u.ammo<gun.stats.stock*.54)
+                    if (able && !u.melee && u.equipping<=0 && u.attack<=0 && u.reload<=0 && u.ammo<gun.stats.stock*.54)
                         u.reload=Math.max(.85,Number(gun.stats.reload));
                     if (b.vx*b.vx+b.vz*b.vz>.52) u.yaw=u.pilot.yaw;
                     else {
@@ -166,6 +184,7 @@ package dust {
                 u.aim.reset();
                 return;
             }
+            if (!able && !u.locked) {u.senses.pursue(target);u.senses.sight(m,u,target);}
             var e:Motor=target.body;
             var d:Number=Match.distance(b,e);
             var shield:Boolean=target.alpha && target.skill>0;
@@ -190,6 +209,14 @@ package dust {
             u.pilot.finisher=bracing ? gun.reach-.34 : cutting ? 2.51 : 0;
             u.pilot.backpedal=!bracing && (cutting || u.reload>0 || d<7 && (shield || target.skill>0));
             if (u.locked && u.infected) speed*=.83;
+            var armed:Boolean=target==m.me ? m.arms.isGun : !target.melee && target.reload<=0;
+            var facing:Number=Math.sin(target.yaw)*(e.x-b.x)+Math.cos(target.yaw)*(e.z-b.z);
+            var firing:Boolean=target==m.me ? m.arms.isGun && m.arms.shotAge<.21 :
+                target.method=="shot" && target.attack>0;
+            var faced:Boolean=level==2 && armed && facing>.926*d;
+            u.pilot.threatened=u.infected && !target.hero && (u.slow>0 || faced || firing);
+            u.pilot.inLane=u.infected && !target.hero && !u.locked && !u.guarded &&
+                u.recoverClaw<=0 && facing>.958*d && (firing || faced && facing>.991*d);
             u.pilot.step(dt,e,speed,m.team);
             if (able && !u.locked) u.aim.follow(u,target,dt,d,u.pilot.visible);
             else u.yaw=u.pilot.yaw;
@@ -281,13 +308,7 @@ package dust {
             u.aim.fire(u,item,d);
             if (--u.ammo<=0) u.reload=Math.max(.85,Number(s.reload));
             m.spatial(u,"distant",.23,.055);
-            if (m.rand()<rate) {
-                var head:Boolean=m.rand()<critical;
-                var power:Number=Number(s.damage);
-                var hits:int=s.pellets>1 ? Math.max(1,Math.round(s.pellets*(.7+.3*m.rand())*Math.max(.28,1-d*.038))) : 1;
-                power=power*(hits-1)+(head?Number(item.impact.base[1])/Math.max(1,int(s.pellets)):power);
-                m.damage(u,target,Math.round(power),false,head,item.name);
-            }
+            Crossfire.fire(m,u,target,item,d,rate,critical);
         }
     }
 }

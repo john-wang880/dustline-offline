@@ -113,7 +113,8 @@ package dust {
                     cfg.mode=i;tick();
                 }
             }
-            label(HINTS[mode],37,299,14,FROST,"left",360);
+            if (mode<2 && cfg.overrun) label(cfg.pressureHint,37,299,14,ORANGE,"left",365);
+            else label(HINTS[mode],37,299,14,FROST,"left",360);
             line(37,337,402,337,EDGE);
             if (mode<2) {
                 cfg.count=[12,16][row("人数",37,357,["12 人","16 人"],cfg.count==16?1:0,278)];
@@ -128,7 +129,7 @@ package dust {
                 if (button("−",122,664,44,34) && cfg.starters>1) {cfg.starters--;tick();cfg.save();}
                 if (button("+",214,664,44,34) && cfg.starters<cfg.count-1) {cfg.starters++;tick();cfg.save();}
                 label(cfg.starters,190,668,19,GOLD,"center");
-                label((cfg.count-cfg.starters)+" 人类 对 "+cfg.starters+" 变异体",270,674,14,MUTED,"left",132);
+                label((cfg.count-cfg.starters)+" 人类 对 "+cfg.starters+" 变异体",270,674,14,cfg.overrun?ORANGE:MUTED,"left",132);
             } else {
                 label(mode==2?"跳跃动作":"近战动作",38,360,22,WHITE);
                 var lines:Array=mode==2 ? [
@@ -266,7 +267,7 @@ package dust {
             cfg.squad=1+row("人类小队",667,424,["1 人","2 人","3 人","4 人"],cfg.squad-1,466,40);
             label(cfg.squad==1?"各自守点，不安排随行队友。":"每队上限含你本人，高台站稳后最多分配 "+(cfg.squad-1)+" 名队友支援。",667,478,15,AQUA);
             label("下回合 "+(cfg.count-cfg.starters)+" 名人类 对 "+cfg.starters+" 名变异体，含 1 名母体。",667,514,16,FROST);
-            label("第 15 秒原地变身，开局不增加攻击力。",667,548,16,MUTED);
+            label(cfg.overrun ? cfg.pressureHint : "第 15 秒原地变身，开局不增加攻击力。",667,548,16,cfg.overrun ? ORANGE : MUTED);
         }
         private function options():String {
             darkPage();navTitle("对局设置","F2      /      键鼠、画面与本地对局");

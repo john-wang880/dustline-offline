@@ -170,6 +170,7 @@ package {
             level.draw(l.vp,l.eye,game.clock,cfg.highDetail);
             actors.draw(l.vp,game.clock,game.drawItems(),cfg.highDetail,cfg.effects);
             if (game.arms.projectiles.length) hands.flights(l.vp,game.arms.projectiles);
+            actors.traces(game,l);
             if (!local.flying) rig.draw(game);
             context.present();
         }

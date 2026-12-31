@@ -47,6 +47,26 @@ package {
                   tag+" assigned "+assigned+" largest "+largest+" escort "+total+" cap "+cfg.squad);
             return escort;
         }
+        private function prepare():void {
+            cfg.starters=6;
+            for each (var level:int in [0,1,2]) {
+                cfg.hunter=level;
+                game.start();
+                var reserved:Object={},count:int=0;
+                for each (var f:Fighter in game.units) if (f.starter) {
+                    count++;
+                    var index:int=-1;
+                    for (var i:int=0;i<game.map.spawns.length;i++) {
+                        var sp:Object=game.map.spawns[i];
+                        if (Math.abs(sp.x-f.post.x)+Math.abs(sp.z-f.post.z)<.01) index=i;
+                    }
+                    check(index>=0 && !reserved[index] && !f.infected,"staging on separate spawn "+index+" level "+level);
+                    reserved[index]=true;
+                }
+                check(count==6 && !game.started,"fixed starter list "+level);
+            }
+            cfg.hunter=1;
+        }
         private function station(site:int):void {
             cfg.starters=6;cfg.squad=2;
             game.start();
@@ -92,6 +112,7 @@ package {
         }
         private function run(e:Event):void {
             if (cursor>=maps.length) {
+                removeEventListener(Event.ENTER_FRAME,run);
                 check(arrivals>=16,"at least 16 of 18 escorts arrive before outbreak");
                 trace("DEFENSE checks",count,"arrivals",arrivals,"/ 18 errors",errors);
                 fscommand("quit");return;
@@ -101,6 +122,7 @@ package {
                 cfg.squad=i;game.defense.step(.4);
                 checkAssignment(0,"one initial mutant");
             }
+            prepare();
             for each (var id:int in game.map.id=="fort"?[2,3,6]:[1,3,5]) station(id);
         }
     }

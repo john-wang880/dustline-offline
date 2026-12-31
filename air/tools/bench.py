@@ -69,7 +69,10 @@ def summary(data,keys):
               f"early {sum(x<20 for x in lengths)}", flush=True)
 
         if rows and all("stats" in r for r in rows):
-            t={k:sum(r["stats"][k] for r in rows) for k in rows[0]["stats"]}
+            # Keep diagnosis useful with older captures. Only compare
+            # counters present in every simulated round.
+            common=set.intersection(*(set(r["stats"]) for r in rows))
+            t={k:sum(r["stats"][k] for r in rows) for k in common}
             def pct(k,base="alive"):
                 return f"{100*t[k]/max(1,t[base]):.1f}%"
             print("  first 120s, bots only",
@@ -78,6 +81,16 @@ def summary(data,keys):
                   f"slowed {pct('slowed')} visible {pct('seen')} 2+ guns {pct('crossfire')}",
                   f"blocked {pct('stuck')} cures {t['doses']/n:.1f}",
                   f"5+ clustered {pct('crowds','guards')} on post {pct('ownsPost','guards')}", flush=True)
+            if {"cover","jumps","investigating","stationary","blind","patrolling"} <= common:
+                print("  movement",
+                      f"cover {pct('cover')} jumps {t['jumps']/n:.1f}",
+                      f"following clues {pct('investigating')} patrol {pct('patrolling')}",
+                      f"still {pct('stationary')} occluded {pct('blind')}", flush=True)
+            converted=sum(r["mutants"]-r["starters"]+r["returns"]+r["cuts"] for r in rows)
+            print("  roster per round",
+                  f"infections +{converted/n:.2f} cures -{statistics.mean(r['returns'] for r in rows):.2f}",
+                  f"eliminations -{statistics.mean(r['cuts'] for r in rows):.2f}",
+                  f"ending {statistics.mean(r['mutants'] for r in rows):.2f}", flush=True)
 
 def main():
     args=argparse.ArgumentParser(description=__doc__)

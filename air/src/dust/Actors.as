@@ -19,6 +19,7 @@ package dust {
         private var shader:Program3D, simple:Program3D;
         private var showFx:Boolean = true;
         private var shadow:ActorsShadow;
+        private var fire:FireTrails;
         private var claws:Claws;
         private var models:Vector.<ActorsMesh> = new Vector.<ActorsMesh>();
         private var poses:Object = {};
@@ -50,8 +51,13 @@ package dust {
             shader = GPU.program(c, ActorsShader.vertex(), "mov oc, v0");
             simple = GPU.program(c, ActorsShader.vertex(false), "mov oc, v0");
             shadow = new ActorsShadow(c);
+            fire = new FireTrails(c);
             for (var i:int = 0; i < 5; ++i) models.push(new ActorsMesh(c, bytes));
             claws = new Claws(c,bytes);
+        }
+
+        public function traces(m:Match,l:Lens):void {
+            fire.draw(m,l);
         }
 
         public function drawClaws(proj:Matrix3D, time:Number, info:Object):void {
@@ -111,7 +117,7 @@ package dust {
             for each (var mesh:ActorsMesh in models) mesh.dispose();
             shader.dispose();
             simple.dispose();
-            shadow.dispose();
+            shadow.dispose();fire.dispose();
             claws.dispose();
         }
     }
