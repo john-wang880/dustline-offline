@@ -215,6 +215,34 @@ func _toss(g,dt,phase):
 		Marks.hide_throw(pose)
 	return true
 
+func _reload_at(g,loading):
+	var spec=Kit.GUNS.get(current,{})
+	if spec.get("shell",false):
+		return Motion.shell(profile,loading,spec.stock,g.shell_index,g.last_shell())
+	return Motion.magazine(profile,loading)
+
+func _mounted(g,loading):
+	var t=g.aux.phase()
+	var stock_only=current=="A077"
+	var mark=Marks.hit(current,"alt")
+	if not stock_only and mark<0.: return false
+	# Use the exact interrupted frame, including the current loose shell.
+	# Blend in bone space so both wrists stay with the same weapon.
+	if g.reload_time>0.:
+		var bounds=pose.span("reload")
+		if bounds:
+			pose.blend_frame=lerpf(bounds[0],bounds[1],_reload_at(g,loading))
+			pose.blend_weight=g.aux.reload_weight()
+	var sampled=_take("aim",.5,0.,g.cam.fov) if stock_only else _take("alt",map_hit(t,.5,mark),0.,g.cam.fov)
+	pose.blend_weight=0.
+	if not sampled: return false
+	if stock_only:
+		segment="alt"
+		progress=t
+	if g.aux.knife_finish(current):
+		g.aux.Mounted.take(pose,current,Kit.ALT[current]=="butt",t,g.aux.hit_pause>0.)
+	return true
+
 func _sample(g,dt,phase,loading):
 	var fov=g.cam.fov
 	var aim=g.ads if pose.entry.ads else 0.
@@ -224,21 +252,9 @@ func _sample(g,dt,phase,loading):
 	if g.weapon==2 and (g.melee>0. or g.skills.saw.active): return _knife(g,phase)
 	if g.weapon==4 and (g.pin_down or g.melee>0.): return _toss(g,dt,phase)
 	if g.aux.stab>0. and current==g.aux.last_id:
-		var t=g.aux.phase()
-		var mark=Marks.hit(current,"alt")
-		if current=="A077":
-			if not _take("aim",.5,0.,fov): return false
-			segment="alt"
-			progress=t
-		elif mark<0. or not _take("alt",map_hit(t,.5,mark),0.,fov): return false
-		if g.aux.knife_finish(current):
-			g.aux.Mounted.take(pose,current,Kit.ALT[current]=="butt",t,g.aux.hit_pause>0.)
-		return true
+		return _mounted(g,loading)
 	if g.reload_time>0.:
-		var spec=Kit.GUNS.get(current,{})
-		var at=Motion.magazine(profile,loading)
-		if spec.get("shell",false):
-			at=Motion.shell(profile,loading,spec.stock,g.shell_index,g.last_shell())
+		var at=_reload_at(g,loading)
 		if _take("reload",at,0.,fov): return true
 		return _take("nock",at,0.,fov)
 	if g.weapon<2 and _gun(g,aim,fov): return true

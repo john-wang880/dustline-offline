@@ -38,6 +38,7 @@ func controls(id,item):
 	if item.alt in Skills.MELEE:
 		var timing=secondary.timing(id)
 		notes.append("右键%s %s，%.2f 秒命中，%.2f 秒可再出手"%[item.action,pair(item.impact.heavy),timing.x,timing.y])
+		if Secondary.reload_melee(id): notes.append("换弹中也可用，收招后继续装填")
 	elif item.alt=="launcher":
 		notes.append("右键下挂榴弹，独立备弹 %d 发"%secondary.limit(id))
 		if id=="A083": notes.append("爆心 391，波及 9 米，直击按胸部计算")
@@ -61,7 +62,6 @@ func controls(id,item):
 	if p.effect=="quiet": notes.append("消声")
 	if item.ability!="": notes.append("F "+item.ability)
 	match id:
-		"A035": notes.append("换弹中可出刀，收刀后继续装填")
 		"A048","A056","B014","B020": notes.append("落点爆破")
 		"A053","B016": notes.append("红色镭射")
 		"A069": notes.append("备弹已含额外一匣")

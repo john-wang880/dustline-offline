@@ -106,6 +106,19 @@ static func reach(id):
 static func knife_finish(id):
 	return Kit.ALT.get(id,"") in ["butt","bayonet"]
 
+# A physical stock or bayonet can take over the reload. Other alternate
+# triggers (underbarrel ammunition, abilities, etc.) remain unavailable.
+static func reload_melee(id):
+	return knife_finish(id)
+
+# Both viewmodels ease back to the frozen pose before the next reload tick.
+# Short wind-ups need the support hand clear before the point reaches its mark.
+func reload_weight()->float:
+	if stab<=0.: return 1.
+	var approach=minf(.105,wind*.46)
+	var recovery=minf(.12,(cycle-wind)*.49)
+	return 1.-smoothstep(0.,approach,cycle-stab)*smoothstep(0.,recovery,stab)
+
 # Seconds to contact and to the next possible strike. Only the total
 # cycle was reported for A064. The split follows the other raised cut.
 static func timing(id)->Vector2:
@@ -164,7 +177,7 @@ func pointer(g,down):
 			trigger=false
 			released=true
 		return true
-	if g.player.respawn>0. or g.cure_time>0. or (g.reload_time>0. and id!="A035"): return true
+	if g.player.respawn>0. or g.cure_time>0. or (g.reload_time>0. and not reload_melee(id)): return true
 	# Only a late press can queue another swing. An early double-click
 	# must not force a second attack after a long recovery.
 	if stab>.12: return true
@@ -205,7 +218,10 @@ func pointer(g,down):
 			tension=0.
 			g.sfx.play("clink",.37,.12,1.32)
 	else:
-		pending=.20
+		# A slow last shot can still be cooling down when R is pressed.
+		# Keep that one defensive click until the gun recovers, without
+		# shortening the shared cooldown or stacking extra strikes.
+		pending=clampf(g.shoot_time+.02,.20,.45) if g.reload_time>0. else .20
 	return true
 
 func tick(g,dt):
@@ -220,7 +236,7 @@ func tick(g,dt):
 		if stab>0. or pending<=0.: return true
 	if g.weapon>=2: return false
 	var id=g.weapon_id()
-	if g.reload_time>0. and id!="A035": return false
+	if g.reload_time>0. and not reload_melee(id): return false
 	var mode=action(g,id)
 	if mode=="warm":
 		if warm or g.fire or g.ballistics.buffered>0.:

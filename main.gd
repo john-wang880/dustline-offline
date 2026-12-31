@@ -1248,10 +1248,12 @@ func _camera(dt:float):
 	arms.injecting=1.-cure_time/INJECTION_TIME if cure_time>0. else 0.
 	arms.cast_amount=clampf(1.-windup/missiles.CHARGE,0.,1.) if weapon==5 and windup>0. else 0.
 	var load_phase=1.-reload_time/reload_max if reload_time>0. else 0.
+	var classic_phase=load_phase
 	if aux.stab>0. and load_phase>0.:
-		var end_distance=minf(aux.stab,aux.cycle-aux.stab)
-		load_phase*=1.-smoothstep(0.,.089,end_distance)
-	arms.update_view(clock,dt,weapon_id(),movement,ads,load_phase,recoil,phase,sprint,heavy)
+		# Fade toward the nearer resting pose. Late interruptions must
+		# not take the magazine out a second time on the way to a hit.
+		classic_phase=lerpf(1. if load_phase>.5 else 0.,load_phase,aux.reload_weight())
+	arms.update_view(clock,dt,weapon_id(),movement,ads,classic_phase,recoil,phase,sprint,heavy)
 	var staged=hands.present(self,dt,movement,load_phase,phase,sprint)
 	arms.visible=not staged and player.respawn<=0
 	for fx in FX:
@@ -1437,11 +1439,11 @@ func _local(dt):
 		select_weapon(grenade_back)
 		return
 	if weapon==2 and blade=="C032" and skills.saw.drive(self,dt): return
+	# Pause the weapon clock before any shell cancellation or ammo
+	# transfer. The same magazine or individual shell resumes on recovery.
+	if reload_time>0. and aux.stab>0.: return
 	if reload_time>0. and mag[weapon]>0 and Kit.GUNS[weapon_id()].get("shell",false) and (fire or ballistics.buffered>0.):
 		reload_time=0.
-	# The silver rifle can thrust mid-reload. The magazine stays out for
-	# exactly the duration of the thrust. The refill still happens once.
-	if reload_time>0. and aux.stab>0.: return
 	if reload_time>0:
 		var start=1.-reload_time/reload_max
 		reload_time=after_tick(reload_time,dt)

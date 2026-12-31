@@ -349,11 +349,8 @@ func under_pressure():
 		var before=g.reload_time
 		tap(R)
 		advance(contact_ticks(id))
-		if id=="A035":
-			check(primary.hp==9000.-Kit.ENTRIES[id].impact.heavy[0],"silver AK bayonet contact during reload")
-			check(g.aux.stab>0. and g.reload_time==before,"bayonet pauses the magazine change")
-		else:
-			check(primary.hp==9000. and g.aux.stab==0. and g.reload_time<before,"standard bayonet still waits for magazine")
+		check(primary.hp==9000.-Kit.ENTRIES[id].impact.heavy[0],"bayonet contact during reload "+id)
+		check(g.aux.stab>0. and g.reload_time==before,"bayonet pauses the magazine change "+id)
 		check(g.mag[0]==4 and g.reserve[0]==reserve,"no phantom rounds "+id)
 		advance(31+ceili(before/DT))
 		check(g.mag[0]==g.stock[0] and g.reserve[0]==reserve-(g.stock[0]-4),"resume and move ammo only once "+id)

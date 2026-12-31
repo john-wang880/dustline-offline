@@ -1,8 +1,18 @@
 # 赤砂防线 · Dustline
 
-**3.0.0 试玩 8**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.0)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
+**3.0.1 试玩 8.1**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.1)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
 
 离线第一人称变异战。把 ZIP **完整解压**，双击 `Dustline.exe`，按 **Enter** 开战。无需登录或安装 Godot。程序未签名，需支持 OpenGL 3.3。按 **F11** 切换全屏。
+
+## 试玩 8.1　换弹时近战
+
+用默认 1 号背包的 **AK47 炎煌（A033）** 打几枪，按 **R**，换弹条出现后点 **鼠标右键**。要试枪托，按 **B** 在主武器栏搜索 **A080**，装备 M4A4 军魂。
+
+- **15 把刺刀武器、5 把枪托武器** 支持换弹中近战，空弹匣也能出手。换弹提示会显示当前可用的动作。
+- 出手时装填进度暂停，收招后自动接着装。毁灭者 A077 会接着装当前这一发。近战不消耗子弹，切枪仍会打断动作。
+- 普通和终极变异中，刺刀或枪托击杀都算刀杀，目标本回合出局。精细持握和经典持握共用判定。
+
+[查看支持的武器和出手时间](docs/equipment.md)　·　[下载上一版 3.0.0](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.0)
 
 ## 试玩 8
 

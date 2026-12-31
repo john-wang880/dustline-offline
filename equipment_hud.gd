@@ -212,7 +212,12 @@ static func _ammo(h,g,right,y,id):
 	var fraction=1.-g.reload_time/g.reload_max if loading else float(current)/cap
 	_meter(h,right,y-3,15,15.*fraction,tint)
 	if loading:
-		h.txt("换弹中",h.center.x,h.center.y+72,16,WHITE,.5,true)
+		# Keep the paused progress at bottom right, clear the hit area.
+		if g.aux.stab>0.: return
+		var hint="换弹中"
+		if g.aux.reload_melee(id):
+			hint+="   ·   右键"+("枪托" if Kit.ALT[id]=="butt" else "刺刀")
+		h.txt(hint,h.center.x,h.center.y+72,16,WHITE,.5,true)
 		h.rect(h.center.x-72,h.center.y+92,144,6,h.PLATE)
 		h.rect(h.center.x-72,h.center.y+92,144.*fraction,6,MINT)
 	elif low:
