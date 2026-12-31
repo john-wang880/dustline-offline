@@ -1,0 +1,185 @@
+{
+  "id": "D016",
+  "name": "冰霜手雷",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/tzwq/681158.html",
+  "static": {
+    "meshes": 17,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 5304,
+    "triangles": 10072,
+    "work": "六棱 · 雪华"
+  },
+  "fx": {
+    "meshes": 17,
+    "moving": 13,
+    "effects": 3,
+    "vertices": 5304,
+    "triangles": 10072,
+    "work": "六棱 · 雪华"
+  },
+  "held": {
+    "id": "D016",
+    "operator": "P021",
+    "name": "冰霜手雷",
+    "actor": "寒汀",
+    "frames": 101,
+    "preview": 24,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 14,
+        "seconds": 0.55
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 15,
+        "end": 30,
+        "seconds": 0.625
+      },
+      {
+        "key": "throw",
+        "title": "蓄势与投出",
+        "start": 31,
+        "end": 68,
+        "seconds": 1.54
+      },
+      {
+        "key": "recover",
+        "title": "收手",
+        "start": 69,
+        "end": 84,
+        "seconds": 0.61
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 85,
+        "end": 101,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 6,
+    "meshes": 16,
+    "vertices": 29406,
+    "seconds": 5.2,
+    "translation_error": 3.918e-06,
+    "axis_error": 1.3828e-05,
+    "prop_error": 6.1e-07,
+    "arm_step": 46.838,
+    "wrist_step": 0.186915,
+    "edition_meshes": 20,
+    "edition_motion": 16,
+    "clips": 6,
+    "nodes": 94,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 202,
+    "error": 2.682209014892578e-07
+  },
+  "foreglb": {
+    "id": "D016",
+    "name": "冰霜手雷",
+    "rig": "P021",
+    "frames": 101,
+    "takes": 5,
+    "joints": 55,
+    "meshes": 24,
+    "triangles": 38480,
+    "camera_frames": 202,
+    "camera_error": "1.36946092e-07",
+    "pose_delta": 0,
+    "path": "foreglb/D016.glb",
+    "bytes": 3458364,
+    "sha256": "a14df5fbbaba22283268928fd7b6fabd3bae046d589890a8cf9928e8c22c550b",
+    "source_bytes": 6167548,
+    "source_sha256": "0b7e1b43f0a1e8dbe1049c67e4d3a191bbc41d0eb0ef627bcc921f9e1341fd1c",
+    "framing": {
+      "kind": "throw",
+      "hip": [
+        0.305,
+        1.562,
+        0.119,
+        0.264,
+        -0.544,
+        69.0
+      ],
+      "aim": [
+        0.305,
+        1.562,
+        0.119,
+        0.271,
+        -0.544,
+        67.0
+      ],
+      "load": [
+        -0.019,
+        1.488,
+        0.021,
+        0.256,
+        0.005,
+        65.0
+      ]
+    }
+  },
+  "files": {
+    "studio": {
+      "path": "studio/D016.blend",
+      "bytes": 649885,
+      "sha256": "a7dd47d863949ceda957d492785dc266eb9a2a83b20a60f151479d2775ead782"
+    },
+    "glb": {
+      "path": "glb/D016.glb",
+      "bytes": 1242320,
+      "sha256": "c11b913d12a29bd437cc684401ee8316d97ad185165f9b1f13d0f803d7af3fe8"
+    },
+    "stills": {
+      "path": "stills/D016.png",
+      "bytes": 6232038,
+      "sha256": "4d9e510b31ba31cbb3036116eebe3f708d1841bf4b2c2342335dcc7fe66fbae7"
+    },
+    "action": {
+      "path": "action/D016.blend",
+      "bytes": 712486,
+      "sha256": "ae9afe1e49603e26fdb25eb6ec9dfb02779214618676823c28388825e2cab8c3"
+    },
+    "actionglb": {
+      "path": "actionglb/D016.glb",
+      "bytes": 1545824,
+      "sha256": "748ce7e5b2029d95b7968d7d24bea5489caca8c7b48589d85587775f2e7177ff"
+    },
+    "effects": {
+      "path": "effects/D016.png",
+      "bytes": 1662700,
+      "sha256": "fd5d05b3063cbbbefc2fe9da6e023fc3efaa29872e1cceeefd8de0446c201340"
+    },
+    "equipped": {
+      "path": "equipped/D016.blend",
+      "bytes": 1849004,
+      "sha256": "48f7781f15d989f9544e245d77dc7c5c5c1b1318d2e327a4c03aebdb7ce28ff0"
+    },
+    "playback": {
+      "path": "playback/D016.glb",
+      "bytes": 6167548,
+      "sha256": "0b7e1b43f0a1e8dbe1049c67e4d3a191bbc41d0eb0ef627bcc921f9e1341fd1c"
+    },
+    "foreground": {
+      "path": "foreground/D016.blend",
+      "bytes": 1831052,
+      "sha256": "69c58f1946561f09fea341fb45ec431a69c24f0330f4c6c18a7c8600cc590bae"
+    },
+    "foreglb": {
+      "path": "foreglb/D016.glb",
+      "bytes": 3458364,
+      "sha256": "a14df5fbbaba22283268928fd7b6fabd3bae046d589890a8cf9928e8c22c550b"
+    }
+  }
+}
