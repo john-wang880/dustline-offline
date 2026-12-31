@@ -195,10 +195,14 @@ func activate(key):
 			g.series.arsenal=tier
 			g.apply_options()
 		return
+	if g.state=="menu" and key in ["starters-","starters+"]:
+		if not (g.ultimate and g.final_start.selected): g.tuning.command(g,key)
+		return
 	if g.state=="menu" and key.begins_with("players_"):
 		var amount=int(key.substr(8))
 		if amount in g.series.SIZES:
 			g.series.size=amount
+			g.rules.starters=g.rules.opening(amount)
 			g.apply_options()
 		return
 	if g.state=="menu" and key.begins_with("rounds_"):
@@ -775,7 +779,7 @@ func _game():
 		cut(cx-173,135,346,51,PLATE)
 		txt("变异倒计时",cx-23,159,23,WHITE,.5)
 		txt(ceili(g.countdown),cx+77,157,32,GOLD,.5)
-		txt(["抢占高台，保护队友","即将成为母体，靠近人群","随机阵营，留意身边的队友"][g.initial_team],cx,210,17,WHITE,.5,true)
+		txt("开局 %d 名变异体    ·    "%g.outbreak.booked.size()+["抢占高台，保护队友","即将成为母体，靠近人群","随机阵营，留意周围"][g.initial_team],cx,210,17,WHITE,.5,true)
 	elif g.announce_time>0 and g.clock-g.slash_time>Slash.DURATION:
 		cut(cx-208,132,416,48,PLATE)
 		txt(g.announcement,cx,154,20,WHITE,.5)

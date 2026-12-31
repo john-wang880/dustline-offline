@@ -1,7 +1,6 @@
 extends RefCounted
 
 # Slot zero is the only mother. The other starters are regular mutants.
-const STARTERS=6
 var booked=[]
 var previous=[]
 var recent=[]
@@ -35,14 +34,14 @@ func reserve(g):
 		candidates.append(actor.id)
 	candidates.shuffle()
 	# Leave at least one survivor in reduced test rosters.
-	var extra=mini(STARTERS-1,mini(candidates.size(),maxi(0,g.fighters.size()-2)))
+	var extra=mini(g.rules.opening(g.fighters.size())-1,candidates.size())
 	booked.append_array(candidates.slice(0,extra))
 
 func begin(g,skill_trial=false):
 	if booked.is_empty(): return
 	previous=booked.slice(0,1) if skill_trial else booked.duplicate()
 	booked.clear()
-	# Apply all roles before spacing out the five newcomers. A starting
+	# Apply all roles before spacing out ordinary mutants. A starting
 	# conversion must never score a claw, grant serum or raise attack power.
 	for actor in g.fighters:
 		if actor.id in previous:
@@ -56,7 +55,7 @@ func begin(g,skill_trial=false):
 					break
 		g.skill_stage.evolve(g,actor)
 	g.sfx.play("roar")
-	var line="变异爆发   1 名母体 + 5 名变异体"
+	var line="变异爆发   %d 名变异体，含 1 名母体"%previous.size()
 	if g.player.alpha: line="你是母体   按 F 开盾减伤 50%"
 	elif g.player.infected: line="你是变异体   按 F 发动技能"
 	g.tell(line,2.1)

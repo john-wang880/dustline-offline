@@ -9,8 +9,8 @@ var battle_page=false
 var post_index=0
 const MIN_SPEED=.10
 const MAX_SPEED=4.
-const SLIDERS=["sens","scope","vol","duration","cooldown","infection_bonus"]
-const LABELS=["鼠标灵敏度","开镜灵敏度","音效音量","护盾持续","开启间隔","每次感染"]
+const SLIDERS=["sens","scope","vol","duration","cooldown","infection_bonus","starters"]
+const LABELS=["鼠标灵敏度","开镜灵敏度","音效音量","护盾持续","开启间隔","每次感染","开局变异体"]
 var preview=""
 var quick=false
 var drag=""
@@ -58,18 +58,20 @@ func close(g,confirm:bool):
 	preview=""
 
 static func _value(g,id):
+	if id=="starters": return g.rules.opening(g.series.size)
 	if id in Rules.KEYS: return g.rules.get(id)
 	match id:
 		"sens": return g.sensitivity
 		"scope": return g.scope_sensitivity
 		_: return g.volume
 
-static func _range(id):
+static func _range(id,g):
+	if id=="starters": return Vector2(1.,g.series.size-1)
 	if id in Rules.KEYS: return Vector2(Rules.LIMITS[Rules.KEYS.find(id)])
 	return Vector2(0.,1.) if id=="vol" else Vector2(MIN_SPEED,MAX_SPEED)
 
 static func _set_value(g,id,v):
-	var limits=_range(id)
+	var limits=_range(id,g)
 	if id in Rules.KEYS:
 		g.rules.set(id,roundi(clampf(v,limits.x,limits.y)))
 		return
@@ -84,7 +86,7 @@ func _adjust(g,id,direction):
 	g.apply_options()
 
 func _slide(g,x):
-	var limits=_range(drag)
+	var limits=_range(drag,g)
 	var u=clampf((x-track.position.x)/track.size.x,0.,1.)
 	_set_value(g,drag,lerpf(limits.x,limits.y,u))
 
@@ -181,7 +183,7 @@ func feedback(h,g):
 func _bar(h,g,i,x,y):
 	var id=SLIDERS[i]
 	var v=_value(g,id)
-	var limits=_range(id)
+	var limits=_range(id,g)
 	var amount=inverse_lerp(limits.x,limits.y,v)
 	var left=x+156.
 	var w=300.
@@ -206,6 +208,7 @@ func _bar(h,g,i,x,y):
 		h.txt(sign,sx+17,y-2,23,Front.GOLD if lit else h.WHITE,.5)
 	var text="%d%%"%roundi(v*100.) if id=="vol" else "%.2f"%v
 	if id in Rules.KEYS: text="+%d%%"%v if id=="infection_bonus" else "%d 秒"%v
+	if id=="starters": text="%d 人"%v
 	h.txt(text,x+567.,y-1,19,color,1.)
 
 func _toggle(h,key,x,y,label,value,enabled):
@@ -311,9 +314,11 @@ func _rule_panel(h,g,x,y):
 		h.txt(title,left+91,y+311,18,Front.FROST if selected else h.WHITE,.5)
 	h.txt(Rules.TEAM_HELP[rules.teamwork],x,y+353,15,Front.COOL)
 	h.line(x,y+375,x+567,y+375,Front.EDGE)
-	h.txt("母体技能与人类攻击力",x,y+401,19)
+	h.txt("开局阵容与战斗规则",x,y+401,19)
 	var hover=h.button("rule_reset",x+427,y+382,140,36)
 	h.txt("恢复规则默认值",x+566,y+401,16,Front.GOLD if hover else Front.FROST,1.)
-	for i in 3: _bar(h,g,i+3,x,y+440+i*49)
-	var bonus=rules.infection_bonus
-	h.txt("仅限成功感染    ·    幸存人类    %d%%    →    %d%%    /    上限 250%%"%[100,100+bonus],x,y+582,16,Front.GOLD)
+	_bar(h,g,6,x,y+437)
+	for i in 3: _bar(h,g,i+3,x,y+478+i*41)
+	var n=rules.opening(g.series.size)
+	var when="下个完整回合" if g.state=="paused" or (g.ultimate and g.final_start.selected) else "第 15 秒"
+	h.txt("%s    ·    %d 名人类 对 %d 名变异体（含 1 名母体）"%[when,g.series.size-n,n],x,y+593,16,Front.GOLD)

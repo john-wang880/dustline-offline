@@ -56,7 +56,7 @@ static func switch(h,label,key,choices,selected,x,y,w,locked=false):
 	if locked:
 		h.txt("单回合练习",x+w-25,y+23,16,GOLD,1.)
 		return
-	var offset=107. if label=="队友武器" else 62.
+	var offset=82. if label=="队友武器" else 62.
 	var each=(w-7.-offset)/choices.size()
 	for i in choices.size():
 		var b=choices[i]
@@ -66,7 +66,7 @@ static func switch(h,label,key,choices,selected,x,y,w,locked=false):
 		if on or hot:
 			panel(h,xx+1,y+5,each-4,38,Color("fcce85") if on else HOT,Color("f69346") if on else PANEL,GOLD if on else EDGE,5.)
 		elif i>0 and selected!=choices[i-1]: h.rect(xx-1,y+15,1,18,EDGE)
-		h.txt(b,xx+(each-2)*.5,y+22,20,Color("241813") if on else LITE,.5)
+		h.txt(b,xx+(each-2)*.5,y+22,17 if label=="队友武器" else 20,Color("241813") if on else LITE,.5)
 
 static func option(h,key,x,y,w,label,on,tint):
 	var over=h.button(key,x,y,w,40)
@@ -77,6 +77,22 @@ static func option(h,key,x,y,w,label,on,tint):
 	h.cut(track.position.x,track.position.y,track.size.x,track.size.y,Color(tint,.32) if on else EDGE,6.)
 	h.draw_circle(Vector2(x+w-(25 if on else 44),y+20),6.,tint if on else COOL)
 	return over
+
+static func starters(h,g,x,y,w,locked):
+	panel(h,x,y,w,48,PANEL,DIM,EDGE,5.)
+	h.txt("开局变异体",x+13,y+23,16,COOL)
+	if locked:
+		h.txt("固定 %d 人"%(g.series.size-4),x+w-16,y+23,17,GOLD,1.)
+		return
+	var n=g.rules.opening(g.series.size)
+	h.txt(n,x+163,y+22,23,GOLD,.5)
+	for i in 2:
+		var enabled=n>1 if i==0 else n<g.series.size-1
+		var sign="-" if i==0 else "+"
+		var left=x+99+i*88
+		var lit=enabled and h.button("starters"+sign,left,y+4,39,40)
+		panel(h,left,y+4,39,40,HOT if lit else PANEL,DIM,GOLD if lit else EDGE,4.)
+		h.txt(sign,left+19.5,y+22,24,GOLD if lit else LITE if enabled else Color("566775"),.5)
 
 static func room(h,g):
 	var width=h.width
@@ -128,7 +144,8 @@ static func room(h,g):
 			h.rect(xx+1,by+61,half-10,3,EMBER)
 			h.line(xx+197,by+32,xx+202,by+37,GOLD,2.4)
 			h.line(xx+202,by+37,xx+213,by+24,GOLD,2.4)
-	var hint="15 秒后 1 母体 + 5 变异体，最后 45 秒按 E 变身。" if g.ultimate else "每局 3 分钟，攻击力满 250% 后按 E 变身英雄。"
+	var n=g.rules.opening(g.series.size)
+	var hint="%d 名人类 对 %d 名变异体    ·    含 1 名母体，15 秒后变身"%[g.series.size-n,n]
 	if short_game: hint="4 人防守，%d 人进攻，按 E 变身。"%[g.series.size-4]
 	var serum_hover=option(h,"block",x,by+315,half,"个人防抓血清",g.block_enabled,FROST)
 	var learning=option(h,"learn",mid,by+315,half,"人机本地学习",g.pursuit_model.enabled,GOLD)
@@ -142,9 +159,10 @@ static func room(h,g):
 	if g.ultimate: value(h,"period",x,by+209,half,"时段","最后 45 秒" if short_game else "完整回合")
 	else:
 		panel(h,x,by+209,half,46,PANEL,DIM)
-		h.txt("15 秒后 1 母体 + 5 变异体",x+16,by+231,16,COOL)
+		h.txt("攻击力满 250% 按 E 变身",x+16,by+231,16,COOL)
 	value(h,"locker",mid,by+209,half,"背包 %d"%(g.bag+1),Kit.LABELS[g.primary])
-	switch(h,"队友武器","bot_",g.series.TIERS,g.series.TIERS[g.series.arsenal],x,by+261,w)
+	starters(h,g,x,by+261,half,short_game)
+	switch(h,"队友武器","bot_",g.series.TIERS,g.series.TIERS[g.series.arsenal],mid,by+261,half)
 	var main_width=231 if g.has_drills else 316
 	primary(h,"play","开始战斗",x,by+367,main_width,70)
 	var sx=x+main_width+10
