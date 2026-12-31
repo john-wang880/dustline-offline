@@ -9,6 +9,7 @@ var hand_spans:Array[float]=[0.0,0.0]
 var samples:Array[Array]=[]
 var branches:=[[],[]]
 var fittings:=[[],[]]
+var repeat_beam:=false
 
 func configure(state:Weapon, body:Actor, other:Actor=null) -> Error:
     samples.clear()
@@ -17,6 +18,7 @@ func configure(state:Weapon, body:Actor, other:Actor=null) -> Error:
     branches=[[],[]]
     fittings=[[],[]]
     load_weight=0.0
+    repeat_beam=false
     layer_revision+=1
     return super.configure(state,body,other)
 
@@ -25,6 +27,17 @@ func _on_weapon(e:Dictionary) -> void:
         hand_spans[int(e.hand)]=float(e.span)
         return
     super._on_weapon(e)
+
+func _on_mutation(e:Dictionary) -> void:
+    if e.kind=="beam":
+        # A complete charge-up is longer than the minimum firing interval.
+        # Consecutive shots resume the pulse instead of rewinding the arm.
+        repeat_beam=enemy_motion=="beam" and weapon.clock-target_start<target_time
+    super._on_mutation(e)
+    if e.kind=="beam" and repeat_beam:
+        target_time=enemy.estimates.beamWait+0.48
+    elif e.kind in ["heavy","light"] and enemy_motion==e.kind:
+        target_time=enemy.estimates.heavyWait if e.kind=="heavy" else enemy.estimates.lightWait
 
 func _collect(rig:Skeleton3D,joint:int,indices:Array) -> void:
     indices.append(joint)
@@ -122,6 +135,13 @@ func frame_reload(camera:Camera3D) -> void:
     camera.fov=lerpf(camera.fov,77.0,load_weight)
 
 func _refresh_enemy() -> void:
+    if opponent and enemy and enemy.id=="V008" and enemy_motion=="beam" and repeat_beam:
+        var elapsed:=weapon.clock-target_start
+        if elapsed<target_time:
+            var span:float=maxf(0.01,enemy.estimates.beamWait)
+            var t:=lerpf(0.42,0.78,elapsed/span) if elapsed<span else lerpf(0.78,1.0,(elapsed-span)/0.48)
+            _at(opponent,"beam",t,true)
+            return
     if opponent and enemy and enemy.id=="V006" and enemy_motion in ["gate",""] and (enemy.transfer or enemy.phase):
         # The clip already carries the root to the other beacon. Keep this
         # arrival pose during the active phase and play its exit only once.

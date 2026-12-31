@@ -117,10 +117,42 @@ test('rage lasts four separate ticks',()=>{
  const dm=b.stats.damage;b.tap();eq(b.stats.damage-dm,132);b.advance(4.1);eq(b.stats.damage-dm,532);eq(n,b.ammo);
  b.prime();eq(b.rage,3);check(b);
 });
+test('contextual awakening, challenge gale and quick throw',()=>{
+ for(const mode of ['bio','challenge']){
+   const a=gun('A097',mode,{charged:true,hp:1e5});
+   eq(right(a),true);eq(a.awake,mode==='bio'?1:6);eq(a.ammo,12);eq(last(a,'swing'),undefined);
+   a.tap();a.advance(.04);eq(last(a,'impact').label,'觉醒冲击');eq(a.awake,mode==='bio'?0:5);
+   eq('击飞' in a.effects,mode==='bio');
+ }
+ const ordinary=gun('A097','match');right(ordinary);eq(ordinary.stats.skills,0);eq(last(ordinary,'swing').alt,true);
+ for(const boss of [false,true]){
+   const a=gun('C035','challenge',{boss,hp:1e6,targets:4,part:1,behind:true});
+   eq(a.galeLeft,0);a.advance(119.5);eq(a.galeLeft,0);a.advance(.5);eq(a.galeLeft,3);
+   const points=boss?100:200;
+   for(let k=1;k<=3;k++){
+     eq(right(a),true);eq(right(a),false);eq(a.galeLeft,3-k);
+     a.advance(.1);eq(last(a,'impact').amount,points);eq(last(a,'impact').targets,4);
+     eq('击飞' in a.effects,!boss);eq(a.stats.damage,points*4*k);eq(a.stats.blade,0);
+     a.advance(.61);
+   }
+   eq(a.stats.skills,3);assert(a.energy>0&&a.energy<1);a.reload();
+   eq(a.combined,true);near(a.ready-a.clock,3);a.advance(2.99);eq(a.tap(),false);a.advance(.01);
+   a.reload();near(a.ready-a.clock,2);eq(a.combined,false);
+ }
+ const w=gun('C035','challenge',{hp:1});w.tap();w.advance(.9);eq(w.stats.kills,1);assert(w.energy>=18);
+ const m=gun('C035','bio',{charged:true});eq(m.galeLeft,0);m.advance(121);eq(m.energy,0);
+ const old=gun('D009','match',{goldProfile:'2016',hp:1e5});eq(right(old),false);eq(old.ammo,1);old.tap();old.advance(2);
+ const hand=gun('D009','match',{hp:1e5});hand.tap();hand.advance(2);
+ const fast=gun('D009','match',{hp:1e5});fast.down('left');eq(right(fast),true);fast.up('left');eq(fast.ammo,0);
+ eq(fast.held,false);eq(last(fast,'throw').quick,true);eq(fast.stats.shots,1);assert(fast.throwDelay<hand.throwDelay);
+ fast.advance(fast.throwDelay-.01);eq(fast.stats.damage,0);fast.advance(.02);eq(fast.stats.damage,hand.stats.damage);
+ eq(right(fast),false);eq(fast.blastScale,1.1);eq(old.blastScale,1);assert(fast.stats.damage>old.stats.damage);
+ eq('眩晕' in old.effects,false);assert(fast.effects['眩晕']>fast.clock);
+});
 test('counter, launch, split, backstab, whirlwind',()=>{
  const a=gun('C025','challenge');a.incoming(.65);a.advance(.57);right(a);a.advance(.27);eq(a.stats.skills,1);eq(a.vital,65);eq(last(a,'impact').label,'一闪');
  const b=gun('C035','challenge',{hp:100000,charged:true,targets:5,kills:601});
- eq(b.visual,'H005');b.reload();b.advance(.31);eq(b.visual,'H008');eq(b.score.range,75);right(b);b.advance(.2);eq(last(b,'impact').targets,5);eq(b.energy<10,true);eq(b.effects['击飞']>b.clock,true);
+ eq(b.visual,'H005');b.reload();b.advance(.31);eq(right(b),false);b.advance(2.69);eq(b.visual,'H008');eq(b.score.range,75);right(b);b.advance(.2);eq(last(b,'impact').targets,5);eq(b.energy<10,true);eq(b.effects['击飞']>b.clock,true);
  const c=gun('C035','match',{behind:true});eq(c.hitValue(),135);eq(c.hitValue(true),253);
  const d=gun('C038','head',{targets:5});right(d);d.advance(.2);eq(last(d,'impact').targets,5);
  const f=gun('C032','challenge',{hp:5000});right(f);f.advance(.67);assert(f.effects['击飞']>0);

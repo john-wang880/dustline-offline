@@ -61,24 +61,48 @@ func setup(screen) -> void:
     actions.strike=button(self,"T    攻击",Rect2(152,690,85,34),page.command.bind("t"))
     actions.aim=button(self,"Z    对准",Rect2(245,690,85,34),page.command.bind("focus"))
     actions.reset=button(self,"Home    重开",Rect2(1126,68,119,31),page.command.bind("reset"))
-    actions.evolve=button(self,"E    进化",Rect2(32,606,112,34),page.command.bind("e"),true)
+    actions.evolve=button(self,"E    进化",Rect2(32,599,112,34),page.command.bind("e"),true)
     actions.evolve.visible=false
+    actions.prime=button(self,"P    预充",Rect2(1000,602,90,33),page.command.bind("p"))
+    actions.ability=button(self,"F    技能",Rect2(1099,602,149,33),page.command.bind("ability"),true)
 
 func sync() -> void:
     var v=page.shot.enemy
     var active: bool = not folded and not page.panel.visible
     for b in actions.values():
-        if b!=actions.evolve and b!=actions.fold:
-            b.visible=active
+        b.visible=active
     actions.fold.visible=active or (folded and not page.captured and not page.panel.visible)
     actions.fold.text="H    展开" if folded else "H    收起"
-    actions.evolve.visible=active and v.id=="V007"
+    actions.evolve.visible=active and v.id=="V007" and "V008" in page.enemy_ids
+    var out:bool=page.shot.clock<page.shot.spawn_at
+    actions.evolve.disabled=out
+    actions.foe.disabled=out
+    actions.strike.disabled=out
+    actions.strike.text="T    射线" if v.weapon=="beam" else "T    攻击"
     var title: String = v.actor.caption
     if v.id=="V005":
         title="收盾" if v.shield else "开盾"
     elif v.id=="V008":
         title="切回近战" if v.weapon=="beam" else "切换射线"
     actions.foe.text="G    "+title
+    var s=page.shot
+    actions.prime.visible=active and s.can_use
+    actions.ability.visible=actions.prime.visible
+    if actions.ability.visible:
+        var ready:bool=s.energy>=100.0
+        var active_skill:bool=s.buff or s.awake>0
+        var key:="F" if s.w.fSkill else "右键"
+        var label:String=s.SKILLS.get(s.id,"技能")
+        if s.id=="A121":
+            ready=s.rage>0
+            label="常规霰弹" if s.rage_mode else "暴怒弹"
+        elif s.id=="C035":
+            ready=s.gale_count>0
+        elif s.awake_alt:
+            key="右键 / F"
+        actions.prime.disabled=active_skill or (s.rage>=s.values.maxRage if s.id=="A121" else ready)
+        actions.ability.disabled=active_skill or not ready or s.disarmed or not s.loading.is_empty() or s.clock<s.ready_at
+        actions.ability.text=key+"    "+label
 
 func fold() -> void:
     folded=not folded
@@ -256,7 +280,7 @@ func _top() -> void:
         var kind: String = s.effects.keys()[0]
         status="%s    %.1f 秒" % [kind,maxf(0.0,s.effects[kind]-s.clock)]
     elif enemy.id=="V008":
-        status="射线    %d / %d" % [enemy.ray_ammo,enemy.estimates.beamCapacity]
+        status=("射线" if enemy.weapon=="beam" else "近战")+"    %d / %d" % [enemy.ray_ammo,enemy.estimates.beamCapacity]
     elif enemy.shield:
         status="盾    %d%%" % roundi(enemy.energy)
     elif enemy.id=="V005" and enemy.energy<99.5:
@@ -296,8 +320,80 @@ func _top() -> void:
         _txt(page.exercise,32,149,15,AMBER)
         _txt(page.instruction,32,175,14,WHITE,256)
 
+func _skill_card() -> void:
+    if not actions.ability.visible:
+        return
+    var s=page.shot
+    var label:String=s.SKILLS.get(s.id,"技能")
+    var meter:float=clampf(s.energy*0.01,0.0,1.0)
+    var text:="能量   %d%%" % floori(meter*100)
+    var hue:=MINT
+    if s.buff:
+        var span:float=s.values.duration if s.id=="A118" else s.values.buff if s.challenge else 8.0
+        meter=clampf((s.bonus_until-s.clock)/maxf(0.01,span),0.0,1.0)
+        text=("移速 +40%" if s.id=="A118" else "免耗弹")+"    %.1f 秒" % (s.bonus_until-s.clock)
+        hue=AMBER
+    elif s.awake>0:
+        text="左键   剩余 %d 次" % s.awake
+        meter=clampf(float(s.awake)/(1.0 if s.bio else 6.0),0.0,1.0)
+        hue=AMBER
+    elif s.id=="A121":
+        label="暴怒弹" if s.rage_mode else "常规霰弹"
+        text="暴怒弹    %d / %d" % [s.rage,s.values.maxRage]
+        if s.rage==s.values.maxRage:
+            meter=1.0
+        if s.rage_mode:hue=AMBER
+    elif s.gale_count>0:
+        text="剩余 %d 次" % s.gale_count
+        meter=float(s.gale_count)/maxf(1.0,s.w.get("features",{}).get("galeUses",1.0))
+        hue=AMBER
+    elif meter>=1.0:
+        text="技能就绪"
+        hue=AMBER
+    draw_style_box(panel,Rect2(984,552,280,94))
+    _txt(label,1001,578,16,hue)
+    _text_right(text,1247,578,15,WHITE)
+    draw_rect(Rect2(1001,588,246,4),EDGE)
+    draw_rect(Rect2(1001,588,246*meter,4),hue)
+
+func _opponent_card() -> void:
+    var s=page.shot
+    var v=s.enemy
+    if s.clock<s.spawn_at:
+        return
+    var text:=""
+    var hue:=MINT
+    if actions.evolve.visible:
+        text="进入终极时刻并进化"
+    elif v.id=="V008":
+        if v.weapon=="beam":
+            var refill:="下一发  %.1f 秒" % (v.ray_at-v.time) if v.ray_at>v.time else "弹量已满"
+            text="T  发射射线    /    "+refill
+        else:
+            text="G  切换射线    /    Shift + T  重击"
+    elif v.id=="V003" and s.disable_until>s.clock:
+        text="主副武器封锁    %.1f 秒" % (s.disable_until-s.clock)
+        hue=CORAL
+    elif v.id=="V002":
+        if s.slow_until>s.clock:
+            text="移速降至 %d%%    %.1f 秒" % [roundi(v.estimates.howlSpeed*100.0),s.slow_until-s.clock]
+            hue=CORAL
+        else:
+            text="咆哮范围   %d m    /    " % v.rules.howlRadius+("范围内" if page.volume.range_m<=v.rules.howlRadius else "范围外")
+    elif v.id=="V006" and (v.transfer or v.phase):
+        text="准备传送" if v.transfer else "相位传送    %.1f 秒" % (v.intangible-v.time)
+    elif v.id=="V001" and v.active_now:
+        text="移速  × %.2f    /    " % v.movement+("移动靶" if page.patrol else "可开启移动靶")
+    elif v.id=="V004" and v.active_now:
+        text="隐身中    /    仍可命中"
+    if text:
+        draw_style_box(rim,Rect2(16,590,330,51))
+        _txt(text,157 if actions.evolve.visible else 33,622,15,hue)
+
 func _bottom() -> void:
     var shot=page.shot
+    _opponent_card()
+    _skill_card()
     draw_style_box(panel,Rect2(16,648,330,136))
     var tip := "单击画面开始操作    /    Esc 释放鼠标" if not page.captured else "鼠标瞄准    /    Esc 释放鼠标"
     _txt(tip,32,676,15,MINT)
@@ -324,6 +420,8 @@ func _bottom() -> void:
             action="预热中"
         ammo="%d%%" % roundi(available*100.0)
         draw_rect(Rect2(1000,691,246*available,2),MINT if available>=0.25 else AMBER)
+    elif shot.id=="C035" and shot.clock<shot.ready_at and page.avatar.selected=="link":
+        action=("组合" if shot.combined else "拆分")+" %.1f 秒" % (shot.ready_at-shot.clock)
     elif shot.melee:
         action="已组合" if shot.combined else "左键轻击"
     elif shot.loading:
@@ -353,7 +451,7 @@ func _bottom() -> void:
     elif shot.free_ammo:
         action="免耗弹 %.1f" % (shot.bonus_until-shot.clock)
     elif shot.can_use:
-        action="能量 %d%%" % roundi(shot.energy)
+        action="觉醒" if shot.awake else "暴怒弹" if shot.rage_mode else "狂热" if shot.buff else "就绪"
     elif shot.zoom:
         action="瞄准 %d 档" % shot.zoom
     elif shot.charge>0.0:
@@ -371,7 +469,11 @@ func _bottom() -> void:
     else:
         _text_right(ammo,1247,732,24)
     var hint: String = "右键  "+shot.w.altName if shot.w.secondary!="none" else "左键  "+shot.w.primary
-    if shot.loading:
+    if shot.thrown:
+        hint="R  补充投掷物" if not shot.ammo else "左键  松开投掷    右键  快抛" if shot.fast_throw else "按住左键，松开投掷"
+        if shot.id=="D009" and shot.pending_blast:
+            hint=("快速投掷" if shot.launched_quick else "常规投掷")+"    半径 %.1f m" % shot.throw_radius
+    elif shot.loading:
         hint="逐发装填    左键开火中断" if shot.loading.byOne and shot.ammo else "Q  中断装填并切回"
     elif shot.independent_hands and shot.w.get("features",{}).get("independentReload"):
         hint="左右键  分别开火    R  装填空闲手"
@@ -393,9 +495,12 @@ func _bottom() -> void:
         hint="右键  下挂榴弹    R  换弹"
     elif shot.w.secondary=="underbarrel":
         hint="右键  下挂霰弹    R  换弹"
+    elif shot.awake_alt and shot.energy>=100.0 and not shot.awake:
+        hint="右键  觉醒    R  换弹"
     elif not shot.melee and not shot.thrown:
         hint+="    R  换弹"
     elif shot.id=="C035":
+        hint="右键  烈风" if shot.gale_count else "右键  重击"
         hint+="    R  拆分" if shot.combined else "    R  组合"
     elif shot.id=="C032":
         hint="左键  持续锯击    右键  重击"

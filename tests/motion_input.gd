@@ -129,6 +129,8 @@ func weapon_sample(key: String) -> void:
         driver.tap("r")
         driver.advance(0.34)
         proof(w.combined and body.selected=="link","joined")
+        proof(absf(driver.duration-3.0)<0.0001,"joined duration")
+        driver.advance(maxf(0.0,w.ready_at-w.clock+0.01))
     driver.advance(0.4)
     driver.down("right")
     var alt := body.selected

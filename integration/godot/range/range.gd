@@ -286,13 +286,25 @@ func _on_event(event: Dictionary) -> void:
     if event.type=="fire" or (event.type=="skill" and shot.w.secondary=="underbarrel" and event.get("bulletCount",0)>0):
         var hand:=int(event.get("hand",-1)) if shot.independent_hands or shot.w.paired else -1
         for sample in shot.volley:
-            fx.shot(sample,shot.clock,shot.zoom>0,hand)
+            fx.shot(sample,shot.clock,shot.zoom>0,hand,shot.id=="A097" and event.get("visual","")=="H003")
     match event.type:
+        "throw":
+            shot.launched_quick=event.get("quick",false)
+            if shot.launched_quick:
+                held.erase("left")
+                _note("右键    快速投掷")
+        "swing":
+            if event.message in ["烈风","龙卷风","一闪"]:
+                _note(event.message)
         "impact":
             hit_at=shot.clock
             hit_point=shot.contact.get("point",volume.center())
             hit_value=event.amount
             hit_part=shot.contact.get("part",-1)
+            if event.get("label","").begins_with("直线贯穿"):
+                fx.shot(shot.contact,shot.clock,false,-1,true)
+            if event.get("label","").begins_with("烈风"):
+                fx.gale(hit_point,shot.clock)
             var recent: Dictionary=shot.enemy.history.back() if shot.enemy.history else {}
             hit_scale=recent.get("scale",1.0) if recent.get("kind")=="hit" else 1.0
             fx.hit(hit_point,shot.clock,shot.blast_at==shot.clock,hit_scale<1.0)
@@ -302,7 +314,7 @@ func _on_event(event: Dictionary) -> void:
         "kill":
             down_at=shot.clock
             _note(event.message)
-        "form","supply","ready","warning","skill","reload","lock","misfire","enemy","switch","miss":
+        "form","supply","ready","warning","skill","reload","lock","misfire","enemy","switch","miss","setup":
             if event.type=="reload" and event.has("hand"):
                 # The two on-screen timers carry the live remaining time.
                 notice_until=-1.0
@@ -310,6 +322,8 @@ func _on_event(event: Dictionary) -> void:
                 _note(event.message)
             if event.type=="miss" and shot.blast_at==shot.clock:
                 fx.hit(shot.landing,shot.clock,true,false)
+            elif event.type=="miss" and event.message.begins_with("烈风"):
+                fx.gale(shot.contact.point,shot.clock)
 
 func _note(text: String) -> void:
     notice=text
@@ -363,6 +377,9 @@ func command(key: String) -> void:
                 _note("对手攻击冷却中")
         "e":
             if shot.enemy.id=="V007":
+                if "V008" not in enemy_ids:
+                    _note("当前包缺少终极母体")
+                    return
                 if not shot.enemy.late:
                     shot.enemy.final_stage(shot.enemy.rules.ultimateAt)
                     shot.late=true
@@ -373,10 +390,16 @@ func command(key: String) -> void:
                     target=shot.enemy.id
                     shot.mutant=target
                     panel.sync()
+                    _note("终极母体    G 切换射线    T 攻击")
                 refocus()
             else:
                 _note("选择母体后可进化")
         "p": shot.prime()
+        "ability":
+            if shot.w.fSkill:
+                driver.tap("f")
+            elif not held.has("right"):
+                driver.tap("right")
         "focus": refocus()
         "reset":
             var lesson := exercise
@@ -388,6 +411,13 @@ func command(key: String) -> void:
         "r","q":
             if shot.thrown:
                 if shot.ammo==0 and not shot.pending_blast:
+                    # A new grenade has its own fuse and input state. The
+                    # numeric sandbox normally creates a new state here.
+                    if "quick_throw" in shot:
+                        shot.set("quick_throw",false)
+                    shot.launched_quick=false
+                    shot.release_at=-1.0
+                    held.erase("left")
                     shot._earn(shot.max_ammo)
                     driver.tap("q")
                     _note("投掷物已补充")

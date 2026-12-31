@@ -14019,7 +14019,7 @@
    "moon": false,
    "potential": 0,
    "retained": true,
-   "description": "挑战和变异可积攒能量。变异觉醒打 1 次，挑战可连续打多次，挑战另加两个备用弹匣。右键刺刀。全背包霰弹备弹增量未核，默认不计。 换弹期间可使用近战攻击。",
+   "description": "挑战和变异可积攒能量。变异觉醒打 1 次，挑战可连续打多次，挑战另加两个备用弹匣。满能时右键优先觉醒，左键射出，变异命中可击飞。其他时候右键刺刀。F 也可演示觉醒。全背包霰弹备弹增量未核，默认不计。 换弹期间可使用近战攻击。",
    "known": "换弹、频率、身伤、头伤、有甲、变异、副击",
    "values": {
     "reload": 3.4,
@@ -14116,6 +14116,7 @@
    "refUrl": "https://news.4399.com/gonglue/ssjj/wuqi/wq/599829.html",
    "features": {
     "shotgunBonusKnown": false,
+    "chargePriority": true,
     "ammoRefs": [
      "599832"
     ],
@@ -31272,7 +31273,7 @@
    "ammoType": "不耗弹",
    "timing": {
     "reload": 0,
-    "swap": 0.44,
+    "swap": 1.0,
     "rate": 2.15256,
     "rateReported": false,
     "load": "none",
@@ -31377,7 +31378,7 @@
    "moon": false,
    "potential": 4,
    "retained": false,
-   "description": "R 切换拆分与组合。背身命中有加成。挑战通过时间和击杀积攒烈风，右键发送直线旋风并击飞。 潜能分三段，可切换查看解锁外观。",
+   "description": "按 R 组合约 3 秒，拆分约 2 秒。近战背刺有加成。仅挑战可蓄烈风，约 120 秒充满，击杀加速。充满后右键可发 3 次，每次基础 200。首领减伤并免击飞。 潜能分三段，可切换查看解锁外观。",
    "known": "身伤、头伤、变异、重击",
    "values": {
     "tier1": 200,
@@ -31474,6 +31475,13 @@
     "range": 75.0
    },
    "features": {
+    "joinSeconds": 3.0,
+    "splitSeconds": 2.0,
+    "galeUses": 3,
+    "galeHit": 200,
+    "galeSeconds": 120.0,
+    "galeBossScale": 0.5,
+    "galeKillCharge": 18.0,
     "potential": {
      "stages": [
       200,
@@ -32886,8 +32894,8 @@
    },
    "scoreId": "D009",
    "primary": "松开投掷",
-   "secondary": "none",
-   "altName": "无独立副动作",
+   "secondary": "quickThrow",
+   "altName": "快速投掷",
    "fSkill": "",
    "automatic": false,
    "leftRight": false,
@@ -32901,14 +32909,18 @@
    "moon": false,
    "potential": 0,
    "retained": false,
-   "description": "增强档采用 2017 年新增的命中眩晕，2016 档仅爆炸。",
+   "description": "增强档附加眩晕并扩大爆炸范围、提高威力。右键快速投出，提前引爆。2016 档只用左键。非冒险模式未加落雷或碰撞引爆。",
    "known": "",
    "values": {},
    "origin": {},
    "refs": [],
    "panelUrl": "https://news.4399.com/gonglue/ssjj/wuqi/tzwq/423274.html",
    "refUrl": "https://news.4399.com/gonglue/ssjj/wuqi/tzwq/423274.html",
-   "features": {},
+   "features": {
+    "quickFuseScale": 0.65,
+    "blastPower": 1.1,
+    "blastRadius": 1.1
+   },
    "spreadNotes": [],
    "cluster": [],
    "curves": []
@@ -34860,7 +34872,7 @@
   "spreadModel": 23,
   "body": 94,
   "someHit": 108,
-  "alternate": 121,
+  "alternate": 122,
   "fallback": 10
  }
 }

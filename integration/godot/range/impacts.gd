@@ -84,14 +84,29 @@ func foreground(body: Node3D, code: String) -> void:
 func _offset(x: float, y: float, z: float) -> Vector3:
     return camera.global_transform*Vector3(x,y,z)
 
-func shot(contact: Dictionary, now: float, scoped: bool, hand: int=-1) -> void:
+func shot(contact: Dictionary, now: float, scoped: bool, hand: int=-1, powered: bool=false) -> void:
     var fallback_tip:=Vector3(-0.13 if hand==0 else 0.13,-0.078,-0.94)
     var local_tip: Vector3=muzzle_cache.get(hand,fallback_tip)
     var tip := camera.global_transform*local_tip
     if not scoped and tip.distance_to(contact.point)>0.9:
-        sparks.append({"at":now,"to":contact.point,"from":tip,"life":0.072,"kind":"trace","hand":hand,"fixed":false})
+        sparks.append({"at":now,"to":contact.point,"from":tip,"life":0.125 if powered else 0.072,"kind":"trace","hand":hand,"fixed":false,"powered":powered})
     if contact.part<0:
         hit(contact.point,now,false,false)
+
+func gale(point:Vector3,now:float) -> void:
+    sparks.append({"at":now,"kind":"gale","from":_offset(0.0,-0.20,-0.62),"to":point,
+        "life":0.32,"side":camera.global_basis.x,"up":camera.global_basis.y})
+
+func _wind_arc(particle:Dictionary,age:float) -> void:
+    var center:Vector3=particle.from.lerp(particle.to,1.0-pow(1.0-age,3.0))
+    for orientation in [-1.0,1.0]:
+        var prev:=Vector3.ZERO
+        for i in 22:
+            var a:=age*3.0+PI*i/29.0
+            var point:Vector3=center+(particle.side*cos(a)+particle.up*sin(a))*orientation*(0.17+age*0.34)
+            if i>0:
+                _stripe(prev,point,0.002+0.013*sin(PI*i/22.0),Color(ICE,0.90*(1.0-age)))
+            prev=point
 
 func align_tip(tip: Vector3, now: float, hand: int=-1) -> void:
     muzzle_cache[hand]=camera.to_local(tip)
@@ -170,7 +185,7 @@ func _airborne(w: Shot,delay: float) -> void:
     _stripe(trail,point,0.012,Color(HONEY,0.66))
 
 func update(w: Shot) -> void:
-    var delay := 0.14 if w.thrown else 0.0
+    var delay := 0.14 if w.thrown and not w.launched_quick else 0.0
     var launched := w.release_at>=0 and w.clock>=w.release_at+delay
     if is_instance_valid(held_model):
         held_model.visible=not launched or w.ammo>0
@@ -191,9 +206,15 @@ func update(w: Shot) -> void:
         var age := clampf((w.clock-particle.at)/particle.life,0,1)
         if age>=1:
             continue
-        if particle.kind=="trace":
+        if particle.kind=="gale":
+            _wind_arc(particle,age)
+        elif particle.kind=="trace":
             var origin: Vector3=particle.from
-            _stripe(origin.lerp(particle.to,age),particle.to,0.0024,Color(HONEY,(1.0-age)*0.72))
+            var bright:bool=particle.get("powered",false)
+            var point:=origin.lerp(particle.to,age)
+            if bright:
+                _stripe(point,particle.to,0.015,Color(ICE,(1.0-age)*0.45))
+            _stripe(point,particle.to,0.004 if bright else 0.0024,Color(CORE if bright else HONEY,(1.0-age)*0.72))
         else:
             var boom: bool=particle.kind=="burst"
             _radial(particle.to,age,particle.tint,boom)

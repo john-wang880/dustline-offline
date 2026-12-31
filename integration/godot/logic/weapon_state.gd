@@ -81,6 +81,15 @@ var is_boss := false
 var _rng := 0
 var energy := 0.0
 var awake := 0
+var quick_throw := false
+var _gale_reserve := 0
+var gale_left: int:
+    get:
+        if id!="C035" or not challenge:
+            return 0
+        return int(features.galeUses) if energy>=100.0 else _gale_reserve
+var blast_scale: float:
+    get: return 1.0 if classic else float(features.get("blastRadius",1.0))
 var rage := 0
 var rage_mode := false
 var vital := 65
@@ -265,7 +274,9 @@ var load_time: float:
             return _round(timing.reload*features.firstEmptyFactor)
         return values.get("burstReload",timing.reload) if burst_mode else timing.reload
 var throw_delay: float:
-    get: return values.get("fuse",3.2 if id=="D019" else 0.55)
+    get:
+        var seconds: float = values.get("fuse",3.2 if id=="D019" else 0.55)
+        return seconds*features.quickFuseScale if quick_throw else seconds
 var range_metres: float:
     get: return metres if metres>0 else [1.5,20.0,40.0][distance]
 var saw_running: bool:
@@ -282,7 +293,7 @@ static func energy_for(code: String, match_mode: String) -> float:
     if match_mode in ["bio","challenge"] and code == "A097":
         return 20.0
     if match_mode == "challenge" and code == "C035":
-        return 13.0
+        return 120.0
     if match_mode in ["bio","challenge","mech"]:
         if code == "A118":
             return 20.0 if match_mode == "challenge" else 10.0
@@ -599,6 +610,7 @@ func prime() -> bool:
     if not can_use:
         return _wait("当前模式没有可预充的技能")
     energy = 100
+    _gale_reserve = 0
     if id == "A121":
         rage = int(values.maxRage)
     _record("setup","演示用预充完成")
@@ -613,7 +625,7 @@ func incoming(delay: float = 0.65) -> void:
     _schedule(delay,"incoming")
 
 func _gain(n: float) -> void:
-    if not can_use or buff or awake:
+    if not can_use or buff or awake or gale_left>0:
         return
     if id == "A121":
         if rage == values.maxRage:
@@ -659,7 +671,7 @@ func _kill(hit: Dictionary) -> void:
     if id == "A120" and hit.get("head"):
         _earn(int(values.regen))
     if id == "C035":
-        _gain(18)
+        _gain(features.galeKillCharge)
     if not classic and not challenge and features.get("healBack") and hit.get("blade") and behind and vital>0:
         var heal := maxi(0,mini(int(features.healBack),int(options.get("healthMax",100))-vital))
         vital+=heal
@@ -825,10 +837,10 @@ func _feed_hand(hand: int) -> void:
 
 func reload(automatic: bool = false) -> bool:
     if id == "C035":
-        if clock+EPS < ready_at:
+        if clock+EPS < ready_at or pending:
             return _wait()
         combined = not combined
-        ready_at = clock+0.28
+        ready_at = clock+(features.joinSeconds if combined else features.splitSeconds)
         combo = 0
         _record("form","组合形态 · 范围提升" if combined else "拆分形态 · 攻速提升")
         return true
@@ -901,6 +913,9 @@ func cancel_load() -> void:
         _record("switch","已中断换弹")
 
 func swap() -> void:
+    if id=="C035" and clock+EPS < ready_at:
+        _wait()
+        return
     cancel_load()
     saw_start = -1.0
     held = false
@@ -924,7 +939,7 @@ func _swing(alt: bool = false) -> bool:
     if clock+EPS < ready_at or pending or clock+EPS < primary_ready:
         return false
     var parry := alt and secondary == "parry" and challenge and attack_at >= 0.0 and absf(clock-attack_at) <= 0.18+EPS
-    var gale := alt and secondary == "gale" and challenge and energy >= 100.0
+    var gale := alt and secondary == "gale" and gale_left>0
     var swirl := alt and secondary == "spinKick" and (challenge or mode == "head") and clock+EPS >= secondary_ready
     var saw := not alt and id == "C032"
     if saw and (not saw_running or saw_energy<=EPS):
@@ -950,6 +965,7 @@ func _swing(alt: bool = false) -> bool:
         _cancel("incoming")
         stats.skills += 1
     if gale:
+        _gale_reserve = gale_left-1
         energy = 0.0
         stats.skills += 1
     if swirl:
@@ -968,14 +984,16 @@ func _swing_contact(args: Dictionary) -> void:
     if not args.reach:
         _record("miss","超出近战距离")
         return
+    if args.gale:
+        var points: float = features.galeHit*(features.galeBossScale if is_boss else 1.0)
+        impact(points,args.caption,{"count":targets,"status":{} if is_boss else {"击飞":1.2}})
+        return
     var value := hit_value(args.alt)
-    var count := targets if args.swirl or args.gale else 1
-    var status := {"击飞":1.2} if args.lift or args.gale else {"反击":1.2} if args.parry else {}
-    var factor := 4.0 if args.parry else 2.8 if args.swirl else 2.1 if args.gale else 0.45 if args.saw else 1.0
+    var count := targets if args.swirl else 1
+    var status := {"击飞":1.2} if args.lift else {"反击":1.2} if args.parry else {}
+    var factor := 4.0 if args.parry else 2.8 if args.swirl else 0.45 if args.saw else 1.0
     var caption: String = args.caption + (" · 背身" if behind and melee else "")
     impact(value*factor,caption,{"blade":true,"head":part==1,"status":status,"count":count})
-    if not args.gale and id == "C035":
-        _gain(8)
 
 func _double_blast(band:int,second:bool) -> float:
     # The three historical readings only describe the opening burst. The
@@ -1000,7 +1018,7 @@ func _explode() -> void:
         return
     var stun := id == "D017" or (id == "D009" and not classic)
     var fx := {"冻结":2.0,"减速":3.5} if id=="D016" and challenge else {"眩晕":1.15} if stun else {}
-    var points := hit_value()*falloff
+    var points: float = hit_value()*falloff*(1.0 if classic else features.get("blastPower",1.0))
     if id == "D011":
         impact(_double_blast(distance,false),"第一响",{"count":targets})
         _jump_blast()
@@ -1015,7 +1033,10 @@ func _throw() -> bool:
     if not _spend():
         return _wait("已投出，可重置后再试")
     stats.shots += 1
-    _record("throw","已投出")
+    if quick_throw:
+        _record("throw","快速投出",{"quick":true})
+    else:
+        _record("throw","已投出")
     _schedule(throw_delay,"throw")
     return true
 
@@ -1126,6 +1147,8 @@ func _projectile_hit(power: float, hits: int, pellets: int, tag: String, use_rag
         points *= 1.85
         count = targets
         caption = "觉醒冲击"
+        if bio:
+            status={"击飞":1.2}
     elif ice and id=="A110":
         var frozen: bool = _rand()<features.iceEnd*power
         var area: bool = _rand()<features.areaChance
@@ -1272,7 +1295,17 @@ func _alt() -> bool:
         return _wait("正在换弹")
     if clock+EPS < ready_at or burst:
         return _wait()
+    if features.get("chargePriority") and can_use and energy >= 100.0 and not awake:
+        return skill()
     match kind:
+        "quickThrow":
+            if classic:
+                return _wait("2016 档没有快速投掷")
+            if not ammo:
+                return _wait("已投出，可重置后再试")
+            held=false
+            quick_throw=true
+            return _throw()
         "heavy","lift","spinKick","parry","gale","blade","bladeFX","viper","butt":
             return _swing(true)
         "none":
@@ -1434,6 +1467,7 @@ func up(key: String = LEFT) -> bool:
     held = false
     saw_start = -1.0
     if thrown and ammo:
+        quick_throw=false
         return _throw()
     if timing.charge and id != "A117" and charge_start >= 0.0:
         var fired := _fire(0,false,charge)
@@ -1514,6 +1548,11 @@ func snapshot() -> Dictionary:
         "status":effects.duplicate(), "stats":stats.duplicate(), "hp":hp, "zoom":zoom,
         "stage":stage, "ice":ice, "loading":_round(loading.until-clock) if loading else 0.0
     }
+    if id=="C035":
+        state["gale"] = gale_left
+    if id=="D009":
+        state["quick"] = quick_throw
+        state["blastScale"] = _round(blast_scale)
     if id=="C032":
         state["saw"] = _round(saw_energy)
         state["sawActive"] = saw_running

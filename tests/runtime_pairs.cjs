@@ -173,6 +173,12 @@ for(const id of ['A078','A091'])run(id,'match',{},['tap left','tap q',.79,null,.
 run('A002','mech',{bag:['A115']},['tap left',.23]);
 run('A113','match',{},['tap v','tap v',89.99,'tap v',null,.01,'tap v']);
 run('A124','bio',{moonIds:['B037','D018','B037','C036'],temporary:['D018'],hp:1,ashesImmune:false,boss:true},['down left',.41,'up left']);
+for(const mode of ['bio','challenge','match'])run('A097',mode,{hp:1e5,charged:true},['tap right',null,.1,'tap left',.05,null,.8,'tap right',.6]);
+for(const boss of [false,true])run('C035','challenge',{boss,part:1,behind:true,hp:1e5,targets:3},
+    ['tap r',.42,'tap q','tap right',null,2.58,'prime','tap right',.2,null,.51,'tap right',.2,null,.51,'tap right',.2,null,.6,'tap r',1.98,'tap left',.03,'tap left',1]);
+run('C035','challenge',{hp:1e5},[119.5,null,.51,null,'tap right',.5]);
+for(const goldProfile of ['strong','2016'])run('D009','match',{goldProfile,hp:1e5},
+    ['down left',.1,'tap right',null,'up left',.3,null,.06,null,.2,null,'tap right',1]);
 run('C035','match',{temporary:['C035'],kills:2000},['tap r',.3,'tap left',.65]);
 run('A110','match',{moving:true},['down left',1.44,null,'up left',.6]);
 for(const id of ['C017','C018','C020','C028'])run(id,'match',{hp:5e4},['down left',1.6,null,1.7,'up left',.54,'tap right',.64]);

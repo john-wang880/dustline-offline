@@ -238,7 +238,7 @@ func _on_weapon(e: Dictionary) -> void:
                 _motion("draw",maxf(0.04,weapon.ready_at-weapon.clock))
         "form":
             if weapon.id == "C035":
-                _motion("link",0.28,0.0 if weapon.combined else 0.55,0.51 if weapon.combined else 1.0)
+                _motion("link",maxf(0.04,weapon.ready_at-weapon.clock),0.0 if weapon.combined else 0.55,0.51 if weapon.combined else 1.0)
             elif weapon.w.secondary == "tip":
                 _motion("tip")
             elif hero.record.clips.has("zoom"):
@@ -269,7 +269,7 @@ func _on_weapon(e: Dictionary) -> void:
             _motion(key,maxf(0.18,weapon.primary_ready-weapon.clock))
             delay = minf(e.lag,duration*0.9)
         "throw":
-            _motion("throw",0.55,0.49,1.0)
+            _motion("throw",0.55*weapon.features.quickFuseScale if e.get("quick") else 0.55,0.49,1.0)
         "hold":
             if weapon.id=="C032":
                 if weapon.saw_start>=0:

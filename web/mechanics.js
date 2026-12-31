@@ -13,7 +13,7 @@
   const keyOf=n=>'H'+String(n).padStart(3,'0');
   const energyFor=(id,mode)=>{
     if (['bio','challenge'].includes(mode)&&id==='A097') return 20;
-    if (mode==='challenge'&&id==='C035') return 13;
+    if (mode==='challenge'&&id==='C035') return 120;
     if (['bio','challenge','mech'].includes(mode)&&id==='A118')return mode==='challenge'?20:10;
     if (['bio','challenge','mech'].includes(mode)&&id==='A120')return 22;
     if (['bio','challenge','mech','chicken'].includes(mode)&&id==='A113')return 25;
@@ -90,7 +90,7 @@
       this.autoReload=opts.autoReload!==false;
       this.ideal=opts.ideal!==false;this.isBoss=!!opts.boss;
       this.seed=(opts.seed??(0x3105+Number(id.slice(1))*449))>>>0;
-      this.energy=0;this.awake=0;this.rage=0;this.rageMode=false;this.vital=+opts.health||65;
+      this.energy=0;this.awake=0;this.galeReserve=0;this.quickThrow=false;this.rage=0;this.rageMode=false;this.vital=+opts.health||65;
       this.armed=true;this.dot=0;this.pin=-1;this.lastStrike=-10;
       this.killsBase=opts.kills||0;
       this.stats={shots:0,spent:0,returned:0,picked:0,subshots:0,magSpent:0,hits:0,damage:0,kills:0,head:0,blade:0,instant:0,reloads:0,skills:0};
@@ -247,6 +247,11 @@
       return true;
     }
     get canUse(){return this.rateEnergy>0}
+    get galeLeft(){
+      if(this.id!=='C035'||!this.ch)return 0;
+      return this.energy>=100?this.features.galeUses:this.galeReserve;
+    }
+    get blastScale(){return this.classic?1:(this.features.blastRadius||1)}
     get inspect(){
       const {kills,head,damage,blade,instant}=this.stats;
       return {kills,headRate:kills?Math.round(head*100/kills):0,damage,blade,instant,
@@ -329,7 +334,7 @@
     effect(key,duration){this.effects[key]=Math.max(this.effects[key]||0,this.clock+duration)}
     primer(){
       if(!this.canUse)return false;
-      this.energy=100;
+      this.energy=100;this.galeReserve=0;
       if(this.id==='A121')this.rage=this.val.maxRage;
       return true;
     }
@@ -348,7 +353,7 @@
       });
     }
     incEnergy(n){
-      if(!this.canUse||this.buff||this.awake)return;
+      if(!this.canUse||this.buff||this.awake||this.galeLeft>0)return;
       if(this.id==='A121'){
         if(this.rage===this.val.maxRage)return;
         this.energy+=n;
@@ -382,7 +387,7 @@
         if(this.zoom&&this.clock-this.aimAt<.32){s.instant++;this.log('honour','瞬狙记录 +1')}
       }
       if(this.id==='A120'&&hit.head)this.earn(this.val.regen);
-      if(this.id==='C035')this.incEnergy(18);
+      if(this.id==='C035')this.incEnergy(this.features.galeKillCharge);
       if(!this.classic&&!this.ch&&this.features.healBack&&hit.blade&&this.behind&&this.vital>0){
         const heal=Math.max(0,Math.min(this.features.healBack,(this.opts.healthMax||100)-this.vital));
         this.vital+=heal;
@@ -507,8 +512,9 @@
     }
     reload(auto=false){
       if(this.id==='C035'){
-        if(!ok(this.clock,this.ready))return this.wait();
-        this.combined=!this.combined;this.ready=this.clock+.28;this.combo=0;
+        if(!ok(this.clock,this.ready)||this.pending)return this.wait();
+        this.combined=!this.combined;
+        this.ready=this.clock+(this.combined?this.features.joinSeconds:this.features.splitSeconds);this.combo=0;
         this.log('form',this.combined?'组合形态 · 范围提升':'拆分形态 · 攻速提升');return true;
       }
       if(this.loading||!ok(this.clock,this.ready)||this.pending||this.burst)return false;
@@ -558,6 +564,7 @@
       this.loading=null;this.cancel('load');this.log('switch','已中断换弹');
     }
     swap(){
+      if(this.id==='C035'&&!ok(this.clock,this.ready))return this.wait();
       this.cancelLoad();this.held=false;this.rHeld=false;this.spool=0;this.stopSaw();
       this.braced=false;this.spinLock=false;
       if(this.val.cycleSwap&&this.lastShotAt>=0)
@@ -570,7 +577,7 @@
       const side=this.w.secondary,now=this.clock;
       if(!ok(now,this.ready)||this.pending||!ok(now,this.next))return false;
       const parry=alt&&side==='parry'&&this.ch&&this.pin>=0&&Math.abs(now-this.pin)<=.18+1e-7;
-      const gale=alt&&side==='gale'&&this.ch&&this.energy>=100;
+      const gale=alt&&side==='gale'&&this.galeLeft>0;
       const swirl=alt&&side==='spinKick'&&(this.ch||this.mode==='head')&&ok(now,this.side);
       const saw=!alt&&this.id==='C032';
       if(saw&&(!this.sawRunning||this.sawEnergy<=1e-7))return false;
@@ -586,23 +593,30 @@
       const cycle=!alt&&this.val.lightWind?until:Math.max(until,alt?this.val.bladeCycle||.4:1/this.rate);
       this.next=now+(saw?1/this.rate:swirl?1.4:gale?.68:parry?.43:cycle);
       if(parry){this.pin=-1;this.cancel('incoming');this.stats.skills++}
-      if(gale){this.energy=0;this.stats.skills++}
+      if(gale){this.galeReserve=this.galeLeft-1;this.energy=0;this.stats.skills++}
       if(swirl){this.side=now+5;this.stats.skills++}
       const label=parry?'一闪':gale?'烈风':swirl?'龙卷风':saw?'锯击':alt?(this.melee?'重击':this.w.altName):'轻击';
       this.log('swing',label,{alt,lag});
       this.push(lag,'swing',()=>{
         this.pending=0;this.stats.shots++;
         if(!reach)return this.log('miss','超出近战距离');
+        if(gale){
+          const points=this.features.galeHit*(this.isBoss?this.features.galeBossScale:1);
+          return this.impact(points,label,{count:this.targets,status:this.isBoss?{}:{'击飞':1.2}});
+        }
         const value=this.hitValue(alt);
-        const count=swirl||gale?this.targets:1;
-        const status=side==='lift'&&alt||gale?{'击飞':1.2}:parry?{'反击':1.2}:{};
+        const count=swirl?this.targets:1;
+        const status=side==='lift'&&alt?{'击飞':1.2}:parry?{'反击':1.2}:{};
         const back=this.behind&&this.melee;
-        this.impact(value*(parry?4:swirl?2.8:gale?2.1:saw?.45:1),label+(back?' · 背身':''),{blade:true,head:this.part===1,status,count});
-        if(!gale&&this.id==='C035')this.incEnergy(8);
+        this.impact(value*(parry?4:swirl?2.8:saw?.45:1),label+(back?' · 背身':''),{blade:true,head:this.part===1,status,count});
       });
       return true;
     }
-    get throwDelay(){return this.val.fuse??(this.id==='D019'?3.2:.55)}
+    get throwDelay(){
+      const delay=this.val.fuse??(this.id==='D019'?3.2:.55);
+      return this.quickThrow?delay*this.features.quickFuseScale:delay;
+    }
+    get blastPower(){return this.classic?1:(this.features.blastPower||1)}
     doubleBlast(band,second){
       if(!second&&this.mode==='match'&&!this.armor)return (this.features.nearToFar||[96,93,86])[band];
       return this.hitValue()*[1,.70,.31][band]*(second?.65:1);
@@ -625,7 +639,7 @@
         return this.impact(0,'闪光',{status:{'致盲':duration},count:n});
       }
       const fx=uid==='D016'&&this.ch?{'冻结':2,'减速':3.5}:(uid==='D017'||uid==='D009'&&!this.classic)?{'眩晕':1.15}:{};
-      const points=this.hitValue()*dist;
+      const points=this.hitValue()*dist*this.blastPower;
       if(uid==='D011'){
         this.impact(this.doubleBlast(this.distance,false),'第一响',{count:n});
         this.jumpBlast();
@@ -635,7 +649,8 @@
       if(this.id==='D002'&&this.ch)return this.wait('挑战模式禁用闪光弹');
       if(this.id==='D004'&&!this.bio)return this.wait('变异手雷仅限变异模式');
       if(!this.spend())return this.wait('已投出，可重置后再试');
-      this.stats.shots++;this.log('throw','已投出');
+      this.stats.shots++;
+      if(this.quickThrow)this.log('throw','快速投出',{quick:true});else this.log('throw','已投出');
       this.push(this.throwDelay,'throw',()=>this.explode());return true;
     }
     automaticLoad(){
@@ -699,7 +714,7 @@
           for(let i=1;i<=intervals;i++)this.push(i,'dot',()=>{
             if(token===this.targetId)this.impact(this.val.dot,'撕裂',{count});
           });
-        }else if(awakening){points*=1.85;count=this.targets;caption='觉醒冲击'}
+        }else if(awakening){points*=1.85;count=this.targets;caption='觉醒冲击';if(this.bio)status={'击飞':1.2}}
         else if(this.ice&&uid==='A110'){
           const freeze=this.rand()<this.features.iceEnd*power;
           const area=this.rand()<this.features.areaChance;
@@ -810,6 +825,13 @@
       const type=this.w.secondary,now=this.clock;
       if(this.loading&&!this.features.meleeDuringLoad)return this.wait('正在换弹');
       if(!ok(now,this.ready)||this.burst)return this.wait();
+      if(this.features.chargePriority&&this.canUse&&this.energy>=100&&!this.awake)return this.skill();
+      if(type==='quickThrow'){
+        if(this.classic)return this.wait('2016 档没有快速投掷');
+        if(!this.ammo)return this.wait('已投出，可重置后再试');
+        this.held=false;this.quickThrow=true;
+        return this.throw();
+      }
       if(['heavy','lift','spinKick','parry','gale','blade','bladeFX','viper','butt'].includes(type))return this.swing(true);
       if(type==='none')return this.wait('这件武器没有单独的右键功能');
       if(type==='dual')return this.fire(1);
@@ -923,7 +945,7 @@
       if(key==='right'){this.rHeld=false;return true}
       if(key!=='left'||!this.held)return false;
       this.held=false;this.stopSaw();
-      if(this.thrown&&this.ammo)return this.throw();
+      if(this.thrown&&this.ammo){this.quickThrow=false;return this.throw()}
       if(this.tm.charge&&this.id!=='A117'&&this.chargeStart>=0){
         const amount=this.charge;
         const fired=this.fire(0,false,amount);
@@ -994,6 +1016,8 @@
         braced:this.braced,showIn:round(Math.max(0,this.showReady-this.clock)),
         awake:this.awake,rage:this.rage,spool:round(this.spool),buff:round(Math.max(0,this.bonusUntil-this.clock)),
         ...(this.enemy?{enemy:{id:this.enemy.id,...this.enemy.numeric}}:{}),
+        ...(this.id==='C035'?{gale:this.galeLeft}:{}),
+        ...(this.id==='D009'?{quick:this.quickThrow,blastScale:round(this.blastScale)}:{}),
         ...(this.id==='C032'?{saw:round(this.sawEnergy),sawActive:this.sawRunning}:{}),
         ...(this.gold?{gold:{...this.gold.snapshot(),hp:this.vital}}:{}),
         status:{...this.effects},stats:{...this.stats},hp:this.hp,zoom:this.zoom,stage:this.stage,ice:this.ice,

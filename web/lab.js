@@ -162,7 +162,7 @@
    const tune=()=>{
      const w=b.w,s=b.score,d=w.origin,tm=b.tm,g=b.w.kind,k=b.bio?'m':b.armor?'a':'h';
      const replaced=b.charge>.999||b.combined;
-     const sig=[b.id,b.part,b.mode,b.grenadeOffset,b.friendly,b.mutant,b.loadTime,b.firstEmptyUsed,b.rangeMetres,b.armor,b.wall,b.behind,b.distance,b.combined,b.burstMode,b.zoom,Math.floor(b.charge*100),b.set,b.gold?.active?b.gold.effect.damage||1:1,b.enemyFactor(false,b.charge),b.enemyFactor(true)].join('_');
+     const sig=[b.id,b.part,b.mode,b.grenadeOffset,b.friendly,b.mutant,b.loadTime,b.firstEmptyUsed,b.rangeMetres,b.armor,b.wall,b.behind,b.isBoss,b.distance,b.combined,b.burstMode,b.zoom,Math.floor(b.charge*100),b.set,b.gold?.active?b.gold.effect.damage||1:1,b.enemyFactor(false,b.charge),b.enemyFactor(true)].join('_');
      if(sig===lastTuning)return;
      lastTuning=sig;
      const rows=[];
@@ -193,8 +193,16 @@
      if(!b.thrown)put('携带',s.mobility,w.scoreId===b.id);
      if(s.power)put('威力',s.power,w.scoreId===b.id);
      const reliable=d[k+b.part]&&!b.ch&&!b.wall&&!b.behind&&!b.distance&&!replaced&&!b.charge&&!b.w.moon&&b.mode!=='head';
+     if(b.id==='C035'&&b.ch){
+       put('烈风次数',b.features.galeUses,true);
+       put('烈风伤害',Math.round(b.features.galeHit*(b.isBoss?b.features.galeBossScale:1)),!b.isBoss);
+     }
+     if(b.id==='D009'&&!b.classic){
+       put('范围倍率',b.blastScale,false,' ×');
+       put('快投引信',(b.val.fuse??.55)*b.features.quickFuseScale,false,' s');
+     }
      if(b.id==='D011')put('首响试算',Math.round(b.doubleBlast(b.distance,false)*b.enemyFactor(false,b.charge)),false);
-     else put(b.id==='C032'?'每次锯击':b.melee?'轻击伤害':b.thrown?'中心伤害':'单次全中',Math.round(b.hitValue(false,b.charge)*b.enemyFactor(false,b.charge)*(b.id==='C032'?.45:1)),!!reliable&&!b.thrown&&b.id!=='C032'&&b.enemyFactor(false,b.charge)===1);
+     else put(b.id==='C032'?'每次锯击':b.melee?'轻击伤害':b.thrown?'中心伤害':'单次全中',Math.round(b.hitValue(false,b.charge)*b.enemyFactor(false,b.charge)*b.blastPower*(b.id==='C032'?.45:1)),!!reliable&&!b.thrown&&b.id!=='C032'&&b.enemyFactor(false,b.charge)===1);
      if(w.dmg.alt)put(b.melee?'重击伤害':'近战伤害',Math.round(b.hitValue(true)*b.enemyFactor(true)),b.enemyFactor(true)===1&&!!(d[(b.bio?'altM':b.armor?'altA':'alt')+b.part]&&!b.behind&&!b.ch));
      if(w.pellets>1)put('单次弹丸',w.pellets,!!d.pellets);
      $('labTuning').replaceChildren(...rows);
@@ -348,6 +356,18 @@
      if(b.zoom)status='瞄准 '+b.zoom+' 档';
      if(b.burstMode)status='三连发';
      if(b.combined)status='组合形态';
+     if(b.id==='C035'&&b.ch){
+       if(b.galeLeft){
+         status='烈风 · 剩余 '+b.galeLeft+' 次';
+         extra=b.isBoss?'右键 · 首领减伤，免击飞':'右键发出 · 直线击飞';
+         bar=100*b.galeLeft/b.features.galeUses;
+       }else extra='烈风 '+pct(b.energy)+' · 击杀可加速';
+     }
+     if(b.id==='A097'){
+       const ready=b.canUse&&b.energy>=100&&!b.awake;
+       setText('rightText',ready?'启动觉醒':w.altName);
+       if(ready)extra='右键启动 · 左键射出';
+     }
      if(b.ice)status='冰霜箭';
      if(b.tm.spin){bar=b.spool*100;status=b.spool>=.9999?'已预热':'预热 '+pct(bar)}
      if(b.chargeStart>=0){bar=b.charge*100;status=(b.ice?'冰霜箭 · ':'')+'蓄力 '+pct(bar)}
@@ -361,7 +381,7 @@
      if(b.thrown){
        const flight=b.events.find(e=>e.key==='throw'||e.key==='second');
        if(flight){
-         status=(flight.key==='second'?'第二响倒计时 ':'起爆倒计时 ')+time(flight.at-now);
+         status=(flight.key==='second'?'第二响倒计时 ':b.quickThrow?'快投倒计时 ':'起爆倒计时 ')+time(flight.at-now);
          bar=100*(1-(flight.at-now)/(flight.key==='second'?.42:b.throwDelay));
        }
        if(b.lastJump)extra=(b.lastJump.offset>0?'向右':'向左')+'弹跳 '+fmt(Math.abs(b.lastJump.offset))+' 米 · '+(['近距','中距','远距','范围外'][b.lastJump.band]);
@@ -434,7 +454,7 @@
    }
    function state(){
      return {mutant:$('labStrain').value,facing:$('labFace').value,late:bool('labLate'),withSerum:bool('labSerum'),stationary:bool('labRest'),crouched:bool('labCrouch'),part:n('labPart'),distance:n('labDistance'),metres:n('labMetres'),targets:n('labCount'),armor:bool('labArmor'),
-       wall:bool('labWall'),moving:bool('labMoving'),behind:bool('labBack'),ideal:bool('labIdeal')};
+       wall:bool('labWall'),moving:bool('labMoving'),behind:bool('labBack'),ideal:bool('labIdeal'),boss:tmode()==='challenge'&&bool('labBoss')};
    }
    function reset(){
      endSeries();
@@ -481,7 +501,8 @@
      setText('rText',uid==='C035'?'切换形态':'换弹');setText('fText',w.fSkill||golden||'技能');
      equipGold();
      $('labR').disabled=uid!=='C035'&&!b.loadTime;
-     $('labRight').disabled=w.secondary==='none';
+     $('labRight').disabled=w.secondary==='none'||(w.secondary==='quickThrow'&&b.classic);
+     if(w.secondary==='quickThrow'&&b.classic)setText('rightText','2016 档无快投');
      $('labF').disabled=(!b.canUse||!w.fSkill)&&!golden;
      $('labPrime').hidden=!b.canUse;
      $('labWarn').hidden=w.secondary!=='parry'||!b.ch;
@@ -498,6 +519,9 @@
      const tip={
        hold:'鼠标按住右键再点左键。触屏可点「扣住右键」，再按单发。',
        spin:w.features.brace&&!b.classic?'直接开火。右键架枪提高精准和稳定，再按右键收起。':w.features.keepSpin?'轻点左键启动预热，换弹或切枪时重置。':w.features.motorLatch?'右键启动后继续预热，移动减慢。换弹或切枪时重置。':'按住左键等待预热，或先按住右键再开火。',
+       quickThrow:b.classic?'左键松开后投出。切到增强档可以右键快速投掷。':'左键松开后投出。右键直接投掷并缩短引信时间。快投比例为演示估计。',
+       blade:uid==='A097'&&b.canUse?'充满后右键优先觉醒，再用左键射出。可点「预充能量」试用。':'',
+       gale:b.ch?'先预充，再用右键连续发出三次烈风。勾选挑战首领，对照减伤与击飞。':'按 R 组合或拆分。切到挑战模式可试用烈风。',
        parry:b.ch?'点「模拟怪物来袭」，在倒计时末尾用右键反击。':'切到挑战模式可试用一闪。',
        tip:'按住左键蓄力后松开。切到挑战可更换箭头。',
        dual:'按住左右键同时开火。触屏可按住「同时齐射」。',
@@ -505,6 +529,7 @@
        scopeCharge:'先按右键开镜，蓄力满后按左键。'
      }[w.secondary];
      setText('labTip',tip||'在图上按鼠标左右键，或使用下方按钮。空格主动作，Z 副动作，R 换弹，Q 切回。');
+     $('bossBox').hidden=!b.ch||!(uid==='C035'||w.moon);
      $('labArmor').disabled=b.bio||b.melee||(b.thrown&&b.id!=='D013');
      $('labWall').disabled=b.melee||b.thrown;
      $('labMoving').disabled=b.melee||b.thrown;
@@ -606,7 +631,7 @@
      if(n('labMetres'))$('labDistance').value=n('labMetres')<=3?'0':'2';
      b.target(state());b.markers=[];lastTuning='';paint(true);
    };
-   for(const id of ['labPart','labDistance','labCount','labArmor','labWall','labMoving','labBack','labIdeal'])$(id).onchange=()=>{
+   for(const id of ['labPart','labDistance','labCount','labArmor','labWall','labMoving','labBack','labBoss','labIdeal'])$(id).onchange=()=>{
      if(id==='labDistance')$('labMetres').value='0';
      b.target(state());b.markers=[];lastTuning='';paint(true);
    };

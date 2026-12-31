@@ -45,7 +45,14 @@ def settings(uid):
         features.update(wallAt=.125,wallStart=.30,wallEnd=.75,chargedGap=.4,
             iceEnd=.85,iceSeconds=5,areaChance=.25,challengeBase=4,challengeMax=12)
     if uid=='C032':features.update(sawRestart=.2)
-    if uid=='A097':features.update(shotgunBonusKnown=False)
+    if uid=='A097':features.update(shotgunBonusKnown=False,chargePriority=True)
+    if uid=='C035':
+        # Measurements are from 722377. The interval between casts and the
+        # magnitude of boss protection are estimates, listed separately.
+        features.update(joinSeconds=3.0,splitSeconds=2.0,galeUses=3,galeHit=200,
+                        galeSeconds=120.0,galeBossScale=.5,galeKillCharge=18.0)
+    if uid=='D009':
+        features.update(quickFuseScale=.65,blastPower=1.1,blastRadius=1.1)
     if uid in audit():
         row=audit()[uid]
         features.update(ammoRefs=row['同期资料编号'].split(),ammoClass=row['依据'])
@@ -56,6 +63,7 @@ def upgrade(r):
     clusters,curves=model(r)
     r.update(features=settings(uid),spreadNotes=findings(uid),cluster=clusters,curves=curves)
     extend(r)
+    if uid=='C035':r['timing']['swap']=1.0
     if uid not in audit():return
     r['ammoSource']=rounds(uid,r['mag'],r['reserve'])
     if uid in m4_set():

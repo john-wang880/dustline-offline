@@ -17,6 +17,8 @@ var mesh_view:=MeshInstance3D.new()
 var lit:Array[MeshInstance3D]=[]
 var beams:Array[Node3D]=[]
 var basis_history:Array[Basis]=[]
+var rings:Array[Node3D]=[]
+var ring_history:Array[Transform3D]=[]
 var beam_frame:=-1
 var model_id:=0
 var impact_at:=-2.0
@@ -53,6 +55,8 @@ func reset() -> void:
     beam_frame=-1
     beams.clear()
     basis_history.clear()
+    rings.clear()
+    ring_history.clear()
     surface.clear_surfaces()
 
 func impact(body:Body,now:float,point:Vector3,part:int,guard:bool,blast:bool) -> void:
@@ -99,6 +103,9 @@ func _rays(body:Body) -> void:
         basis_history.clear()
         for ray in beams:
             basis_history.append(ray.basis)
+        ring_history.clear()
+        for ring in rings:
+            ring_history.append(ring.transform)
         beam_frame=frame
     if basis_history[0].y.length()<0.005:
         return
@@ -108,15 +115,31 @@ func _rays(body:Body) -> void:
     var mouth:=beams[0].global_position.lerp(beams[1].global_position,0.5)
     var to_eye:=camera.to_global(Vector3(-0.16,0.06,-0.68))-mouth
     if to_eye.dot(camera.global_basis.z)<0.01:
+        for i in 2:
+            beams[i].basis=basis_history[i]
+        for i in rings.size():
+            rings[i].transform=ring_history[i]
         return
-    var direction:=body.model.global_basis.inverse()*to_eye.normalized()
+    var direction:=(body.model.global_basis.inverse()*to_eye).normalized()
+    var stretch:=clampf(to_eye.length()/3.06,0.04,7.0)
     for i in 2:
         var base:=basis_history[i]
         if base.y.length()<0.005:continue
         var turn:=Basis(Quaternion(base.y.normalized(),direction.normalized()))
         var result:=turn*base
-        result.y*=clampf(to_eye.length()/3.06,0.04,7.0)
+        result.y*=stretch
         beams[i].basis=result
+    # Each pulse ring is an independent node. Preserve its distance along
+    # the two shafts as well as its animation, even when the camera moves.
+    var center:=body.model.to_local(mouth)
+    for i in rings.size():
+        var base:=ring_history[i]
+        if base.basis.y.length()<0.005:
+            continue
+        var axis:=base.basis.y.normalized()
+        var turn:=Basis(Quaternion(axis,direction))
+        var travel:=(base.origin-center).dot(axis)
+        rings[i].transform=Transform3D(turn*base.basis,center+direction*travel*stretch)
     visible_beams=true
 
 func update(shot:Shot,body:Body,action:String,age:float) -> void:
@@ -124,9 +147,12 @@ func update(shot:Shot,body:Body,action:String,age:float) -> void:
         model_id=body.model.get_instance_id()
         beam_frame=-1
         beams.clear()
+        rings.clear()
         if body.id=="V008":
             for part in body.model.find_children("*平行射线*","Node3D",true,false):
                 beams.append(part)
+            for part in body.model.find_children("*脉冲环*","Node3D",true,false):
+                rings.append(part)
     _rays(body)
     surface.clear_surfaces()
     started=false
@@ -142,6 +168,10 @@ func update(shot:Shot,body:Body,action:String,age:float) -> void:
         _ring(point,0.085+0.31*t,Color(ICE,1.0-t),6,true)
         _ring(point,0.11+0.39*t,Color(ICE,0.68*(1.0-t)),6,true)
     var foot:=shot.volume.ground+Vector3.UP*0.042
+    if shot.id=="D009" and shot.release_at>=0.0 and (shot.pending_blast or shot.clock-shot.blast_at<0.36):
+        var center:=Vector3(shot.landing.x,0.034,shot.landing.z)
+        var fade:=1.0 if shot.pending_blast else 1.0-smoothstep(0.0,0.36,shot.clock-shot.blast_at)
+        _ring(center,shot.throw_radius,Color(HONEY,0.66*fade),64)
     if action in ["howl","snare","whirl","ward","fade","gate","evolve","beam"]:
         var tint:Color={"howl":WARM,"snare":LIME,"whirl":LIME,"ward":HONEY,
             "fade":ICE,"gate":ROSE,"evolve":WARM,"beam":ICE}[action]

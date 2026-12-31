@@ -748,8 +748,12 @@ func _show_hint() -> void:
         hint.text = "第一响后跳向旁边。第二响按新的爆点判距。"
     elif current_id=="D019":
         hint.text = "松手后约 3.2 秒结算。投出前按住可等待。"
+    elif current_id=="C035" and shot.challenge:
+        hint.text = "R 组合或拆分    ·    满能后右键使用三次烈风    ·    击杀加速蓄能"
+    elif current_id=="A097" and shot.can_use:
+        hint.text = "右键刺刀或满能觉醒    ·    左键射出    ·    F 也可演示觉醒"
     elif current_id=="D009":
-        hint.text = ("2016 档无眩晕。" if shot.classic else "增强档附加眩晕。")+"    "+tip
+        hint.text = ("2016 档无快投和眩晕。" if shot.classic else "右键快投并提前爆炸。")+"    "+tip
     else:
         hint.text = "%s    /    %s    ·    %s" % [w.primary,w.altName,tip]
     hint.tooltip_text = hint.text+"    "+w.description
@@ -760,7 +764,9 @@ func _paint_actions() -> void:
     var golden := _has_gold_skill()
     precharge.disabled = dead or not shot.can_use
     fire_keys.left.disabled = dead or _forbidden()
-    fire_keys.right.disabled = dead or shot.w.secondary=="none"
+    fire_keys.right.disabled = dead or shot.w.secondary=="none" or (shot.w.secondary=="quickThrow" and shot.classic)
+    if current_id=="A097":
+        fire_keys.right.text = "右键  "+("启动觉醒" if shot.can_use and shot.energy>=100.0 and not shot.awake else "刺刀")
     fire_keys.r.disabled = dead or (shot.melee and current_id!="C035") or shot.thrown or shot.timing.load=="pool"
     fire_keys.f.disabled = dead or not (golden or (shot.can_use and shot.w.fSkill))
     fire_keys.q.disabled = dead
@@ -814,6 +820,8 @@ func _state_note() -> String:
         return "强化 %.1f" % (shot.bonus_until-shot.clock)
     if shot.awake:
         return "觉醒 %d" % shot.awake
+    if shot.gale_left:
+        return "烈风 %d" % shot.gale_left
     if shot.rage:
         return "暴怒 %d" % shot.rage
     if shot.charge_start>=0:
@@ -925,6 +933,8 @@ func _paint(force: bool = false) -> void:
     if shot.enemy and shot.enemy.id=="V005":
         fire_keys.g.text = "G  收盾" if shot.enemy.shield else "G  开盾"
     var energy_ratio := shot.energy/100.0 if shot.can_use else (1.0 if shot.melee else float(shot.ammo)/maxi(1,shot.max_ammo))
+    if shot.gale_left:
+        energy_ratio=float(shot.gale_left)/shot.features.galeUses
     if shot.loading:
         energy_ratio = 1.0-(shot.loading.until-shot.clock)/maxf(0.01,shot.loading.until-shot.loading.at)
     charge_meter.size.x = 610.0*clampf(energy_ratio,0.0,1.0)

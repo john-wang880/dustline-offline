@@ -133,7 +133,19 @@ func parts(code:String) -> void:
                 var before:=first.global_basis.y.length()
                 p._paint(true)
                 check(is_equal_approx(before,first.global_basis.y.length()),"no accumulated stretch")
+                for ring in response.rings:
+                    if ring.global_basis.y.length()>0.01:
+                        var ray:=first.global_basis.y.normalized()
+                        check((ring.global_position-center).cross(ray).length()<0.01,"pulse ring follows the beam")
             await sample("beam")
+            for i in 3:
+                var available:int=s.enemy.ray_ammo
+                p.command("t")
+                check(s.enemy.ray_ammo==available-1,"repeat shot")
+                p.step(s.enemy.estimates.beamWait*0.4)
+                if response.beams.size()==2:
+                    check(response.visible_beams,"repeat shot flashes")
+                p.step(s.enemy.estimates.beamWait*0.6+0.01)
             p.step(1.25)
             check(not response.visible_beams,"beam ends")
 

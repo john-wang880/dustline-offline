@@ -12,6 +12,17 @@ var pellet_hits := 0
 var landing := Vector3.ZERO
 var release_at := -1.0
 var flight_time := 0.0
+var launched_quick:=false
+var fast_throw:bool:
+    get: return not classic and w.secondary=="quickThrow"
+var throw_radius:float:
+    get: return 4.0*(float(get("blast_scale")) if "blast_scale" in self else 1.0)
+var awake_alt:bool:
+    get: return id=="A097" and can_use and w.get("features",{}).get("chargePriority",false)
+var gale_count:int:
+    get:
+        if id!="C035" or not challenge:return 0
+        return int(get("gale_left")) if "gale_left" in self else int(energy>=100)
 var blast_at := -2.0
 var jump_axis := Vector3.RIGHT
 var bounce_at := -1.0
@@ -84,14 +95,19 @@ func sight() -> Dictionary:
     return collision
 
 func _swing_contact(args: Dictionary) -> void:
-    contact = volume.trace(volume.aim(),0.105)
+    # A charged gale travels down the lane. Its launch and loss of one
+    # charge still come from the ordinary secondary attack in the rules.
+    var gale:bool=args.get("gale",false)
+    contact = volume.trace(volume.aim(),0.22 if gale else 0.105)
     var reach := 3.2 if combined else 2.25
     if args.alt:
         reach=float(w.get("features",{}).get("altReach",2.2 if id=="A064" else reach))
+    if gale:
+        reach=INF
     if volume.range_m<=reach and contact.part<0:
         pending=false
         stats.shots+=1
-        _record("miss","挥空")
+        _record("miss","烈风 · 未命中" if gale else "挥空")
         return
     args.reach = contact.part>=0 and volume.range_m<=reach
     if args.reach:
@@ -138,10 +154,11 @@ func _blast_band(gap: float) -> int:
     return 0 if gap<=1.1 else 1 if gap<=2.5 else 2 if gap<=4.0 else 3
 
 func _explode() -> void:
-    var gap := _detonate()
-    if gap<=4.0:
+    var radius:=throw_radius
+    var gap := _detonate(radius)
+    if gap<=radius:
         var previous := distance
-        distance = _blast_band(gap)
+        distance = _blast_band(gap*4.0/radius)
         super._explode()
         distance = previous
     elif id=="D011" and has_method("_jump_blast"):
