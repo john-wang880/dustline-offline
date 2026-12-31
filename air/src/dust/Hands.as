@@ -10,6 +10,8 @@ package dust {
     public final class Hands {
         private var ctx:Context3D,archive:Archive,gun:Program3D,arm:Program3D,finish:Texture;
         private var cache:Object={},lru:Array=[];
+        // Skins are shared by several takes. Own each one for this GPU context.
+        private var skins:Object={};
         private var constants:Vector.<Number>=new Vector.<Number>(38*12,true);
         private var mount:Vector.<Number>=new Vector.<Number>(12,true);
         private var model:Matrix3D=new Matrix3D(),view:Lens=new Lens();
@@ -20,7 +22,7 @@ package dust {
             .12,1.85,4.5,49, .36,.22,.82,.13
         ]);
         private var uv:Vector.<Number>=Vector.<Number>([.57,.83,5.26,1]);
-        public var muzzle:Vector3D=new Vector3D();
+        public var muzzle:Vector3D=new Vector3D(),leftTip:Vector3D=new Vector3D(),rightTip:Vector3D=new Vector3D();
         public var active:Take;
         public var x:Number=0,y:Number=0,z:Number=0;
         public var rx:Number=0,ry:Number=0,rz:Number=0;
@@ -120,7 +122,11 @@ package dust {
             finish.uploadFromByteArray(bank.unpack("finish.dat"),0);
         }
         public function warm(key:String):Take {
-            if (!cache[key]) cache[key]=new Take(ctx,archive,key);
+            if (!cache[key]) {
+                var name:String=archive.items[key].rig;
+                if (!skins[name]) skins[name]=new Piece(ctx,archive.take(archive.rigs[name]),true);
+                cache[key]=new Take(ctx,archive,key,skins[name]);
+            }
             var i:int=lru.indexOf(key);
             if (i>=0) lru.splice(i,1);
             lru.push(key);
@@ -135,10 +141,15 @@ package dust {
             if (active && active.record.id==key) return;
             active=warm(key);
         }
-        public function draw(at:Number,left:Number=-1,frozen:Number=-1,mix:Number=0):void {
+        public function draw(at:Number,left:Number=-1,frozen:Number=-1,mix:Number=0,
+                             kickLeft:Number=0,kickRight:Number=0):void {
             if (!active) return;
             active.sample(at,left);
             if (mix>0 && frozen>=0) active.blendReload(frozen,mix);
+            if (left>=0) {
+                active.wrist(true,kickLeft);
+                active.wrist(false,kickRight);
+            }
             var v:Vector.<Number>=active.v;
             var i:int,j:int,k:int,offset:int;
             var fov:Number=v[0]+(v[1]-v[0])*aim;
@@ -190,16 +201,22 @@ package dust {
             }
             for (i=0;i<4;i++) ctx.setVertexBufferAt(i,null);
             ctx.setTextureAt(0,null);
-            offset=side<0 ? 5 : 2;
-            muzzle.setTo(v[offset],v[offset+1],v[offset+2]);
-            muzzle=model.transformVector(muzzle);
-            if (muzzle.w>.01) {
-                muzzle.x=640+640*muzzle.x/muzzle.w;
-                muzzle.y=360-360*muzzle.y/muzzle.w;
+            rightTip=projectTip(v,2);
+            if (active.record.dual) leftTip=projectTip(v,5);
+            muzzle=side<0 && active.record.dual ? leftTip : rightTip;
+        }
+        private function projectTip(v:Vector.<Number>,offset:int):Vector3D {
+            var tip:Vector3D=model.transformVector(new Vector3D(v[offset],v[offset+1],v[offset+2]));
+            if (tip.w>.01) {
+                tip.x=640+640*tip.x/tip.w;
+                tip.y=360-360*tip.y/tip.w;
             }
+            return tip;
         }
         public function dispose():void {
             for each (var h:Take in cache) h.dispose();
+            for each (var skin:Piece in skins) skin.dispose();
+            cache={};skins={};lru=[];active=null;
             gun.dispose();arm.dispose();finish.dispose();
         }
     }

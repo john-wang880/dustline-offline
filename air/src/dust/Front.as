@@ -102,7 +102,7 @@ package dust {
             line(461,0,399,720,0x7999aa,1,.25);
             poly([457,0,462,0,451,128,446,128],GOLD);
             logo(35,30,.66,GOLD);label("DUSTLINE",77,26,20,WHITE,"left",168,1,false,3,true);
-            label("0.9.2",219,30,14,GOLD,"left",56,1,false,1);
+            label("0.9.3",219,30,14,GOLD,"left",56,1,false,1);
             label("赤砂防线",34,65,56,WHITE,"left",365,1,false,3,true);
             label("S U R V I V A L    /    变 异 战",40,140,13,GOLD);
             var mode:int=cfg.mode;
@@ -481,7 +481,12 @@ package dust {
                 pickSlot(slot);tick();
             }
             label("本包黄金 "+bank.pieces(edit[pending])+"/4    ·    全背包备弹 +"+bank.magazines(edit)+" 匣",373,643,16,GOLD,"left",404);
-            label("每件加一匣，取最高件数    /    同包两件开启幻影",373,671,14,MUTED,"left",404);
+            var moon:int=WeaponSkills.pieces(edit[pending]);
+            if (moon) {
+                var feature:String=moon==4 ? "双鱼伤害 ×1.72" : moon==3 ? "击杀触发灰烬 4 秒" :
+                    moon==2 ? "套装枪械备弹 +1 匣" : "再配一件增加套装备弹";
+                label("暗月 "+moon+"/4    ·    "+feature,373,671,14,AQUA,"left",404);
+            } else label("每件加一匣，取最高件数    /    同包两件开启幻影",373,671,14,MUTED,"left",404);
             if (button("确认装备    B",984,641,260,51,false,true,18) || !wasTyping && (k[66] || k[13])) {
                 cfg.bags=edit;cfg.bag=pending;cfg.save();
                 if (game) game.arms.bagChange();

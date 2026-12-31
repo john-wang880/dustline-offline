@@ -89,6 +89,7 @@ package {
             check(me.infected && me.alpha && x==me.body.x && z==me.body.z,"outbreak still happens in place");
         }
         private function ammoChecks(hz:int):void {
+            cfg.bags[cfg.bag][0]="A051";
             reset();
             var w:Arsenal=game.arms;
             w.thrown=true;w.aux=0;w.mag[0]=w.reserve[0]=0;w.battery=.1;

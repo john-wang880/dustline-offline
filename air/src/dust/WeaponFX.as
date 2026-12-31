@@ -1,4 +1,5 @@
 package dust {
+    import flash.geom.Vector3D;
     /** Short-lived geometry is anchored to the projection of the actual
      * muzzle / impact / pickup. No viewport-wide lurch on a missed strike. */
     public final class WeaponFX {
@@ -55,6 +56,104 @@ package dust {
             ink.line(px,py,x,y,0x32ebcc,5.7,.78*fade);
             ink.line(px,py,x,y,0xeaffff,1.8,fade);
         }
+        private function flare(a:Arsenal,tip:Vector3D,strength:Number,sign:int):void {
+            if (strength<=0 || tip.w<=.05) return;
+            var px:Number=tip.x,py:Number=tip.y;
+            var col:uint=a.item.hero && a.item.fx ? uint("0x"+a.item.fx[2]) : 0xffb040;
+            if (a.powers.fx>0) col=a.powers.flash=="awaken"?0xda89ff:0xff6b25;
+            else if (a.item.gold) col=GOLD;
+            var k:Number=(a.report>0 ? 61 : a.s.pellets>1 ? 47 : a.slot==1?27:34)*(.57+.47*strength);
+            if (a.item.desc.indexOf("消声")>=0) k*=.38;
+            ink.disk(px,py,k,col,.17*strength);ink.disk(px,py,k*.53,WHITE,.6*strength);
+            for (var i:int=0;i<7;i++) {
+                var t:Number=i*.898+a.chain*2.17*sign;
+                var z:Number=k*(1+.48*Math.sin(i*13.39+a.chain*7));
+                var u:Number=Math.cos(t),v:Number=Math.sin(t);
+                ink.poly([px-5*v,py+5*u,px+z*u,py+z*v,px+5*v,py-5*u],col,strength);
+                ink.poly([px-3*v,py+3*u,px+z*u*.72,py+z*v*.72,px+3*v,py-3*u],WHITE,strength);
+            }
+            ink.disk(px,py,k*.26,0xffffff,strength);
+        }
+        private function vortex(l:Lens,b:Object,age:Number,full:Boolean):void {
+            if (age>.36 || b.length<.25) return;
+            var fade:Number=1-age/.36;
+            var color:uint=b.cyclone?0xff6087:0xffc754;
+            // Use the launch basis, even when the player has already turned.
+            var nx:Number=Math.cos(b.az),nz:Number=-Math.sin(b.az);
+            var tx:Number=-b.dy*nz,ty:Number=b.dx*nz-b.dz*nx,tz:Number=b.dy*nx;
+            var run:Number=b.length*Math.min(1,age/.088+.08);
+            var start:Number=Math.min(run,Math.max(.47,(age-.10)*4.35*b.length));
+            if (run<=start) return;
+            var waves:int=full ? 3 : 1;
+            for (var j:int=0;j<waves;j++) {
+                var ox:Number,oy:Number,oz:Number;
+                var count:int=full?19:12;
+                for (var i:int=0;i<=count;i++) {
+                    var t:Number=start+(run-start)*i/count;
+                    var u:Number=t/b.length;
+                    var turn:Number=u*12.4+age*24+j*2.0943951;
+                    var radius:Number=(.055+.66*Math.sin(Math.PI*u))*(b.cyclone?1.27:1)*Math.min(1,t*.32);
+                    var a:Number=radius*Math.cos(turn),v:Number=radius*Math.sin(turn);
+                    var px:Number=b.sx+t*b.dx+a*nx+v*tx;
+                    var py:Number=b.sy+t*b.dy+v*ty;
+                    var pz:Number=b.sz+t*b.dz+a*nz+v*tz;
+                    if (i>0 && l.segment(ox,oy,oz,px,py,pz)) {
+                        if (full) ink.line(l.ax,l.ay,l.bx,l.by,color,5.6*fade,.26*fade);
+                        ink.line(l.ax,l.ay,l.bx,l.by,j==1?WHITE:color,1.45*fade+.85,.76*fade);
+                    }
+                    ox=px;oy=py;oz=pz;
+                }
+            }
+        }
+        private function charged(x:Number,y:Number,k:Number,age:Number,tone:uint):void {
+            var fade:Number=1-age/.22;
+            var radius:Number=(6+age*118)*k;
+            if (age<.13) ink.ring(x,y,radius,tone,1.7,.71*fade);
+            for (var i:int=0;i<6;i++) {
+                var theta:Number=i*1.0471976+age*1.23;
+                var dx:Number=Math.cos(theta),dy:Number=Math.sin(theta);
+                ink.line(x+dx*radius,y+dy*radius,x+dx*(radius+6*k),y+dy*(radius+6*k),tone,2.4*fade,.91*fade);
+            }
+        }
+        private function flight(m:Match,l:Lens,p:Missile):void {
+            if (!l.screen(p.x,p.y,p.z) || l.z<.65) return;
+            var x:Number=l.x,y:Number=l.y,z:Number=l.z;
+            var arrow:Boolean=p.type=="arrow";
+            var d:Number=Math.min(arrow?2.3:6.1,Math.max(1,(arrow?6:21)/z));
+            var color:uint=p.ice ? AQUA : p.type=="blast" ? 0xff9646 : GOLD;
+            var a:Number=Math.min(1,p.age*22);
+            var eye:Vector3D=l.eye;
+            var dx:Number=p.x-eye.x,dy:Number=p.y-eye.y,dz:Number=p.z-eye.z;
+            var depth:Number=Math.sqrt(dx*dx+dy*dy+dz*dz);
+            if (m.world.raycast(eye.x,eye.y,eye.z,dx,dy,dz,depth)<depth-.05) return;
+            if (m.cfg.effects && l.segment(p.tailX,p.tailY,p.tailZ,p.x,p.y,p.z)) {
+                var vx:Number=l.ax-l.bx,vy:Number=l.ay-l.by;
+                var shrink:Number=Math.min(1,57/Math.max(1,Math.sqrt(vx*vx+vy*vy)));
+                ink.line(x+vx*shrink,y+vy*shrink,x,y,color,d*1.4,.64*a);
+            }
+            if (!arrow) ink.disk(x,y,d+1,0x101828,.79*a);
+            ink.disk(x,y,d,color,a);
+            ink.disk(x-.36*d,y-.28*d,d*.49,WHITE,.94*a);
+        }
+        private function crystal(x:Number,y:Number,k:Number,age:Number,essential:Boolean):void {
+            // An open ring of short, outward ice splinters. No solid disk
+            // across the sightline, even on a point-blank fully drawn shot.
+            var spread:Number=1-Math.exp(-age*15);
+            var fade:Number=Math.max(0,1-age/.53);
+            var distance:Number=(25+47*spread)*k;
+            var count:int=essential?6:12;
+            for (var i:int=0;i<count;i++) {
+                var angle:Number=i*Math.PI*2/count+.14;
+                var dx:Number=Math.cos(angle),dy:Number=Math.sin(angle);
+                var width:Number=(1.2+1.65*fade)*k;
+                var length:Number=(8+10*((i*13)%7)/6)*k*fade;
+                var r:Number=distance*(.90+.03*((i*3)%7));
+                var u:Number=x+dx*r,v:Number=y+dy*r;
+                ink.poly([u+width*dy,v-width*dx,u+dx*length,v+dy*length,
+                    u-width*dy,v+width*dx,u-dx*length*.48,v-dy*length*.48],AQUA,.9*fade);
+                ink.line(u,v,u+dx*length,v+dy*length,WHITE,1.34,.9*fade);
+            }
+        }
         public function draw(m:Match,h:Hands):void {
             var lens:Lens=m.cam.world,a:Arsenal=m.arms,p:Motor=m.watched.body;
             var px:Number,py:Number,age:Number,fade:Number,k:Number,how:Number;
@@ -83,6 +182,7 @@ package dust {
                 ink.line(px-5*k,py,px+5*k,py,col,2.3*k);
             }
             for each (var grenade:Object in a.projectiles) if (lens.screen(grenade.x,grenade.y,grenade.z)) {
+                if (grenade is Missile) {flight(m,lens,Missile(grenade));continue;}
                 k=Math.min(17,Math.max(3,53/lens.z));
                 ink.disk(lens.x,lens.y,k+1,GOLD);
                 ink.disk(lens.x,lens.y,k,0x222925);
@@ -91,6 +191,7 @@ package dust {
             warning(m,lens);
             for each (var b:Object in m.bursts) {
                 age=m.clock-b.time;
+                if (b.type=="storm") {vortex(lens,b,age,m.cfg.effects);continue;}
                 if (b.type=="beam" && age<.16) beamTrace(m,lens,b,age);
                 if (!lens.screen(b.x,b.y,b.z)) continue;
                 px=lens.x;py=lens.y;
@@ -107,17 +208,29 @@ package dust {
                     }
                     continue;
                 }
-                var blow:Boolean=b.type=="blast" || b.type=="storm" || b.type=="ice";
+                var blow:Boolean=b.type=="blast" || b.type=="ice";
                 var beam:Boolean=b.type=="beam";
-                col=b.type=="ice"||b.type=="storm"?AQUA:b.type=="hit"?0xc6f97b:beam?0x65ffed:0xffc85f;
+                var enhanced:Boolean=Boolean(b.enhanced);
+                col=b.enhanced=="awaken"?0xda89ff:b.type=="ember" || b.enhanced=="rage"?0xff6837:
+                    b.gold?GOLD:b.type=="ice"?AQUA:b.type=="hit"?0xc6f97b:beam?0x65ffed:0xffc85f;
                 k=Math.min(2,Math.max(.23,7/lens.z));
+                if (m.cfg.effects && enhanced && age<.22 && b.type=="hit") charged(px,py,k,age,col);
+                if (b.type=="ice" && b.missile) {
+                    if (age<.53) crystal(px,py,Math.min(1.18,k),age,!m.cfg.effects);
+                    continue;
+                }
                 if (b.type=="smoke") {
                     if (age<1.2) for (i=0;i<8;i++) ink.disk(px+k*42*Math.cos(i*4.8),py-42*age+k*21*Math.sin(i*3.8),k*60*Math.min(1,age*6),0x828c91,.32*(1-age/1.2));
                     continue;
                 }
                 if (age>(blow?.76:.28)) continue;
-                if (!blow && !beam && age<.055 && a.isGun && h.muzzle.w>.08 && a.flash>0 && a.zoom<.78 && m.cfg.effects) {
-                    ink.line(h.muzzle.x,h.muzzle.y,px,py,0xffdf95,1.1,Math.max(0,.5-9*age));
+                if (!blow && !beam && !b.missile && age<.055 && a.isGun && a.flash>0 && a.zoom<.78 && m.cfg.effects) {
+                    var tip:Vector3D=a.item.dual ? b.side<0 ? h.leftTip : h.rightTip : h.muzzle;
+                    if (tip.w>.08) {
+                        var brightness:Number=Math.max(0,.64-11*age);
+                        if (enhanced || b.gold) ink.line(tip.x,tip.y,px,py,col,4,.46*brightness);
+                        ink.line(tip.x,tip.y,px,py,enhanced?col:0xffdf95,enhanced?2.25:1.1,brightness);
+                    }
                 }
                 fade=1-age/(blow?.76:.28);
                 if (blow) {
@@ -133,21 +246,12 @@ package dust {
                     ink.line(x,y,x+Math.cos(t)*fade*8*k,y+Math.sin(t)*fade*8*k,i%2?col:WHITE,Math.max(1,fade*2*k),fade);
                 }
             }
-            if (m.me.active && a.isGun && a.flash>0 && h.muzzle.w>.05 && a.zoom<.68) {
-                px=h.muzzle.x;py=h.muzzle.y;
-                var amber:Boolean=a.item.gold || !a.item.hero;
-                col=a.item.hero && a.item.fx ? uint("0x"+a.item.fx[2]) : 0xffb040;
-                k=(a.s.pellets>1 ? 47 : a.slot==1?27:34)*(.57+.47*a.flash);
-                if (a.item.desc.indexOf("消声")>=0) k*=.38;
-                ink.disk(px,py,k,col,.17*a.flash);ink.disk(px,py,k*.53,WHITE,.6*a.flash);
-                for (i=0;i<7;i++) {
-                    t=i*.898+a.chain*2.17;
-                    z=k*(1+.48*Math.sin(i*13.39+a.chain*7));
-                    var u:Number=Math.cos(t),v:Number=Math.sin(t);
-                    ink.poly([px-5*v,py+5*u,px+z*u,py+z*v,px+5*v,py-5*u],col,a.flash);
-                    ink.poly([px-3*v,py+3*u,px+z*u*.72,py+z*v*.72,px+3*v,py-3*u],WHITE,a.flash);
-                }
-                ink.disk(px,py,k*.26,0xffffff,a.flash);
+            if (m.me.active && a.isGun && a.flash>0 && a.zoom<.68 &&
+                a.s.effect!="arrow" && a.s.effect!="snow" && a.s.effect!="stone") {
+                if (a.item.dual) {
+                    flare(a,h.leftTip,Math.max(0,1-18*a.leftAge),-1);
+                    flare(a,h.rightTip,Math.max(0,1-18*a.rightAge),1);
+                } else flare(a,h.muzzle,a.flash,1);
             }
             if (a.cutting && !m.me.infected && m.cfg.effects && a.contact>0 && a.action!="alt") {
                 var s:Number=(a.age-a.contact)/.128;

@@ -7,20 +7,43 @@ package dust {
         public var m:Match,me:Fighter,audio:AudioBus,ctl:Controls;
         public var code:String="",item:Object,s:Object,slot:int=0,prev:int=1;
         public var kit:Array=[],mag:Array=[0,0],reserve:Array=[0,0],maxima:Array=[0,0],full:Array=[0,0];
-        public var aux:int=0,saved:Object={},locks:Object={},thrown:Boolean=false;
+        public var saved:Object={},locks:Object={},thrown:Boolean=false;
+        public var report:Number=0,tipCue:Number=0,releasePower:Number=0;
+        public function get tensing():Boolean {return isGun && s.charge && arming;}
+        public function get auxMax():int {
+            if (!kit.length || me.hero || me.infected) return 0;
+            var mod:Object=m.bank.items[kit[0]].stats.attachment;
+            return mod ? int(mod.stock) : 0;
+        }
+        public function get aux():int {return auxMax && saved[kit[0]] ? int(saved[kit[0]].aux) : 0;}
+        public function set aux(n:int):void {
+            if (auxMax && saved[kit[0]]) saved[kit[0]].aux=Math.max(0,Math.min(n,auxMax));
+        }
+        public function get auxRest():Number {
+            if (!isGun || !s.attachment) return 0;
+            return Math.max(0,Number(saved[code].ready || 0)-m.clock);
+        }
         public var action:String="",age:Number=0,duration:Number=1,contact:Number=0,landed:Boolean=false;
         public var heavy:Boolean=false,confirmed:Boolean=false,side:int=1;
         public var reloadAt:Number=0,rackAt:Number=0,drawAt:Number=0,stamp:Number=0;
         public var zoom:Number=0,aimed:Boolean=false,braced:Boolean=false,selector:Boolean=false;
         public var scopeLevel:int=0,scopeBlend:Number=0,focus:Number=0;
+        public var cocked:Boolean=false;
+        private var flintCue:Number=0;
+        private var untilRelease:Boolean=false;
+        public var jam:Number=0;
+        public function get burstMode():Boolean {return isGun && selector && item.alt=="selector";}
         public var attackWait:Number=0,shotAge:Number=10,rightAge:Number=10,leftAge:Number=10;
         public var chain:int=0,flash:Number=0,bloom:Number=0,heat:Number=0;
-        public var charge:Number=0,haste:Number=0,rush:Number=0,rage:Boolean=false;
+        public var powers:WeaponSkills=new WeaponSkills(),haste:Number=0;
+        public function get rush():Number {return powers.fast;}
+        public function get charge():Number {return powers.level(code);}
+        public function get bonusRound():Boolean {return isGun && powers.extra(code);}
         public var beam:Boolean=false,battery:Number=16;
         public function get cell():int {return me.pulse.cells;}
         public var projectiles:Array=[],grenadeMode:int=0,projected:Number=0;
-        public var gold:Boolean=false,goldMags:int=0,attackBuffer:Number=0;
-        public var split:int=0,burst:int=0,stun:Number=0;
+        public var gold:Boolean=false,goldMags:int=0,moon:int=0,attackBuffer:Number=0;
+        public var pair:DualFeed,burst:int=0,stun:Number=0;
         public var antic:Number=0,gap:Number=0,wingAt:Number=0,firstShell:Boolean=false;
         private var bufferKey:int=0,after:Number=0,swish:Boolean,mechanism:Boolean;
         private var spin:Number=0,freeAmmo:Number=0,pause:Number=0,arming:Boolean=false;
@@ -35,11 +58,25 @@ package dust {
         private var wounded:Array=[];
         public function Arsenal(game:Match) {m=game;me=m.me;audio=m.audio;ctl=m.controls;}
         public function get isGun():Boolean {return !me.infected && !me.hero && slot<2;}
+        public function get secondaryState():String {
+            switch (item.alt) {
+                case "selector": return selector ? "三连发" : s.single ? "单发" : "连续射击";
+                case "arrowhead": return selector ? "冰霜箭" : "锥头箭";
+                case "warm": return heat>=.99 ? "预热就绪" : heat>0 ? "预热 "+int(heat*100)+"%" : "右键预热";
+                case "cock": return cocked ? "已待击" : "按住右键待击";
+                case "brace": return braced ? "已架枪" : "右键架枪";
+                case "rage": return (powers.rage?"暴怒弹  ":"储能  ")+int(charge)+" / 3";
+                case "rush": return rush>0?"狂热  "+rush.toFixed(1)+" s":"狂热  "+int(charge*100)+"%";
+                case "scatter": case "launcher": return auxRest>.000001 ?
+                    item.action+" "+auxRest.toFixed(1)+"s" : item.action+"  ×"+aux;
+            }
+            return String(item.action || "");
+        }
         public function get knife():Boolean {return !me.infected && (me.hero || slot==2);}
         public function get scoped():Boolean {return isGun && s.sight=="scope";}
         public function get u():Number {return Math.min(1,age/Math.max(.001,duration));}
         public function get cutting():Boolean {return action=="power" || action=="slash" || action=="alt" || action=="claw";}
-        public function get infinite():Boolean {return isGun && (freeAmmo>0 || m.console.ammo);}
+        public function get infinite():Boolean {return isGun && (freeAmmo>0 || m.console.ammo || code=="A113" && powers.dragon>0);}
         public function get mounted():Boolean {
             return isGun && (item.alt=="bayonet" || item.alt=="butt");
         }
@@ -65,19 +102,22 @@ package dust {
         public function disarm():void {
             // A held mount must never turn into a free heavy knife hit or claw after a switch.
             suppressRight=ctl.held[2] && !ctl.taps[2];
-            mountedHeld=false;
+            mountedHeld=cocked=false;if (pair) pair.clear();
+            if (arming) {arming=false;heat=0;}
             bufferKey=0;attackBuffer=0;
         }
         public function get keyName():String {return me.infected ? (beam ? "双束射线" : me.alpha ? "母体利爪" : "变异利爪") : item.name;}
         public function reset(newRound:Boolean):void {
+            if (!newRound && code && saved[kit[0]]) remember();
             if (newRound) {saved={};locks={};shotGate={};thrown=false;projectiles.length=0;stamp=0;battery=16;}
-            charge=haste=freeAmmo=rush=0;beam=false;spin=0;
+            powers.reset(newRound);haste=freeAmmo=0;beam=false;spin=0;
             prev=1;slot=0;kit=me.hero ? ["E004","E007"] : m.cfg.kit.concat();
-            if (me.infected) {code="";item=s={};slot=2;cancel();return;}
+            if (me.infected) {code="";item=s={};slot=2;cancel();pair=null;return;}
             if (!me.hero) pouch(newRound);
             select(0,true);
         }
         private function pouch(fresh:Boolean):void {
+            moon=WeaponSkills.pieces(kit);
             gold=m.bank.pieces(kit)>=2;
             goldMags=m.bank.magazines(m.cfg.bags);
             for (var k:int=0;k<2;k++) {
@@ -88,55 +128,67 @@ package dust {
                 var cellFeed:Boolean=w.effect=="cell";
                 var baseClip:int=w.stock+(cellFeed?200:0),baseStore:int=cellFeed?0:w.reserve+w.stock*extra;
                 var unit:int=cellFeed?100:w.stock;
+                var lunar:Boolean=moon>=2 && WeaponSkills.moonItem(id);
                 maxima[k]=baseClip+(cellFeed?unit*goldMags:0);
-                full[k]=baseStore+(cellFeed?0:unit*goldMags);
-                if (fresh || !saved[id]) saved[id]={clip:baseClip,store:baseStore,bonus:[unit,unit,unit,unit]};
+                full[k]=baseStore+(cellFeed?0:unit*(goldMags+(lunar?1:0)));
+                if (fresh || !saved[id]) saved[id]={clip:baseClip,store:baseStore,bonus:[unit,unit,unit,unit,unit],
+                    aux:w.attachment ? int(w.attachment.stock) : 0,ready:0};
                 var ledger:Object=saved[id];
                 mag[k]=ledger.clip;reserve[k]=ledger.store;
+                if (lunar) reserve[k]+=ledger.bonus[4];
                 for (var j:int=0;j<goldMags;j++) {
                     if (cellFeed) mag[k]+=ledger.bonus[j];
                     else reserve[k]+=ledger.bonus[j];
                 }
             }
-            aux=m.bank.items[kit[0]].alt=="scatter" ? 4 : 5;
         }
-        public function bagChange():void {
-            if (me.infected || me.hero) return;
-            // The menu already replaced cfg.bags. Save the old loadout using
+        private function remember():void {
+            // The menu may have replaced cfg.bags. Save the old loadout using
             // its own magazine count, keeping detached rounds per weapon.
             for (var i:int=0;i<2;i++) {
                 var w:Object=m.bank.items[kit[i]].stats,entry:Object=saved[kit[i]];
                 var pool:Boolean=w.effect=="cell";
                 var unit:int=pool?100:w.stock;
                 var rounds:int=pool?mag[i]:reserve[i],cap:int=pool?maxima[i]:full[i];
-                var filled:Boolean=rounds==cap,base:int=filled?cap-unit*goldMags:pool?entry.clip:entry.store;
+                var lunar:Boolean=moon>=2 && WeaponSkills.moonItem(kit[i]);
+                var filled:Boolean=rounds==cap,base:int=filled ? cap-unit*(goldMags+(lunar?1:0)) : pool?entry.clip:entry.store;
+                if (lunar) {
+                    entry.bonus[4]=Math.min(filled?unit:entry.bonus[4],Math.max(0,rounds-base));
+                    rounds-=entry.bonus[4];
+                }
                 for (var j:int=0;j<goldMags;j++) {
                     entry.bonus[j]=Math.min(filled?unit:entry.bonus[j],Math.max(0,rounds-base));
                     rounds-=entry.bonus[j];
                 }
                 entry.clip=pool?rounds:mag[i];entry.store=pool?0:rounds;
             }
+        }
+        public function bagChange():void {
+            if (me.infected || me.hero) return;
+            remember();
             var active:int=slot;
             kit=m.cfg.kit.concat();pouch(false);
             select(active==3 && thrown ? 0 : active,false);
         }
         public function needAmmo():Boolean {
             return mag[0]<maxima[0] || mag[1]<maxima[1] || reserve[0]<full[0] || reserve[1]<full[1] ||
-                aux<(m.bank.items[kit[0]].alt=="scatter" ? 4 : 5);
+                aux<auxMax;
         }
         public function refill():void {
             if (me.infected || me.hero) return;
             pausedLoad=null;
             for (var i:int=0;i<2;i++) {mag[i]=maxima[i];reserve[i]=full[i];}
-            aux=m.bank.items[kit[0]].alt=="scatter" ? 4 : 5;
+            aux=auxMax;
+            if (pair) pair.sync(mag[slot]);
             if (action=="reload") {action="";attackWait=0;}
         }
         public function cancel():void {
             me.pulse.cancel();disarm();pausedLoad=null;fromReload=false;
-            action="";age=zoom=flash=pause=attackWait=attackBuffer=heat=antic=0;
+            action="";age=zoom=flash=pause=report=tipCue=releasePower=attackWait=attackBuffer=heat=antic=0;
             scopeLevel=0;scopeBlend=focus=0;
-            shotAge=rightAge=leftAge=10;aimed=braced=landed=confirmed=arming=rage=false;
-            selector=false;burst=0;bufferKey=0;chain=0;contact=0;stun=0;
+            shotAge=rightAge=leftAge=10;aimed=braced=landed=confirmed=arming=false;
+            untilRelease=false;flintCue=jam=0;
+            powers.lower();selector=false;burst=0;bufferKey=0;chain=0;contact=0;stun=0;
         }
         public function select(index:int,silent:Boolean=false):void {
             if (me.infected) {
@@ -149,6 +201,15 @@ package dust {
             if (!silent && index==slot && code==kit[index]) return;
             if (slot!=index) prev=slot;
             slot=index;code=kit[index];item=m.bank.items[code];s=item.stats;cancel();
+            pair=null;
+            if (code=="B038" && locks[code]>m.clock) jam=locks[code]-m.clock;
+            if (isGun && saved[code]) {
+                selector=Boolean(saved[code].selector);
+                if (s.effect=="split") {
+                    if (!saved[code].pair) saved[code].pair=new DualFeed(mag[slot]);
+                    pair=saved[code].pair;pair.clear();pair.sync(mag[slot]);
+                }
+            }
             if (silent) return;
             action="draw";duration=Math.max(.16,item.t[0]);drawAt=duration*.61;
             attackWait=duration;
@@ -168,6 +229,13 @@ package dust {
         }
         private function ageEffects(dt:Number):void {
             shotAge+=dt;rightAge+=dt;leftAge+=dt;
+            if (report>0) report=Fighter.afterTick(report,dt);
+            if (tipCue>0) tipCue=Fighter.afterTick(tipCue,dt);
+            if (jam>0) jam=Fighter.afterTick(jam,dt);
+            if (flintCue>0) {
+                flintCue=Fighter.afterTick(flintCue,dt);
+                if (!flintCue) audio.play("bolt_close",.64,.14,.20);
+            }
             flash=Math.max(0,flash-dt*18);
             bloom=Math.max(0,bloom-dt*2.9);
             if (shotAge>.21) chain=0;
@@ -186,7 +254,7 @@ package dust {
             ageEffects(dt);
             if (haste>0) haste-=dt;
             if (freeAmmo>0) freeAmmo=Fighter.afterTick(freeAmmo,dt);
-            if (rush>0) rush-=dt;
+            powers.tick(this,dt);
             if (stun>0) stun-=dt;
             attackWait=Math.max(-.022,attackWait-dt);
             attackBuffer-=dt;
@@ -194,7 +262,13 @@ package dust {
             if (!ctl.held[2] || ctl.taps[2]) suppressRight=false;
             switchKeys();
             if (ctl.taps[70]) skill();
-            if (ctl.taps[82] && isGun && !m.parkour) reload();
+            if (ctl.taps[82] && isGun && !m.parkour) {
+                if (s.charge) {
+                    arming=false;heat=attackBuffer=0;
+                    untilRelease=ctl.held[1];
+                }
+                if (!s.feed || mag[slot]>0) reload();
+            }
             if (!ctl.held[2] || !mounted) mountedHeld=false;
             if (ctl.taps[2] && mounted) mountedHeld=ctl.held[2];
             // Physical edges, independent of the trigger buffer and bolt
@@ -204,8 +278,22 @@ package dust {
                 aimed=scopeLevel>0;
                 audio.play("action",.43,0,.028);
             }
-            if (ctl.taps[1] || ctl.taps[2] && !scoped) {
-                bufferKey=ctl.taps[2] && !scoped ? 2 : 1;
+            var hammer:Boolean=isGun && item.alt=="cock";
+            if (hammer) {
+                if (!ctl.held[2] || ctl.released[2] || action=="reload" || suppressRight) {
+                    cocked=false;
+                    attackBuffer=0;
+                } else if (ctl.taps[2] && !cocked) {
+                    cocked=true;audio.play("clink",.53,.09,.094);
+                }
+                if (ctl.taps[1] && !cocked) m.hint("先按住右键待击，再单击左键",1.1);
+            }
+            if (pair && (ctl.taps[1] || ctl.taps[2])) {
+                var buffer:Number=action=="draw" ? Math.min(.295,duration-age+.03) : .128;
+                pair.press(ctl,m.clock+buffer);
+                if (me.vanish>0) {me.vanish=0;me.protect=0;}
+            } else if (hammer ? ctl.taps[1] && cocked : ctl.taps[1] || ctl.taps[2] && !scoped) {
+                bufferKey=ctl.taps[2] && !scoped && !hammer ? 2 : 1;
                 attackBuffer=action=="draw" ? Math.min(.295,Math.max(.145,duration-age+.03)) : .133;
                 if (mounted && ctl.taps[2]) {
                     if (action=="alt" && duration-age>.12) attackBuffer=0;
@@ -213,6 +301,7 @@ package dust {
                 }
                 if (me.vanish>0) {me.vanish=0;me.protect=0;}
             }
+            if (holdAim()) aimed=ctl.held[2] && !suppressRight && !action;
             var sight:Boolean=aimed && action!="reload";
             zoom+=(Number(sight)-zoom)*(1-Math.exp(-dt*(sight ? 23 : 19)));
             if (zoom<.001) zoom=0;else if (zoom>.999) zoom=1;
@@ -229,20 +318,21 @@ package dust {
                 resumeReload();
                 return;
             }
+            if (isGun && !action && s.feed && mag[slot]<=0) autoFeed();
             var left:Boolean=ctl.held[1],right:Boolean=ctl.held[2] && !suppressRight;
             var pressed:int=attackBuffer>0 ? bufferKey : 0;
-            if (isGun && s.charge) {
-                if (left && action=="") {arming=true;heat=Math.min(1,heat+dt*1.43);}
-                if (ctl.released[1] && arming) {
-                    if (attackWait<=0 && (mag[slot]>0 || infinite)) shoot(false);
-                    arming=false;heat=0;attackBuffer=0;
-                }
-                if (pressed==2 && action=="") {secondary();attackBuffer=0;}
-                if (mag[slot]<=0 && !left && !infinite) reload();
+            if (pair) {
+                if (action || !me.active) return;
+                pair.sync(mag[slot]);
+                var hands:int=pair.pull(m,infinite,Math.max(.045,Number(s.period))*(haste>0?.86:1),suppressRight);
+                if (hands) shoot(false,hands);
+                else if (!infinite && mag[slot]==0 && (left || right || ctl.taps[1] || ctl.taps[2])) reload();
                 return;
             }
-            if (isGun && (item.alt=="warm" || item.alt=="brace" || item.alt=="cock")) {
-                var priming:Boolean=left || right || braced;
+            if (isGun && s.charge) {drawString(dt,left,pressed);return;}
+            if (isGun && (item.alt=="warm" || item.alt=="brace")) {
+                var priming:Boolean=!action && (left || right || braced);
+                if (item.alt=="brace" && (left || pressed==1) && !action) heat=1;
                 heat=Math.max(0,Math.min(1,heat+dt*(priming ? 1.9 : -2.6)));
             }
             if (action=="reload" && s.shell && pressed==1 && mag[slot]>0) {
@@ -253,6 +343,7 @@ package dust {
             }
             if (action || attackWait>.000001 || !me.active) return;
             if (code && locks[code]>m.clock+.000001) return;
+            if (isGun && (s.attachment || s.feed) && shotGate[code]>m.clock+.000001) return;
             if (beam) {
                 if (me.pulse.player(m,dt,left || pressed==1,left)) {
                     flash=1;shotAge=0;attackBuffer=0;
@@ -275,13 +366,48 @@ package dust {
                 grenadeMode=pressed;action="pull";age=0;duration=.32;audio.play("prime",.64);
             } else if (isGun) {
                 if (pressed==2 || wantsMount()) secondary();
-                else if (pressed==1 || burst>0 || left && (!s.single || item.alt=="warm")) {
+                else if (pressed==1 || burst>0 || left && !hammer && !burstMode && (!s.single || item.alt=="warm")) {
+                    if (hammer && !cocked) return;
                     if (item.alt=="warm" && heat<.99) return;
-                    if (mag[slot]>0 || infinite) shoot(false);
+                    if (mag[slot]>0 || infinite || bonusRound) shoot(false);
                     else reload();
                 }
             }
             if (pressed) attackBuffer=0;
+        }
+        /** Holding a bow or sling builds tension only when its previous shot
+         * has recovered. A complete tap in one low-rate frame still fires. */
+        private function drawString(dt:Number,left:Boolean,pressed:int):void {
+            if (untilRelease) {
+                if (!left) untilRelease=false;
+                attackBuffer=0;
+                return;
+            }
+            if (action || !me.active) return;
+            if (pressed==2 || ctl.taps[2]) {
+                secondary();
+                attackBuffer=0;
+            }
+            if (attackWait>.000001 || s.feed && shotGate[code]>m.clock+.000001) return;
+            if (mag[slot]<=0 && !infinite) {reload();return;}
+            if (!arming && (left || ctl.taps[1] || pressed==1)) {
+                arming=true;tipCue=attackBuffer=0;
+                audio.play(s.effect=="stone" ? "elastic" : s.effect=="snow" ? "pump" : "strap",.28,-.03,.14);
+            }
+            if (arming && left) {
+                var before:Number=heat;
+                heat=Math.min(1,heat+dt/(slot==0?1.30:.89));
+                if (heat>.99999) heat=1;
+                if (heat==1 && before<1) audio.play("clink",.31,.03,.10);
+            }
+            if (arming && (ctl.released[1] || !left && (ctl.taps[1] || pressed==1))) {
+                releasePower=heat;
+                shoot(false);
+                arming=false;heat=0;attackBuffer=0;
+            } else if (!left) {
+                // Losing focus clears both pressed buttons without firing.
+                arming=false;heat=0;
+            }
         }
         private function wantsMount():Boolean {
             return mounted && me.active && (repeatHeld || (attackBuffer>0 && bufferKey==2));
@@ -318,11 +444,11 @@ package dust {
                 }
             } else if (action=="reload") {
                 if (!mechanism && age>=reloadAt) {
-                    mechanism=true;audio.play(s.shell ? "shell_seat" : "mag_seat",.73);
+                    mechanism=true;audio.play(s.shell ? "shell_seat" : s.feed=="singleCycle"?"round_seat":"mag_seat",.73);
                 }
                 if (!swish && age>=rackAt) {swish=true;audio.play(s.shell?"pump":"bolt_close",.51);}
             } else if (action=="throw" && !confirmed && age>=contact) {
-                confirmed=true;thrown=!m.console.ammo;launch(false);
+                confirmed=true;thrown=!m.console.ammo;toss();
             }
             if (age+.000001<duration || action=="pull") return;
             var last:String=action;
@@ -330,16 +456,50 @@ package dust {
             if (last=="reload") {
                 var n:int=Math.min(reserve[slot],maxima[slot]-mag[slot]);
                 if (s.shell) n=Math.min(1,n);
-                mag[slot]+=n;reserve[slot]-=n;
+                topUp(n);
                 if (s.shell && !ctl.held[1] && mag[slot]<maxima[slot] && reserve[slot]>0) reload(true);
             } else if (last=="throw") select(prev<3 ? prev : 0);
         }
+        // Tube-fed snowballs roll directly into the empty chamber. The
+        // five-shot flintlock indexes during a single two-second cycle,
+        // even when the player has stowed it and brought it back out.
+        public function get cycleLeft():Number {
+            return isGun && s.feed=="singleCycle" ? Math.max(0,Number(shotGate[code] || 0)-m.clock) : 0;
+        }
+        private function topUp(count:int):void {
+            if (count<=0) return;
+            if (mag[slot]==0 && s.first_empty) saved[code].usedFast=true;
+            if (pair) pair.load(count);
+            mag[slot]+=count;reserve[slot]-=count;
+        }
+        private function autoFeed():Boolean {
+            if (!isGun || !s.feed) return false;
+            if (mag[slot]>0 || infinite) return s.feed=="stream";
+            if (reserve[slot]<=0) return true;
+            var wait:Number=cycleLeft;
+            if (wait>.000001) {
+                duration=Number(s.period);
+                action="reload";age=duration-wait;attackWait=wait;
+                reloadAt=duration*.56;rackAt=duration*.92;
+                mechanism=age>=reloadAt;swish=age>=rackAt;
+                aimed=false;
+            } else {
+                topUp(Math.min(maxima[slot],reserve[slot]));
+                audio.play("round_seat",.51,-.05,.15);
+            }
+            return true;
+        }
+        private function holdAim():Boolean {
+            return isGun && s.sight=="optic" && !item.alt;
+        }
         public function reload(nextShell:Boolean=false):void {
-            if (!isGun || action || mag[slot]>=maxima[slot] || reserve[slot]<=0) return;
-            aimed=scopeLevel>0;burst=0;arming=false;heat=0;
+            if (!isGun || action || report>0 || mag[slot]>=maxima[slot] || reserve[slot]<=0) return;
+            if (s.feed && autoFeed()) return;
+            aimed=scopeLevel>0;burst=0;arming=cocked=false;heat=tipCue=0;powers.lower();
             action="reload";age=0;shotAge=rightAge=leftAge=10;
-            duration=Math.max(.48,Number(s.reload));
+            duration=code=="B032" && burstMode ? 2 : Math.max(.48,Number(s.reload));
             if (s.shell) duration=Math.max(.31,duration/maxima[slot])+(nextShell ? 0 : .185);
+            if (s.first_empty && !mag[slot] && !saved[code].usedFast) duration*=Number(s.first_empty);
             duration*=haste>0 ? .72 : 1;
             attackWait=duration;
             firstShell=!nextShell;
@@ -348,7 +508,7 @@ package dust {
             if (!nextShell) audio.play("unlatch",.68);
         }
         private function swing(strong:Boolean):void {
-            fromReload=false;
+            fromReload=false;powers.lower();
             heavy=strong;landed=confirmed=swish=false;pause=0;age=0;
             aimed=false;shotAge=rightAge=leftAge=10;
             if (me.infected) {
@@ -373,27 +533,43 @@ package dust {
             switch (item.alt) {
                 case "butt":case "bayonet":case "fang":case "saber":swing(true);return;
                 case "launcher":case "scatter":
-                    if (aux>0) {
-                        if (!m.console.ammo) aux--;
-                        if (item.alt=="launcher") {launch(true);attackWait=.76;audio.play("cannon",.8);}
-                        else shoot(true);
-                    } else m.hint("下挂弹药已耗尽");
+                    if (auxRest>.000001) return;
+                    if (aux<=0 && !infinite) {
+                        audio.play("clink",.52);
+                        m.hint("下挂弹药已耗尽    寻找补给箱",1.15);return;
+                    }
+                    if (!infinite) aux--;
+                    saved[code].ready=m.clock+Number(s.attachment.interval);
+                    report=.38;
+                    shoot(true);
                     return;
                 case "warm":case "cock":return;
                 case "brace":
-                    braced=!braced;audio.play("bolt_close",.81);m.hint(braced ? "架枪    稳定性提高" : "解除架枪");return;
+                    if (!braced && !me.body.plant()) {m.hint("落地后才能架枪");return;}
+                    braced=!braced;audio.play("bolt_close",.81);m.hint(braced ? "架枪    右键收起支架" : "解除架枪");return;
                 case "selector":case "arrowhead":
-                    selector=!selector;audio.play("action",.64);
-                    m.hint(item.alt=="selector" ? selector ? "三连发" : "常规射击" : selector ? "冰霜箭" : "普通箭");return;
-                case "rush":if (me.cool<=0) {rush=2.5;me.cool=11;audio.play("surge",.56);}return;
-                case "rage":rage=!rage;m.hint(rage ? "暴怒弹" : "常规射击");return;
+                    if (burst>0) return;
+                    selector=!selector;if (saved[code]) saved[code].selector=selector;
+                    if (item.alt=="arrowhead") {
+                        if (!arming) tipCue=.56;
+                        audio.play("clink",.60,.09);
+                        m.hint(selector?"冰霜箭    命中减速":"锥头箭    满弓穿透",.91);
+                    } else {
+                        audio.play("action",.64);
+                        m.hint(selector ? "三连发" : s.single ? "单发" : "连续射击");
+                    }
+                    return;
+                case "rush":case "rage":powers.right(this);return;
             }
+            if (holdAim()) return;
             if (s.sight!="hip" && s.sight!="dual") {
                 aimed=!aimed;audio.play("action",.43);
             }
         }
         private function skill():void {
-            if (me.cool>0 || me.hero) return;
+            if (me.hero) return;
+            if (isGun && item.ability) {powers.activate(this);return;}
+            if (me.cool>0) return;
             if (me.infected) {
                 if (!me.rush(m.cfg)) return;
                 audio.play("roar",.71);m.hint(me.alpha ? "母体护盾    减伤 50%" : "加速    持续 3 秒    冷却 30 秒");
@@ -410,112 +586,68 @@ package dust {
                 }
                 return;
             }
-            if (item.ability) {
-                if (code!="A113" && charge<1) {m.hint("持续命中目标蓄能");return;}
-                if (code=="A113") freeAmmo=8;
-                else if (code=="A097") freeAmmo=4.5;
-                else if (code=="A120") {
-                    for each (var f:Fighter in m.units)
-                        if (f.infected && f.active && Match.distance(me.body,f.body)<10 && m.canSee(me.body,f.body))
-                            m.damage(me,f,1150,false,false,"能量风暴");
-                    m.bursts.push({time:m.clock,x:me.body.x,y:me.body.chestY,z:me.body.z,type:"storm"});
-                }
-                charge=0;me.cool=18;m.hint(item.ability+"    已激活");audio.play("surge",.77);
-            } else {
-                me.hp=Math.min(me.maxHP,me.hp+45);haste=freeAmmo=5.5;me.cool=22;
-                audio.play("heal",.67);m.hint("战斗强化    5.5 秒内射击不耗弹");
-            }
+            me.hp=Math.min(me.maxHP,me.hp+45);haste=freeAmmo=5.5;me.cool=22;
+            audio.play("heal",.67);m.hint("战斗强化    5.5 秒内射击不耗弹");
         }
-        private function shoot(secondaryShot:Boolean):void {
+        private function shoot(secondaryShot:Boolean,hands:int=0):void {
             if (arming && heat<.07) heat=.07;
-            if (selector && item.alt=="selector" && !burst) burst=3;
+            if (burstMode && !burst) burst=3;
             if (burst>0) burst--;
             if (mag[slot]<=1 && !infinite) burst=0;
-            if (!secondaryShot && !infinite) mag[slot]--;
-            side=item.dual ? -side : 1;
-            if (side==1) rightAge=0;else leftAge=0;
+            var rounds:int=hands==3?2:1;
+            if (!secondaryShot && !infinite && !bonusRound) mag[slot]-=rounds;
+            if (code=="B038" && m.rand()<.06) {
+                jam=attackWait=.92;locks[code]=m.clock+jam;
+                audio.play("clink",.79,.15);
+                m.hint("铁管左轮    卡壳",.91);
+                return;
+            }
+            if (s.feed=="singleCycle") flintCue=.45;
+            powers.fired(this);
+            side=hands ? (hands==3?0:hands==1?-1:1) : item.dual ? (side>=0?-1:1) : 1;
+            if (side>=0) rightAge=0;
+            if (side<=0) leftAge=0;
             shotAge=0;chain++;flash=1;
             bloom=Math.min(1,bloom+(braced?.044:.16));
-            var pellets:int=secondaryShot?5:Math.max(1,int(s.pellets));
-            for (var i:int=0;i<pellets;i++) ray(i,secondaryShot);
+            var launcher:Boolean=secondaryShot && item.alt=="launcher";
+            if (launcher || s.effect=="arrow" || s.effect=="stone" || s.effect=="snow") {
+                projectiles.push(new Missile(this,launcher));
+            } else Ballistics.group(this,secondaryShot,hands==3);
+            var enhanced:Boolean=powers.shot!="";
+            powers.shot="";
             if (code=="A117") focus=0;
+            if (item.alt=="arrowhead") tipCue=0;
             var high:Boolean=s.sight=="scope";
-            var gain:Number=braced?.36:1;
+            var gain:Number=secondaryShot ? 1.92 : enhanced ? 1.39 : braced?.36:hands==3?1.43:1;
             m.cam.fire(Number(s.kick)*gain,chain,side,high);
             var rest:Number=Math.max(.045,Number(s.period));
-            if (secondaryShot) rest=.64;
-            if (selector && item.alt=="selector") rest=burst>0?.069:.268;
+            if (secondaryShot) rest=launcher ? .817 : .647;
+            if (burstMode) {
+                rest=burst>0 ? rest*.632 : .173;
+                if (code=="B032") rest=burst>0 ? .07 : .36;
+            }
             if (m.clock-lastShot>.28) attackWait=0;
-            attackWait+=rest*(haste>0?.86:1);
-            if (mounted) shotGate[code]=m.clock+attackWait;
+            if (secondaryShot || s.feed=="singleCycle") attackWait=rest;
+            else if (hands) attackWait=Math.max(0,Math.min(pair.leftReady,pair.rightReady)-m.clock);
+            else attackWait+=rest*(haste>0?.86:1);
+            if (mounted || secondaryShot || s.feed) shotGate[code]=m.clock+attackWait;
             lastShot=m.clock;
-            var soundKey:String=high ? "sniper" : item.family=="霰弹" || secondaryShot ? "buck" :
+            if (secondaryShot) {
+                if (launcher) {
+                    audio.play("cannon",.82,.07);
+                    audio.play("clink",.57,.19);
+                } else audio.play("buck",.827,.07);
+                return;
+            }
+            var soundKey:String=s.effect=="stone" ? "elastic" : s.effect=="snow" ? "pump" :
+                s.effect=="arrow" ? "string" : high ? "sniper" : item.family=="霰弹" ? "buck" :
                 item.family=="机枪" ? "belt" : slot==1 ? "pistol" : item.family=="冲锋" ? "smg" :
                 item.family=="弩箭" ? "string" : item.form=="ak" ? "carbine" : "rifle";
             if (item.desc && item.desc.indexOf("消声")>=0) soundKey="suppressed";
-            audio.play(soundKey,high?.84:.69,side<0?-.085:.032);
-        }
-/** Hit volumes are intersected on the original sightline. Recoil is
-         * applied after testing the outgoing round, and never moves a victim. */
-        private function ray(pellet:int,under:Boolean=false):void {
-            var p:Motor=me.body;
-            var x:Number=p.x,z:Number=p.z;
-            var y:Number=p.eyeY;
-            var spread:Number=Number(s.jitter)*(.38+bloom*1.4+(p.grounded?0:.83))*(1-zoom*.84)*(braced?.35:1);
-            var yaw:Number=m.cam.aimYaw+(m.rand()-m.rand())*spread;
-            var pitch:Number=m.cam.aimPitch+(m.rand()-m.rand())*spread;
-            var dx:Number=-Math.sin(yaw)*Math.cos(pitch),dy:Number=Math.sin(pitch),dz:Number=-Math.cos(yaw)*Math.cos(pitch);
-            var end:Number=m.world.raycast(x,y,z,dx,dy,dz,126);
-            var best:Number=end,victim:Fighter=null,head:Boolean=false,feet:Boolean=false;
-            var candidates:Array=[];
-            var through:Boolean=code=="A117" && zoom>.88;
-            for each (var b:Fighter in m.units) {
-                if (!b.active || b.infected==me.infected || b.protect>0) continue;
-                var q:Motor=b.body;
-                var rx:Number=q.x-x,rz:Number=q.z-z;
-                var t:Number=(rx*dx+rz*dz)/Math.max(.001,dx*dx+dz*dz);
-                if (t<0 || t>end+.15 || !through && t>best+.4) continue;
-                var cy:Number=y+dy*t-q.y;
-                if (cy<-.04 || cy>q.height+.19) continue;
-                var gap:Number=(rx-t*dx)*(rx-t*dx)+(rz-t*dz)*(rz-t*dz);
-                var r:Number=cy>q.height-.26?.248:cy<.68?.301:.392;
-                r*=b.alpha?1.17:1.;
-                if (gap>r*r) continue;
-                var near:Number=t-Math.sqrt(Math.max(0,r*r-gap));
-                if (near>=end) continue;
-                if (through) candidates.push({t:near,b:b,head:cy>=q.height-.31,feet:cy<.65});
-                if (near<best) {best=near;victim=b;head=cy>=q.height-.31;feet=cy<.65;}
-            }
-            if (victim) {
-                if (through) {
-                    candidates.sortOn("t",Array.NUMERIC);
-                    for (var c:int=0;c<Math.min(4,candidates.length);c++) {
-                        var info:Object=candidates[c];
-                        ball(info.b,info.head,info.feet,under,1-.14*c);
-                    }
-                } else ball(victim,head,feet,under,1);
-            }
-            if (pellet==0 && best<120) m.bursts.push({x:x+dx*best,y:y+dy*best,z:z+dz*best,time:m.clock,
-                type:victim ? "hit" : "stone",side:side});
-        }
-        private function ball(victim:Fighter,head:Boolean,feet:Boolean,under:Boolean,energy:Number):void {
-            var power:Number=Number(s.damage);
-            if (item.impact && item.impact.base) {
-                var area:int=head?1:feet?2:0;
-                var zones:Object=item.impact;
-                power=zones.base[area];
-                var fraction:Number=code=="A117" ? focus : s.charge ? heat : 0;
-                if (zones.full) power+=(zones.full[area]-power)*fraction;
-                // The archive records a complete shell. Each ray carries
-                // only its pellet's share of that total.
-                power/=Math.max(1,int(s.pellets));
-            }
-            if (under) power=81*(head ? 2.8 : 1);
-            if (code=="A097" && freeAmmo>0) power*=1.65;
-            if (rage && charge>=1) {power*=3;charge=0;}
-            if (m.damage(me,victim,power*energy,false,head,item.name)) {
-                if (selector && item.alt=="arrowhead") {victim.slow=1.5;victim.slowFactor=.30;}
-            }
+            if (hands==3) {
+                audio.play(soundKey,.51,-.31,0);
+                audio.play(soundKey,.51,.31,0);
+            } else audio.play(soundKey,high?.84:.69,hands?.28*side:side<0?-.085:.032);
         }
         private function hitMelee():void {
             var p:Motor=me.body;
@@ -552,7 +684,7 @@ package dust {
                     amount=item.impact[key][t.head?1:0];
                 else if (t.head) amount*=3.30;
                 if (!(amount>0)) amount=knife ? 470 : 485;
-                if (m.damage(me,b,amount,true,t.head,isBayonet && t.head ? "刺刀爆头" : knife ? item.name : item.action)) {
+                if (m.damage(me,b,amount,true,t.head,isBayonet && t.head ? "刺刀爆头" : knife ? item.name : item.action,code)) {
                     landed=true;
                     if (code=="C032" || s.effect=="slow") {b.slow=.6;b.slowFactor=.36;}
                     if (s.effect=="heal") me.hp=Math.min(me.maxHP,me.hp+130);
@@ -578,35 +710,32 @@ package dust {
             }
             if (m.autoTest) trace("CONTACT",code,action,contact,age,landed,m.hitKill,m.clock);
         }
-        private function launch(mounted:Boolean):void {
+        private function toss():void {
             var p:Motor=me.body;
-            var u:Number=m.cam.aimYaw,v:Number=m.cam.aimPitch+(mounted?.04:.14);
-            var speed:Number=mounted?28:grenadeMode==1?17.48:8.85;
+            var u:Number=m.cam.aimYaw,v:Number=m.cam.aimPitch+.14;
+            var speed:Number=grenadeMode==1?17.48:8.85;
             var dx:Number=-Math.sin(u)*Math.cos(v),dy:Number=Math.sin(v),dz:Number=-Math.cos(u)*Math.cos(v);
-            projectiles.push({x:p.x,y:p.eyeY-.12,z:p.z,vx:dx*speed+p.vx*.57,vy:dy*speed+(mounted?0:1.7),vz:dz*speed+p.vz*.57,
-                power:mounted?510:s.damage,radius:mounted?9:s.radius,ttl:mounted?2.8:s.fuse,id:code,name:item.name,
-                type:mounted?"blast":s.effect,mounted:mounted,twice:code=="D011"});
+            projectiles.push({x:p.x,y:p.eyeY-.12,z:p.z,vx:dx*speed+p.vx*.57,vy:dy*speed+1.7,vz:dz*speed+p.vz*.57,
+                power:s.damage,radius:s.radius,ttl:s.fuse,id:code,name:item.name,
+                type:s.effect,twice:code=="D011"});
             audio.play("throw",.67);
         }
         public function flights(dt:Number):void {
             for (var i:int=projectiles.length-1;i>=0;i--) {
                 var p:Object=projectiles[i];
-                p.ttl-=dt;p.vy-=(p.mounted?7:16)*dt;
+                if (p is Missile) {
+                    if (!Missile(p).step(m,dt)) projectiles.splice(i,1);
+                    continue;
+                }
+                p.ttl-=dt;p.vy-=16*dt;
                 var r:Number=Math.sqrt(p.vx*p.vx+p.vy*p.vy+p.vz*p.vz);
                 var d:Number=m.world.raycast(p.x,p.y,p.z,p.vx,p.vy,p.vz,r*dt+.064);
                 if (d<r*dt+.064) {
-                    if (p.mounted) p.ttl=0;
-                    else {
-                        var ground:Number=m.world.ground(p.x,p.y+.17,p.z);
-                        if (p.y-ground<.26 && p.vy<0) {p.vy*=-.42;p.y=ground+.09;p.vx*=.69;p.vz*=.69;}
-                        else {p.vx*=-.55;p.vz*=-.55;p.vy*=.7;}
-                        if (r>2.4) audio.play("clink",.3,0,.09);
-                    }
+                    var ground:Number=m.world.ground(p.x,p.y+.17,p.z);
+                    if (p.y-ground<.26 && p.vy<0) {p.vy*=-.42;p.y=ground+.09;p.vx*=.69;p.vz*=.69;}
+                    else {p.vx*=-.55;p.vz*=-.55;p.vy*=.7;}
+                    if (r>2.4) audio.play("clink",.3,0,.09);
                 } else {p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;}
-                if (p.mounted) for each (var u:Fighter in m.units) if (u.active && u.infected) {
-                    var dx:Number=p.x-u.body.x,dz:Number=p.z-u.body.z;
-                    if (dx*dx+dz*dz<.29 && Math.abs(p.y-u.body.chestY)<.91) p.ttl=0;
-                }
                 if (p.ttl<=0) {
                     explode(p);
                     if (p.twice) {p.twice=false;p.ttl=.42;p.vy=4;p.vx+=3;}
@@ -622,7 +751,7 @@ package dust {
                 var dx:Number=q.x-p.x,dy:Number=q.chestY-p.y,dz:Number=q.z-p.z;
                 var d:Number=Math.sqrt(dx*dx+dy*dy+dz*dz);
                 if (d>p.radius || m.world.raycast(p.x,p.y,p.z,dx,dy,dz,d)<d-.2) continue;
-                m.damage(me,u,p.power*(1-.79*d/p.radius),false,false,p.name);
+                m.damage(me,u,p.power*(1-.79*d/p.radius),false,false,p.name,p.id);
                 if (p.id=="D016" || p.type=="flash" || p.type=="daze") {
                     u.slow=2.58;u.slowFactor=.30;u.rest=Math.max(u.rest,1.55);
                 }

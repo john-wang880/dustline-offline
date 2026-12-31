@@ -343,9 +343,10 @@ package dust {
             if (me.vanish>0) speed*=1.25;
             if (arms.zoom>0) speed*=1-.27*arms.zoom;
             if (arms.rush>0) speed*=1.4;
-            if (arms.braced) speed=0;
+            if (arms.braced && (!p.grounded || p.climbing)) arms.braced=false;
+            if (arms.braced) {speed=0;f=s=0;}
             var sn:Number=Math.sin(cam.yaw),cs:Number=Math.cos(cam.yaw);
-            p.step(dt,cs*s-sn*f,-sn*s-cs*f,speed,key[32]||controls.taps[32],key[17]||key[67]);
+            p.step(dt,cs*s-sn*f,-sn*s-cs*f,speed,!arms.braced && (key[32]||controls.taps[32]),key[17]||key[67]);
             if (p.launched) {audio.play("jump",.48);if (parkour) attempts++;}
             if (p.landed && p.landSpeed>2.1) {
                 audio.play(p.footfall,.35+.3*Math.min(1,p.landSpeed/9));stepLength=0;
@@ -516,14 +517,15 @@ package dust {
                          time:clock,side:((particleSeed++%5)-2)*13});
             if (!kill) audio.play(head ? "critical" : "hit",head ? .72 : .44,0,.044);
         }
-        public function damage(a:Fighter,b:Fighter,power:Number,cut:Boolean,head:Boolean,label:String):Boolean {
+        public function damage(a:Fighter,b:Fighter,power:Number,cut:Boolean,head:Boolean,label:String,weapon:String="",direct:Boolean=true):Boolean {
             if (!a.active || a.infected || !b.active || !b.infected || b.protect>0 || power<=0) return false;
             if (b==me && console.god) return false;
+            if (a==me && weapon) power*=arms.powers.moonScale(weapon,arms.moon,clock);
             power*=strength*.01;
             var amount:int=Math.min(b.hp,Math.max(1,Math.round(power*(b.guarded?.5:1))));
             b.hp-=amount;b.hit=1;
             // Hits lower locomotion speed. Neither positions nor velocities receive an impulse.
-            if (!cut) {
+            if (!cut && (direct || weapon!="A121")) {
                 // Refresh one bounded penalty. Do not overwrite a stronger
                 // ice effect with a rifle hit or compound individual pellets.
                 var impactStrength:Number=Math.min(1,Math.max(0,(amount-48)/320));
@@ -536,7 +538,7 @@ package dust {
             if (b==me) hurtBy(a);
             if (a==me) {
                 markHit(b,amount,head,b.hp<=0);
-                arms.charge=Math.min(1,arms.charge+amount/3200);
+                arms.powers.landed(arms,weapon,head,b.hp<=0,direct);
                 if (me.hero && arms.slot==0) me.hp=Math.min(me.maxHP,me.hp+175);
             }
             if (b.hp<=0) {
@@ -548,7 +550,6 @@ package dust {
                 recordEvent(a,b,label,cut,head,false);
                 if (a==me) {
                     if (a.hero) a.hp=Math.min(a.maxHP,a.hp+540);
-                    if (head && arms.code=="A120") arms.mag[0]=Math.min(arms.maxima[0],arms.mag[0]+2);
                     if (!cut) audio.play(head ? "headshot" : "kill",.76);
                 }
             }

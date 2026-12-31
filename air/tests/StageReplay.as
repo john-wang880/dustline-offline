@@ -28,6 +28,9 @@ package {
             cfg.mode=clip=="outbreak" || clip=="pulse" || clip=="evade"?0:1;
             cfg.starters=clip=="outbreak"?6:1;
             cfg.bags[0]=["A033","B006","C003","D009"];
+            if (options.primary) cfg.bags[0][0]=String(options.primary);
+            else if (clip=="dual") cfg.bags[0][0]="A086";
+            if (options.secondary) cfg.bags[0][1]=String(options.secondary);
             cfg.checkRules();
             total=options.frames?int(options.frames):clip=="outbreak"?135:216;
             step=options.hz=="60"?1:2;
@@ -57,7 +60,7 @@ package {
             // First clip runs a live round without touching any actor. Other
             // clips use fixed marks and no other AI, with regular starting HP.
             m.autoTest=clip!="outbreak";
-            var warm:int=clip=="outbreak"?777:904;
+            var warm:int=clip=="outbreak"?777:clip=="cast"?1525:904;
             for (var k:int=0;k<warm;k++) m.step(dt);
             if (m.autoTest) {
                 var a:Array=level.gallery.length?level.gallery[0]:level.start[0];
@@ -73,9 +76,9 @@ package {
                 m.cam.reset(0);m.cam.pitch=-.031;
                 rival.body.reset(a[0],a[1]+.018,a[2]+.09);
                 rival.yaw=Math.PI;
-                if (clip=="pulse" || clip=="evade") {
+                if (clip=="pulse" || clip=="evade" || clip=="dual" || options.range) {
                     var aim:Motor=rival.body;
-                    var test:Number=aim.z-6;
+                    var test:Number=aim.z-(options.range ? Number(options.range) : 6);
                     if (m.world.ground(aim.x,aim.y+.16,test)>-1) {
                         aim.reset(aim.x,aim.y+.018,test);
                     }
@@ -104,6 +107,30 @@ package {
                 }
                 else if (rival.pulse.charge>0) rival.pulse.bot(m,rival,dt);
                 if (clip=="evade") button(68,t>=138 && t<157);
+            } else if (clip=="optic") {
+                if (options.secondary) button(50,t==1);
+                button(2,t>=39 && t<72 || t>=87 && t<112 || t>=136 && t<147);
+                button(1,t==55 || t==100 || t==157);
+                button(68,t>=20 && t<27);
+            } else if (clip=="cast") {
+                button(70,t==20);button(1,t==65 || t>=110 && t<126);
+            } else if (clip=="skill") {
+                button(1,t==21 || t==43 || t==65 || t==87 ||
+                    t==116 || t==144 || t==174 || t>=263 && t<295);
+                button(70,t==209);
+                button(2,t==211 && (m.arms.code=="A121" || m.arms.code=="A118"));
+            } else if (clip=="archery") {
+                if (options.secondary) button(50,t==1);
+                button(2,!options.secondary && t==21);
+                button(1,t>=59 && t<148 || t>=227 && t<274);
+                button(82,t==303);
+            } else if (clip=="launcher") {
+                button(2,t==22 || t==118);
+                button(1,t>=79 && t<90 || t>=181 && t<205);
+            } else if (clip=="dual") {
+                button(1,t>=20 && t<38 || t>=112 && t<139);
+                button(2,t>=64 && t<82 || t>=112 && t<139);
+                button(82,t==175);
             } else if (clip=="knife") {
                 button(51,t==16);
                 button(2,t>=56 && t<234);
@@ -132,6 +159,15 @@ package {
             level.draw(cam.vp,cam.eye,m.clock,cfg.highDetail);
             actors.draw(cam.vp,m.clock,m.drawItems(),cfg.highDetail,cfg.effects);
             rig.draw(m);c.present();
+            if (clip=="skill" || clip=="cast") trace("POWER",elapsed,m.arms.code,rig.clip,rig.frame,m.arms.charge,
+                m.arms.mag[0],m.arms.bonusRound,m.arms.infinite,m.arms.powers.dragon,m.arms.powers.flash);
+            if (clip=="archery") trace("BOW",elapsed,m.arms.code,rig.clip,rig.frame,
+                m.arms.heat,m.arms.mag[m.arms.slot],m.arms.projectiles.length);
+            if (clip=="launcher") trace("MOUNT",elapsed,m.arms.aux,m.arms.auxRest,m.arms.report,
+                rig.clip,rig.frame,m.arms.projectiles.length,m.arms.mag[0]);
+            if (clip=="dual") trace("TIPS",elapsed,m.arms.pair.left,m.arms.pair.right,
+                hands.leftTip.x,hands.leftTip.y,hands.rightTip.x,hands.rightTip.y,
+                m.arms.leftAge,m.arms.rightAge);
             hud.draw(m,hands);painted=true;
         }
     }

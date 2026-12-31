@@ -5,6 +5,7 @@ python air/tools/arms.py path/to/data
 from pathlib import Path
 from PIL import Image
 from strike import overhead
+from pose_pages import PoseTable
 import argparse, json, struct, sys, re, zlib
 import numpy as np
 
@@ -283,9 +284,10 @@ def main():
     (args.output/"finish.dat").write_bytes(zlib.compress(grain[:512,:,[2,1,0,3]].tobytes(),6))
     manifest=dict(banks=[],weapons={},rigs={})
     banks=[]
+    poses=PoseTable()
     def pack(raw):
-        block=zlib.compress(raw,4)
-        if not banks or len(banks[-1])+len(block)>30_000_000:
+        block=zlib.compress(raw,6)
+        if not banks or len(banks[-1])+len(block)>24_000_000:
             banks.append(bytearray())
             manifest["banks"].append("kit%d.bin"%(len(banks)-1))
         loc=[len(banks)-1,len(banks[-1]),len(block)]
@@ -303,9 +305,12 @@ def main():
             cache[rig],mesh=skeleton(rig,graph['arms'])
             manifest['rigs'][rig]=pack(mesh)
         rec=spec_for(key)
-        rec["block"]=pack(device(key,cache[rig],rec,graph,tracks,meta))
+        raw=device(key,cache[rig],rec,graph,tracks,meta)
+        rec["block"]=pack(poses.encode(rec,raw))
         manifest["weapons"][key]=rec
         if len(manifest["weapons"])%20==0:print(key,sum(map(len,banks)),flush=True)
+    manifest["poses"]=[pack(block) for block in poses.blocks()]
+    print("poses",len(poses.ids),"of",poses.count)
     for file,data in zip(manifest["banks"],banks):
         (args.output/file).write_bytes(data)
     (args.output/"kit.json").write_bytes(encode(manifest))

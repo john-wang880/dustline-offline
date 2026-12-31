@@ -73,7 +73,7 @@ package dust {
             var head:Number=amount*(1-.82*zoom);
             var stride:Number=move*head;
             // Magnification is a ratio of focal lengths, not degrees.
-            var lens:Number=a.scoped ? 2*Lens.DEG*Math.atan(Math.tan(65.3/(2*Lens.DEG))/(4+4*a.scopeBlend)) : 51.4;
+            var lens:Number=a.scoped ? 2*Lens.DEG*Math.atan(Math.tan(65.3/(2*Lens.DEG))/(4+4*a.scopeBlend)) : a.isGun && a.s.sight=="optic" ? 43.1 : 51.4;
             var fov:Number=65.3+zoom*(lens-65.3);
             var torque:Number=0;
             if (a.cutting && a.contact>0) {

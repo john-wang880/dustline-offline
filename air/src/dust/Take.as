@@ -11,18 +11,18 @@ package dust {
         private var mask:Vector.<int>=new Vector.<int>();
         private var first:int=-1,second:int=-1;
         private var anchor:Vector.<Number>,anchorAt:Number=-1;
-        public function Take(ctx:Context3D,bank:Archive,key:String) {
+        public function Take(ctx:Context3D,bank:Archive,key:String,skin:Piece) {
             record=bank.items[key];
             var count:int=record.sections.length;
             stride=8+(39+count)*12;
             v=new Vector.<Number>(stride,true);
-            data=bank.take(record.block);
+            data=bank.motion(record);
             var limit:int=record.frames*stride*4;
             data.position=limit;
             for (var j:int=0;j<count;j++) parts.push(new Piece(ctx,data,false));
             if (data.bytesAvailable) throw new Error("Weapon record length mismatch "+key);
             data.length=limit;
-            arm=new Piece(ctx,bank.take(bank.rigs[record.rig]),true);
+            arm=skin;
             a=new Vector.<Number>(stride,true);b=new Vector.<Number>(stride,true);
             for (var i:int=0;i<stride;i++) {
                 var slot:int=(i-20)/12;
@@ -56,6 +56,31 @@ package dust {
                 first=second=-1;
             }
         }
+        // Add a short rise about the firing wrist. Rotate its skin palette,
+        // rigid slides, barrel and muzzle together. A stationary hand's
+        // matrices are deliberately never touched by the opposite trigger.
+        public function wrist(isLeft:Boolean,amount:Number):void {
+            if (amount<=.00001) return;
+            last=-1;
+            var side:int=isLeft?1:0,base:int=isLeft?5:2;
+            var rad:Number=Number(record.t[3])*amount/Lens.DEG;
+            var c:Number=Math.cos(rad),s:Number=Math.sin(rad);
+            var py:Number=-.12,pz:Number=-.23;
+            var rise:Number=py*(1-c)+pz*s;
+            var back:Number=pz*(1-c)-py*s+Number(record.t[2])*.0016*amount;
+            var y:Number=v[base+1],z:Number=v[base+2];
+            v[base+1]=c*y-s*z+rise;
+            v[base+2]=s*y+c*z+back;
+            for (var k:int=20;k<stride;k+=12) {
+                if (mask[k]!=side) continue;
+                for (var i:int=0;i<4;i++) {
+                    y=v[k+4+i];z=v[k+8+i];
+                    v[k+4+i]=c*y-s*z;
+                    v[k+8+i]=s*y+c*z;
+                }
+                v[k+7]+=rise;v[k+11]+=back;
+            }
+        }
         // Interpolate a frozen reload pose against the mounted move. Deformers
         // and rigid pieces share the same time sample, so neither palm lets go.
         public function blendReload(at:Number,w:Number):void {
@@ -75,7 +100,7 @@ package dust {
             for (i=20;i<stride;i+=12) RigidBlend.mix(v,anchor,i,w);
         }
         public function dispose():void {
-            arm.dispose();
+            arm=null;
             for each (var part:Piece in parts) part.dispose();
         }
     }

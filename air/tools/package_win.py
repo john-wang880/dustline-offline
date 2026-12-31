@@ -7,6 +7,7 @@ import struct
 import zipfile
 import zlib
 from pathlib import Path
+from pose_pages import restore, PALETTE, PAGE
 
 ROOT = Path(__file__).resolve().parents[1]
 # Official Ruffle desktop Windows x64 v0.8.0 release. No installer needed.
@@ -67,11 +68,15 @@ def validate(root):
         i, start, length = where
         require(0<=i<len(banks) and start>=0 and start+length<=len(banks[i]), "bank bounds")
         return zlib.decompress(banks[i][start:start+length])
+    pages = [expand(code) for code in book.get("poses", [])]
+    for i, page in enumerate(pages):
+        require(len(page) % PALETTE == 0 and 0 < len(page) <= PAGE*PALETTE, f"page {i}")
+        require(i == len(pages)-1 or len(page) == PAGE*PALETTE, f"partial page {i}")
     for key, code in book["rigs"].items():
         require(len(expand(code))>8, key)
     for key, item in book["weapons"].items():
         n = item["frames"] * (8+12*(39+len(item["sections"]))) * 4
-        require(item["rig"] in book["rigs"] and len(expand(item["block"])) > n, key)
+        require(item["rig"] in book["rigs"] and len(restore(item, expand(item["block"]), pages)) > n, key)
     counts = [sum(k.startswith(letter) for k in book["weapons"]) for letter in "ABCDE"]
     require(counts == [142,39,40,19,8], str(counts))
     print("Verified 6 levels, weapon groups", counts, "and", len(book["rigs"]), "hand rigs")

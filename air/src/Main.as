@@ -88,7 +88,7 @@ package {
             } else switchTo("lobby");
             startAt=last=getTimer();
             addEventListener(Event.ENTER_FRAME,update);
-            trace("READY","Dustline 0.9.2",bank.ids[0].length,bank.ids[1].length,bank.ids[2].length,bank.ids[3].length);
+            trace("READY","Dustline 0.9.3",bank.ids[0].length,bank.ids[1].length,bank.ids[2].length,bank.ids[3].length);
         }
         private function switchTo(page:String):void {
             if (page=="start") {cfg.save();startGame();return;}

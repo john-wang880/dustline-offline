@@ -13,8 +13,15 @@ package dust {
             v.uploadFromByteArray(b,b.position,0,nv);
             b.position+=nv*stride*4;
             i=c.createIndexBuffer(ni);
+            // This projector accepts raw vertex uploads but silently skips
+            // index-byte draws. Decode two little-endian indices per read.
             indices.length=ni;
-            for (var k:int=0;k<ni;++k) indices[k]=b.readUnsignedShort();
+            for (var k:int=0;k+1<ni;k+=2) {
+                var both:uint=b.readUnsignedInt();
+                indices[k]=both&65535;
+                indices[k+1]=both>>>16;
+            }
+            if (k<ni) indices[k]=b.readUnsignedShort();
             i.uploadFromVector(indices,0,ni);
         }
         public function draw(c:Context3D):void {

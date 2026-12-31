@@ -33,7 +33,10 @@ package dust {
             }
             plateFX.draw(m,h);
             if (a.scoped && a.zoom>.83 && me.active) scope();
-            else if (me.active) aim();
+            else if (me.active) {
+                aim();
+                if (a.code=="A053" || a.code=="B016") beamSight(h);
+            }
             var tagY:Number=motherTag();
             radar();
             timer();
@@ -266,6 +269,23 @@ package dust {
             box(38,680,225*hp/f.maxHP,6,hp<=f.maxHP*.25?RED:col);
             for (var i:int=1;i<10;i++) box(38+22.5*i,680,1,6,BLACK,.52);
             if (f==me && f.active) {
+                if (a.isGun && a.item.ability) {
+                    var stored:Boolean=a.code=="A097" && a.powers.awoken;
+                    var dragon:Number=a.code=="A113" ? a.powers.dragon : 0;
+                    var active:Boolean=stored || dragon>0;
+                    var ready:Boolean=a.charge>=1;
+                    var hue:uint=active || ready ? GOLD : col;
+                    var text:String=stored?"觉醒已装填":dragon>0?"龙威生效":a.item.ability;
+                    var value:String=stored?"1 发":dragon>0?dragon.toFixed(1)+"s":ready?"就绪":int(a.charge*100)+"%";
+                    plate(20,581,184,29,BLACK,.79,6);
+                    box(34,585,22,20,active || ready ? GOLD : EDGE);
+                    label("F",45,587,14,active || ready?BLACK:FROST,"center");
+                    label(text,64,586,14,WHITE,"left",86);
+                    label(value,192,586,14,hue,"right",42);
+                    box(26,608,173,2,EDGE);
+                    box(26,608,173*(stored?1:dragon>0?dragon/8:a.charge),2,hue);
+                    return;
+                }
                 var skill:String=me.infected ? me.alpha?"母体护盾":Settings.STRAINS[m.cfg.strain] :
                     me.hero?"切换刀剑":a.item.ability || (a.haste>0?"无限弹药":"战斗强化");
                 plate(20,581,148,29,BLACK,.75,6);
@@ -282,13 +302,12 @@ package dust {
                     if (me.cool>0) label(Math.ceil(me.cool),154,586,14,GOLD,"right",25);
                     if (me.skill>0 || a.haste>0) box(26,608,137,2,col);
                 }
-                if (!f.infected && !f.hero && a.item.ability) box(27,609,136*a.charge,2,GOLD);
             }
         }
         private function ammo():void {
             if (!me.active) return;
             var col:uint=me.infected?RED:a.item.gold?GOLD:a.item.hero?ORANGE:AQUA;
-            var low:Boolean=!a.infinite && a.isGun && a.mag[a.slot]<=a.maxima[a.slot]*.22;
+            var low:Boolean=!a.infinite && !a.bonusRound && a.isGun && a.mag[a.slot]<=a.maxima[a.slot]*.22;
             var load:Boolean=a.action=="reload" || a.loadPaused;
             poly([984,618,1259,618,1259,696,985,696,966,678],BLACK,.8);
             box(1255,618,4,78,col);box(992,618,263,1,0x9fb8c8,.45);
@@ -296,7 +315,11 @@ package dust {
                 plate(1028,581,224,29,BLACK,.75,7);
                 label("B    背包 "+two(m.cfg.bag+1),1048,586,14,FROST);
                 label("投掷   ×"+(a.thrown?0:1),1244,586,14,a.thrown?MUTED:GOLD,"right");
-                image(Art.icon(a.code),984,633,116,56);
+                if (a.powers.ash>0 && WeaponSkills.moonItem(a.code)) {
+                    plate(1087,548,166,27,BLACK,.77,6);
+                    label("灰烬  +12%     "+a.powers.ash.toFixed(1)+"s",1237,552,14,0xe5b5ff,"right",146);
+                }
+                image(Art.icon(a.code),984,633,a.pair?88:116,56);
             } else {
                 for (var j:int=0;j<3;j++) {
                     var x:Number=998+j*16;
@@ -304,7 +327,20 @@ package dust {
                 }
             }
             label(a.keyName,1238,624,16,col,"right",171);
-            if (a.isGun || a.beam) {
+            if (a.pair && a.isGun) {
+                var half:Number=Math.ceil(a.maxima[a.slot]/2);
+                for (var hand:int=0;hand<2;hand++) {
+                    var n:int=hand ? a.pair.right : a.pair.left;
+                    var edge:int=1077+51*hand;
+                    label(hand?"右":"左",edge,647,12,FROST);
+                    label(a.infinite?"∞":n,edge+45,646,23,a.infinite?GOLD:n?WHITE:RED,"right",33,1,false,0,true);
+                    box(edge,680,44,4,EDGE);
+                    box(edge,680,44*(load?a.loadProgress:a.infinite?1:n/half),4,load?GOLD:n?col:RED);
+                }
+                label("/",1185,649,22,MUTED,"right");
+                label(a.reserve[a.slot],1238,652,17,FROST,"right",50);
+                label(load?"换弹中":"左右键独立",1086,623,12,load?GOLD:FROST,"right",96);
+            } else if (a.isGun || a.beam) {
                 var current:int=a.beam ? int(a.cell) : a.mag[a.slot];
                 var full:int=a.beam ? TwinPulse.CAPACITY : a.reserve[a.slot];
                 label(a.infinite?"∞":String(current),1166,641,35,a.infinite?GOLD:low?RED:WHITE,"right",81,1,false,0,true);
@@ -315,8 +351,12 @@ package dust {
                 box(1091,684,146*w,4,load?GOLD:low?RED:col);
                 if (load) label(a.loadPaused ? "换弹暂停" : "换弹中",1086,623,13,GOLD,"right");
                 else if (a.beam) label("3  切回利爪",1086,623,12,FROST,"right",96);
+                else if (a.jam>0) label("卡壳   "+a.jam.toFixed(1)+"s",1086,623,12,RED,"right",96);
+                else if (a.cycleLeft>.000001) label("复位   "+a.cycleLeft.toFixed(1)+"s",1086,623,12,GOLD,"right",96);
+                else if (a.bonusRound) label(a.code=="A097"?"觉醒  ×1":"暴怒弹  ×"+int(a.charge),1086,623,12,GOLD,"right",96);
                 else if (a.mounted) label(a.repeatHeld?"连续"+a.item.action:"长按右键 · "+a.item.action,1086,623,12,a.repeatHeld?GOLD:FROST,"right",100);
-                else if (!a.beam && a.item.alt) label(a.item.action+(a.item.alt=="launcher"||a.item.alt=="scatter"?"  ×"+a.aux:""),1086,623,12,FROST,"right",93);
+                else if (a.tensing) label(a.heat>=.9999?"满蓄力":("蓄力  "+Math.round(a.heat*100)+"%"),1086,623,12,a.selector?AQUA:GOLD,"right",96);
+                else if (!a.beam && a.item.alt) label(a.secondaryState,1086,623,12,a.cocked||a.braced||a.selector||a.heat>=.99?GOLD:FROST,"right",96);
                 if (low && !load && a.reserve[a.slot]>0 && !m.parkour) label("R   换弹",640,424,16,RED,"center",154,1,true);
             } else {
                 var action:String=a.cutting ? a.heavy?"重击":"轻击" :
@@ -367,13 +407,22 @@ package dust {
                 plate(x,678,14,8,accent,Math.max(0,Math.min(1,fill*15-i)),3);
             }
         }
-private function aim():void {
+        private function aim():void {
             var gap:Number=5+(a.knife||me.infected?2:Math.min(14,a.bloom*12+m.cam.move*3.3+(me.body.grounded?0:4)))*(1-a.zoom);
             var col:uint=me.infected?0xffc36e:0x68ffad;
             for (var i:int=0;i<4;i++) {
                 var dx:Number=i==0?1:i==2?-1:0,dy:Number=i==1?1:i==3?-1:0;
                 line(640+dx*(gap-1),360+dy*(gap-1),640+dx*(gap+10),360+dy*(gap+10),BLACK,3.4,.80);
                 line(640+dx*gap,360+dy*gap,640+dx*(gap+9),360+dy*(gap+9),col,1.7);
+            }
+            if (a.tensing) {
+                var tint:uint=a.selector || a.s.effect=="snow" ? AQUA : GOLD;
+                line(594,393,630,401,BLACK,4.5,.71);
+                line(686,393,650,401,BLACK,4.5,.71);
+                for (var dir:int=-1;dir<=1;dir+=2) {
+                    line(640+dir*46,393,640+dir*(46-36*a.heat),393+8*a.heat,tint,2.55,.96);
+                    if (a.heat>=.9999) line(640+dir*8,402,640,404,tint,2,.91);
+                }
             }
             disk(640,360,1.55,BLACK,.75);disk(640,360,1,WHITE);
             if (m.impact>0) for (i=0;i<4;i++) {
@@ -382,7 +431,60 @@ private function aim():void {
                 line(640+dx*size,360+dy*size,640+dx*(size+9),360+dy*(size+9),m.hitKill?RED:m.hitHead?GOLD:WHITE,3.1,Math.min(1,m.impact*16));
             }
         }
+        private function beamSight(h:Hands):void {
+            if (a.action || a.zoom>.78 || h.muzzle.w<=.08) return;
+            var depth:Number=Ballistics.surface(m);
+            if (depth<.36) return;
+            var strength:Number=Math.max(.34,1-depth*.007);
+            var x:Number=h.muzzle.x+1.6,y:Number=h.muzzle.y+3;
+            var dx:Number=640-x,dy:Number=360-y;
+            if (dx*dx+dy*dy>200) {
+                if (m.cfg.effects) line(x,y,640,360,0xff3019,4.1,strength*.20);
+                line(x,y,640,360,0xff5948,1.25,strength*.81);
+            }
+            var pulse:Number=.97+.03*Math.sin(m.clock*6);
+            if (m.cfg.effects) for (var j:int=4;j>=1;j--) disk(640,360,(4+j*2.5)*pulse,0xff351a,strength*.08);
+            disk(640,360,3.84,0x59120d);
+            disk(640,360,3.05,0xff2b1f);
+            disk(640,360,1.07,0xffdac1);
+        }
+        private function panorama():void {
+            g.lineStyle();
+            g.beginFill(0x03080e,.99);
+            g.drawRect(0,0,1280,720);
+            g.drawRoundRect(134,99,1012,522,258,258);
+            g.endFill();
+            g.lineStyle(12,BLACK,.96);
+            g.drawRoundRect(134,99,1012,522,258,258);
+            g.lineStyle(2,0x4696a8,.8);
+            g.drawRoundRect(143,108,994,504,241,241);
+            g.lineStyle();
+            line(140,360,622,360,BLACK,1.65);
+            line(658,360,1140,360,BLACK,1.65);
+            line(640,102,640,342,BLACK,1.65);
+            line(640,378,640,616,BLACK,1.65);
+            for (var j:int=-15;j<=15;j++) if (j) {
+                var span:Number=j%5==0?10:4;
+                line(640+j*27,360-span,640+j*27,360+span,BLACK,1.86);
+                if (j>-8 && j<8) line(640-span,360+27*j,640+span,360+27*j,BLACK,1.86);
+            }
+            for (var i:int=-1;i<=1;i+=2) {
+                line(640+373*i,360,640+498*i,360,BLACK,7);
+                line(640+373*i,360,640+467*i,360,AQUA,1.6,.88);
+                for (j=-1;j<=1;j+=2) {
+                    line(640+21*i,360+10*j,640+14*i,360+17*j,BLACK,5.1,.82);
+                    line(640+21*i,360+10*j,640+14*i,360+17*j,AQUA,2.14);
+                }
+            }
+            disk(640,360,3.6,BLACK);
+            disk(640,360,2.3,m.impact>0?GOLD:AQUA);
+            plate(674,502,122,29,BLACK,.79,6);
+            label(a.scopeLevel==2?"8×":"4×",704,506,15,AQUA,"center",48);
+            var distance:Number=Ballistics.surface(m);
+            label(distance<0?"—":distance.toFixed(1)+" m",786,506,14,FROST,"right",66);
+        }
         private function scope():void {
+            if (a.code=="A106") {panorama();return;}
             g.lineStyle();g.beginFill(0x010409,.98);g.drawRect(0,0,1280,720);
             g.drawCircle(640,360,337);g.endFill();ring(640,360,334,BLACK,10);
             ring(640,360,325,0x274457,2,.8);

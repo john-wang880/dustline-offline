@@ -9,6 +9,7 @@ import numpy as np
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 from strike import OVERHEAD
+from pose_pages import restore
 
 
 def project(q, angle):
@@ -23,10 +24,13 @@ def project(q, angle):
 
 def inspect(folder, book, key):
     item=book["weapons"][key]
-    bank, start, size=item["block"]
-    with (folder/book["banks"][bank]).open("rb") as src:
-        src.seek(start)
-        blob=zlib.decompress(src.read(size))
+    def take(ref):
+        bank,start,size=ref
+        with (folder/book["banks"][bank]).open("rb") as src:
+            src.seek(start)
+            return zlib.decompress(src.read(size))
+    pages=[take(code) for code in book.get("poses", [])]
+    blob=restore(item, take(item["block"]), pages)
     columns=8+12*(39+len(item["sections"]))
     frames=item["frames"]
     samples=np.frombuffer(blob, "<f4", frames*columns).reshape(frames,columns)

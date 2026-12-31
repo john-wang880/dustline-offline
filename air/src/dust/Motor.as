@@ -68,6 +68,12 @@ package dust {
         // dirX and dirZ are world-space. Full diagonal input is one stride.
         // Events cover the entire caller tick even when a landing and the
         // next takeoff are both inside a single slow display frame.
+        /** Lock a planted support without moving the player's feet. */
+        public function plant():Boolean {
+            if (!grounded || climbing) return false;
+            vx=vz=buffer=0;
+            return true;
+        }
         public function step(dt:Number, dirX:Number, dirZ:Number, speed:Number,
                              jumpHeld:Boolean, tuckHeld:Boolean = false):void {
             launched = landed = blocked = false;

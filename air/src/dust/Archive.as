@@ -94,6 +94,7 @@ package dust {
             if (reading=="kit.json") {
                 var meta:Object=JSON.parse(b.readUTFBytes(b.length));
                 items=meta.weapons;rigs=meta.rigs;banks=meta.banks;
+                poses=meta.poses as Array;pages=[];indices=[];
                 var sorted:Array=[];
                 for (var key:String in items) sorted.push(key);
                 for each (key in sorted.sort()) {
@@ -109,6 +110,35 @@ package dust {
             var b:ByteArray=files[file];
             b.position=0;b.uncompress();b.position=0;b.endian=Endian.LITTLE_ENDIAN;
             delete files[file];return b;
+        }
+        // The compact format stores each exact skin palette only once.
+        // Unpack only the requested take. Eight pages retain at most 1.8 MiB.
+        private var poses:Array;
+        private var pages:Array=[],indices:Array=[];
+        public function motion(record:Object):ByteArray {
+            var src:ByteArray=take(record.block);
+            if (!poses || !poses.length) return src;
+            var out:ByteArray=new ByteArray();
+            out.endian=Endian.LITTLE_ENDIAN;
+            var parts:int=record.sections.length*48,base:int=0;
+            for (var i:int=0;i<record.frames;i++) {
+                src.readBytes(out,base,80);
+                var code:int=src.readUnsignedShort();
+                var page:int=code>>7,slot:int=page&7;
+                if (indices[slot]!==page) {
+                    if (page>=poses.length) throw new Error("Missing palette "+record.id);
+                    pages[slot]=take(poses[page]);
+                    indices[slot]=page;
+                }
+                var data:ByteArray=pages[slot];
+                data.position=(code&127)*1824;
+                data.readBytes(out,base+80,1824);
+                if (parts) src.readBytes(out,base+1904,parts);
+                base+=1904+parts;
+            }
+            src.readBytes(out,base);
+            out.position=0;
+            return out;
         }
         public function take(block:Array):ByteArray {
             var b:ByteArray=files[banks[block[0]]];
