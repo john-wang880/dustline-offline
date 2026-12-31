@@ -285,7 +285,7 @@ class Takes:
         self.detail = Pack()
         self.known = {}
 
-    def bake(self, src, row, *, placement=None, marker=None, styles=None, named=False, anchor=None):
+    def bake(self, src, row, *, placement=None, markers=(), styles=None, named=False, anchor=None):
         arm_ranges = self.lib.skin(src)
         mounts, used = placement if placement is not None else self.lib.mount(src)
         nodes, tracks, blocks, offsets = [], {}, [], {}
@@ -351,14 +351,18 @@ class Takes:
             assert add(anchor) == 49
         mounts = [[part,add(parent),start,ix] for part,parent,start,ix in mounts]
         details, extra_names = [], []
-        if marker is not None:
+        for lane, marker in enumerate(markers):
             # The decorative rings and shards have independent, multi-frame
             # timing. Keep a short light at the actual muzzle for the tracer.
             carrier, flash, tip, pulses, extra = marker
             parent = add(carrier)
-            assert parent == 49
+            assert (lane == 0 and parent == 49) or (lane == 1 and parent > 49)
             scale = np.zeros((src.frames,3),float)
             scale[np.asarray(pulses)-1] = 1.
+            if src.key=='A125':
+                # The bow marker spans three samples around the string release.
+                peak, = pulses
+                scale[peak-2:peak+1] = np.array([[.097229],[.7916565],[.5138855]])
             position = np.array([tip])
             if extra:
                 # The underslung barrel moves with the same grip but has

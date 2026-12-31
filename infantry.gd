@@ -10,6 +10,8 @@ const Roster=preload("res://armory/roster.gd")
 const ShaderRig=preload("res://infantry.gdshader")
 const ROTATE=Basis(Vector3.UP,PI)
 const HIPS=1
+const CHEST=3
+const PATCHES=["F020","F021"]
 const HEAD=6
 const ARM=8
 const WRIST=10
@@ -29,6 +31,9 @@ var _skeleton:Skeleton3D
 var _renderer:MeshInstance3D
 var _material:ShaderMaterial
 var _order
+var _satchel:MeshInstance3D
+var _satchel_code=""
+var _seat:Transform3D
 var _carrier:Node3D
 var _parts={}
 var _flash:MeshInstance3D
@@ -117,6 +122,16 @@ static func _load_actor(code):
 	return actor
 
 
+# Different uniforms already carry water tanks, radios or body armour.
+# Cache the deepest point in the central strip of the upper back once per skin.
+static func _back_depth(actor):
+	if not actor.has("back_depth"):
+		var z=-.15
+		for p in actor.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if absf(p.x)<.1 and absf(p.y-1.27)<.166: z=minf(z,p.z)
+		actor.back_depth=z
+	return actor.back_depth
+
 func setup(variant:int,round_no:int,weapon:String,hero:bool,override_code:String=""):
 	_library()
 	var code=override_code if override_code!="" else pick(variant,round_no,hero)
@@ -136,7 +151,8 @@ func setup(variant:int,round_no:int,weapon:String,hero:bool,override_code:String
 	_air_time=0.
 	_shot=0.
 	_reload=0.
-	if code==identity and item==armament: return
+	var patch=PATCHES[variant-1] if not hero and variant in [1,2] else ""
+	if code==identity and item==armament and patch==_satchel_code: return
 	if _skeleton:
 		_skeleton.hide()
 		_skeleton.queue_free()
@@ -164,6 +180,15 @@ func setup(variant:int,round_no:int,weapon:String,hero:bool,override_code:String
 	_renderer.skeleton=NodePath("..")
 	_renderer.skin=actor.skin
 	_renderer.custom_aabb=AABB(Vector3(-1.2,-.52,-1.1),Vector3(2.4,3.,2.6))
+	_satchel_code=patch
+	_satchel=null
+	if patch!="":
+		# Resolve the socket in the bind frame. The bag follows the sternum
+		# through running and vaulting without adding a target or a collider.
+		_satchel=Bank.instance(_skeleton,Bank.get_model(patch).parts.r_body,Bank.finish(0))
+		_satchel.visibility_range_end=21.
+		_satchel.visibility_range_end_margin=2.
+		_seat=actor.skin.get_bind_pose(CHEST)*Transform3D(ROTATE.scaled(Vector3(.83,.83,.53)),Vector3(0,1.29,_back_depth(actor)-.012))
 	_carrier=Node3D.new()
 	_skeleton.add_child(_carrier)
 	_frame=Issue.frame(item)
@@ -380,6 +405,7 @@ func animate(time:float,move:float,_attack:float,hit:float,_dead:float,is_airbor
 				q=Quaternion(relative.normalized(),bend*compress)*q
 		_apply(i,q,local)
 	_mount(upper)
+	if _satchel: _satchel.transform=_global[CHEST]*_seat
 	for i in _rest.size():
 		_skeleton.set_bone_pose_rotation(i,_poses[i].basis.get_rotation_quaternion())
 	_skeleton.set_bone_pose_position(HIPS,_poses[HIPS].origin)

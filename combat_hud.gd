@@ -201,7 +201,7 @@ static func ability(h,g,y):
 
 static func specialty(h,g,y):
 	var id=g.weapon_id()
-	var mode=Kit.ALT.get(id,"")
+	var mode=g.aux.action(g,id)
 	var a=g.skills
 	var note=""
 	var tone=SUN
@@ -269,6 +269,10 @@ static func specialty(h,g,y):
 			"rush":
 				note="狂热   %.1f 秒"%a.fast if a.fast>0. else "狂热充能   %d%%"%floori(100.*a.energy.get(id,0.)) if not a.ready(id) else "右键   狂热疾跑"
 				tone=FROST if a.fast>0. else DIM if a.fast_wait>0. else SUN
+			"brace":
+				note="已架枪   右键收起" if g.aux.braced else "右键架枪   提高稳定性"
+				gauge=g.aux.settle if g.aux.braced else -1.
+				tone=FROST if g.aux.braced else SUN
 			"warm":
 				note="按住右键预热" if g.spin<g.aux.SPIN_READY else "转速就绪"
 				gauge=g.spin

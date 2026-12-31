@@ -1,4 +1,4 @@
-"""Fit edition II models to the unlocked forms of paired weapons.
+"""Fit edition II models to their unlocked forms.
 
 Keep animated parts in their original index ranges. Only the rune, hub
 and flame layers come from the old upgrades. For joined weapons recover
@@ -59,6 +59,8 @@ def compose(layers, paired, pistol=False):
                 tag = 'r_mag'
             elif '套筒' in label:
                 tag = 'r_bolt'
+        elif label == '嵌线弹匣':
+            tag = 'r_mag'
         groups[tag].extend(chunks)
         points = np.vstack([p[0] for p in chunks])
         box = np.stack((points.min(0),points.max(0)))
@@ -109,3 +111,29 @@ def viper(root, modern, base, output):
         assert len(layers)==num, code
         info,body = compose({**fresh,**layers},True,True)
         output.add(code,info,body)
+
+
+def focus(root, modern, base, output):
+    """Keep the separate slide, focus ring, wings and magazine. Add only
+    the rank decorations. A full charge lights the inlaid strips."""
+    fresh = pieces(modern)
+    assert compose(fresh, False) == base
+    lit = {}
+    for name, chunks in fresh.items():
+        lit[name] = []
+        for v, n, paint, ix in chunks:
+            coat = paint.copy()
+            luminous = coat[:, 5] > 0.
+            coat[luminous, :3] = np.minimum(coat[luminous, :3] * [1.22, 1.10, 1.19], 1.)
+            coat[luminous, 5] *= 1.48
+            lit[name].append((v, n, coat, ix))
+    for rank in range(4):
+        for charged in [False, True]:
+            if not rank and not charged:
+                continue
+            code = 'H002' if not rank else 'H%03d' % ((12 if charged else 9) + rank)
+            original = pieces(Geometry(root/'glb'/(code+'.glb')))
+            additions = {k:v for k,v in original.items() if k.startswith(('特效 · ', '潜能 · '))}
+            assert len(additions) == (0, 1, 2, 4)[rank], code
+            info, body = compose({**(lit if charged else fresh), **additions}, False)
+            output.add(code, info, body)

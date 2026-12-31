@@ -41,8 +41,8 @@ static func window(rules,trigger:String,zone:int,aimed:bool,selector:bool)->int:
 		var priority=0
 		if kind==trigger: priority=8
 		elif trigger=="tap" and kind=="auto": priority=4
-		# Some three-round groups were measured by feathering a full-auto
-		# rifle. Grant its opening group without adding a fire selector.
+		elif kind=="any": priority=2
+		# A three-round selector is distinct from feathering a trigger.
 		elif kind=="burst" and not selector: priority=0
 		else: continue
 		if mask!=7: priority+=2 if mask in [1,2,4] else 1

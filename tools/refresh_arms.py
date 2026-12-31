@@ -22,9 +22,20 @@ ROOT = Path(__file__).resolve().parents[1]
 # Offset in the shoot segment, zero based. The final pulse drives the real
 # single-shot recoil. The viewer retains the full performance, including FX.
 PULSES = {
+    'A001': [3, 5, 8, 10, 12],
+    'A040': [3, 7, 11],
+    'A051': [3, 5, 8, 10, 12],
+    'A061': [3],
+    'A086': [3, 7, 12],
+    'A125': [24],
+    'B003': [3],
+    'B010': [3],
+    'B013': [3, 11],
     'A002': [3, 6, 9, 11],
     'A009': [7],
     'A012': [3, 6, 8, 11],
+    'A091': [7],
+    'A117': [7],
     'A093': [3, 5, 8, 10, 12],
     'A034': [3, 5, 8, 10, 12],
     'A069': [3, 5, 8, 10, 13],
@@ -33,7 +44,8 @@ PULSES = {
     'A120': [3, 5, 8, 10, 12],
     'B036': [3, 8, 13],
 }
-ITEMS = sorted([*PULSES, 'C002', 'C021', 'C025', 'C035', 'D001'])
+LEFT_PULSES = {'A040':[5, 9, 13], 'A061':[11], 'A086':[5, 10], 'B010':[9], 'B013':[7]}
+ITEMS = sorted([*PULSES, 'C032', 'D002', 'D016', 'C002', 'C021', 'C025', 'C035', 'D001', 'D010'])
 
 
 def rows(path):
@@ -86,6 +98,11 @@ def static_placements(src, model, sections, grip):
         if 'mesh' not in node or 'skin' in node:
             continue
         label = node['name'][5:]
+        if src.key=='A125' and label in ('StringA','StringB','交叉副弦'):
+            # Animated full-length strings replace the static bowstring pieces.
+            if label.startswith('String'):
+                checked.add('弓弦 · '+label)
+            continue
         if label not in sections:
             styles[i] = 2 if src.key.startswith('C') or label.startswith('配刃 ') else 3
             continue
@@ -113,7 +130,7 @@ def static_placements(src, model, sections, grip):
         fixed.append([part, parent, begin, size])
         used.add(i)
     assert checked == set(sections), (src.key, checked ^ set(sections))
-    assert (fixed or src.key=='D001') and styles, src.key
+    assert (fixed or src.key.startswith('D')) and styles, src.key
     spans = []
     # Add a body segment first to keep the common right-hand carrier at
     # index 49. The detachable feed follows it at index 50.
@@ -160,34 +177,46 @@ def bake(data, base, output, ids, forms=None):
         sections = {}
         model = assemble(dict(id=key, shape=kit[key]['shape']), geometry, sections)
         statics['a.dlm' if key[0]=='A' else 'bcd.dlm'].add(key,*model)
-        if key in ('C035','B036'):
-            from paired_forms import refit, viper
+        if key in ('C035','B036','A117'):
+            from paired_forms import refit, viper, focus
             upgrades = statics.setdefault('efh.dlm',Pack())
-            fit = refit if key=='C035' else viper
+            fit = {'C035':refit, 'B036':viper, 'A117':focus}[key]
             fit(forms or data.parents[2], geometry, model, upgrades)
         grip = bake.lib.frames[key]
         fixed, styles, carrier = static_placements(src,model,sections,grip)
-        marker = None
+        markers = []
         if key in PULSES:
             _, n, block = motion[key]
             prior = decompress(bytes(block), n)
             offset = 4+struct.unpack('<I',prior[:4])[0]
             extras = json.loads(prior[4:offset])['extras']
-            flash, = [e[0] for e in extras if e[2]==1]
-            start = next(t['start'] for t in src.takes if t['key']=='shoot')
+            flashes = [e[0] for e in extras if e[2]==1]
+            assert len(flashes) == 1 + int(key in LEFT_PULSES)
+            start = next(t['start'] for t in src.takes if t['key'] in ('shoot','pull'))
             extra = []
-            if key=='A093':
+            if key in ('A093','A051','A086'):
                 aux = next(t for t in src.takes if t['key']=='alt')
-                port = next(i for i in styles if '下挂五束' in src.nodes[i]['name'])
-                where = src.trs(port)[0][0]
+                where = grip['r']['tip']
+                if key!='A086':
+                    port_name = '下挂五束' if key=='A093' else '下挂散焰'
+                    port = next(i for i in styles if port_name in src.nodes[i]['name'])
+                    where = src.trs(port)[0][0]
                 extra.append((aux['start'],aux['end'],where,[aux['start']+13]))
-            marker = (carrier,flash,grip['r']['tip'],[start+i for i in PULSES[key]],extra)
-        mounts = bake.bake(src,row,placement=fixed,marker=marker,styles=styles,named=True,anchor=carrier)
+            markers.append((carrier,flashes[0],grip['r']['tip'],[start+i for i in PULSES[key]],extra))
+            if key in LEFT_PULSES:
+                left = next(i for i,node in enumerate(src.nodes) if node['name'].endswith('左 · Weapon'))
+                markers.append((left,flashes[1],grip['l']['tip'],[start+i for i in LEFT_PULSES[key]],[]))
+        mounts = bake.bake(src,row,placement=fixed,markers=markers,styles=styles,named=True,anchor=carrier)
         header = bake.motion.table[key][3]
         header['edition'] = 2
         header['source'] = row['sha256']
         header['model'] = files[key,'glb']['sha256']
         header['emitters'] = len(styles)
+        if key == 'A117':
+            # The last six zoom frames already fold the vanes back in.
+            hold = next(t['end'] for t in src.takes if t['key']=='zoom') - 6
+            names = ['刻度焦环','翼刺 -1 0','翼刺 -1 1','翼刺 1 0','翼刺 1 1','计时冠']
+            header['focused'] = dict(frame=hold, mounts=[mounts[n] for n in names])
         if key == 'A097':
             hold = next(t['start'] for t in src.takes if t['key']=='skill') + 16
             names = ['天幕 右','天幕 左','浮岩 1','浮岩 2','浮岩 3']

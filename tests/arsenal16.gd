@@ -117,6 +117,7 @@ func alternates():
 		check(g.mag[slot]==n-3 and not g.zoom and g.aux.selected[id],"three-round burst "+id)
 		tap(R)
 		check(not g.aux.selected[id],"selector restores default "+id)
+	g.classic_rotary=true
 	for id in ["A023","A031","A049","A068"]:
 		ready_for(id)
 		mouse(R,true)
@@ -129,6 +130,7 @@ func alternates():
 		mouse(L,false)
 		advance(30)
 		check(g.spin==0.,"coast down "+id)
+	g.classic_rotary=false
 	ready_for("B034")
 	tap(L)
 	check(g.mag[1]==g.stock[1],"manual cock required")

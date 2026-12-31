@@ -3,6 +3,7 @@ extends RefCounted
 const Kit=preload("res://loadouts.gd")
 const Cells=preload("res://locker_assets/index.gd")
 const Atlas=preload("res://locker_assets/atlas.png")
+const BADGES=[null,preload("res://locker_assets/F020.png"),preload("res://locker_assets/F021.png")]
 const PAGE=12
 const SLATE=Color("192e40")
 const DIM=Color("91a9b8")
@@ -13,6 +14,7 @@ var group=0
 var page=0
 var standard=false
 var lower_blast=false
+var old_rotary=false
 var turn=0.
 var dragging=false
 var target=Rect2()
@@ -58,8 +60,8 @@ func shortcut(g,event):
 	if event.keycode==KEY_I or event.physical_keycode==KEY_I:
 		g.hud.demo.open(g)
 		return true
-	if event.keycode==KEY_K and g.draft[g.pending_bag][g.locker_tab]=="D015":
-		command(g,"blast_level")
+	if event.keycode==KEY_K and g.draft[g.pending_bag][g.locker_tab] in ["D015","A031"]:
+		command(g,"rotary" if g.locker_tab==0 else "blast_level")
 		return true
 	if event.keycode==KEY_F:
 		toggle_favorite(g,g.draft[g.pending_bag][g.locker_tab])
@@ -83,6 +85,7 @@ func choose(g,id):
 
 func open(g):
 	lower_blast=g.low_football
+	old_rotary=g.classic_rotary
 	standard=false
 	dragging=false
 	index.reset(g.options.get_value("gear","favorites",[]))
@@ -142,6 +145,9 @@ func command(g,key):
 	elif key=="equip" or key=="discard":
 		dragging=false
 		g.close_locker(key=="equip")
+	elif key=="rotary" and g.draft[g.pending_bag][g.locker_tab]=="A031":
+		old_rotary=not old_rotary
+		g.sfx.play("select",.54)
 	elif key=="blast_level" and g.draft[g.pending_bag][g.locker_tab]=="D015":
 		lower_blast=not lower_blast
 		g.sfx.play("select",.54)
@@ -193,6 +199,7 @@ func _stats(id):
 		var gun=Kit.GUNS[id]
 		var raw=Kit.ENTRIES[id].impact.base[0] if id in Kit.ENTRIES else roundi(gun.damage*gun.pellets)
 		var seconds=.12+gun.stock*clampf(gun.reload/gun.stock,.34,.83) if gun.get("shell",false) else gun.reload
+		if old_rotary and gun.has("rotary"): seconds=gun.rotary.reload
 		return [["全弹伤害" if gun.pellets>1 else "单发伤害",str(raw),raw/1020.],["射速 / 分",str(roundi(60./gun.period)),.043/gun.period],["弹匣容量",str(gun.stock),gun.stock/100.],["供弹","整盘",1.] if gun.effect=="cell" else ["换弹 / 秒","%.2f"%seconds,1.-seconds/3.7]]
 	if id in Kit.EDGES:
 		var edge=Kit.EDGES[id]
@@ -212,8 +219,18 @@ func _header(h,g,x,y):
 		var active=i==g.pending_bag
 		var hover=h.button("bag"+str(i),left,y+25,142,49)
 		h.cut(left,y+25,142,49,h.RED if active else (ACTIVE if hover else SLATE),8)
-		h.txt("背包  0"+str(i+1),left+71,y+47,19,h.WHITE if active or hover else h.TEXT,.5)
-		if g.draft[i]!=g.bags[i]: h.draw_circle(Vector2(left+122,y+37),3.5,h.GOLD)
+		var ink=h.WHITE if active or hover else h.TEXT
+		if BADGES[i]:
+			h.draw_texture_rect(BADGES[i],Rect2(left+7,y+28,43,43),false)
+		else:
+			h.cut(left+21,y+33,14,9,ink,3)
+			h.rect(left+24,y+36,8,4,SLATE)
+			h.cut(left+14,y+39,28,26,ink,4)
+			h.cut(left+17,y+42,22,20,SLATE,3)
+			h.rect(left+20,y+48,16,2,ink)
+			h.rect(left+20,y+54,16,5,ink)
+		h.txt("背包  0"+str(i+1),left+88,y+47,18,ink,.5)
+		if g.draft[i]!=g.bags[i]: h.draw_circle(Vector2(left+131,y+35),3.5,h.GOLD)
 	var over=h.button("standard",x+1005,y+30,171,40)
 	h.rect(x+1014,y+41,17,17,h.CYAN if standard else DIM)
 	h.rect(x+1016,y+43,13,13,VIEW)
@@ -298,7 +315,16 @@ func _show(h,g,id,x,y):
 		h.txt("I   动作演示",x+404,y+280,16,h.WHITE,.5)
 	var extra_pool=bonus and id=="A095"
 	var perk=("%d 发连续供弹，拾取补给回填"%(Kit.GUNS[id].stock+g.Gold.POOL_UNIT)) if extra_pool else Kit.PERKS[id]
-	if id=="D015":
+	if id=="A031":
+		h.txt("右键预热 2 秒" if old_rotary else "免预热   ·   右键架枪",x+18,y+313,16,paint)
+		var hot=h.button("rotary",x+224,y+295,249,36)
+		h.cut(x+224,y+295,249,36,ACTIVE if hot else SLATE,6)
+		h.txt("K   切换",x+239,y+312,15,h.WHITE if hot else h.TEXT)
+		h.txt("增强",x+338,y+312,17,DIM if old_rotary else h.GOLD,.5)
+		h.txt("/",x+378,y+312,15,DIM,.5)
+		h.txt("经典",x+421,y+312,17,h.GOLD if old_rotary else DIM,.5)
+		h.rect(x+(400 if old_rotary else 317),y+327,42,2,h.GOLD)
+	elif id=="D015":
 		h.txt("撞地高弹跳   ·   近爆伤害",x+18,y+313,16,paint)
 		var hot=h.button("blast_level",x+229,y+295,244,36)
 		h.cut(x+229,y+295,244,36,ACTIVE if hot else SLATE,6)

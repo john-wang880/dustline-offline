@@ -207,7 +207,9 @@ func shoot(g,charge:float=-1.):
 	g.arms.report(g.clock,hand)
 	actions[id]=actions.get(id,0)+1
 	if id=="ember": g.ember_shots+=1
-	if id=="frost" or (kind=="spin" and id not in Kit.ENTRIES):
+	if spec.has("rotary") and not g.classic_rotary:
+		g.spin=1.
+	elif id=="frost" or (kind=="spin" and id not in Kit.ENTRIES):
 		g.spin=minf(1.,g.spin+(.125 if id=="frost" else .067))
 	var surge=id=="ember" and g.ember_shots%5==0
 	var linked=kind=="arc" and actions[id]%4==0
@@ -252,6 +254,11 @@ func shoot(g,charge:float=-1.):
 	if spec.has("cluster"):
 		grouping=opening.sample(g,id,spec,sight,clicked,g.aux.selected.get(id,false),starts)
 		jitter*=grouping
+	if g.aux.braced:
+		# Local balance values. The archive specifies higher accuracy and
+		# stability in this stance without publishing an exact multiplier.
+		jitter*=1.-.57*g.aux.settle
+		grouping*=1.-.49*g.aux.settle
 	var dir=Vector3(rng.randf_range(-jitter,jitter),rng.randf_range(-jitter,jitter),-1.)
 	g.kick=minf(1.42,g.kick+spec.kick)
 	g.kickback.fire(g,id,hand,1.39 if special.shot_fx!="" else 1.,grouping)

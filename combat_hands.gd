@@ -268,6 +268,10 @@ func _layer(g,move,sprint,phase):
 	shift+=Vector3(.004,-.006,.002)*running
 	var scope=Kit.is_scope(current) and g.ads>.05
 	if scope: shift.y-=.037*smoothstep(.42,.86,g.ads)
+	if g.aux.settle>0.:
+		var fixed=smoothstep(0.,1.,g.aux.settle)
+		shift=shift.lerp(Vector3(-.011,.005,-.006),fixed*.9)
+		tilt=tilt.lerp(Vector3(.024,.012,-.022),fixed*.8)
 	if current=="B028" and g.aux.trigger:
 		shift.z+=.006*g.aux.tension
 		tilt.x+=.036*g.aux.tension

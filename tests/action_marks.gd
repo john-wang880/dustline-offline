@@ -6,7 +6,7 @@ const Marks = preload("res://action_marks.gd")
 const Bank = preload("res://model_bank.gd")
 const Grips = preload("res://armory/grips.gd").PIECES
 const EXPECT = {
-	"C002":[36.5,57.], "C035":[37.5,124.5,47.,126.5], "C032":[36.,59.5],
+	"C002":[36.5,57.], "C035":[37.5,124.5,47.,126.5], "C032":[80.,103.5],
 	"B036":[60.], "A127":[65.], "A120":[65.]
 }
 var failures = 0

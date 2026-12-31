@@ -74,7 +74,9 @@ func show_asset(key:String) -> Error:
 
 func sample_frame(at:float,aim:float=0.,camera_fov:float=0.,scale_z:float=1.):
 	super.sample_frame(at,aim,camera_fov,scale_z)
-	if form=="H003" and entry.has("primed"): _hold_open()
+	if form=="H003" and entry.has("primed"): _hold_open(entry.primed,"skill")
+	if form in ["H002","H013","H014","H015"] and entry.has("focused"):
+		_hold_open(entry.focused,"zoom")
 	face_blades(self,presentation)
 	if code=="C002" and camera_fov>0. and sight==0. and entry.get("edition",1)==2:
 		for take in [span("power"),span("slash")]:
@@ -99,13 +101,11 @@ func _frame_kukri(u:float):
 	var shift=Vector3(-.31,-.23,-1.)*retreat
 	transform=transform*eye*Transform3D(turn,grip-turn*grip+shift)*view
 
-# The revised shotgun opens five moving panels on activation. Keep only
-# those mounts at their deployed local offsets until the charged round is
-# fired. The arms, cam, loading action and hit flash continue to run live.
-func _hold_open():
-	var ready=entry.primed
+# Hold the activated shotgun panels or the charged rifle's four vanes,
+# dial and focus ring. The remaining weapon and arm tracks stay live.
+func _hold_open(ready,take):
 	var frame_index=int(ready.frame)-1
-	if frame>=span("skill")[0] and frame<ready.frame: return
+	if frame>=span(take)[0] and frame<ready.frame: return
 	for n in ready.mounts:
 		var mount=_mounts[int(n)]
 		var track=_graph.joints[int(mount[1])]
@@ -191,8 +191,8 @@ func wear(key:String) -> bool:
 		var mesh=record.parts[tag]
 		var offset=int(desc[2])
 		var count=mesh.surface_get_array_index_len(0)-offset
-		if code=="A117" and i in [0,2]: count=int(desc[3])
-		if code=="C035" and entry.get("edition",1)==2:
+		if code=="A117" and entry.get("edition",1)==1 and i in [0,2]: count=int(desc[3])
+		if code in ["C035","A117"] and entry.get("edition",1)==2:
 			var end=offset+int(desc[3])
 			var stock=Bank.get_model(code).parts[tag].surface_get_array_index_len(0)
 			count=int(desc[3])

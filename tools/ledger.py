@@ -7,12 +7,13 @@ from forge import ROOT, rows
 
 SKILLS = {
     '刺刀': 'bayonet', '下挂榴弹':'launcher', '下挂霰弹':'scatter', '三连发切换':'selector',
-    '按住预热':'warm', '枪托':'butt', '切换箭头':'arrowhead', '狂热':'rush',
+    '架枪／收起':'brace', '按住预热':'warm', '枪托':'butt', '切换箭头':'arrowhead', '狂热':'rush',
     '能量刃':'saber', '暴怒模式':'rage', '按住待击':'cock', '近战刀':'fang',
 }
 HEROES = 'A069 A097 A113 A117 A118 A120 A121 A125 B036 C035 C038'.split()
 BADGES = {
     'bayonet':'右键刺刀突刺', 'launcher':'右键下挂榴弹', 'selector':'右键切换三连发',
+    'brace':'右键架枪或收起，架枪后固定位置、降低散布和后坐力',
     'warm':'按住右键预热，左键开火', 'butt':'右键枪托击退',
     'arrowhead':'左键蓄力松开发射，右键切冰霜箭', 'rush':'右键狂热，2.5 秒内移速提升 40%',
     'saber':'右键能量刃，F 能量风暴', 'rage':'命中蓄能，右键切换暴怒弹',
@@ -131,6 +132,9 @@ def supplement(stats, item, alt):
         stats['feed'] = t['load']
     if 'firstEmptyFactor' in item['features']:
         stats['first_empty'] = item['features']['firstEmptyFactor']
+    if item['features'].get('brace'):
+        old = item['features']['originalTiming']
+        stats['rotary'] = dict(warmup=old['spin'], reload=old['reload'])
     if item.get('cluster'):
         stats['cluster'] = [[s['mode'], s['count'], s['band'], s['scope']] for s in item['cluster']]
     if alt == 'scatter':

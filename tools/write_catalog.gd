@@ -12,7 +12,7 @@ const SECTIONS=["主武器","副武器","近战","投掷"]
 const FILE="res://docs/equipment.md"
 const CUSTOM="res://docs/Custom.txt"
 const GUN_COLUMNS=["身 / 头","发/分","弹匣 / 备弹","后备弹匣","装填","档案切换","操作与技能"]
-const EDGE_COLUMNS=["轻击","重击","背后轻击","背后重击","重击距离","重击前摇","操作与技能"]
+const EDGE_COLUMNS=["轻击","重击","背后轻击","背后重击","重击距离","重击前摇","档案切换","操作与技能"]
 const THROW_COLUMNS=["爆心伤害","半径","引信","效果"]
 var secondary=Secondary.new()
 
@@ -30,6 +30,7 @@ func controls(id,item):
 	var p=item.stats
 	if p.effect=="split": return "左、右键分控双枪，双键齐射"
 	if item.alt=="cock": return "按住右键待击，再单击左键"
+	if item.alt=="brace": return "增强档免预热，右键架枪锁定移动、降低后坐力与散布，再按收起。背包 K 可换经典档，预热 2 秒，换弹 7 秒"
 	if item.alt=="warm": return "按住左键预热 2 秒后连发，可按住右键提前预热"
 	var notes=["单发" if p.single else "连发"]
 	if p.sight=="dual": notes[0]="双持交替连发"
@@ -38,6 +39,9 @@ func controls(id,item):
 		notes.append("右键%s %s"%[item.action,pair(item.impact.heavy)])
 	elif item.alt=="launcher":
 		notes.append("右键下挂榴弹，独立备弹 %d 发"%secondary.limit(id))
+		if id=="A083": notes.append("爆心 391，波及 9 米，直击按胸部计算")
+	elif item.alt=="scatter":
+		notes.append("右键下挂霰弹，独立 %d 发，每发 %d 丸"%[secondary.limit(id),p.attachment.count])
 	elif item.alt=="selector":
 		notes.append("右键切换三连发")
 	elif item.alt=="arrowhead":
@@ -65,8 +69,9 @@ func controls(id,item):
 		"A108": notes.append("环形辅助准星")
 		"A120": notes.append("爆头击杀回填 2 发")
 		"A125": notes.append("满蓄冰箭直击 ×1.58")
-		"B019": notes.append("每发复位 %d 秒"%p.period)
-		"B028": notes.append("雪球范围减速")
+		"B019": notes.append("每发复位 %d 秒，末发同步装填"%p.period)
+		"B022": notes.append("首次空匣换弹时间缩短 35%")
+		"B028": notes.append("松开发射雪球，范围减速，自动补入")
 		"B032": notes.append("三连发每组 0.5 秒，换弹 2 秒")
 		"B038": notes.append("开火有 6% 概率卡壳，命中有 24% 概率爆炸")
 	return "，".join(notes)
@@ -97,7 +102,7 @@ func gun_row(id,item):
 func blade_action(id,item):
 	var p=item.stats
 	match id:
-		"C032": return "按住左键持续锯击，重击击飞"
+		"C032": return "按住左键预热 0.6 秒，每秒锯击 8 次，满电持续 16 秒。停机后 5 秒回满，恢复 20% 可重启，右键重击不耗电"
 		"C035": return "R 组合或拆分，烈风充满后右键释放旋风"
 		"C038": return "右键龙卷风，环扫并击退四周目标"
 	var notes=[{"point":"重击突刺单个目标","pair":"双持，重击单个目标","wide":"大范围横扫","chop":"劈砍","cut":"挥斩"}[p.style]]
@@ -108,7 +113,7 @@ func blade_action(id,item):
 
 func edge_row(id,item):
 	var d=item.impact
-	return [pair(d.base),pair(d.heavy),pair(d.rear),pair(d.ambush),str(item.stats.reach),str(item.stats.wind),blade_action(id,item)]
+	return [pair(d.base),pair(d.heavy),pair(d.rear),pair(d.ambush),str(item.stats.reach),str(item.stats.wind),str(item.swap),blade_action(id,item)]
 
 func throw_row(id,item):
 	var p=item.stats
@@ -116,8 +121,10 @@ func throw_row(id,item):
 	match p.effect:
 		"flash": effect="正对爆点时眩晕 2.4 秒，侧面对光时间缩短，背身或隔烟可躲"
 		"daze": effect="爆炸附带 0.83 秒眩晕"
-		"echo": effect="间隔 0.46 秒连炸两次，表中为每次伤害"
+		"echo": effect="首响后横跳 0.9 至 3.6 米，间隔 0.42 秒再炸。表列首响，第二响同距离伤害为 65%"
 		"bounce": effect="触地或碰墙时反弹更强"
+	if id=="D015": effect="触地高弹跳，选中后在背包按 K 可将近爆伤害从 1300 切至 342"
+	if id=="D019": effect="松开鼠标即开始计时，越接近爆炸指示环闪动越快"
 	if id=="D016": effect="爆炸附带 2.18 秒减速"
 	if id=="D017": effect="造成生命伤害时眩晕 0.83 秒，护甲全挡则不会眩晕"
 	if id=="D018": effect="范围爆破，计入暗月套装"
@@ -148,7 +155,7 @@ func gun_guide(output):
 	output.append("")
 	output.append("**弹药**　弹匣和备弹都按发计，表中未计套装奖励。后备弹匣列出备弹可装满几匣、还余几发。按 `R` 装填。逐发装填列出从空仓到满仓的时间，已包含首发额外的 0.12 秒。有弹后可按左键打断装填。绿色补给箱能补满当前携带的枪械和下挂弹药。")
 	output.append("")
-	output.append("**枪械副攻击**　右键近战不耗弹，只打最近的一个目标。动作名后的数字为身 / 头伤害。刺刀可及 2.54 米，枪托 2.21 米，能量刃 3.12 米，近战刀 2.68 米。下挂榴弹的爆心伤害为 610，半径 5.75 米。")
+	output.append("**枪械副攻击**　右键近战不耗弹，只打最近的一个目标。动作名后的数字为身 / 头伤害。刺刀可及 2.54 米，枪托 2.21 米，能量刃 3.12 米，近战刀 2.68 米。A051 下挂榴弹的爆心伤害为 610，半径 5.75 米。A083 见表。")
 	output.append("")
 
 func main_skills(output):
@@ -214,7 +221,7 @@ func catalog():
 				out.append("数据读法与主武器相同。弹弓和雪球炮按住左键 0.89 秒蓄满。撕裂者每发射出 7 丸，伤害按整组计算。")
 				out.append("")
 			2:
-				out.append("左键轻击，右键重击。每格依次为身 / 头伤害，背后两列已含背击加成。重击距离从视点量到目标上身，轻击距离短 0.4 米。前摇是起手到命中的时间。近战档案切换时间均为 %s 秒。"%Kit.ENTRIES[Kit.OPTIONS[2][0]].swap)
+				out.append("左键轻击，右键重击。每格依次为身 / 头伤害，背后两列已含背击加成。重击距离从视点量到目标上身，轻击距离短 0.4 米。前摇是起手到命中的时间。实战切刀需 %.2f 秒。"%Blade.READY)
 				out.append("")
 				out.append("- **一闪**　右键重击起手后 0.165 秒内可挡下一次爪击，打断对手，本次反击伤害 ×2.5。")
 				out.append("- **夺命双镰**　表列拆分形态。按 `R` 组合成长镰，攻击距离增加 0.72 米，伤害 ×1.48，动作时间延长 22%。烈风自然充满需 24 秒，每次用双镰击杀加 36%。蓄满后重击额外放出 15 米旋风，基础伤害 1320，能击飞目标。旋风保留双镰的潜能和充能奖励。只有刀刃重击可以破开母体疾袭护盾，远程烈风击杀加 10 点攻击力，不计斩杀。")
@@ -223,7 +230,7 @@ func catalog():
 			3:
 				out.append("按 `4` 取出所选投掷物，`5` 取出备用闪光弹。如果主选闪光弹，备用为 D003 手雷。每槽一枚，换背包保留消耗，绿色补给箱可补满。")
 				out.append("")
-				out.append("按住左键准备远投，右键准备近投，松开投出。离手后引信开始计时。爆炸伤害随距离衰减，掩体可阻挡爆炸。投掷物档案切换时间均为 %s 秒。"%Kit.ENTRIES[Kit.OPTIONS[3][0]].swap)
+				out.append("按住左键准备远投，右键准备近投，松开投出。除悟空高爆从松手开始计时外，其余在离手后开始计时。爆炸伤害随距离衰减，掩体可阻挡爆炸。投掷物档案切换时间均为 %s 秒。"%Kit.ENTRIES[Kit.OPTIONS[3][0]].swap)
 				out.append("")
 		table(out,slot)
 	return "\n".join(out)
@@ -304,7 +311,7 @@ func valid_inventory():
 			if slot<2 and not is_equal_approx(p.damage*p.pellets,item.impact.base[0]):
 				printerr("Incorrect volley damage: ",id)
 				return false
-			if slot>=2 and item.swap!=Kit.ENTRIES[Kit.OPTIONS[slot][0]].swap:
+			if slot==3 and item.swap!=Kit.ENTRIES[Kit.OPTIONS[slot][0]].swap:
 				printerr("Catalog needs individual switch times for ",id)
 				return false
 	if seen.size()!=240 or seen.size()!=Kit.ENTRIES.size():

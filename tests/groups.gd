@@ -16,7 +16,7 @@ func conditions():
 					if Series.window(s.cluster,item[0],zone,aim,Kit.ALT.get(id,"")=="selector")>=item[1]:
 						valid=true
 			check(valid,"reachable grouped condition %s %s"%[id,item])
-	check(count==20,"all 20 observed group profiles")
+	check(count==23,"all 23 observed group profiles")
 	for sample in [[6.99,1],[7.,2],[17.9,2],[18.,4]]:
 		check(Series.distance_band(sample[0])==sample[1],"boundary %.2f"%sample[0])
 	var ak=Kit.GUNS.A002.cluster
@@ -26,7 +26,14 @@ func conditions():
 	var optic=Kit.GUNS.A063.cluster
 	check(Series.window(optic,"auto",2,false,false)==2,"optic closed")
 	check(Series.window(optic,"auto",2,true,false)==4,"optic open")
-	check(Series.window(Kit.GUNS.A005.cluster,"auto",2,false,false)==2,"three shot group without a selector")
+	check(Series.window(Kit.GUNS.A005.cluster,"tap",2,false,false)==2,"opening two taps")
+	check(Series.window(Kit.GUNS.A005.cluster,"auto",2,false,false)==0,"holding is not tapping")
+	check(Series.window(Kit.GUNS.A053.cluster,"auto",1,false,false)==4,"nearby laser grouping")
+	check(Series.window(Kit.GUNS.A053.cluster,"auto",4,false,false)==3,"distant laser grouping")
+	check(Series.window(Kit.GUNS.A053.cluster,"tap",4,false,false)==5,"laser rapid taps")
+	for mode in ["burst","tap","auto"]:
+		check(Series.window(Kit.GUNS.A076.cluster,mode,4,false,true)==5,"trigger-independent "+mode)
+	check(Series.window(Kit.GUNS.B037.cluster,"auto",2,false,false)==1,"one mid-distance round")
 	check(Series.window(Kit.GUNS.A132.cluster,"auto",2,false,true)==0,"automatic mode obeys selector")
 	check(Series.window(Kit.GUNS.A132.cluster,"burst",2,false,true)==3,"three-round mode")
 	check(Series.window(Kit.GUNS.B037.cluster,"auto",4,false,false)==0,"unmeasured range")

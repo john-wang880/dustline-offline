@@ -25,10 +25,29 @@ func click(id):
 func set_item(slot,id):
 	click("cat"+str(slot))
 	click("gear"+str(Kit.OPTIONS[slot].find(id)))
+func check_packs():
+	var soldier=preload("res://infantry.gd").new()
+	root.add_child(soldier)
+	for variant in [1,2]:
+		var key="F02"+str(variant-1)
+		expect(g.hud.locker.BADGES[variant].resource_path.ends_with(key+".png"),"backpack icon "+key)
+		soldier.setup(variant,1,"A091",false)
+		expect(soldier._satchel_code==key and soldier._satchel.mesh!=null,"mounted "+key)
+		soldier.animate(.4,.8,0.,0.,0.,true)
+		var seat=soldier._global[soldier.CHEST].affine_inverse()*soldier._satchel.transform
+		expect(seat.is_equal_approx(soldier._seat),"retains seat in air "+key)
+	soldier.setup(3,1,"A091",false,"P002")
+	expect(soldier._satchel==null,"no decoration leaks to same skin on a different bot")
+	soldier.setup(1,1,"A091",false)
+	soldier.setup(1,1,"A091",true)
+	expect(soldier._satchel==null,"hero keeps its own silhouette")
+	soldier.free()
+
 func run():
 	await physics_frame
 	await physics_frame
 	g.set_physics_process(false)
+	check_packs()
 	var legacy=[["rifle","pistol","axe"],["ember","comet","knife"],["frost","jade","thunder"]]
 	var bags=Kit.read_bags(legacy)
 	for i in 3:
@@ -77,6 +96,23 @@ func run():
 	expect(count==Cells.CELLS.size(),"one tile per option")
 	key(KEY_ESCAPE)
 	expect(g.bags==Kit.BASES,"discard full browse")
+	key(KEY_B)
+	set_item(0,"A031")
+	click("rotary")
+	expect(g.hud.locker.old_rotary and not g.classic_rotary and g.hud.locker._stats("A031")[3][1]=="7.00","classic is a draft")
+	key(KEY_ESCAPE)
+	key(KEY_B)
+	set_item(0,"A031")
+	expect(not g.hud.locker.old_rotary and g.hud.locker._stats("A031")[3][1]=="5.32","enhanced after discard")
+	key(KEY_K)
+	key(KEY_ENTER)
+	expect(g.classic_rotary and g.options.get_value("gear","classic_rotary",false),"rotary choice saved")
+	key(KEY_B)
+	set_item(0,"A031")
+	key(KEY_K)
+	set_item(0,Kit.BASES[0][0])
+	key(KEY_ENTER)
+	expect(not g.classic_rotary and g.bags==Kit.BASES,"independent profile reset")
 	key(KEY_B)
 	set_item(3,"D015")
 	click("blast_level")

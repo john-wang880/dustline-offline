@@ -16,6 +16,8 @@ var last_id=""
 var pending=0.
 var trigger=false
 var warm=false
+var braced=false
+var settle=0.
 var cocked=false
 var released=false
 var tension=0.
@@ -25,6 +27,8 @@ var report=0.
 
 func interrupt():
 	wipe_input()
+	braced=false
+	settle=0.
 	stab=0.
 	report=0.
 	connected=false
@@ -79,11 +83,27 @@ func left(g,down):
 		g.sfx.play("clink",.38,.09,1.4)
 	return true
 
+# Golden rotary has independent issue settings. Stowing the gun always
+# takes the weight off its support. Only the profile choice is persistent.
+func action(g,id):
+	var mode=Kit.ALT.get(id,"")
+	return "warm" if mode=="brace" and g.classic_rotary else mode
+
+func release_support(g):
+	braced=false
+	g.sfx.play("clink",.51,.06,1.16)
+
+func support(g,dt):
+	if braced and (g.weapon!=0 or action(g,g.weapon_id())!="brace" or not g.player.has_footing() or g.player.climbing):
+		release_support(g)
+	settle=move_toward(settle,1. if braced else 0.,dt*5.8)
+	return braced
+
 func pointer(g,down):
 	if g.weapon>=2: return false
 	var id=g.weapon_id()
 	if id not in Kit.ALT: return false
-	var mode=Kit.ALT[id]
+	var mode=action(g,id)
 	if not down:
 		if mode=="warm": warm=false
 		if mode=="cock":
@@ -101,6 +121,19 @@ func pointer(g,down):
 		g.sfx.play("clink",.58,.13,1.086)
 	elif mode=="warm":
 		warm=true
+	elif mode=="brace":
+		if braced:
+			release_support(g)
+			g.tell("收起支架   可移动",.71)
+		elif g.player.has_footing() and not g.player.climbing:
+			braced=true
+			g.player.velocity.x=0.
+			g.player.velocity.z=0.
+			g.player.jump_buffer=0.
+			g.sfx.play("clink",.69,.09,.75)
+			g.tell("架枪   稳定射击   右键收起",.94)
+		else:
+			g.tell("落地后才能架枪",.71)
 	elif mode=="selector":
 		if g.ballistics.burst>0: return true
 		g.hands.cue(id,"alt",g.clock,.27)
@@ -132,10 +165,10 @@ func tick(g,dt):
 	if g.weapon>=2: return false
 	var id=g.weapon_id()
 	if g.reload_time>0. and id!="A035": return false
-	var mode=Kit.ALT.get(id,"")
+	var mode=action(g,id)
 	if mode=="warm":
 		if warm or g.fire or g.ballistics.buffered>0.:
-			g.spin=move_toward(g.spin,1.,dt*.5)
+			g.spin=move_toward(g.spin,1.,dt/Kit.GUNS[id].get("rotary",{}).get("warmup",2.))
 		if g.spin<SPIN_READY: return true
 	if (mode=="draw" or Kit.GUNS[id].get("charge",false)) and (trigger or released):
 		if g.shoot_time<=0.:

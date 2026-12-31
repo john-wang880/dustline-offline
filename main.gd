@@ -47,6 +47,7 @@ var missiles=preload("res://projectiles.gd").new()
 var pin_down=false
 var toss_requested=false
 var low_football=false
+var classic_rotary=false
 var toss_short=false
 var grenades=1
 var payload="grenade"
@@ -226,6 +227,7 @@ func _ready():
 		reticle=options.get_value("aim","color",0)
 		ultimate=options.get_value("game","ultimate",true)
 		lethal_claws=options.get_value("game","lethal_claws",false)
+		classic_rotary=options.get_value("gear","classic_rotary",false)==true
 		low_football=options.get_value("gear","low_football",false)==true
 		bags=Kit.read_bags(options.get_value("gear","bags",Kit.BASES))
 		bag=clampi(int(options.get_value("gear","bag",0)),0,2)
@@ -320,6 +322,7 @@ func apply_options():
 	options.set_value("game","ultimate",ultimate)
 	options.set_value("game","lethal_claws",lethal_claws)
 	options.set_value("gear","low_football",low_football)
+	options.set_value("gear","classic_rotary",classic_rotary)
 	options.set_value("gear","bags",bags)
 	options.set_value("gear","bag",bag)
 	options.set_value("game","team",initial_team)
@@ -449,6 +452,7 @@ func close_locker(accept:bool):
 	if accept:
 		drill_until=-1.
 		low_football=hud.locker.lower_blast
+		classic_rotary=hud.locker.old_rotary
 		bags=draft.duplicate(true)
 		equip(pending_bag)
 		apply_options()
@@ -1023,6 +1027,7 @@ func reload_gun():
 	ballistics.interrupt(self)
 	var spec=Kit.GUNS[weapon_id()]
 	reload_max=2. if weapon_id()=="B032" and aux.selected.get("B032",false) else spec.reload
+	if classic_rotary and spec.has("rotary"): reload_max=spec.rotary.reload
 	if spec.get("shell",false): reload_max=clampf(spec.reload/spec.stock,.34,.83)+.12
 	if mag[weapon]==0 and spec.has("first_empty") and not ballistics.first_reload_used.has(weapon_id()):
 		reload_max*=spec.first_empty
@@ -1275,6 +1280,10 @@ func _local(dt):
 		forward=coach.forward
 		jump_held=coach.jump
 		tuck=coach.crouch
+	if aux.support(self,dt):
+		sideways=0.
+		forward=0.
+		jump_held=false
 	var dir=Vector3(sideways,0,forward).normalized().rotated(UP,yaw)
 	var low=player.has_footing() and (tuck or player.tuck_ratio>.2) and not jump_held
 	var running=not coach.running and not low and Input.is_key_pressed(KEY_SHIFT) and dir.length_squared()>0 and not fire and not zoom and aux.stab<=0. and not aux.trigger

@@ -103,13 +103,13 @@ func variants():
 				var piece=g.hands.pose._graph.parts[n][0]
 				var mesh=g.hands.pose._mounts[n][0].mesh
 				shared[piece]=shared.get(piece,0)+mesh.surface_get_array_index_len(0)
-			if id=="C035":
+			if id in ["C035","A117"]:
 				var p=g.hands.pose
 				for j in p._graph.extras.size():
 					var part=p._graph.extras[j]
 					if int(part[2])!=0: continue
 					var carrier=int(p._graph.joints[int(part[1])][0])
-					var name="l_body" if carrier==50 else "r_body"
+					var name="l_body" if id=="C035" and carrier==50 else "r_body"
 					shared[name]+=p._mounts[p._graph.parts.size()+j][0].mesh.surface_get_array_index_len(0)
 			for name in stock.parts: check(shared[name]==stock.parts[name].surface_get_array_index_len(0),"complete "+current+" "+name)
 		await process_frame

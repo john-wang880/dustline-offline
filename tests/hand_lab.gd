@@ -107,6 +107,7 @@ func gallery():
 			var data=v.entry
 			roles[data.rig]=true
 			if data.ads: ads+=1
+			if id in ["C032","D002","D016"]: check(data.ads,"alternate edition camera "+id)
 			frames+=int(data.frames)
 			for i in data.clips.size():
 				var item=data.clips[i]
@@ -120,8 +121,8 @@ func gallery():
 				check(v.frame==item.end and v.eye.fov>1. and v.eye.fov<170. and v.eye.near>0.,id+" end")
 			for cue in demo._cues: check(cue[1] in g.sfx._bank,id+" has foley "+cue[1])
 			if count%8==0: await process_frame
-	check(count==248 and frames==33663 and takes==1317,"complete archive motion coverage")
-	check(ads==188 and roles.size()==39,"all camera and soldier profiles")
+	check(count==248 and frames==33696 and takes==1317,"complete archive motion coverage")
+	check(ads==191 and roles.size()==39,"all camera and soldier profiles")
 	check(not Player.has("V001") and not Player.has("missing"),"no rejected creature previews")
 	print("Loaded ",count," models, ",takes," clips, ",frames," frames, ",ads," second views.")
 	key(KEY_ESCAPE)

@@ -1,6 +1,6 @@
 extends "res://tests/combat_hands.gd"
 
-const REVISED=["A002","A009","A012","A034","A069","A093","A097","A113","A120","B036","C002","C021","C025","C035","D001"]
+const REVISED=["A001","A002","A009","A012","A034","A040","A051","A061","A069","A086","A091","A093","A097","A113","A117","A120","A125","B003","B010","B013","B036","C002","C021","C025","C032","C035","D001","D002","D010","D016"]
 
 func inspect():
 	var frames=0
@@ -39,7 +39,7 @@ func inspect():
 		check(last==p.entry.frames and seen.size()==lamps.size(),"all emitters active "+id)
 		if id=="A113":
 			check(p.span("shoot")==[24,43] and p.span("reload")==[109,144],"shorter draw and reload %s %s"%[p.span("shoot"),p.span("reload")])
-	check(tracks==77 and effects==77 and frames==2087 and count==85,"fifteen updated timelines")
+	check(tracks==142 and effects==142 and frames==4152 and count==165,"thirty updated timelines")
 
 func deployed():
 	place("A097")
@@ -73,6 +73,30 @@ func deployed():
 			check(p._mounts[int(groups[j])][0].transform.is_equal_approx(closed[j]),"closed panel")
 		advance(75)
 
+func focus_variants():
+	place("A117")
+	var p=g.hands.pose
+	for rank in range(4):
+		g.skills.kills.A117=rank
+		var normal="A117" if not rank else "H%03d"%(9+rank)
+		var charged="H002" if not rank else "H%03d"%(12+rank)
+		var closed={}
+		for key in [normal,charged,normal]:
+			g.skills.focus=1. if key==charged else 0.
+			g.skills.shape(g,"A117")
+			g._camera(DT)
+			check(p.form==key and g.hands.visible,"live M96 "+key)
+			p.sample_take("aim",.5,0.,67.,View.DEPTH)
+			for n in p.entry.focused.mounts:
+				var node=p._mounts[int(n)][0]
+				if not closed.has(node): closed[node]=node.transform
+				else: check(node.transform.is_equal_approx(closed[node])==(key==normal),"moving focus part "+key)
+			check(p._mounts[3][0].mesh==p.Bank.get_model(key).parts.r_mag,"independent feed "+key)
+			var muzzle=View.Marks.muzzle(p)
+			check(muzzle.is_finite() and not muzzle.is_zero_approx(),"muzzle "+key)
+			p.sample_take("reload",.5,0.,67.,View.DEPTH)
+			check(p._mounts[3][0].visible and p.transform.is_finite(),"reload "+key)
+
 func run():
 	g.set_process(false)
 	g.set_physics_process(false)
@@ -90,6 +114,7 @@ func run():
 	g.fighters=[g.player,primary,rear]
 	inspect()
 	deployed()
+	focus_variants()
 	g.fighters=all
 	g.go_menu()
 	print(checks," checks, ",failures," failures")
