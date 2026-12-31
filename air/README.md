@@ -1,8 +1,15 @@
 # 赤砂防线 · ActionScript 3 / Stage3D
 
-[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.9)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
+[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.10.0)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
 
 本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。八张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
+
+## 0.10.0 守点路线与支援
+
+- 终极变异或经典变异中按住 **M**，按 **1 到 4** 标记守点，松开 M 看雷达下方的方向、动作和距离。每张地图有四个守点。比如在风蚀星台按 **M＋1** 选南望台，沿南侧双箱上台。标记期间用的数字键不会切武器。
+- 普通人类选好点后按 **M＋G**，小队同伴会自行前往。按住 M 能看到名字，再按 G 取消支援。支援中重新选点会通知队友改道，**M＋X** 同时清除路线和集合指令。队友遇敌优先交战。F2 设置的小队人数包含本人，单人时只显示自己的路线。选随机阵营需等到开局变身后才能召集。
+- 爬梯时如果下一步落在屋顶下面，人机会重新选路。测试覆盖八张图、32 个守点和 776 组出生点与目的地组合。实战中敌人、兵种和交火会影响到达时间。
+- 两个 Windows 启动器共用个人设置、装备和训练记录。第一次运行时会尝试从本机旧版游戏的存档目录中复制最近一份通过文件头和长度检查的存档。保留旧文件，已有共用存档时跳过复制。可随时解压到新文件夹。
 
 ## 0.9.9 人机交战与经典变异
 
@@ -153,11 +160,18 @@ ACTA 文件内有 5 个身体、941 个姿态采样和 262 个装备表面。240
 测试使用随游戏生成的碰撞和装备数据。保留 trace 输出，检查最后一行的 errors 字段。测试程序会在结束时请求退出。
 
 ```sh
-for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PoseChecks HandlingChecks PayloadChecks SparChecks LogChecks CrossfireChecks SenseChecks BodyChecks GearChecks WristChecks HeroChecks SpectatorChecks SoundChecks CourseChecks PilotChecks RallyChecks CollisionChecks MatchChecks
+for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PoseChecks HandlingChecks PayloadChecks SparChecks LogChecks CrossfireChecks SenseChecks BodyChecks GearChecks WristChecks HeroChecks SpectatorChecks SoundChecks CourseChecks PilotChecks RallyChecks CollisionChecks PostChecks MarchChecks GuideChecks MatchChecks
 do
   mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAYERGLOBAL" -source-path+=src -source-path+=build/sim -default-frame-rate=60 -use-network=false -static-link-runtime-shared-libraries -compiler.omit-trace-statements=false -output "build/$test.swf" "tests/$test.as"
   RUST_LOG=error,avm_trace=info ruffle --no-gui -v 0 "build/$test.swf"
 done
+```
+
+PostChecks 检查战术地图按键、标记、增援和解除。MarchChecks 用实际移动控制走完所有出生点到各守点的路线，GuideChecks 在三种帧率下检查与训练道重叠的入点提示。用 StageReplay 的 `-Pclip=guide -Pmap=6 -Ppost=1` 查看路线。要单独验证启动器的存档复制，在 Windows 上用 MinGW-w64 构建测试程序后运行以下命令。Linux 可使用交叉编译器，在测试脚本末尾加 `--wine wine64`。
+
+```sh
+x86_64-w64-mingw32-gcc -municode -std=c11 -O2 -Wall -Wextra -static -s -o build/ProfileCheck.exe tests/ProfileCheck.c
+python3 tools/test_saves.py build/ProfileCheck.exe
 ```
 
 CourseChecks 在 30、60、120 帧下使用实际输入测试所有跳箱线路，检查分段时间、收腿、重试与辅助模式。PilotChecks 和 RallyChecks 从各处起点前往守点。CollisionChecks 检测地图边界和重叠。entrances.py 用放宽的极限跳距估算从其他掩体绕过指定入口的可能性。StageReplay 支持 `-Pclip=course -Pmap=7 -Proute=2` 和 `-Pclip=survey -Pmap=7 -Peye=-3,2,27,2,5,-10,62`。回放参数里的地图和路线编号从 0 开始。

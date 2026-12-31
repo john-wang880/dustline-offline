@@ -28,7 +28,7 @@ package {
             stage.scaleMode=StageScaleMode.SHOW_ALL;
             stage.stageFocusRect=false;
             Art.fonts();
-            cfg=new Settings();ctl=new Controls(stage);bus=new AudioBus(cfg);
+            cfg=new Settings(true,flags.stable=="1");ctl=new Controls(stage);bus=new AudioBus(cfg);
             ctl.nativeWrap=flags.wrap=="1";
             background=new Ink(ctl);addChild(background);loadingScreen("STAGE 3D",0);
             var s:Stage3D=stage.stage3Ds[0];

@@ -1,7 +1,7 @@
 package dust {
     import flash.net.SharedObject;
     public final class Settings {
-        public static const VERSION:String="0.9.9";
+        public static const VERSION:String="0.10.0";
         public static const MAPS:Array=["harbor","pass","quarry","city","depot","fort","astrolabe","aurora"];
         public static const TITLES:Array=["赤湾船坞","白砾关城","雾岭矿场","星井古城","沙港货场","日灼要塞","风蚀星台","极光隔离站"];
         public static const DESCRIPTIONS:Array=[
@@ -79,10 +79,13 @@ package dust {
         public var times:Object={},guide:int=1;
         private var so:SharedObject;
         private static const SAVED:Array=["map","mode","count","rounds","side","difficulty","hunter","scope","bag","serum","infect","voice","effects","vol","sensitivity","bags","strain","enhance","highDetail","ward","interval","bonus","coordination","starters","squad","lowFootball","times","guide"];
-        public function Settings(persist:Boolean=true) {
+        public function Settings(persist:Boolean=true,shared:Boolean=false) {
             if (!persist) return;
             try {
-                so=SharedObject.getLocal("Dustline9");
+                // The launcher supplies a dedicated save directory. A stable
+                // scope follows the user between different extraction paths.
+                so=shared ? SharedObject.getLocal("Dustline9","/") : SharedObject.getLocal("Dustline9");
+                if (!so && shared) so=SharedObject.getLocal("Dustline9");
                 var d:Object=so.data;
                 if (d.version==1) for each (var k:String in SAVED) if (d.hasOwnProperty(k)) this[k]=d[k];
             } catch (e:Error) {trace("Local preferences unavailable",e);}

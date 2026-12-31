@@ -17,6 +17,7 @@
 #include <wchar.h>
 #include <stdio.h>
 #include <strsafe.h>
+#include "profile.h"
 
 #define TITLE L"赤砂防线  /  DUSTLINE    ·    Stage3D"
 #define PATH_CAP 2048
@@ -241,6 +242,7 @@ int WINAPI wWinMain(HINSTANCE self,HINSTANCE prev,LPWSTR arg,int show) {
     int create=SHCreateDirectoryExW(NULL,config,NULL);
     if (create!=ERROR_SUCCESS && create!=ERROR_ALREADY_EXISTS && create!=ERROR_FILE_EXISTS)
         return fail(L"请检查用户目录的写入权限。");
+    importProfile(config);
 #if defined(COMPATIBLE_GL) || defined(HOST_GL_TEST)
     const WCHAR *backend=L"gl";
 #else
@@ -258,7 +260,7 @@ int WINAPI wWinMain(HINSTANCE self,HINSTANCE prev,LPWSTR arg,int show) {
     if (FAILED(StringCchPrintfW(command,COUNT_OF(command),
         L"\"%ls\" --no-gui --graphics %ls --letterbox on --open-url-mode deny --tcp-connections deny "
         L"--config \"%ls\\preferences\" --save-directory \"%ls\\saves\" --cache-directory \"%ls\\cache\" "
-        L"-Pwrap=1 %ls Dustline.swf",player,backend,config,config,config,debug)))
+        L"-Pwrap=1 -Pstable=1 %ls Dustline.swf",player,backend,config,config,config,debug)))
         return fail(L"解压路径过长，请使用较短的路径。");
     STARTUPINFOW start={0};
     PROCESS_INFORMATION process={0};

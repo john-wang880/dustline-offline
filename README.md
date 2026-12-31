@@ -1,8 +1,8 @@
 # 赤砂防线 · Dustline
 
-**本分支为 ActionScript 3 / Stage3D 本地版。** [Windows 完整包 0.9.9](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.9)　·　[功能、构建与测试](air/README.md)　·　[键位](air/PLAY.txt)　·　[Godot 试玩 8.4.6 整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)　·　[Godot 源码](https://github.com/john-wang880/dustline-offline/tree/main)
+**本分支为 ActionScript 3 / Stage3D 本地版。** [Windows 完整包 0.10.0](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.10.0)　·　[功能、构建与测试](air/README.md)　·　[键位](air/PLAY.txt)　·　[Godot 试玩 8.4.6 整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)　·　[Godot 源码](https://github.com/john-wang880/dustline-offline/tree/main)
 
-解压到新文件夹，双击 `Dustline.exe`。大厅按 **N** 换地图，用 **7** 选风蚀星台、**8** 选极光隔离站，按 **Enter** 确认。背包按 **B**，变异规则和灵敏度按 **F2**。跳箱训练里按 **G** 看本次和个人最佳的高度、路线对比。
+解压到新文件夹，双击 `Dustline.exe`。大厅按 **N** 换地图，用 **7** 选风蚀星台、**8** 选极光隔离站，按 **Enter** 确认。背包按 **B**，变异规则和灵敏度按 **F2**。跳箱训练里按 **G** 看本次和个人最佳的高度、路线对比。变异战中按住 **M**，数字 **1 到 4** 选守点，**G** 呼叫或取消支援，**X** 清除路线。
 
 | 风蚀星台 | 极光隔离站 |
 | --- | --- |

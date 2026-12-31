@@ -5,10 +5,10 @@ package dust {
     public final class BattleHUD extends Ink {
         private var m:Match,a:Arsenal,me:Fighter,l:Lens;
         private var mapID:String="",plan:BitmapData,radarScale:Number=4;
-        private var plateFX:WeaponFX,stamp:Bitmap;
+        private var plateFX:WeaponFX,stamp:Bitmap,board:TacticalBoard;
         private const TINT:Array=[GOLD,GOLD,0x8fe9ff,0xffc24a,0xff624b,0xd282ff,0xa982ff,0x68efae,0x999cff,0xff5e81,0xffad35];
         public function BattleHUD(c:Controls) {
-            super(c);
+            super(c);board=new TacticalBoard(this);
             stamp=new Bitmap(Art.seal,"auto",true);
             stamp.visible=false;addChild(stamp);plateFX=new WeaponFX(this);
         }
@@ -22,7 +22,10 @@ package dust {
                 if (m.impact>0) aim();
                 feed();awards();resultBanner();end();return;
             }
-            if (mouse.held[77]) {mapScreen();end();return;}
+            if (mouse.held[77]) {
+                if (m.guide.available) board.draw(m,plan,radarScale);else mapScreen();
+                end();return;
+            }
             if (m.console.flying) {
                 timer();feed();freeCamera();end();return;
             }
@@ -38,7 +41,7 @@ package dust {
                 if (a.code=="A053" || a.code=="B016") beamSight(h);
             }
             var tagY:Number=motherTag();
-            radar();
+            radar();board.bearing(m,l);
             timer();
             feed();
             vitals();
@@ -153,6 +156,7 @@ package dust {
                 var d:Number=(marker[1]-p.x)*(marker[1]-p.x)+(marker[2]-p.z)*(marker[2]-p.z);
                 if (d<distance) {distance=d;nearest=marker[0];}
             }
+            board.mini(m,transform,radarScale);
             var pt:Point;
             for each (var drop:Object in m.drops) if (drop.timer<=0 && !me.infected) {
                 pt=transform.transformPoint(new Point(256+drop.p[0]*radarScale,256+drop.p[2]*radarScale));
@@ -172,7 +176,10 @@ package dust {
                 } else if (f.infected) {
                     poly([pt.x,pt.y-5,pt.x+4,pt.y,pt.x,pt.y+5,pt.x-4,pt.y],RED);
                     if (f.alpha) ring(pt.x,pt.y,6,ORANGE);
-                } else {disk(pt.x,pt.y,4,BLACK);disk(pt.x,pt.y,3,AQUA);}
+                } else {
+                    disk(pt.x,pt.y,4,BLACK);disk(pt.x,pt.y,3,AQUA);
+                    if (m.guide.joined && f.postId==DefensePlan.ESCORT) ring(pt.x,pt.y,6,AQUA,1.45);
+                }
             }
             if (racing) {
                 coursePath(transform,m.coach.previous,AQUA,x,y,true);

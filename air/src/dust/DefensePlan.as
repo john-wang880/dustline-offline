@@ -12,6 +12,24 @@ package dust {
         private var anchored:Boolean=false;
         private var pressure:Number=0;
         public static const ESCORT:int=-2;
+        private var station:int=-1;
+        public function get order():int {return station;}
+        public function get allies():int {
+            if (station<0) return 0;
+            var n:int=0;
+            for each (var u:Fighter in m.units) if (u!=m.me && u.postId==ESCORT && valid(u)) n++;
+            return n;
+        }
+        public function direct(site:int):Boolean {
+            if (site>=0 && (site>=m.map.posts.length || m.cfg.squad<=1 || !valid(m.me) ||
+                m.parkour || m.practice || m.finale || m.over>0 || m.console.flying ||
+                !m.started && m.cfg.side==2)) return false;
+            if (site==station) return site>=0;
+            station=site;
+            still=0;anchored=false;checkIn=.35;
+            arrange(roster());
+            return station>=0;
+        }
         public function DefensePlan(match:Match) {
             m=match;
             sites=m.map.posts.concat(m.map.reserves);
@@ -25,7 +43,7 @@ package dust {
             return mask;
         }
         public function reset():void {
-            checkIn=.37;still=0;anchored=false;
+            checkIn=.37;still=0;anchored=false;station=-1;
             px=m.me.body.x;py=m.me.body.y;pz=m.me.body.z;
             var initial:int=0;
             for each (var u:Fighter in m.units) {u.postId=-1;if (u.starter) initial++;}
@@ -33,9 +51,10 @@ package dust {
             arrange(roster());
         }
         public function step(dt:Number):void {
+            if (station>=0 && (!valid(m.me) || m.finale || m.cfg.squad==1 || m.over>0)) direct(-1);
             if (m.parkour || m.practice || m.finale) return;
             var p:Motor=m.me.body;
-            var settled:Boolean=valid(m.me) && p.grounded && !p.climbing &&
+            var settled:Boolean=station<0 && valid(m.me) && p.grounded && !p.climbing &&
                 p.y>1.1 && p.vx*p.vx+p.vz*p.vz<1;
             if (!settled || (p.x-px)*(p.x-px)+(p.z-pz)*(p.z-pz)>1.96 || Math.abs(p.y-py)>.39) {
                 px=p.x;py=p.y;pz=p.z;still=0;
@@ -167,8 +186,15 @@ package dust {
             if (mask&1) {
                 var p:Motor=m.me.body;
                 var local:Array=[p.x,p.y,p.z];
-                chosen.push(local);
-                if (anchored) fill(waiting,ESCORT,local,cap-1);
+                if (station>=0) {
+                    // Reserve the actual post, including the local player's
+                    // place. Post selection cannot move any of the members.
+                    chosen.push(sites[station]);
+                    fill(waiting,ESCORT,sites[station],cap-1);
+                } else {
+                    chosen.push(local);
+                    if (anchored) fill(waiting,ESCORT,local,cap-1);
+                }
             }
             // Pick one site per group. Do not direct adjacent squads to the
             // same staircase merely because their nearest post is busy.

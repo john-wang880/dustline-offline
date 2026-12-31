@@ -315,7 +315,7 @@ package dust {
             label(Settings.HUNTS[cfg.hunter],751,354,15,MUTED);
             line(667,401,1217,401,EDGE);
             cfg.squad=1+row("人类小队",667,424,["1 人","2 人","3 人","4 人"],cfg.squad-1,466,40);
-            label(cfg.squad==1?"各自守点，不安排随行队友。":"每队上限含你本人，高台站稳后最多分配 "+(cfg.squad-1)+" 名队友支援。",667,478,15,AQUA);
+            label(cfg.squad==1?"各自守点，不安排随行队友。":"按住 M 选点，按 G 可叫 "+(cfg.squad-1)+" 名队友。上限含你本人。",667,478,15,AQUA);
             label("下回合 "+(cfg.count-cfg.starters)+" 名人类 对 "+cfg.starters+" 名变异体，含 1 名母体。",667,514,16,FROST);
             var info:String=cfg.overrun ? cfg.pressureHint : "第 15 秒原地变身，开局不增加攻击力。";
             var alert:Boolean=cfg.overrun;

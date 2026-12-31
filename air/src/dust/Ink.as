@@ -99,6 +99,9 @@ package dust {
             var mat:Matrix=new Matrix(w/bmp.width,0,0,h/bmp.height,x,y);
             g.lineStyle();g.beginBitmapFill(bmp,mat,false,true);g.drawRect(x,y,w,h);g.endFill();
         }
+        public function slice(bmp:BitmapData,mat:Matrix,x:Number,y:Number,w:Number,h:Number):void {
+            g.lineStyle();g.beginBitmapFill(bmp,mat,false,true);g.drawRect(x,y,w,h);g.endFill();
+        }
         public function crop(bmp:BitmapData,x:Number,y:Number,w:Number,h:Number):void {
             if (!bmp || w<=0 || h<=0) return;
             var k:Number=Math.max(w/bmp.width,h/bmp.height);

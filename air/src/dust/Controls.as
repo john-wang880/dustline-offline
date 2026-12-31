@@ -11,6 +11,8 @@ package dust {
         public var focusLost:Boolean=false,captured:Boolean=false;
         public var pointer:Boolean=false,menuKeys:Array=[];
         public var nativeWrap:Boolean=false;
+        // Preserve chords even if M goes up before the next simulation tick.
+        public var routed:int=0;
         private var seen:Boolean=false;
 
         public function Controls(s:Stage) {
@@ -39,7 +41,14 @@ package dust {
         private function keyDown(e:KeyboardEvent):void {
             var k:int=e.keyCode;
             if (k<=0 || k>=256) return;
-            if (!held[k]) {taps[k]=true;menuKeys.push(k);}
+            if (!held[k]) {
+                taps[k]=true;menuKeys.push(k);
+                if (held[77] && !held[9]) {
+                    if (k>=49 && k<=52) routed|=1<<(k-49);
+                    if (k==71) routed|=16;
+                    if (k==88) routed|=32;
+                }
+            }
             held[k]=true;
             if (k==9 || k==32) e.preventDefault();
         }
@@ -89,7 +98,7 @@ package dust {
             if (my<4) dy-=dt*350;else if (my>716) dy+=dt*350;
         }
         public function endFrame():void {
-            dx=dy=0;wheel=0;pointer=false;focusLost=false;menuKeys.length=0;
+            dx=dy=0;wheel=0;routed=0;pointer=false;focusLost=false;menuKeys.length=0;
             for (var k:int=0;k<256;k++) taps[k]=released[k]=false;
         }
         public function clear():void {

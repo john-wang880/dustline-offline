@@ -524,6 +524,14 @@ package dust {
                 var leap:Boolean = next && point.leap==next;
                 var ramp:Boolean = index>0 ? point.continuous(path[index-1]) :
                                    (point.slope!=null && Math.abs(rise)<.48);
+                // A shoulder can catch a ladder intended for a different
+                // route. Only abandon the old walk if its next node is now
+                // underneath a solid floor. A normal step off a ledge still
+                // needs its horizontal momentum and original descent route.
+                if (body.grounded && dist<.49 && rise<-.85 && !ramp &&
+                    nav.world.ground(point.x,body.y+.08,point.z)>point.y+.65) {
+                    needPath=true;refresh=0;precise=true;mx=mz=0;return;
+                }
                 precise = climb || leap || point.low || rise>.32;
                 var apex:Number = body.jumpSpeed*body.jumpSpeed/(2*Motor.GRAVITY)+
                                   (body.infected ? 0 : Motor.TUCK)-.015;

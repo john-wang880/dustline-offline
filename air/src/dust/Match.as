@@ -23,7 +23,7 @@ package dust {
         public var lastBonus:Number=-9;
         public function get dose():Number {return me.dose;}
         public function get injection():Number {return me.injection;}
-        public var coach:JumpGuide;
+        public var coach:JumpGuide,guide:PostGuide;
         public var drill:int=0,platform:int=0,best:int=0,attempts:int=0,runTime:Number=0,record:Number=0;
         public var cue:String="",cueTime:Number=0,quiet:Boolean=false,autoTest:Boolean=false;
         public var lastClaw:Number=-5,lastDeath:Number=-5,enemyDir:Number=0;
@@ -45,6 +45,7 @@ package dust {
             var n:int=practice ? 2 : parkour ? 1 : cfg.count;
             for (var i:int=0;i<n;i++) units.push(new Fighter(i,world,nav));
             me=watched=units[0];cam=new CameraRig(this);spectator=new Spectator(this);fieldAudio=new BattleSound(this);arms=new Arsenal(this);
+            guide=new PostGuide(this);
             if (practice) sparring=new Sparring(this,tactics);
             start();
         }
@@ -128,7 +129,7 @@ package dust {
             }
         }
         public function start():void {
-            audio.clearVoice();brass.clear();
+            audio.clearVoice();brass.clear();guide.clear();
             roundNo++;elapsed=0;remaining=180;nextDrop=17;stand.reset();
             started=practice||parkour;finale=complete=won=waiting=false;over=0;
             strength=100;serum=cfg.serum?5:0;
@@ -241,7 +242,13 @@ package dust {
             } else if (!me.hero && (finale || !ultimate && strength>=250)) {
                 me.form(false,true,true);arms.reset(false);
                 say("人类英雄","1 吸血利刃    ·    2 英雄剑",2.5);audio.play("surge",.8);
-            } else if (!me.hero) hint(ultimate ? "最后 45 秒可变身" : "攻击力达到 250% 可变身");
+            } else if (!me.hero) {
+                var left:int=cfg.heroAfter(strength);
+                if (ultimate) hint("最后 45 秒可变身");
+                else if (!started) hint("攻击力达到 250% 可变身");
+                else if (left<0 || left>=humans) hint("本局无法变身    F2 查看变异规则");
+                else hint("再感染 "+left+" 人可变身    攻击力 "+strength+"%");
+            }
         }
         private function earnDose(u:Fighter):void {
             if (!ultimate || finale || u.alpha || !u.active || !u.infected || u.injection>0) return;
@@ -341,6 +348,7 @@ package dust {
                 }
                 if (u.active) team.push(u.body);
             }
+            guide.input();
             if (parkour && console.enabled) coach.timed=false;
             if (console.flying) {
                 // The world keeps running. No keys from the detached camera
@@ -362,7 +370,7 @@ package dust {
             if (!parkour && !practice && !autoTest) for each (u in units)
                 if (u.active && u!=me) bot(u,dt);
             arms.flights(dt);
-            supply(dt);cleanup();tally();
+            supply(dt);cleanup();tally();guide.update(dt);
             spectator.step(dt,wasWatching);
             if (!parkour && !practice && started && (humans==0 && !committed || mutants==0 || remaining<=0))
                 finish(humans>0);
@@ -457,7 +465,7 @@ package dust {
         }
         private function finish(human:Boolean):void {
             if (over>0) return;
-            arms.bladeDrive.brake(arms,false);
+            guide.clear();arms.bladeDrive.brake(arms,false);
             over=5+(me.active ? Math.max(0,blade,combo) : 0);won=human;
             if (human) humanWins++;else mutantWins++;
             complete=roundNo>=cfg.rounds;

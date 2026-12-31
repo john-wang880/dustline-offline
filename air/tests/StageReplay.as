@@ -39,6 +39,7 @@ package {
             if (options.secondary) cfg.bags[0][1]=String(options.secondary);
             if (options.blade) cfg.bags[0][2]=String(options.blade);
             if (options.throwable) cfg.bags[0][3]=String(options.throwable);
+            if (clip=="guide") {cfg.starters=int(options.starters || 6);cfg.squad=int(options.squad || 2);}
             cfg.checkRules();
             total=options.frames?int(options.frames):clip=="outbreak"?135:216;
             step=options.hz=="60"?1:2;
@@ -71,10 +72,11 @@ package {
             for each (var id:String in cfg.kit) hands.warm(id);
             // First clip runs a live round without touching any actor. Other
             // clips use fixed marks and no other AI, with regular starting HP.
-            m.autoTest=clip!="outbreak" && clip!="score" && clip!="chase" && clip!="watch";
+            m.autoTest=clip!="guide" && clip!="outbreak" && clip!="score" && clip!="chase" && clip!="watch";
             var warm:int=clip=="outbreak"?777:(clip=="cast" || clip=="scythe")?1525:904;
             if (clip=="chase" || clip=="watch") warm=int(options.warm || 925);
             if (clip=="survey") warm=0;
+            if (clip=="guide") warm=options.warm ? int(options.warm) : 80;
             if (clip=="score") warm=options.warm ? int(options.warm) : 3600;
             if (m.practice) {warm=156;rival=m.units[1];}
             for (var k:int=0;k<warm && !m.over;k++) m.step(dt);
@@ -200,7 +202,15 @@ package {
             ctl.held[k]=down;
         }
         private function operate(t:int):void {
-            if (clip=="course") {
+            if (clip=="guide") {
+                var choice:int=options.post ? int(options.post) : 1;
+                button(77,t<100);
+                button(48+choice,t==(options.early=="1"?1:16));
+                button(71,t==(options.early=="1"?2:44));
+                button(87,t>=115 && t<241 && choice==1);
+                button(32,t>=139 && t<233 && choice==1);
+                button(17,t>=146 && t<233 && choice==1);
+            } else if (clip=="course") {
                 var tick:int=t%174;
                 button(82,t==174);button(71,t==180);
                 button(87,tick>=12 && (!m.coach.finished && tick<141));
@@ -386,6 +396,8 @@ package {
                 m.arms.leftAge,m.arms.rightAge);
             if (clip=="footwork") trace("RUNNER",num,rival.body.x,rival.body.z,rival.body.y,rival.body.vz,rival.yaw,
                 rival.attack,rival.method,m.serum,rival.pilot.visible);
+            if (clip=="guide") trace("ROUTING",num,m.guide.name,m.guide.distance.toFixed(2),
+                m.guide.action,m.defense.allies,m.me.body.y.toFixed(2),m.arms.slot);
             if (clip=="watch") trace("WATCH",num,m.watched.id,m.watched.botCode,m.watched.infected,
                 m.spectator.external,cam.eye.x,cam.eye.y,cam.eye.z,cam.yaw,cam.pitch);
             if (clip=="crossfire") trace("FIRE",num,m.traces.length,rifleman.ammo,rival.hp,
