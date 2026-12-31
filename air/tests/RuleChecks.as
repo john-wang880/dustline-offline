@@ -52,7 +52,16 @@ package {
             cfg.starters=opening==1?2:1;
             advance(899);
             check(game.mutants==0 && !mother.infected && !game.started,"not yet at fifteen seconds");
+            var poses:Array=[];
+            for each (f in game.units) poses[f.id]=[f.body.x,f.body.y,f.body.z,f.yaw];
+            var view:Number=game.cam.yaw;
             advance(1);
+            for each (f in game.units) if (f.starter) {
+                var pos:Array=poses[f.id];
+                check(Math.abs(f.body.x-pos[0])+Math.abs(f.body.z-pos[2])<.001 &&
+                      Math.abs(f.body.y-pos[1])<.016 && f.yaw==pos[3] && game.cam.yaw==view,
+                      "no spawn or turn on outbreak "+f.id);
+            }
             check(game.mutants==opening && mother.alpha && game.started && mother.protect==0,"one vulnerable mother and the chosen count at fifteen");
             cfg.starters=opening;
             runner=ally=null;
@@ -90,7 +99,7 @@ package {
             check(!mother.rush(cfg) && mother.cool>0,"1799th tick");
             advance(1);
             check(mother.rush(cfg) && mother.skill==2 && mother.cool==9 && mother.guarded,"recast on tick 1800 adopts changed settings");
-            ally.scale=100; // The earlier kill raised the attacker to 110%.
+            check(game.strength==100,"kills do not change team attack");
             game.damage(ally,mother,250,false,false,"枪击");
             check(mother.guarded && mother.hp==mother.maxHP-125,"evolved guard also stops exactly half");
             check(Math.abs(mother.stride-(.5-77/320*.30))<.001,"ward keeps normal slowdown at the damage actually taken");
@@ -99,6 +108,32 @@ package {
             cfg.ward=99;cfg.interval=1;cfg.bonus=145;cfg.coordination=4;cfg.checkRules();
             check(cfg.ward==5 && cfg.interval==5 && cfg.bonus==100 && cfg.coordination==2,"safe rule range");
         }
+        private function meter(mode:int):void {
+            start(mode);
+            var box:Object={p:[me.body.x,me.body.y,me.body.z],timer:0,gold:true};
+            game.drops.push(box);
+            advance(1);
+            check(box.timer>0 && game.strength==100,"gold supply only changes ammunition");
+            game.damage(me,mother,2380,false,false,"步枪");
+            game.damage(ally,mother,16000,false,true,"协助");
+            check(game.strength==100 && !mother.active,"assist, damage and headshot leave attack alone");
+            mother.form(true,true);
+            game.damage(me,mother,16000,false,false,"枪击");
+            check(game.strength==100 && !mother.active,"gun kill only scores");
+            mother.form(true,true);
+            game.damage(me,mother,16000,true,true,"刺刀");
+            check(game.strength==100 && mother.out && me.chain==2,"knife kill keeps streak and score only");
+            mother.form(true,true);
+            cfg.infect=false;
+            game.scratch(mother,runner,false);
+            check(!runner.infected && game.strength==100,"nonlethal claw leaves attack alone");
+            for (var k:int=1;k<=7;k++) {
+                human(runner);
+                game.scratch(mother,runner,true);
+                check(runner.infected && game.strength==Math.min(100+25*k,250),"one bonus per infection "+k);
+            }
+            cfg.infect=true;
+        }
         private function serum(mode:int):void {
             start(mode);
             mother.hp=1200;
@@ -106,9 +141,17 @@ package {
                 check(game.scratch(mother,me,true),"claw contact");
                 check(me.hp==100 && !me.infected && game.serum==5-i && game.strength==100,"personal serum block "+i);
             }
+            runner.body.vy=3.75;runner.body.tuckRatio=.67;
+            var origin:Array=[runner.body.x,runner.body.y,runner.body.z,runner.yaw];
             game.scratch(mother,runner,true);
+            check(runner.body.x==origin[0] && runner.body.y==origin[1] && runner.body.z==origin[2] &&
+                  runner.body.vy==3.75 && runner.body.tuckRatio==.67 && runner.yaw==origin[3],
+                  "infected mid-jump at contact position");
             check(runner.infected && !runner.alpha && runner.maxHP==3000 && runner.protect==0 && !runner.guarded,"unshielded runner");
-            check(mother.hp==1200 && mother.dose==0 && game.strength==125 && ally.scale==125,"mother does not heal or earn antidote");
+            check(mother.hp==1200 && mother.dose==0 && game.strength==125,"mother does not heal or earn antidote");
+            var oldHP:Number=mother.hp;
+            game.damage(ally,mother,100,false,false,"步枪");
+            check(mother.hp==oldHP-125 && game.strength==125,"teammate uses shared infection bonus");
             runner.hp=100;
             game.scratch(runner,ally,true);
             check(runner.hp==3000 && !runner.alpha && game.strength==150 && ally.infected,"runner heal, bonus only on success");
@@ -140,10 +183,12 @@ package {
             }
             runner.form(true);human(ally);
             game.scratch(runner,ally,false);advance(50);
-            check(runner.injection>0 && runner.dose==0,"bot initiates on its own");
+            check(runner.injection==0 && runner.dose>0 && !ally.infected,"bot keeps chasing after a scratch");
+            game.scratch(runner,ally,true);advance(50);
+            check(ally.infected && runner.injection>0 && runner.dose==0,"bot initiates after securing an infection");
             human(me);game.damage(me,runner,40000,true,false,"枪托");advance(120);
             check(!runner.infected && runner.active && runner.returns==1,"bot completes cure through stock kill");
-            runner.form(true);game.scratch(runner,ally,false);
+            runner.form(true);human(ally);game.scratch(runner,ally,false);
             game.damage(me,runner,40000,true,false,"刺刀");advance(350);
             check(runner.out && !runner.active && runner.dose==0 && runner.returns==1,"uncommitted cut stays dead");
             human(ally);me.form(true);game.arms.reset(false);
@@ -207,7 +252,7 @@ package {
             removeEventListener(Event.ENTER_FRAME,run);
             start(0,2,12);start(1,2,12);
             start(0,0,12,11);start(1,1,16,15);start(0,0,16,1);start(1,0,16,8);
-            shield(1);shield(0);
+            shield(1);shield(0);meter(0);meter(1);
             serum(1);serum(0);injection();finalScore();retreat();
             trace("RULES checks",count,"errors",errors);
             fscommand("quit");

@@ -1,6 +1,6 @@
 # 赤砂防线 · Dustline
 
-**本分支为 AS3 / Stage3D 开发版。** [开发说明与测试方法](air/README.md)　·　[Windows 整包 8.4.4](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.8)　·　[当前 Godot 源码](https://github.com/john-wang880/dustline-offline/tree/main)
+**本分支为 ActionScript 3 / Stage3D 本地版。** [功能、构建与测试](air/README.md)　·　[键位](air/PLAY.txt)　·　[Godot 试玩 8.4.6 整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)　·　[Godot 源码](https://github.com/john-wang880/dustline-offline/tree/main)
 
 下面保留本分支建立时的 Godot 版本记录。
 

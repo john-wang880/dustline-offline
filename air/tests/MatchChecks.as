@@ -14,6 +14,7 @@ package {
      */
     public final class MatchChecks extends Sprite {
         private var options:Object;
+        private var probe:MatchTelemetry;
         private var levels:Array = MotionMaps.all();
         private var bank:Archive = new Archive();
         private var cfg:Settings = new Settings(false);
@@ -46,7 +47,10 @@ package {
             cfg.vol = 0;
             cfg.voice = false;
             cfg.infect = options.lethal=="1";
-            cfg.serum = true;
+            cfg.serum = options.serum!="0";
+            cfg.starters = options.starters!=null ? int(options.starters) : 6;
+            cfg.squad = options.squad!=null ? int(options.squad) : 2;
+            cfg.checkRules();
             cfg.enhance = options.enhance=="1";
             cfg.coordination=options.coordination!=null ? int(options.coordination) : 0;
             cfg.sensitivity = 1;
@@ -90,6 +94,7 @@ package {
             firstInfection = turned = -1;
             entered = false;
             me = game.me;
+            if (options.metrics=="1") probe=new MatchTelemetry(game,hz);
             initial = me.marked;
             initialKills = me.kills;
             initialDown = me.down;
@@ -171,6 +176,7 @@ package {
                 drive();
                 game.step(1/hz);
                 tick++;
+                if (probe) probe.step(tick);
                 if (!game.started && me.body.landed) landings++;
                 if (!entered && game.started) {
                     check(game.elapsed>=15-.000001 && game.elapsed<=15+1.1/hz && game.mutants==cfg.starters,"incubation");
@@ -196,24 +202,28 @@ package {
                         humanRounds++;
                         if (!me.infected) humanSurvived++;
                     }
-                    var damage:int = 0, cuts:int = 0, mothers:int=0, recoveries:int=0;
+                    var damage:int = 0, cuts:int = 0, mothers:int=0, recoveries:int=0, converted:int=0;
                     for each (var f:Fighter in game.units) {
                         damage += f.roundDamage;
                         if (f.alpha) mothers++;
-                        recoveries+=f.returns;
+                        recoveries+=f.returns;converted+=f.clawed;
+                        if (f!=me) check(f.returns<=f.clawed,"AI cure must follow a personal infection");
                         check(!(f.alpha && (f.dose>0 || f.injection>0)),"mother cure");
                         check(f.alpha || !f.guarded,"unshielded runner");
                         check(f.body.y>-4 && isFinite(f.body.x+f.body.y+f.body.z),"actor stayed in arena");
                         if (f.out) cuts++;
                     }
                     check(mothers==1,"one mother per round");
+                    check(game.strength==Math.min(250,100+converted*cfg.bonus),"team attack tracks only infections");
+                    check(game.mutants==cfg.starters+converted-recoveries-cuts,"mutant roster accounting");
+                    check(game.eliminated==cuts && game.cures==recoveries && game.infections==converted,"team HUD event counters");
                     permanent += cuts;
                     trace("RESULT",game.map.id,game.roundNo,initial ? "mother" : "human",
                           game.won ? "humans" : "mutants",game.elapsed.toFixed(2),
                           "first",firstInfection.toFixed(2),"humanTrace",snapshots.join("/"),
                           "left",game.humans,game.mutants,"cuts",cuts,"damage",damage,
                           "local",turned.toFixed(2),me.kills-initialKills,me.down-initialDown,
-                          "boxes",landings,"ms",getTimer()-start,"remedies",recoveries);
+                          "boxes",landings,"ms",getTimer()-start,"remedies",recoveries,"probe",probe ? JSON.stringify(probe.stats) : "-");
                     if (game.roundNo>=rounds || tick>181*hz) { game = null; break; }
                 }
             }

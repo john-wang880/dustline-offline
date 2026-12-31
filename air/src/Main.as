@@ -63,7 +63,7 @@ package {
             background.shade(0,0,1280,720,0x17364c,0x040b14,.9,.7,.82);
             background.logo(494,284,1.36,Ink.GOLD);
             background.label("赤砂防线",574,269,49,Ink.WHITE,"left",364,1,false,3,true);
-            background.label("D U S T L I N E      /      0 9",640,352,16,Ink.GOLD,"center");
+            background.label("D U S T L I N E      /      0 . 9 . 1",640,352,16,Ink.GOLD,"center");
             background.box(417,437,446,4,Ink.EDGE);background.box(417,437,446*ratio,4,Ink.GOLD);
             background.label(text,640,465,16,Ink.FROST,"center",800);
             background.end();
@@ -87,7 +87,7 @@ package {
             } else switchTo("lobby");
             startAt=last=getTimer();
             addEventListener(Event.ENTER_FRAME,update);
-            trace("READY","Dustline 9",bank.ids[0].length,bank.ids[1].length,bank.ids[2].length,bank.ids[3].length);
+            trace("READY","Dustline 0.9.1",bank.ids[0].length,bank.ids[1].length,bank.ids[2].length,bank.ids[3].length);
         }
         private function switchTo(page:String):void {
             if (page=="start") {cfg.save();startGame();return;}

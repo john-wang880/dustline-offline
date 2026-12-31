@@ -6,23 +6,28 @@ package dust {
         public static const DESCRIPTIONS:Array=[
             "岸桥 · 货柜 · 三段登舰","瞭望塔 · 城墙 · 侧门","矿道 · 栈桥 · 落差",
             "井口 · 环廊 · 石拱","货台 · 长廊 · 跳台","外墙 · 斜坡 · 中庭"];
+        // Saved strain indices remain stable across older trial builds.
+        public static const STRAINS:Array=["加速","潜行","再生","加速","突围","束缚"];
+        public static const STRAIN_SLOTS:Array=[0,1,2,4,5];
         public static const ROUNDS:Array=[5,7,13];
         public static const SIDES:Array=["人类","母体","随机"];
         public static const LEVELS:Array=["基础","标准","精英"];
         public static const HUNTERS:Array=["简单","标准","困难"];
         public static const HUNTS:Array=[
             "正面追击为主，出爪后恢复较慢",
-            "预判移动，抓住时机疾袭",
-            "更快锁定和疾袭，出爪后恢复较快"];
+            "预判移动，抓住时机加速",
+            "更快锁定和加速，出爪后恢复较快"];
         public static const MODES:Array=["终极变异","经典变异","跳箱训练","近战对练"];
         public var map:int=0,mode:int=0,count:int=16,rounds:int=7,side:int=0,difficulty:int=1,hunter:int=1;
+        public var squad:int=2;
         public var bag:int=0,drill:int=0,strain:int=0;
         public var ward:int=3,interval:int=30,bonus:int=25,coordination:int=0,starters:int=6;
-        public function resetRules():void {ward=3;interval=30;bonus=25;coordination=0;starters=6;}
+        public function resetRules():void {ward=3;interval=30;bonus=25;coordination=0;starters=6;squad=2;}
         public function checkRules():void {
             ward=Math.min(5,Math.max(1,ward));
             interval=Math.min(90,Math.max(ward,interval));
             bonus=Math.min(100,Math.max(0,bonus));
+            squad=Math.min(4,Math.max(1,squad));
             coordination=Math.min(2,Math.max(0,coordination));
             starters=Math.min(count-1,Math.max(1,starters));
         }
@@ -31,7 +36,7 @@ package dust {
         private static const DEFAULTS:Array=[["A080","B006","C002","D009"],["A113","B036","C012","D016"],["A009","B003","C032","D010"]];
         public var bags:Array=[DEFAULTS[0].concat(),DEFAULTS[1].concat(),DEFAULTS[2].concat()];
         private var so:SharedObject;
-        private static const SAVED:Array=["map","mode","count","rounds","side","difficulty","hunter","scope","bag","serum","infect","voice","effects","vol","sensitivity","bags","strain","enhance","highDetail","ward","interval","bonus","coordination","starters"];
+        private static const SAVED:Array=["map","mode","count","rounds","side","difficulty","hunter","scope","bag","serum","infect","voice","effects","vol","sensitivity","bags","strain","enhance","highDetail","ward","interval","bonus","coordination","starters","squad"];
         public function Settings(persist:Boolean=true) {
             if (!persist) return;
             try {
@@ -51,7 +56,8 @@ package dust {
             bag=Math.min(2,Math.max(0,bag));side=Math.min(2,Math.max(0,side));
             difficulty=Math.min(2,Math.max(0,difficulty));
             hunter=Math.min(2,Math.max(0,hunter));
-            strain=Math.min(5,Math.max(0,strain));checkRules();
+            if (STRAIN_SLOTS.indexOf(strain)<0) strain=0;
+            checkRules();
             sensitivity=speed(sensitivity);scope=speed(scope);
             vol=isFinite(vol) ? Math.min(1,Math.max(0,vol)) : .74;
             // Always copy into fresh arrays. A corrupt or older local save

@@ -16,11 +16,17 @@ package dust {
             begin();
             m=game;me=m.me;a=m.arms;l=m.cam.world;stamp.visible=false;
             if (m.map.id!=mapID) buildRadar();
-            if (m.over>0 || mouse.held[9]) {score();end();return;}
+            if (mouse.held[9] || (m.over>0 && m.over<=5)) {score();end();return;}
+            if (m.over>5) {
+                plateFX.draw(m,h);
+                if (m.impact>0) aim();
+                feed();awards();resultBanner();end();return;
+            }
             if (mouse.held[77]) {mapScreen();end();return;}
             plateFX.draw(m,h);
             if (a.scoped && a.zoom>.83 && me.active) scope();
             else if (me.active) aim();
+            var tagY:Number=motherTag();
             radar();
             timer();
             feed();
@@ -38,7 +44,7 @@ package dust {
                 shade(635,576,253,25,BLACK,BLACK,.67*v,0);
                 label(m.cue,640,579,15,GOLD,"center",460,v,true);
             }
-            if (m.toast>0 && me.active && m.blade<=0) {
+            if (m.toast>0 && me.active && m.blade<=0 && (tagY<100 || tagY>188)) {
                 v=Math.min(1,m.toast*3);
                 var d:Number=Math.min(1,m.toast*5);
                 shade(375,110,265,72,BLACK,BLACK,0,.53*v);
@@ -47,6 +53,48 @@ package dust {
                 label(m.tagline,640,151,15,WHITE,"center",443,v,true);
             }
             end();
+        }
+        // The one mother is identified above her actual head. Check the eye
+        // ray against cover, so the marker cannot reveal a hidden opponent.
+        private function motherTag():Number {
+            if (!m.started || m.parkour || m.practice) return -1;
+            for each (var f:Fighter in m.units) {
+                if (!f.active || !f.alpha || f==m.watched || f.vanish>0) continue;
+                var b:Motor=f.body;
+                var crown:Number=b.y+b.height+(f.ascended?.51:.40);
+                if (!l.screen(b.x,crown,b.z) || l.z<.5 || l.x<53 || l.x>1227 || l.y>702) return -1;
+                var x:Number=l.x, y:Number=Math.max(98,l.y-31);
+                if (a.scoped && a.zoom>.83 && (x-640)*(x-640)+(y-360)*(y-360)>265*265) return -1;
+                var dx:Number=b.x-l.eye.x,dy:Number=b.eyeY+.11-l.eye.y,dz:Number=b.z-l.eye.z;
+                var d:Number=Math.sqrt(dx*dx+dy*dy+dz*dz);
+                if (m.world.raycast(l.eye.x,l.eye.y,l.eye.z,dx,dy,dz,d)<d-.07) return -1;
+                var shield:Boolean=f.guarded;
+                var tint:uint=shield ? GOLD : 0xff705b;
+                var half:int=f.ascended ? 70 : 56;
+                var edge:Number=x-half;
+                plate(edge,y,2*half,23,0x160f12,.88,5);
+                plate(edge+2,y+2,half-5,19,shield?0x946b29:0xac3026,.98,4);
+                label(f.ascended?"终极母体":"母体",edge+half*.5,y+3,13,WHITE,"center",half-6,1,false,0,true);
+                label(f.name,x+half*.5-1,y+3,13,WHITE,"center",half-4,1,true);
+                line(edge,y+23,x+half-5,y+23,tint,1.4);
+                poly([x-5,y+24,x+5,y+24,x,y+29],tint);
+                if (shield) {
+                    box(edge+4,y-4,half*2-8,3,BLACK,.80);
+                    box(edge+4,y-4,(half*2-8)*f.skill/f.wardLength,3,GOLD);
+                }
+                return x>362 && x<918 ? y : -1;
+            }
+            return -1;
+        }
+        private function resultBanner():void {
+            var tone:uint=m.victoryHuman ? AQUA : RED;
+            var rise:Number=CameraRig.smooth(0,.22,Math.min(3.16-m.blade,2.17-m.combo)+.01);
+            var y:Number=64-9*(1-rise);
+            shade(395,y,245,69,BLACK,BLACK,0,.77*rise);
+            shade(640,y,245,69,BLACK,BLACK,.77*rise,0);
+            line(556,y,724,y,tone,2,rise);
+            label(m.victoryHuman?"人类胜利":"变异体胜利",640,y+3,28,WHITE,"center",300,rise,false,3,true);
+            label(m.victoryHuman?"HUMANS WIN":"MUTANTS WIN",640,y+41,16,tone,"center",300,rise,false,2,true);
         }
         private function buildRadar():void {
             if (plan) plan.dispose();
@@ -135,6 +183,16 @@ package dust {
             label(m.parkour||m.practice?two(int(m.elapsed/60)%100)+":"+two(int(m.elapsed)%60):timeCode(m.remaining),
                 640,3,29,!m.parkour && m.remaining<20?RED:WHITE,"center",115,1,false,1,true);
             label(m.parkour?"跳箱训练":m.practice?"近战对练":"回合   "+two(m.roundNo)+"  /  "+two(m.cfg.rounds),640,36,12,GOLD,"center",146);
+            if (!m.practice && !m.parkour && m.started) {
+                if (m.cures>0) {
+                    plate(459,46,103,23,BLACK,.78,4);
+                    label("解药回人  "+two(m.cures),511,49,13,AQUA,"center",99);
+                }
+                if (m.eliminated>0) {
+                    plate(718,46,103,23,BLACK,.78,4);
+                    label("刀杀出局  "+two(m.eliminated),769,49,13,GOLD,"center",99);
+                }
+            }
             if (mutating || m.finale) {
                 var n:int=Math.ceil(15-m.elapsed);
                 plate(552,65,169,24,BLACK,.73);
@@ -190,15 +248,15 @@ package dust {
             box(38,680,225*hp/f.maxHP,6,hp<=f.maxHP*.25?RED:col);
             for (var i:int=1;i<10;i++) box(38+22.5*i,680,1,6,BLACK,.52);
             if (f==me && f.active) {
-                var skill:String=me.infected ? me.alpha?"母体护盾":["疾行","潜行","再生","弹跳","突围","束缚"][m.cfg.strain] :
+                var skill:String=me.infected ? me.alpha?"母体护盾":Settings.STRAINS[m.cfg.strain] :
                     me.hero?"切换刀剑":a.item.ability || (a.haste>0?"无限弹药":"战斗强化");
                 plate(20,581,148,29,BLACK,.75,6);
                 box(34,585,22,20,me.cool>0?EDGE:col);
                 label(me.hero?"V":"F",45,587,14,BLACK,"center");
                 label(skill,65,586,14,WHITE,"left",75);
-                if (me.alpha && me.skill>0) {
+                if (me.infected && me.skill>0) {
                     label((Math.ceil(me.skill*10)/10).toFixed(1),154,586,14,AQUA,"right",32);
-                    box(26,608,137*me.skill/me.wardLength,2,AQUA);
+                    box(26,608,137*me.skill/(me.alpha?me.wardLength:3),2,AQUA);
                 } else if (a.haste>0) {
                     label((Math.ceil(a.haste*10)/10).toFixed(1),154,586,14,GOLD,"right",32);
                     box(26,608,137*a.haste/5.5,2,GOLD);
@@ -269,6 +327,10 @@ package dust {
                 value=m.strength+"%";fill=m.strength/250;
             }
             plate(486,646,294,50,BLACK,.82,11);
+            if (!me.infected && !me.hero && !m.parkour && m.clock-m.lastBonus<1.45 && m.added>0) {
+                plate(550,617,170,26,BLACK,.83,5);
+                label("人类被感染    +"+m.added+"%",635,619,15,GOLD,"center",160);
+            }
             label(title,516,651,16,WHITE,"left",151);
             label(value,762,647,21,accent,"right",136,1,false,0,true);
             for (var i:int=0;i<15;i++) {

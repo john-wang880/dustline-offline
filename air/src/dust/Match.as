@@ -14,7 +14,9 @@ package dust {
         public var message:String="",tagline:String="",toast:Number=0;
         public var combo:Number=0,award:String="",comboCount:int=0,blade:Number=0,impact:Number=0,bodyFlash:Number=0;
         public var lastHit:int=0,hitHead:Boolean=false,hitKill:Boolean=false,hurt:Number=0,redAngle:Number=0;
-        public var serum:int=0,strength:int=100,earned:int=0;
+        public var serum:int=0,strength:int=100;
+        public var infections:int=0,cures:int=0,eliminated:int=0,added:int=0;
+        public var lastBonus:Number=-9;
         public function get dose():Number {return me.dose;}
         public function get injection():Number {return me.injection;}
         public var drill:int=0,platform:int=0,best:int=0,attempts:int=0,runTime:Number=0,record:Number=0;
@@ -25,9 +27,10 @@ package dust {
         private var nextDrop:Number=16,stepLength:Number=0,waiting:Boolean=false;
         private var seed:uint=0;
         private var tactics:Tactics;
+        public var defense:DefensePlan;
         public function Match(level:Levels,prefs:Settings,assets:Archive,sound:AudioBus,input:Controls,lock:uint=0) {
             map=level;cfg=prefs;bank=assets;audio=sound;controls=input;seed=lock ? lock : (Math.random()*1000000+1);
-            tactics=new Tactics(this);
+            tactics=new Tactics(this);defense=new DefensePlan(this);
             world.load(map.boxes,map.stairs,map.ladders);
             nav=new BotNav(world,map.gaps,map.drills);
             ultimate=cfg.mode==0;parkour=cfg.mode==2;practice=cfg.mode==3;
@@ -75,20 +78,9 @@ package dust {
             if (u==me) {watched=me;arms.reset(false);cam.reset(u.yaw);}
         }
         private function choosePosts():void {
-            var used:Array=[];
-            for each (var u:Fighter in units) if (u!=me) {
-                if (u.starter) continue;
-                var record:Number=1e9,best:int=0;
-                for (var j:int=0;j<map.posts.length;j++) {
-                    var p:Array=map.posts[j];
-                    var dx:Number=p[0]-u.body.x,dz:Number=p[2]-u.body.z;
-                    var rank:Number=Math.sqrt(dx*dx+dz*dz)+rand()*6-1.15*p[1]+(used[j] ? Number(used[j])*17 : 0);
-                    if (rank<record) {record=rank;best=j;}
-                }
-                used[best]=used[best] ? used[best]+1 : 1;
-                p=map.posts[best];
-                u.post.reset(p[0],p[1]+.01,p[2]);
-            }
+            defense.reset();
+            var dx:Number,dz:Number,rank:Number;
+            var u:Fighter;
             // Do not let a chosen carrier queue in the middle of a firing
             // line during the warm-up. They still walk there in real time.
             var assigned:Array=[];
@@ -113,7 +105,8 @@ package dust {
             audio.clearVoice();
             roundNo++;elapsed=0;remaining=180;nextDrop=17;
             started=practice||parkour;finale=complete=won=waiting=false;over=0;
-            strength=100;earned=0;serum=cfg.serum?5:0;
+            strength=100;serum=cfg.serum?5:0;
+            infections=cures=eliminated=added=0;lastBonus=-9;
             toast=combo=blade=impact=bodyFlash=hurt=cueTime=0;
             comboCount=0;lastHit=0;watched=me;
             events.length=drops.length=popups.length=bursts.length=0;
@@ -130,7 +123,7 @@ package dust {
             var list:Array=racks[cfg.difficulty];
             for each (var u:Fighter in units) {
                 u.form(false);u.marked=u.starter=false;u.clawed=u.returns=0;u.roundPoints=0;u.roundDamage=0;
-                u.chain=0;u.scale=100;u.botCode=list[(u.id*5+roundNo*3)%list.length];
+                u.chain=0;u.botCode=list[(u.id*5+roundNo*3)%list.length];
                 u.ammo=bank.items[u.botCode].stats.stock;
                 place(u,map.spawns[u.id==0 ? 0 : order[u.id-1]]);
             }
@@ -180,7 +173,7 @@ package dust {
             var base:int=leader ? ultimate ? 11000 : 7000 : 3000+(u==me && cfg.enhance?1000:0);
             u.form(true,leader,!leader&&finale,base);
             if (u==me) {
-                arms.reset(false);watched=me;strength=100;earned=0;
+                arms.reset(false);watched=me;
                 say(leader ? "母体觉醒" : "你已变异","左键轻爪    ·    右键重爪    ·    F 技能");
                 audio.play("transform",.79);
             }
@@ -225,6 +218,7 @@ package dust {
         private function earnDose(u:Fighter):void {
             if (!ultimate || finale || u.alpha || !u.active || !u.infected || u.injection>0) return;
             if (u!=me && u.dose<=0) {
+                u.secured=false;
                 var delay:Number=u.hp<u.maxHP*.32?.18:.26+((u.id*7+u.infects)%9)*.058;
                 u.decide=Math.min(delay,Math.max(0,remaining-45.05));
             }
@@ -250,9 +244,22 @@ package dust {
             }
             if (u.dose<=0) return;
             u.dose=Fighter.afterTick(u.dose,dt);
-            if (u==me) return;
+            if (u==me || !u.secured) return;
+            u.followUp=Fighter.afterTick(u.followUp,dt);
             u.decide=Fighter.afterTick(u.decide,dt);
-            if (u.decide<=0 && u.stunned<=0 && (u.attack<=0 || remaining<=45+u.attack+2*dt)) beginCure(u);
+            if (u.decide>0 || u.stunned>0) return;
+            // A runner still in a fight weighs the next opening against
+            // committing to a two-second injection. Wounded, disengaged and
+            // last-chance carriers always take the dose. No round use cap.
+            var deadline:Boolean=remaining<=45+u.attack+2*dt;
+            if (!deadline && u.attack>0) return;
+            if (!deadline && u.followUp>0 && u.hp>u.maxHP*.27 && u.enemy &&
+                u.enemy.active && !u.enemy.infected && u.enemy.protect<=0 && u.enemy.vanish<=0 &&
+                (distance(u.body,u.enemy.body)<10.5 || u.pilot.visible)) {
+                u.decide=.21;
+                return;
+            }
+            beginCure(u);
         }
         private function mouseLook(dt:Number):void {
             controls.turn(dt);
@@ -263,6 +270,21 @@ package dust {
             var u:Fighter;
             clock+=dt;audio.step(dt);
             if (over>0) {
+                // No damage or input after the outcome. Let the finisher,
+                // medal and last casualty finish before the scoreboard.
+                for each (u in units) {
+                    if (!u.active) u.settle(dt);
+                    else if (over>5) {
+                        u.attack=Math.max(0,u.attack-dt);
+                        u.hit=Math.max(0,u.hit-dt*5.8);
+                        u.body.vx=u.body.vz=0;
+                        u.body.settle(dt);
+                    }
+                }
+                if (over>5) {
+                    impact-=dt;hurt-=dt;bodyFlash-=dt;combo-=dt;blade-=dt;
+                    arms.endPose(dt);cam.advance(dt);cleanup();
+                }
                 over=Math.max(.001,over-dt);
                 if (!complete && (over<=.001 || controls.taps[13])) start();
                 return;
@@ -294,6 +316,7 @@ package dust {
                 if (controls.taps[69]) perform();
             } else spectate();
             if (practice && (controls.taps[84] || controls.taps[82] && !arms.isGun)) duel();
+            if (!autoTest) defense.step(dt);
             if (!parkour && !practice && !autoTest) for each (u in units)
                 if (u.active && u!=me) bot(u,dt);
             arms.flights(dt);
@@ -351,7 +374,7 @@ package dust {
                 var dx:Number=o.p[0]-me.body.x,dz:Number=o.p[2]-me.body.z;
                 if (dx*dx+dz*dz<1.65 && Math.abs(o.p[1]-me.body.y)<1.4 && (o.gold || arms.needAmmo())) {
                     arms.refill();audio.play("ammo",.76);
-                    if (o.gold) {strength=Math.min(250,strength+20);hint("黄金补给    弹药全满    攻击力 +20%");}
+                    if (o.gold) hint("黄金补给    弹匣与备弹已装满");
                     else hint("弹药补给    弹匣与备弹已装满");
                     o.timer=o.gold ? 65 : 21;
                 }
@@ -363,9 +386,10 @@ package dust {
             while (events.length && clock-events[events.length-1].time>4.8) events.pop();
         }
         private function tally():void {
-            humans=mutants=0;
+            humans=mutants=cures=eliminated=infections=0;
             for each (var u:Fighter in units) {
-                if (u.out) continue;
+                infections+=u.clawed;cures+=u.returns;
+                if (u.out) {eliminated++;continue;}
                 if (u.infected) mutants++;else humans++;
             }
         }
@@ -374,7 +398,7 @@ package dust {
         }
         private function finish(human:Boolean):void {
             if (over>0) return;
-            over=5;won=human;
+            over=5+(me.active ? Math.max(0,blade,combo) : 0);won=human;
             if (human) humanWins++;else mutantWins++;
             complete=roundNo>=cfg.rounds;
             audio.play(human!=me.infected ? "win" : "lose",.72);
@@ -391,7 +415,7 @@ package dust {
         }
         public function drawItems():Array {
             poses.length=0;
-            for each (var u:Fighter in units) if (u!=watched && (u.active || u.fall<1)) {
+            for each (var u:Fighter in units) if (u!=watched && (u.active || u.fall<1 || (u.out && u.body.y>=-9))) {
                 var v:Object=u.pose(world);
                 var t:Fighter=u.enemy;
                 v.pitch=t ? Math.asin(Math.min(.88,Math.max(-.88,(t.body.chestY-u.body.chestY)/Math.max(.25,distance(u.body,t.body))))) : 0;
@@ -435,13 +459,22 @@ package dust {
             if (b==me) hurtBy(a);
             if (b.hp<=0) {
                 if (!a.alpha) a.hp=a.maxHP;
+                if (a!=me && a.dose>0 && !a.secured) {
+                    a.secured=true;
+                    // The heal makes one more pursuit worthwhile. End it early
+                    // for cover, low health or a closing injection window.
+                    a.followUp=cfg.hunter==0?1.7:cfg.hunter==1?4.9:7.5;
+                }
                 a.clawed++;a.infects++;a.award(15);
                 b.down++;
                 recordEvent(a,b,a.ascended && !heavy ? "终极攻击" : "感染",false,false,true);
                 infect(b);
-                for each (var defender:Fighter in units) if (defender.active && !defender.infected) {
-                    if (defender==me) strength=Math.min(250,strength+cfg.bonus);
-                    else defender.scale=Math.min(250,defender.scale+cfg.bonus);
+                // Only actual infections advance the human team's round meter.
+                // Returning defenders use the same multiplier as survivors.
+                if (started && !practice && !parkour && cfg.bonus>0 && strength<250) {
+                    var gain:int=Math.min(250-strength,cfg.bonus);
+                    added=clock-lastBonus<.06 ? added+gain : gain;
+                    lastBonus=clock;strength+=gain;
                 }
                 if (a==me) {hint(a.alpha?"感染成功":a.dose>0?"感染成功    生命回满    E 注射解药":"感染成功    生命回满");audio.play("capture",.76);}
             }
@@ -466,7 +499,7 @@ package dust {
         }
         public function damage(a:Fighter,b:Fighter,power:Number,cut:Boolean,head:Boolean,label:String):Boolean {
             if (!a.active || a.infected || !b.active || !b.infected || b.protect>0 || power<=0) return false;
-            power*=(a==me?strength:a.scale)*.01;
+            power*=strength*.01;
             var amount:int=Math.min(b.hp,Math.max(1,Math.round(power*(b.guarded?.5:1))));
             b.hp-=amount;b.hit=1;
             // Hits lower locomotion speed. Neither positions nor velocities receive an impulse.
@@ -483,30 +516,20 @@ package dust {
             if (b==me) hurtBy(a);
             if (a==me) {
                 markHit(b,amount,head,b.hp<=0);
-                if (clock-b.creditTime>8) b.credited=0;
-                b.credited+=amount;b.creditTime=clock;
-                if (!ultimate && !parkour && !practice) {
-                    earned+=amount;
-                    while (earned>=2250) {earned-=2250;strength=Math.min(250,strength+10);}
-                }
                 arms.charge=Math.min(1,arms.charge+amount/3200);
                 if (me.hero && arms.slot==0) me.hp=Math.min(me.maxHP,me.hp+175);
             }
             if (b.hp<=0) {
                 b.active=false;b.out=cut && !practice && b.injection<=0;b.dose=0;
-                b.skill=0;
+                b.skill=b.vanish=b.attack=b.reload=0;
                 b.respawn=practice ? 1.55 : 4;b.fall=0;b.down++;b.delayed=0;
                 if (b==me) {lastDeath=clock;arms.cancel();}
                 a.kills++;a.award(cut ? 40 : 10);
-                if (a!=me) a.scale=Math.min(250,a.scale+(cut ? 20 : 10));
                 recordEvent(a,b,label,cut,head,false);
                 if (a==me) {
-                    strength=Math.min(250,strength+(cut ? 20 : 10));
                     if (a.hero) a.hp=Math.min(a.maxHP,a.hp+540);
                     if (head && arms.code=="A120") arms.mag[0]=Math.min(arms.maxima[0],arms.mag[0]+2);
                     if (!cut) audio.play(head ? "headshot" : "kill",.76);
-                } else if (!ultimate && b.credited>=.25*b.maxHP && clock-b.creditTime<8 && !me.infected) {
-                    strength=Math.min(250,strength+10);
                 }
             }
             return true;

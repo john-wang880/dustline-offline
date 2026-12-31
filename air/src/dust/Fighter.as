@@ -1,6 +1,8 @@
 package dust {
     public final class Fighter {
+        public var postId:int=-1;
         public var id:int,name:String,body:Motor,pilot:BotPilot,post:Motor,enemy:Fighter;
+        public var aim:FireControl=new FireControl();
         public var hp:Number,maxHP:Number;
         public var alpha:Boolean,hero:Boolean,infected:Boolean,ascended:Boolean;
         public var active:Boolean=true,out:Boolean=false,marked:Boolean=false,starter:Boolean=false;
@@ -11,12 +13,12 @@ package dust {
         public function get guarded():Boolean {return active && infected && alpha && skill>0;}
         public var kills:int=0,down:int=0,infects:int=0,points:int=0,roundPoints:int=0;
         public var damage:int=0,roundDamage:int=0,chain:int=0;
-        public var credited:Number=0,creditTime:Number=-50;
         public var dose:Number=0,injection:Number=0,decide:Number=0,returns:int=0;
+        public var secured:Boolean=false,followUp:Number=0;
         public var recoverClaw:Number=0,attackYaw:Number=0,melee:Boolean=false,heavy:Boolean=false,clawed:int=0;
         // Each life, infection and hero transformation creates a new target.
         public var incarnation:uint=0,lockedLife:uint=0,locked:Fighter;
-        public var lifeAge:Number=0,stunned:Number=0,wind:Number=0,scale:int=100;
+        public var lifeAge:Number=0,stunned:Number=0,wind:Number=0;
         public var method:String="",view:Object;
         public function interrupt(seconds:Number):void {
             locked=null;attack=delayed=0;
@@ -33,7 +35,8 @@ package dust {
             form(false);
         }
         public function form(mutant:Boolean,leader:Boolean=false,finalForm:Boolean=false,life:int=0):void {
-            var remaining:Number=alpha && leader && mutant ? cool : 0;
+            var remaining:Number=infected && mutant && alpha==leader ? cool : 0;
+            secured=false;followUp=0;
             dose=injection=decide=0;incarnation++;locked=null;method="";
             lifeAge=stunned=wind=0;heavy=false;
             active=true;out=false;
@@ -45,14 +48,14 @@ package dust {
                 alpha ? (ascended ? 40000 : 11000) : 3000;
             protect=mutant ? 0 : 1.2;vanish=0;respawn=fall=hit=slow=toxin=attack=delayed=reload=skill=recoverClaw=0;cool=remaining;
             rest=.36;slowFactor=1;check=0;enemy=null;
-            credited=0;creditTime=-50;melee=false;
-            if (pilot) pilot.reset();
+            melee=false;
+            aim.reset();if (pilot) pilot.reset();
         }
         public function rush(cfg:Settings):Boolean {
             if (!infected || !active || out || cool>0 || stunned>0) return false;
             if (alpha) {
                 skill=wardLength=cfg.ward;cool=cfg.interval;
-            } else {skill=id==0?3.5:2;cool=12;}
+            } else {skill=3;cool=30;}
             return true;
         }
         public static function afterTick(left:Number,dt:Number):Number {
@@ -72,7 +75,11 @@ package dust {
             if (cool>0) cool=afterTick(cool,dt);
             if (attack>0) attack=Math.max(0,attack-dt);
             if (rest>0) rest-=dt;
-            if (!active) fall=Math.min(1,fall+dt*1.48);
+            if (!active) settle(dt);
+        }
+        public function settle(dt:Number):void {
+            fall=Math.min(1,fall+dt*1.48);
+            body.settle(dt);
         }
         public function get stride():Number {
             if (slow<=0) return 1;
@@ -91,7 +98,7 @@ package dust {
             v.attack=attack>0 ? 1-attack/span : 0;
             v.blade=melee;v.heavy=heavy;v.bash=!melee && !infected && !hero && span>.5;v.code=botCode;
             v.contact=wind>0 && span>0 ? wind/span : infected ? .36 : .45;
-            v.dead=active ? 0 : fall;v.hit=Math.max(0,hit);
+            v.dead=active ? 0 : Math.max(.0001,fall);v.hit=Math.max(0,hit);
             v.reload=reload>0 ? 1-Math.min(1,reload/1.8) : 0;
             v.crouch=body.tuckRatio;v.protect=Math.max(0,protect);
             v.floorY=body.grounded ? body.y : world.ground(body.x,body.y+.02,body.z);

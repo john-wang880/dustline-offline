@@ -90,6 +90,15 @@ package dust {
             for (var i:int=0; i<n; i++) tick(dt,dirX,dirZ,speed,jumpHeld,tuckHeld);
         }
 
+        /** Finish falling where the hit occurred. Never reuse a pending jump
+         * or a ladder input after death, and never respawn an eliminated body. */
+        public function settle(dt:Number):void {
+            if (grounded || y< -9) return;
+            buffer=grace=0;
+            autoTuck=false;
+            step(dt,0,0,0,false);
+        }
+
         private function tick(dt:Number, dx:Number, dz:Number, speed:Number,
                               jump:Boolean, tuck:Boolean):void {
             var pressed:Boolean = jump && !jumpDown;
@@ -132,7 +141,9 @@ package dust {
             }
 
             steer(dt,dx,dz,speed);
-            if (!grounded) adjustTuck(dt,inJump && !infected && (tuck || autoTuck),false);
+            // Finishing an existing tuck must survive the faction switch.
+            // A new mutant jump still starts without the human tuck bonus.
+            if (!grounded) adjustTuck(dt,inJump && (!infected || tuckRatio>0) && (tuck || autoTuck),false);
             var dy:Number = 0;
             if (!grounded) {
                 dy = (vy-.5*GRAVITY*dt)*dt;

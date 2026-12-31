@@ -165,12 +165,24 @@ package dust {
                 select(ctl.wheel || k[86] ? (slot+(ctl.wheel<0?-1:1)+n)%n : prev<n ? prev : 0);
             }
         }
-        public function step(dt:Number):void {
+        private function ageEffects(dt:Number):void {
             shotAge+=dt;rightAge+=dt;leftAge+=dt;
             flash=Math.max(0,flash-dt*18);
             bloom=Math.max(0,bloom-dt*2.9);
             if (shotAge>.21) chain=0;
             if (stamp>0) {stamp-=dt;if (stamp<=0) audio.play("stamp_only",.87);}
+        }
+        /** Release the finishing strike and play its delayed impact sound.
+         * No input, ammunition transfer, projectile or new hit is possible. */
+        public function endPose(dt:Number):void {
+            ageEffects(dt);
+            if (cutting && confirmed && age+dt<duration) age+=dt;
+            else {action="";age=0;pausedLoad=null;}
+            zoom=Math.max(0,zoom-dt*5);
+            aimed=braced=selector=false;
+        }
+        public function step(dt:Number):void {
+            ageEffects(dt);
             if (haste>0) haste-=dt;
             if (freeAmmo>0) freeAmmo=Fighter.afterTick(freeAmmo,dt);
             if (rush>0) rush-=dt;
@@ -386,12 +398,11 @@ package dust {
             if (me.cool>0 || me.hero) return;
             if (me.infected) {
                 if (!me.rush(m.cfg)) return;
-                audio.play("roar",.71);m.hint(me.alpha ? "母体护盾    减伤 50%" : "疾袭    加速接近");
+                audio.play("roar",.71);m.hint(me.alpha ? "母体护盾    减伤 50%" : "加速    持续 3 秒    冷却 30 秒");
                 if (!me.alpha) {
                     switch(m.cfg.strain) {
                         case 1: me.vanish=1.4;break;
                         case 2: me.hp=Math.min(me.maxHP,me.hp+950);break;
-                        case 3: me.body.vy=9.8;break;
                         case 4: me.slow=0;me.toxin=0;m.hint("突围    解除减速");break;
                         case 5:
                             for each (var b:Fighter in m.units)

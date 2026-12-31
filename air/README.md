@@ -1,8 +1,17 @@
-# 赤砂防线 · AS3 / Stage3D 开发分支
+# 赤砂防线 · ActionScript 3 / Stage3D
 
-[Windows 完整试玩版 8.4.4（Godot）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.8)
+[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
 
-本目录保存独立的 ActionScript 3 本地游戏原型。开发测试使用桌面版 Ruffle 运行 SWF，离线读取同级 data 目录。当前对局模拟仍偏向人类一方。
+本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。六张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
+
+## 0.9.1 规则
+
+- 准备结束与被感染时原地变身。保留当前视角、蹲姿、速度和本次收腿轨迹。枪杀复活和解药恢复人形仍会换位置。
+- 人类全队从 100% 攻击力开始。每完成一次感染默认增加 25 个百分点，最高 250%。开局选人、任何击杀、助攻和补给均不增加攻击力。F2 的变异规则页可调增幅。
+- 刀、刺刀和枪托斩杀使目标本回合出局，尸体留在场上。胜负已定时先结束最后一击、播放斩字与语音，再展开战绩。按住 Tab 可直接查看。
+- 母体有独立头顶标识。普通变异体加速持续 3 秒，冷却 30 秒。人类小队默认含 2 人，可设 1～4 人。每张地图选一个高台站稳，条件允许时队友会来支援。
+- 玩家抓伤人类后可主动注射。人机要亲自完成感染才会自动使用。已注射者被击杀仍会恢复人形。胜负判定等待最后一支已注射的解药结算。
+- 计时器下显示解药回人和刀杀出局人数。变异方人数等于开局人数加有效感染次数，减去恢复人数与出局人数。使用枪械击杀后的复活倒计时计入原阵营。
 
 ## 开局设置
 
@@ -33,11 +42,11 @@ Windows 启动器源码在 host 目录，供需要窗口和鼠标控制的本地
 测试使用随游戏生成的碰撞和装备数据。保留 trace 输出，检查最后一行的 errors 字段。测试程序会在结束时请求退出。
 
 ```sh
-for test in RuleChecks MountedChecks MatchChecks
+for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks MatchChecks
 do
   mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAYERGLOBAL" -source-path+=src -source-path+=build/sim -default-frame-rate=60 -use-network=false -static-link-runtime-shared-libraries -compiler.omit-trace-statements=false -output "build/$test.swf" "tests/$test.as"
   RUST_LOG=error,avm_trace=info ruffle --no-gui -v 0 "build/$test.swf"
 done
 ```
 
-RuleChecks 包含人数边界、护盾、解药、开局阵营和近身撤退。MountedChecks 包含蓄力、镜倍率、黄金备弹、换弹中近战和攻击时序。MatchChecks 默认每张地图跑两回合，使用脚本操作和正常的伤害判定。也可以用 tools/bench.py 汇总多次模拟。
+RuleChecks 包含人数边界、护盾、解药、开局阵营和近身撤退。MountedChecks 包含蓄力、镜倍率、黄金备弹、换弹中近战和攻击时序。MatchChecks 默认每张地图跑两回合，使用脚本操作和正常的伤害判定。也可以用 tools/bench.py 汇总多次模拟。TransitionChecks 逐地图比较站立、蹲伏、跳跃、手动收腿和二次空格收腿时的变身轨迹，同时检查倒地、复活与最后一击。StageReplay 是独立的画面回归程序。用与 Main 相同的参数编译并放在 data 旁，传入 -Pclip=outbreak、-Pclip=knife 或 -Pclip=mount。按 F7 逐帧前进，或传入 -Pauto=1 自动播放。前者使用真实人机对局，两个武器用例固定靶位并停用人机移动，沿用原伤害、血量和出刀时序。

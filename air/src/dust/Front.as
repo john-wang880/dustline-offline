@@ -100,7 +100,7 @@ package dust {
             line(461,0,399,720,0x7999aa,1,.25);
             poly([457,0,462,0,451,128,446,128],GOLD);
             logo(35,30,.66,GOLD);label("DUSTLINE",77,26,20,WHITE,"left",168,1,false,3,true);
-            label("09",222,30,14,GOLD,"left",32,1,false,1);
+            label("0.9.1",219,30,14,GOLD,"left",56,1,false,1);
             label("赤砂防线",34,65,56,WHITE,"left",365,1,false,3,true);
             label("S U R V I V A L    /    变 异 战",40,140,13,GOLD);
             var mode:int=cfg.mode;
@@ -251,7 +251,7 @@ package dust {
             label("只限母体    /    减伤 50%    /    进化和复活保留冷却",62,318,15,AQUA);
             line(62,358,592,358,EDGE);
             slider(5,386);
-            label("成功感染时提高幸存人类攻击力，上限 250%。",62,441,15,MUTED);
+            label("每感染一人提高人类攻击力，击杀不加，上限 250%。",62,441,15,MUTED);
             label("100%     →     "+(100+cfg.bonus)+"%",62,475,26,GOLD);
             slider(6,534);
             label("变异体配合",667,128,21,WHITE);
@@ -260,10 +260,10 @@ package dust {
             cfg.hunter=row("个人难度",667,292,Settings.HUNTERS,cfg.hunter,466,40);
             label(Settings.HUNTS[cfg.hunter],751,354,15,MUTED);
             line(667,401,1217,401,EDGE);
-            label("本地规则",667,426,19,WHITE);
-            label("下回合 "+(cfg.count-cfg.starters)+" 名人类 对 "+cfg.starters+" 名变异体，含 1 名母体。",667,471,16,FROST);
-            label("普通变异体复活后不增加基础生命。",667,504,16,FROST);
-            label("准备 15 秒后同时变身，开局变身不增加攻击力。",667,537,16,FROST);
+            cfg.squad=1+row("人类小队",667,424,["1 人","2 人","3 人","4 人"],cfg.squad-1,466,40);
+            label(cfg.squad==1?"各自守点，不安排随行队友。":"每队上限含你本人，高台站稳后最多分配 "+(cfg.squad-1)+" 名队友支援。",667,478,15,AQUA);
+            label("下回合 "+(cfg.count-cfg.starters)+" 名人类 对 "+cfg.starters+" 名变异体，含 1 名母体。",667,514,16,FROST);
+            label("第 15 秒原地变身，开局不增加攻击力。",667,548,16,MUTED);
         }
         private function options():String {
             darkPage();navTitle("对局设置","F2      /      键鼠、画面与本地对局");
@@ -473,18 +473,17 @@ package dust {
         }
         private function strains():String {
             darkPage();navTitle("变异技能","MUTATION    /    普通变异体");
-            var names:Array=["疾行","潜行","再生","弹跳","突围","束缚"];
-            var info:Array=["快速接近目标","短暂隐身潜行","立即恢复 950 生命","向上跃起","解除减速，快速脱身","减速附近人类"];
-            var values:Array=[3000,3000,3000,3000,3000,3000];
-            for (var i:int=0;i<6;i++) {
-                var x:Number=66+392*(i%3),y:Number=146+173*int(i/3);
-                var active:Boolean=cfg.strain==i;
+            var info:Array=["持续 3 秒，冷却 30 秒","短暂隐身潜行","立即恢复 950 生命","解除减速，快速脱身","减速附近人类"];
+            for (var i:int=0;i<Settings.STRAIN_SLOTS.length;i++) {
+                var x:Number=66+392*(i%3)+(i<3?0:196),y:Number=146+173*int(i/3);
+                var id:int=Settings.STRAIN_SLOTS[i];
+                var active:Boolean=cfg.strain==id;
                 box(x,y,361,150,active?0x2b3c48:PANEL);
                 border(x,y,361,150,active?GOLD:EDGE);
                 label(two(i+1),x+25,y+17,16,active?GOLD:MUTED);
-                label(names[i],x+25,y+49,26,WHITE);label(info[i],x+25,y+99,16,FROST);
-                label((values[i]+(cfg.enhance?1000:0))+" HP",x+334,y+49,20,RED,"right");
-                if (clicked(x,y,361,150)||mouse.taps[49+i]) {cfg.strain=i;tick();}
+                label(Settings.STRAINS[id],x+25,y+49,26,WHITE);label(info[i],x+25,y+99,16,FROST);
+                label((3000+(cfg.enhance?1000:0))+" HP",x+334,y+49,20,RED,"right");
+                if (clicked(x,y,361,150)||mouse.taps[49+i]) {cfg.strain=id;tick();}
             }
             cfg.enhance=row("强化",66,533,["关闭","生命 +1000"],int(cfg.enhance),302,41)==1;
             label("变异后按 F 使用技能。母体开盾仅减伤 50%，不加速。",66,615,16,FROST);

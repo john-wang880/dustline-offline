@@ -9,19 +9,28 @@ package dust {
         public static const RECOVER:Array=[1.16,.86,.71];
         private static const THINK:Array=[1.72,1,.73];
         private static const RUSH_MIN:Array=[5.7,3.4,2.18];
-        private static const RUSH_MAX:Array=[8.7,11.45,15.2];
+        private static const RUSH_MAX:Array=[8.7,13.8,15.2];
         private var m:Match;
         public function Tactics(game:Match) { m=game; }
 
         private function choose(u:Fighter):Fighter {
             var enemy:Fighter=null,best:Number=1e6,p:Motor=u.body;
             var level:int=m.cfg.hunter;
+            var sentry:Boolean=!u.infected && !u.hero;
+            var reach:Number=sentry && m.bank.items[u.botCode].family=="狙击" ? 36 : 25.5;
+            var fx:Number=-Math.sin(u.yaw),fz:Number=-Math.cos(u.yaw);
             for each (var f:Fighter in m.units) {
                 if (f.infected==u.infected || !f.active || f.vanish>0) continue;
                 var q:Motor=f.body;
                 var d:Number=Match.distance(p,q);
                 var rank:Number=d+(f==u.enemy ? -1.75 : 0)+Math.max(0,f.protect)*5;
+                // Riflemen hear nearby footsteps. Farther away they need a
+                // forward sight line, not a global view through their backs.
+                if (sentry && d>7.8) {
+                    if (d>reach || (f!=u.enemy && fx*(q.x-p.x)+fz*(q.z-p.z)<-.12*d)) continue;
+                }
                 var sight:Boolean=d<=37 && m.canSee(p,q);
+                if (sentry && !sight && d>6.5) continue;
                 if (!sight) rank+=u.infected ? 4.3 : 14;
                 if (u.infected) {
                     if (level>0) {
@@ -72,8 +81,8 @@ package dust {
                 u.locked=null;u.delayed=0;u.check=0;
             }
             u.check-=dt;
-            if (!u.locked && (u.check<=0 || !u.enemy || !u.enemy.active ||
-                u.enemy.infected==u.infected || u.enemy.vanish>0)) {
+            if (!u.locked && (u.check<=0 || u.enemy && (!u.enemy.active ||
+                u.enemy.infected==u.infected || u.enemy.vanish>0))) {
                 u.check=(.17+m.rand()*.22)*(u.infected ? THINK[level] : .85);
                 u.enemy=choose(u);
             }
@@ -84,19 +93,38 @@ package dust {
             speed*=traction;
             if (u.toxin>0) speed*=.48;
             if (u.skill>0 && u.infected && !u.alpha && u.recoverClaw<=0 && u.slow<=0) speed*=1.42;
+            var gun:Object=m.bank.items[u.botCode];
+            var able:Boolean=!u.hero && !u.infected;
+            // Reload continues after a target dies or moves behind cover.
+            if (able && u.reload>0 && u.attack<=0 && !u.locked) {
+                u.reload-=dt;
+                if (u.reload<=0) u.ammo=gun.stats.stock;
+            }
             if (!target) {
-                u.pilot.step(dt,null,speed,m.team);
+                var home:Motor=able && u.postId!=-1 ? u.post : null;
+                u.pilot.step(dt,home,speed,m.team);
+                if (home) {
+                    if (u.attack<=0 && u.reload<=0 && u.ammo<gun.stats.stock*.54)
+                        u.reload=Math.max(.85,Number(gun.stats.reload));
+                    if (b.vx*b.vx+b.vz*b.vz>.52) u.yaw=u.pilot.yaw;
+                    else {
+                        // Cover the courtyard from a post and periodically
+                        // look down the side lanes. Limit rotation per tick.
+                        var watch:Number=Math.atan2(b.x,b.z)+Math.sin(m.clock*.91+u.id*1.4)*1.33;
+                        var swivel:Number=Math.atan2(Math.sin(watch-u.yaw),Math.cos(watch-u.yaw));
+                        u.yaw+=Math.min(2.2*dt,Math.max(-2.2*dt,swivel));
+                    }
+                }
+                u.aim.reset();
                 return;
             }
             var e:Motor=target.body;
             var d:Number=Match.distance(b,e);
-            var gun:Object=m.bank.items[u.botCode];
-            var able:Boolean=!u.hero && !u.infected;
             var shield:Boolean=target.alpha && target.skill>0;
             var closing:Number=((b.x-e.x)*e.vx+(b.z-e.z)*e.vz)/Math.max(d,.1);
             var canMount:Boolean=able && !shield && (gun.alt=="butt" || gun.alt=="bayonet") &&
-                gun.impact && gun.impact.heavy && target.hp<=gun.impact.heavy[0]*u.scale*.01;
-            var finish:Boolean=able && !shield && target.hp<=920*u.scale*.01 &&
+                gun.impact && gun.impact.heavy && target.hp<=gun.impact.heavy[0]*m.strength*.01;
+            var finish:Boolean=able && !shield && target.hp<=920*m.strength*.01 &&
                 !canMount && d<(u.reload>0 ? 5.36 : 4.6) && target.protect<=.18;
             if (canMount && d>gun.reach+.38) {finish=d<4.35;canMount=false;}
             if (!u.locked && u.attack<=0) u.melee=finish;
@@ -106,27 +134,24 @@ package dust {
             u.pilot.backpedal=cutting || u.reload>0 || d<7 && (shield || target.skill>0);
             if (u.locked && u.infected) speed*=.83;
             u.pilot.step(dt,e,speed,m.team);
-            u.yaw=u.pilot.yaw;
+            if (able && !u.locked) u.aim.follow(u,target,dt,d,u.pilot.visible);
+            else u.yaw=u.pilot.yaw;
             if (u.locked) {
                 u.yaw=u.attackYaw;
                 u.delayed-=dt;
                 if (u.delayed<.000001) resolve(u);
                 return;
             }
-            if (u.infected && (u.alpha || u.slow<=0 && u.recoverClaw<=0) && d>RUSH_MIN[level] && d<RUSH_MAX[level] && Math.abs(b.y-e.y)<2 &&
-                u.lifeAge>1.5 && u.cool<=0 && u.pilot.visible && (level==2 || m.rand()<dt*(level==0?.53:1.12))) {
+            if (u.infected && u.cool<=0 && u.pilot.visible && useSkill(u,target,d,dt,level)) {
                 u.rush(m.cfg);
                 m.spatial(u,"roar",.28,.46);
-            }
-            if (u.reload>0 && u.attack<=0) {
-                u.reload-=dt;
-                if (u.reload<=0) u.ammo=gun.stats.stock;
             }
             if (able && u.reload<=0 && u.ammo<gun.stats.stock*.31 &&
                 !u.pilot.visible && d>10 && u.attack<=0) u.reload=Math.max(.85,Number(gun.stats.reload));
             if (!u.pilot.visible || u.rest>.000001 || target.vanish>0 || target.protect>.15) return;
+            if (able && !u.aim.onTarget) return;
             if (u.infected || u.hero || finish || canMount) {
-                var radius:Number=u.infected ? 1.79 : u.hero ? 3.01 : canMount ? gun.reach-.12 : 2.82;
+                var radius:Number=u.infected ? (level==0?1.79:1.94) : u.hero ? 3.01 : canMount ? gun.reach-.12 : 2.82;
                 if (!u.infected && closing>1) radius+=Math.min(.92,closing*.18);
                 if (d>radius) {
                     if (u.infected || u.hero || !shield && !canMount) return;
@@ -139,17 +164,34 @@ package dust {
             shoot(u,target,gun,d);
         }
 
+        private function useSkill(u:Fighter,t:Fighter,d:Number,dt:Number,level:int):Boolean {
+            // A shield is useful while crossing a firing lane, even when
+            // bullets are already landing. The shield never modifies pace.
+            if (u.alpha && level>0 && u.lifeAge>.22 && d<19 &&
+                (u.hit>0 || u.slow>0 || t.enemy==u && d<10 && t.reload<=0)) return true;
+            if (d<RUSH_MIN[level] || d>RUSH_MAX[level] || Math.abs(u.body.y-t.body.y)>2 ||
+                u.lifeAge<(level==0?1.5:.48)) return false;
+            if (!u.alpha && (u.slow>0 || u.recoverClaw>0)) return false;
+            if (level==2) return true;
+            if (level==0) return m.rand()<dt*.53;
+            return t.reload>0 || (u.body.grounded && m.rand()<dt*2.7);
+        }
         private function startAttack(u:Fighter,f:Fighter,d:Number,drawn:Boolean,mounted:Boolean,gun:Object):void {
             var b:Motor=u.body,e:Motor=f.body,level:int=m.cfg.hunter;
             u.melee=drawn;
-            u.heavy=!u.infected || f.hero || (d<1.18 && m.rand()<.55);
+            // Commit to a heavy claw when the victim is uninjured, or when
+            // its longer reach is needed. Quick claws finish wounded victims.
+            u.heavy=!u.infected || f.hero || d>1.79 || (level==0 ?
+                d<1.18 && m.rand()<.55 : f.hp>(u.alpha?75:56) && (level==2 || m.rand()<.58));
             u.method=u.infected ? "claw" : u.hero ? "sword" : mounted ? gun.alt : "knife";
             u.wind=u.infected ? (u.heavy?.205:1/6) : u.hero ? .27 : mounted ? gun.mount[0] : .25;
             u.delayed=u.wind;
             u.span=u.attack=u.infected ? (u.heavy?.57:.46) : u.hero ? .73 : mounted ? gun.mount[1] : .66;
             u.rest=u.infected ? RECOVER[level]-(u.alpha?.04:0) : u.span;
             var lead:Number=d>.9 ? u.wind*(u.infected ? PREDICT[level] : .7) : 0;
-            u.yaw=u.attackYaw=Math.atan2(b.x-e.x-e.vx*lead,b.z-e.z-e.vz*lead);
+            // Account for our own lateral travel as well as the target's.
+            var drift:Number=u.infected && level>0 ? lead*.61 : 0;
+            u.yaw=u.attackYaw=Math.atan2(b.x-e.x-e.vx*lead+b.vx*drift,b.z-e.z-e.vz*lead+b.vz*drift);
             u.locked=f;u.lockedLife=f.incarnation;
             m.spatial(u,u.infected ? "claw" : mounted ? (gun.alt=="butt"?"bash":"lunge") : "hew",.34,.06);
         }
@@ -161,7 +203,7 @@ package dust {
             var b:Motor=u.body,e:Motor=f.body;
             var angle:Number=Math.atan2(b.x-e.x,b.z-e.z);
             var gun:Object=m.bank.items[u.botCode];
-            var reach:Number=u.infected ? 1.83 : u.hero ? 3.29 : u.melee ? 2.96 : gun.alt=="bayonet" ? gun.reach : gun.reach+.12;
+            var reach:Number=u.infected ? (u.heavy?2.10:1.82) : u.hero ? 3.29 : u.melee ? 2.96 : gun.alt=="bayonet" ? gun.reach : gun.reach+.12;
             if (Match.distance(b,e)>reach || Math.cos(angle-u.attackYaw)<.55 || !m.canSee(b,e)) return;
             if (u.infected) m.scratch(u,f,u.heavy);
             else {
@@ -171,20 +213,17 @@ package dust {
             }
         }
         private function shoot(u:Fighter,target:Fighter,item:Object,d:Number):void {
-            var s:Object=item.stats,b:Motor=u.body,e:Motor=target.body;
-            u.melee=false;u.yaw=Math.atan2(b.x-e.x,b.z-e.z);
+            var s:Object=item.stats;
+            u.melee=false;
             u.method="shot";u.wind=0;u.heavy=false;
             u.attack=u.span=.175;
-            u.rest=Math.max(.061,Number(s.period));
+            var rate:Number=u.aim.chance(u,target,item,d);
+            var critical:Number=u.aim.headChance(item);
+            u.aim.fire(u,item,d);
             if (--u.ammo<=0) u.reload=Math.max(.85,Number(s.reload));
-            else if (m.rand()<.09) u.rest+=m.rand()*.31;
             m.spatial(u,"distant",.23,.055);
-            var lateral:Number=Math.abs(e.vx*Math.cos(u.yaw)-e.vz*Math.sin(u.yaw));
-            var rate:Number=item.family=="狙击" ? .515+.006*d : .898-.0172*d;
-            if (item.family=="冲锋") rate+=.04-.006*d;
-            if (item.family=="霰弹") rate+=.048-.012*d;
-            if (m.rand()<Math.max(.15,Math.min(.91,rate-.022*lateral))) {
-                var head:Boolean=m.rand()<(item.family=="狙击"?.193:.127);
+            if (m.rand()<rate) {
+                var head:Boolean=m.rand()<critical;
                 var power:Number=Number(s.damage);
                 var hits:int=s.pellets>1 ? Math.max(1,Math.round(s.pellets*(.7+.3*m.rand())*Math.max(.28,1-d*.038))) : 1;
                 power=power*(hits-1)+(head?Number(item.impact.base[1])/Math.max(1,int(s.pellets)):power);

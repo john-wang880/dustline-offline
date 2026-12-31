@@ -33,7 +33,7 @@ def parse(text, rounds):
             fields.insert(8,"")
         assert fields[5] == "first" and fields[14] == "damage", fields
         out.append(dict(arena=fields[0], round=int(fields[1]), side=fields[2],
-                        winner=fields[3], seconds=float(fields[4]), first=float(fields[6]),
+                        winner=fields[3], seconds=float(fields[4]), first_infection=float(fields[6]),
                         trace=[int(x) for x in fields[8].split("/") if x],
                         humans=int(fields[10]), mutants=int(fields[11]),
                         cuts=int(fields[fields.index("cuts")+1]),
@@ -42,7 +42,10 @@ def parse(text, rounds):
                         kills=int(fields[fields.index("local")+2]),
                         deaths=int(fields[fields.index("local")+3]),
                         boxes=int(fields[fields.index("boxes")+1]),
-                        ms=int(fields[fields.index("ms")+1])))
+                        ms=int(fields[fields.index("ms")+1]),
+                        returns=int(fields[fields.index("remedies")+1]) if "remedies" in fields else 0))
+        if "probe" in fields and fields[-1]!="-":
+            out[-1]["stats"]=json.loads(fields[fields.index("probe")+1])
     if (len(out) != rounds*6 or len(set(row["arena"] for row in out)) != 6 or
         "avm_trace: FAIL" in text or "ERROR avm2" in text or
         not re.search(r"avm_trace: MATCHES .* errors 0 ms ",text)):
@@ -65,6 +68,17 @@ def summary(data,keys):
               f"cuts {statistics.mean(r['cuts'] for r in rows):.1f}",
               f"early {sum(x<20 for x in lengths)}", flush=True)
 
+        if rows and all("stats" in r for r in rows):
+            t={k:sum(r["stats"][k] for r in rows) for k in rows[0]["stats"]}
+            def pct(k,base="alive"):
+                return f"{100*t[k]/max(1,t[base]):.1f}%"
+            print("  first 120s, bots only",
+                  f"lives {t['lives']/n:.1f} reached 7m {pct('approaches','lives')} 2m {pct('contacts','lives')}",
+                  f"swipes {t['clawStarts']/n:.1f} hit {pct('clawHits','clawStarts')} shots {t['shots']/n:.1f}",
+                  f"slowed {pct('slowed')} visible {pct('seen')} 2+ guns {pct('crossfire')}",
+                  f"blocked {pct('stuck')} cures {t['doses']/n:.1f}",
+                  f"5+ clustered {pct('crowds','guards')} on post {pct('ownsPost','guards')}", flush=True)
+
 def main():
     args=argparse.ArgumentParser(description=__doc__)
     args.add_argument("movie", type=Path)
@@ -79,6 +93,11 @@ def main():
     args.add_argument("--modes", type=series, default=[0,1])
     args.add_argument("--players", type=series, default=[16])
     args.add_argument("--first", type=series, default=[0])
+    args.add_argument("--metrics", action="store_true")
+    args.add_argument("--starters", type=series, default=[6])
+    args.add_argument("--coordination", type=series, default=[0])
+    args.add_argument("--squad", type=series, default=[2], help="Human squad sizes, from 1 to 4")
+    args.add_argument("--no-serum", action="store_true")
     args.add_argument("--idle", action="store_true")
     args.add_argument("--lethal", action="store_true")
     args.add_argument("--report-only", action="store_true")
@@ -91,12 +110,18 @@ def main():
     movie=a.movie.resolve()
     key=hashlib.sha256(movie.read_bytes()).hexdigest()[:12]
     a.folder.mkdir(exist_ok=True,parents=True)
-    cases=list(itertools.product(a.seeds,a.players,a.difficulty,a.first,a.modes,a.hunter))
+    cases=list(itertools.product(a.seeds,a.players,a.difficulty,a.first,a.modes,a.hunter,a.starters,a.coordination,a.squad))
     jobs=[]
     for case in cases:
-        options=dict(zip(("seed","count","difficulty","first","mode","hunter"),case))
+        options=dict(zip(("seed","count","difficulty","first","mode","hunter","starters","coordination","squad"),case))
+        if not 1<=options["squad"]<=4:
+            args.error("squad size must be 1..4")
         options["rounds"]=a.rounds
         options["hz"]=60
+        if a.metrics:
+            options["metrics"]=1
+        if a.no_serum:
+            options["serum"]=0
         if a.idle:
             options["idle"]=1
         if a.lethal:

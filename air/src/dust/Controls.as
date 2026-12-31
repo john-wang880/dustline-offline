@@ -2,7 +2,6 @@ package dust {
     import flash.events.*;
     import flash.display.Stage;
     import flash.ui.Mouse;
-    import flash.utils.getTimer;
     public final class Controls {
         public var held:Vector.<Boolean>=new Vector.<Boolean>(256,true);
         public var taps:Vector.<Boolean>=new Vector.<Boolean>(256,true);
@@ -13,10 +12,8 @@ package dust {
         public var pointer:Boolean=false,menuKeys:Array=[];
         public var nativeWrap:Boolean=false;
         private var seen:Boolean=false;
-        private var surface:Stage;
 
         public function Controls(s:Stage) {
-            surface=s;
             s.addEventListener(KeyboardEvent.KEY_DOWN,keyDown);
             s.addEventListener(KeyboardEvent.KEY_UP,keyUp);
             s.addEventListener(MouseEvent.MOUSE_DOWN,mouseButton);
@@ -57,8 +54,9 @@ package dust {
             if (down && !held[k]) taps[k]=true;
             if (!down) released[k]=true;
             held[k]=down;
-            mx=e.stageX;my=e.stageY;
-            pointer=true;
+            // A button event may carry a newer position than the last motion.
+            // Account for it once, then use it as the next event's origin.
+            moved(e);
         }
         private function moved(e:MouseEvent):void {
             var u:Number=e.stageX-mx,v:Number=e.stageY-my;
@@ -68,10 +66,17 @@ package dust {
                 if (nativeWrap) {
                     // The foreground host shifts the cursor by 7/8 of the
                     // viewport. A single event may also include real travel.
-                    if (u>610) u-=1120;else if (u< -610) u+=1120;
-                    if (v>340) v-=630;else if (v< -340) v+=630;
-                    if (Math.abs(u)<.55) u=0;
-                    if (Math.abs(v)<.55) v=0;
+                    // A physical pixel is only 0.50 stage units at 1440p and
+                    // 0.33 at 4K. Only round residuals on the axis and event
+                    // which actually wrapped, never ordinary slow aiming.
+                    if (Math.abs(u)>610) {
+                        u+=u>0 ? -1120 : 1120;
+                        if (Math.abs(u)<.55) u=0;
+                    }
+                    if (Math.abs(v)>340) {
+                        v+=v>0 ? -630 : 630;
+                        if (Math.abs(v)<.55) v=0;
+                    }
                 }
                 if (Math.abs(u)<610) dx+=u;
                 if (Math.abs(v)<340) dy+=v;

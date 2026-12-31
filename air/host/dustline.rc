@@ -3,8 +3,8 @@
 1 ICON "dustline.ico"
 #endif
 1 VERSIONINFO
- FILEVERSION 0,9,0,0
- PRODUCTVERSION 0,9,0,0
+ FILEVERSION 0,9,1,0
+ PRODUCTVERSION 0,9,1,0
  FILETYPE VFT_APP
  FILEOS VOS_NT_WINDOWS32
 BEGIN
@@ -14,7 +14,7 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "Dustline Stage3D\0"
       VALUE "ProductName", "Dustline\0"
-      VALUE "FileVersion", "0.9.0\0"
+      VALUE "FileVersion", "0.9.1\0"
       VALUE "OriginalFilename", "Dustline.exe\0"
     END
   END

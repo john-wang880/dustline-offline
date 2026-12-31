@@ -47,6 +47,13 @@ package dust {
             side = id%2 ? -1 : 1;
         }
 
+        public function changedPost():void {
+            if (!rally) return;
+            // Changing a post discards the old slot, never the committed
+            // flight or ladder. Resolve those before planning a new path.
+            slotX=slotZ=refresh=stuck=avoid=0;index=path.length=0;needPath=false;
+        }
+
         /** team is optional. Supply live Motor instances, never eliminated fighters. */
         public function step(dt:Number, target:Motor, speed:Number, team:Array=null):void {
             if (wasInfected!=body.infected) {
