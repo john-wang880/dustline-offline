@@ -9,10 +9,12 @@ package dust {
         public var protect:Number=0,respawn:Number=0,fall:Number=0,hit:Number=0,slow:Number=0,slowFactor:Number=1;
         public var yaw:Number=0,attack:Number=0,span:Number=0,delayed:Number=0,reload:Number=0,rest:Number=0;
         public var check:Number=0,ammo:int=30,botCode:String,cool:Number=0,skill:Number=0;
+        public var equipping:Number=0;
         public var toxin:Number=0,vanish:Number=0,posture:Number=0,wardLength:Number=3;
         public function get guarded():Boolean {return active && infected && alpha && skill>0;}
         public var kills:int=0,down:int=0,infects:int=0,points:int=0,roundPoints:int=0;
         public var damage:int=0,roundDamage:int=0,chain:int=0;
+        public var pulse:TwinPulse=new TwinPulse();
         public var dose:Number=0,injection:Number=0,decide:Number=0,returns:int=0;
         public var secured:Boolean=false,followUp:Number=0;
         public var recoverClaw:Number=0,attackYaw:Number=0,melee:Boolean=false,heavy:Boolean=false,clawed:int=0;
@@ -21,7 +23,7 @@ package dust {
         public var lifeAge:Number=0,stunned:Number=0,wind:Number=0;
         public var method:String="",view:Object;
         public function interrupt(seconds:Number):void {
-            locked=null;attack=delayed=0;
+            pulse.cancel();locked=null;attack=delayed=0;
             stunned=Math.max(stunned,seconds);
             rest=Math.max(rest,seconds+.15);
             check=0;
@@ -36,9 +38,9 @@ package dust {
         }
         public function form(mutant:Boolean,leader:Boolean=false,finalForm:Boolean=false,life:int=0):void {
             var remaining:Number=infected && mutant && alpha==leader ? cool : 0;
-            secured=false;followUp=0;
+            pulse.reset();secured=false;followUp=0;
             dose=injection=decide=0;incarnation++;locked=null;method="";
-            lifeAge=stunned=wind=0;heavy=false;
+            lifeAge=stunned=wind=equipping=0;heavy=false;
             active=true;out=false;
             infected=body.infected=mutant;
             alpha=body.alpha=mutant && leader;
@@ -64,12 +66,14 @@ package dust {
         }
         public function tick(dt:Number):void {
             lifeAge+=dt;
+            if (active && ascended && alpha) pulse.tick(dt);
             if (stunned>0) stunned-=dt;
             if (protect>0) protect-=dt;
             if (vanish>0) vanish-=dt;
             if (hit>0) hit-=dt*5.8;
             if (slow>0) slow-=dt;
             if (recoverClaw>0) recoverClaw=afterTick(recoverClaw,dt);
+            if (equipping>0) equipping=afterTick(equipping,dt);
             if (toxin>0) toxin-=dt;
             if (skill>0) skill=afterTick(skill,dt);
             if (cool>0) cool=afterTick(cool,dt);
@@ -99,7 +103,7 @@ package dust {
             v.blade=melee;v.heavy=heavy;v.bash=!melee && !infected && !hero && span>.5;v.code=botCode;
             v.contact=wind>0 && span>0 ? wind/span : infected ? .36 : .45;
             v.dead=active ? 0 : Math.max(.0001,fall);v.hit=Math.max(0,hit);
-            v.reload=reload>0 ? 1-Math.min(1,reload/1.8) : 0;
+            v.reload=reload>0 && equipping<=0 && !melee && !locked ? 1-Math.min(1,reload/1.8) : 0;
             v.crouch=body.tuckRatio;v.protect=Math.max(0,protect);
             v.floorY=body.grounded ? body.y : world.ground(body.x,body.y+.02,body.z);
             return v;

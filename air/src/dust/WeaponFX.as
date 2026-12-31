@@ -5,6 +5,56 @@ package dust {
         private var ink:Ink;
         public function WeaponFX(canvas:Ink) {ink=canvas;}
         private static const GOLD:uint=0xffcc62,WHITE:uint=0xfff6d3,RED:uint=0xf4543c,AQUA:uint=0x75edff;
+        private static function lane(u:Number,side:int):Number {return 640+side*(274-59*u);}
+        private function nucleus(x:Number,y:Number,r:Number,t:Number,alpha:Number):void {
+            ink.disk(x,y,r*1.78,0x29acff,.09*alpha);
+            ink.disk(x,y,r*1.23,0x5affdf,.19*alpha);
+            ink.ring(x,y,r*.94,0x52ffe8,1.4,.9*alpha);
+            ink.disk(x,y,r*.58,0x52ddff,.83*alpha);
+            ink.disk(x,y,r*.32,0xe4fff8,alpha);
+            for (var j:int=0;j<5;j++) {
+                var a:Number=t+j*1.256637;
+                ink.line(x+r*Math.cos(a),y+r*Math.sin(a),x+r*1.44*Math.cos(a+.31),y+r*1.44*Math.sin(a+.31),WHITE,1.5,.84*alpha);
+            }
+        }
+        private function warning(m:Match,l:Lens):void {
+            var p:Fighter=m.me;
+            if (m.arms.beam && p.active && m.watched==p) {
+                var progress:Number=p.pulse.progress;
+                var intensity:Number=.54+.46*progress;
+                for (var hand:int=-1;hand<=1;hand+=2)
+                    nucleus(lane(progress,hand),494-38*progress,9+progress*15,
+                        hand*m.clock*5,m.cfg.effects?intensity:.33*intensity);
+                if (p.pulse.charge>0) {
+                    ink.box(591,400,98,4,0x05191c,.83);
+                    ink.box(592,401,96*progress,2,0x6bffea);
+                }
+            }
+            for each (var u:Fighter in m.units) {
+                if (u==m.watched || !u.active || !u.alpha || u.pulse.charge<=0) continue;
+                var b:Motor=u.body;
+                if (!l.screen(b.x,b.chestY+.23,b.z) || !m.canSee(m.watched.body,b)) continue;
+                var k:Number=u.pulse.progress;
+                var r:Number=Math.min(49,(68+143*k)/Math.max(1,l.z));
+                nucleus(l.x,l.y,r,m.clock*8,.94);
+                ink.ring(l.x,l.y,r*(2.45-1.36*k),0x9dffed,1.5,.91);
+            }
+        }
+        private function beamTrace(m:Match,l:Lens,b:Object,age:Number):void {
+            var px:Number,py:Number,x:Number,y:Number;
+            if (b.caster==m.watched.id) {
+                if (!l.screen(b.x,b.y,b.z)) return;
+                px=lane(1,b.side);py=456;x=l.x;y=l.y;
+            } else {
+                if (!l.segment(b.sx,b.sy,b.sz,b.x,b.y,b.z) ||
+                    !m.canSee(m.watched.body,m.units[b.caster].body)) return;
+                px=l.ax;py=l.ay;x=l.bx;y=l.by;
+            }
+            var fade:Number=1-age/.16;
+            if (m.cfg.effects) ink.line(px,py,x,y,0x2a9eff,15,.25*fade);
+            ink.line(px,py,x,y,0x32ebcc,5.7,.78*fade);
+            ink.line(px,py,x,y,0xeaffff,1.8,fade);
+        }
         public function draw(m:Match,h:Hands):void {
             var lens:Lens=m.cam.world,a:Arsenal=m.arms,p:Motor=m.watched.body;
             var px:Number,py:Number,age:Number,fade:Number,k:Number,how:Number;
@@ -38,8 +88,10 @@ package dust {
                 ink.disk(lens.x,lens.y,k,0x222925);
                 ink.box(lens.x-k*.75,lens.y-k*.26,k*1.5,k*.31,GOLD);
             }
+            warning(m,lens);
             for each (var b:Object in m.bursts) {
                 age=m.clock-b.time;
+                if (b.type=="beam" && age<.16) beamTrace(m,lens,b,age);
                 if (!lens.screen(b.x,b.y,b.z)) continue;
                 px=lens.x;py=lens.y;
                 if (b.type=="glint") {
@@ -57,19 +109,14 @@ package dust {
                 }
                 var blow:Boolean=b.type=="blast" || b.type=="storm" || b.type=="ice";
                 var beam:Boolean=b.type=="beam";
-                col=b.type=="ice"||b.type=="storm"?AQUA:b.type=="hit"?0xc6f97b:beam?0xb97fff:0xffc85f;
+                col=b.type=="ice"||b.type=="storm"?AQUA:b.type=="hit"?0xc6f97b:beam?0x65ffed:0xffc85f;
                 k=Math.min(2,Math.max(.23,7/lens.z));
                 if (b.type=="smoke") {
                     if (age<1.2) for (i=0;i<8;i++) ink.disk(px+k*42*Math.cos(i*4.8),py-42*age+k*21*Math.sin(i*3.8),k*60*Math.min(1,age*6),0x828c91,.32*(1-age/1.2));
                     continue;
                 }
                 if (age>(blow?.76:.28)) continue;
-                if (beam && age<.16) {
-                    for (i=-1;i<=1;i+=2) {
-                        ink.line(640+332*i,598,px+5*i,py,col,8,1-age/.16);
-                        ink.line(640+332*i,598,px+5*i,py,WHITE,2.1,1-age/.16);
-                    }
-                } else if (!blow && age<.055 && a.isGun && h.muzzle.w>.08 && a.flash>0 && a.zoom<.78 && m.cfg.effects) {
+                if (!blow && !beam && age<.055 && a.isGun && h.muzzle.w>.08 && a.flash>0 && a.zoom<.78 && m.cfg.effects) {
                     ink.line(h.muzzle.x,h.muzzle.y,px,py,0xffdf95,1.1,Math.max(0,.5-9*age));
                 }
                 fade=1-age/(blow?.76:.28);

@@ -15,8 +15,8 @@ package dust {
         public static const HUNTERS:Array=["简单","标准","困难"];
         public static const HUNTS:Array=[
             "正面追击为主，出爪后恢复较慢",
-            "预判移动，抓住时机加速",
-            "更快锁定和加速，出爪后恢复较快"];
+            "寻找落单目标，预判走位出爪",
+            "抢截路线，利用换弹空当，出爪后恢复较快"];
         public static const MODES:Array=["终极变异","经典变异","跳箱训练","近战对练"];
         public var map:int=0,mode:int=0,count:int=16,rounds:int=7,side:int=0,difficulty:int=1,hunter:int=1;
         public var squad:int=2;

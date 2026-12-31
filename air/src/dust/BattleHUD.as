@@ -288,14 +288,15 @@ package dust {
             label(a.keyName,1238,624,16,col,"right",171);
             if (a.isGun || a.beam) {
                 var current:int=a.beam ? int(a.cell) : a.mag[a.slot];
-                var full:int=a.beam ? 20 : a.reserve[a.slot];
+                var full:int=a.beam ? TwinPulse.CAPACITY : a.reserve[a.slot];
                 label(a.infinite?"∞":String(current),1166,641,35,a.infinite?GOLD:low?RED:WHITE,"right",81,1,false,0,true);
                 label("/",1180,650,23,MUTED,"right");
                 label(full,1238,653,18,FROST,"right",56,1,false,0,true);
-                var w:Number=load?a.loadProgress:a.beam?a.cell/20:current/a.maxima[a.slot];
+                var w:Number=load?a.loadProgress:a.beam?a.cell/TwinPulse.CAPACITY:current/a.maxima[a.slot];
                 box(1091,684,146,4,EDGE);
                 box(1091,684,146*w,4,load?GOLD:low?RED:col);
                 if (load) label(a.loadPaused ? "换弹暂停" : "换弹中",1086,623,13,GOLD,"right");
+                else if (a.beam) label("3  切回利爪",1086,623,12,FROST,"right",96);
                 else if (a.mounted) label(a.repeatHeld?"连续"+a.item.action:"长按右键 · "+a.item.action,1086,623,12,a.repeatHeld?GOLD:FROST,"right",100);
                 else if (!a.beam && a.item.alt) label(a.item.action+(a.item.alt=="launcher"||a.item.alt=="scatter"?"  ×"+a.aux:""),1086,623,12,FROST,"right",93);
                 if (low && !load && a.reserve[a.slot]>0 && !m.parkour) label("R   换弹",640,424,16,RED,"center",154,1,true);
@@ -315,7 +316,16 @@ package dust {
                 accent=RED;
                 if (m.injection>0) {title="正在注射";value=m.injection.toFixed(1)+" s";fill=1-m.injection/2;}
                 else if (m.dose>0) {title="E   注射解药";fill=m.dose/15;value=Math.ceil(m.dose)+" s";accent=GREEN;}
-                else if (m.finale && me.alpha) {title=me.ascended?"2 切射线":"E   终极进化";value=me.ascended?"3 切爪":"就绪";}
+                else if (me.ascended && me.alpha) {
+                    var ray:TwinPulse=me.pulse;
+                    accent=AQUA;
+                    if (!a.beam) {title="2   双束射线";value=ray.cells+" 发";fill=ray.cells/TwinPulse.CAPACITY;}
+                    else if (ray.charge>0) {title="射线蓄力";fill=ray.progress;value=Math.round(100*fill)+"%";}
+                    else if (ray.cool>.10) {title="射线冷却";fill=1-ray.cool/1.2;value=ray.cool.toFixed(1)+" s";}
+                    else if (ray.cells==0) {title="能量恢复中";value="0 发";fill=0;}
+                    else {title="长按左键";value="就绪";}
+                }
+                else if (m.finale && me.alpha) {title="E   终极进化";value="就绪";}
                 else if (me.alpha) {title="母体感染";value=me.clawed+" 人";}
                 else {title=m.ultimate && !m.finale?"击中可获解药":"感染";value=me.clawed+" 人";}
             } else if (m.parkour) {

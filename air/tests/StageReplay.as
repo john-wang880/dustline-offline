@@ -24,8 +24,8 @@ package {
             stage.scaleMode=StageScaleMode.SHOW_ALL;
             options=loaderInfo.parameters;clip=options.clip || "outbreak";
             cfg.map=int(options.map);
-            cfg.count=16;cfg.side=clip=="outbreak"?1:0;
-            cfg.mode=clip=="outbreak"?0:1;
+            cfg.count=16;cfg.side=clip=="outbreak" || clip=="pulse"?1:0;
+            cfg.mode=clip=="outbreak" || clip=="pulse" || clip=="evade"?0:1;
             cfg.starters=clip=="outbreak"?6:1;
             cfg.bags[0]=["A033","B006","C003","D009"];
             cfg.checkRules();
@@ -61,11 +61,25 @@ package {
             for (var k:int=0;k<warm;k++) m.step(dt);
             if (m.autoTest) {
                 var a:Array=level.gallery.length?level.gallery[0]:level.start[0];
-                for each (var f:Fighter in m.units) if (f.alpha) rival=f;
+                if (clip=="pulse" || clip=="evade") {
+                    m.remaining=45;m.elapsed=135;m.step(dt);
+                    rival=clip=="pulse"?m.units[1]:null;
+                    // Let the bot pass its normal evolution reaction delay
+                    // regardless of which player index became the mother.
+                    if (clip=="evade") for (k=0;k<165;k++) m.step(dt);
+                }
+                if (!rival) for each (var f:Fighter in m.units) if (f.alpha) rival=f;
                 m.me.body.reset(a[0],a[1]+.018,a[2]+2.1);
                 m.cam.reset(0);m.cam.pitch=-.031;
                 rival.body.reset(a[0],a[1]+.018,a[2]+.09);
                 rival.yaw=Math.PI;
+                if (clip=="pulse" || clip=="evade") {
+                    var aim:Motor=rival.body;
+                    var test:Number=aim.z-6;
+                    if (m.world.ground(aim.x,aim.y+.16,test)>-1) {
+                        aim.reset(aim.x,aim.y+.018,test);
+                    }
+                }
                 trace("MARK",rival.name,rival.hp,m.strength);
             }
             bus.clear();bus.record=true;
@@ -80,6 +94,16 @@ package {
             if (clip=="outbreak") {
                 button(67,t>=37 && t<197);
                 button(70,t==145);
+            } else if (clip=="pulse" || clip=="evade") {
+                button(69,t==7);
+                if (clip=="pulse") {
+                    button(50,t==36);button(1,t>=49 && t<162);
+                    button(51,t==221);
+                } else if (t==124) {
+                    if (!rival.pulse.prepare(m,rival,m.me)) throw new Error("Bot failed to prime");
+                }
+                else if (rival.pulse.charge>0) rival.pulse.bot(m,rival,dt);
+                if (clip=="evade") button(68,t>=138 && t<157);
             } else if (clip=="knife") {
                 button(51,t==16);
                 button(2,t>=56 && t<234);

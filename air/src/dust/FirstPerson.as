@@ -59,6 +59,7 @@ package dust {
             if (u.infected) {
                 c.near.perspective(65,.02,9);
                 actors.drawClaws(c.near.projection,m.clock,{alpha:u.alpha,heavy:a.heavy,side:a.side,
+                    beam:a.beam,charge:u.pulse.progress,recoil:a.beam?CameraRig.impulse(a.shotAge,.24,.044):0,
                     attack:a.action=="claw"?a.u:0,contact:a.contact>0?a.contact/a.duration:.36,
                     hit:Math.max(0,u.hit),move:c.move,swayX:c.swayX*effect,swayY:c.swayY*effect,
                     lift:c.lift*effect,airborne:!u.body.grounded});

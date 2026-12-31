@@ -442,14 +442,22 @@ package dust {
             audio.play(key,gain/(1+.021*d*d),(dx*Math.cos(cam.yaw)-dz*Math.sin(cam.yaw))/Math.max(1,d)*.85,interval);
         }
         public function scratch(a:Fighter,b:Fighter,heavy:Boolean):Boolean {
+            return hitHuman(a,b,heavy,false);
+        }
+        public function pulseHit(a:Fighter,b:Fighter):Boolean {
+            if (!a.alpha || !a.ascended) return false;
+            return hitHuman(a,b,false,true);
+        }
+        private function hitHuman(a:Fighter,b:Fighter,heavy:Boolean,ray:Boolean):Boolean {
             if (!a.active || !a.infected || a.injection>0 || b.infected || !b.active || b.protect>0) return false;
-            if (a==me) lastClaw=clock;
-            if (b==me && serum>0 && !b.hero && !practice && !parkour) {
+            if (a==me && !ray) lastClaw=clock;
+            if (!ray && b==me && serum>0 && !b.hero && !practice && !parkour) {
                 serum--;hint("血清已抵挡爪击    剩余 "+serum+" 次",1.45);
                 audio.play("shield",.86);bodyFlash=.22;return true;
             }
-            earnDose(a);
-            var amount:int=b.hero ? (a.ascended ? 1340 : a.alpha ? 830 : 620) :
+            if (!ray) earnDose(a);
+            var amount:int=ray ? (b.hero ? TwinPulse.HERO_DAMAGE : 110) :
+                b.hero ? (a.ascended ? 1340 : a.alpha ? 830 : 620) :
                 cfg.infect ? 100 : heavy ? 100 : a.alpha ? 75 : 56;
             if (b.hero && heavy) amount*=1.35;
             var dealt:int=Math.min(b.hp,amount);
@@ -467,7 +475,7 @@ package dust {
                 }
                 a.clawed++;a.infects++;a.award(15);
                 b.down++;
-                recordEvent(a,b,a.ascended && !heavy ? "终极攻击" : "感染",false,false,true);
+                recordEvent(a,b,ray ? "双束射线" : "感染",false,false,true);
                 infect(b);
                 // Only actual infections advance the human team's round meter.
                 // Returning defenders use the same multiplier as survivors.
@@ -521,7 +529,7 @@ package dust {
             }
             if (b.hp<=0) {
                 b.active=false;b.out=cut && !practice && b.injection<=0;b.dose=0;
-                b.skill=b.vanish=b.attack=b.reload=0;
+                b.pulse.cancel();b.skill=b.vanish=b.attack=b.reload=0;
                 b.respawn=practice ? 1.55 : 4;b.fall=0;b.down++;b.delayed=0;
                 if (b==me) {lastDeath=clock;arms.cancel();}
                 a.kills++;a.award(cut ? 40 : 10);

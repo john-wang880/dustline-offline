@@ -275,7 +275,19 @@ package dust {
                 pace=Math.min(pace,opening+Math.max(0,d-1.03)*8);
             }
             var lead:Number = Math.min(.36,d/(pace+1)*.38);
-            if (body.infected) lead*=Tactics.PREDICT[hunter];
+            if (body.infected) {
+                lead*=Tactics.PREDICT[hunter];
+                if (hunter>0 && d>1.4 && d<13) {
+                    // Aim for the lane the runner is crossing. Ease back to
+                    // direct pursuit for a reversal, a wall, or the last step.
+                    var across:Number=enemy.vz*dx-enemy.vx*dz;
+                    if (Math.abs(across)>.85) {
+                        var cut:Number=Math.min(hunter==2?.88:.64,(d-.84)/Math.max(3.8,pace)*.85);
+                        var sx:Number=dx-dz*across*cut/d,sz:Number=dz+dx*across*cut/d;
+                        if (safe(sx,sz)) lead=Math.max(lead,cut);
+                    }
+                }
+            }
             var flank:Number = body.infected && hunter>0 && d>3.2 ?
                                .27*Math.sin(clock*3.1+id*1.91) : 0;
             if (team && body.infected && hunter>0 && d>2.3 && d<15 && body.grounded) {

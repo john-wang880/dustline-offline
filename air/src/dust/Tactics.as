@@ -41,12 +41,7 @@ package dust {
                         // Finish weak stragglers. Don't let an entire pack
                         // converge on one roof while its flank is undefended.
                         rank+=same*Math.min(3.25,d*.25);
-                        if (f.hp<50) rank-=1.75;
-                        if (level==2 && sight && d>3) {
-                            var opening:Number=((q.x-p.x)*q.vx+(q.z-p.z)*q.vz)/d;
-                            rank+=Math.max(-1.6,Math.min(1.6,opening*.24));
-                            if (f.reload>0) rank-=1.15;
-                        }
+                        if (sight) rank+=opportunity(u,f,d,level);
                     }
                 } else if (sight) {
                     // A shield in arm's reach needs immediate attention.
@@ -62,6 +57,57 @@ package dust {
             return enemy;
         }
 
+        // Compare openings a single hunter can see. Do not use a defended
+        // post's assignment, the local player's inputs, or out-of-sight HP.
+        private function opportunity(u:Fighter,f:Fighter,d:Number,level:int):Number {
+            if (d<=2.68) return -5.6;
+            var p:Motor=u.body,q:Motor=f.body;
+            var dx:Number=(q.x-p.x)/d,dz:Number=(q.z-p.z)/d;
+            var speed:Number=dx*q.vx+dz*q.vz;
+            var facing:Number=Math.sin(f.yaw)*dx+Math.cos(f.yaw)*dz;
+            var score:Number=Math.max(-1.75,Math.min(1.75,speed*.31));
+            if (f.hp<=56) score-=1.9;
+            if (d<4.6) return score;
+            if (f.hero) return score+1.8;
+            if (f.reload>.22 || f==m.me && m.arms.action=="reload") score-=2.65;
+            if (facing<-.17) score-=1.86;
+            if (q.grounded && q.y>p.y+.88) score+=Math.min(3.8,(q.y-p.y)*.96);
+            var guards:int=0;
+            for each (var other:Fighter in m.units) {
+                if (!other.active || other.infected || other==f || other.hero ||
+                    other.reload>.3 || other.vanish>0) continue;
+                var r:Motor=other.body;
+                var x:Number=q.x-r.x,z:Number=q.z-r.z;
+                if (x*x+z*z>56.25 || Math.abs(q.y-r.y)>2.24) continue;
+                if ((p.x-r.x)*Math.sin(other.yaw)+(p.z-r.z)*Math.cos(other.yaw)>d*.21) continue;
+                if (!m.canSee(p,r)) continue;
+                if (++guards==2) break;
+            }
+            score+=guards*(level==2?2.6:1.87);
+            return score*Math.min(1,(d-3.2)*.42)*(level==2?1:.81);
+        }
+
+        // Strike a crossing defender as the paths meet. This changes the
+        // start of a swing only. Resolve still tests the same reach, arc,
+        // life, visibility and immunity at the actual frame of contact.
+        private function intercept(b:Motor,e:Motor,d:Number,level:int):Number {
+            if (!level || d<1.7 || d>3.52) return level==0?1.79:1.94;
+            var x:Number=b.x-e.x,z:Number=b.z-e.z;
+            var inward:Number=(x*(e.vx-b.vx)+z*(e.vz-b.vz))/d;
+            var lead:Number=Math.min(level==2?1.48:1.18,Math.max(-.24,inward*(level==2?.152:.121)));
+            return 1.94+lead;
+        }
+
+        // The tactical blade must be drawn. A stock or bayonet stays on
+        // the held rifle, so it can be used without changing weapons. Never
+        // cancel a committed contact just to start a different animation.
+        private function equip(u:Fighter,blade:Boolean,gun:Object):void {
+            if (u.melee==blade || u.equipping>0 || u.locked || u.attack>0 && u.method!="shot") return;
+            u.melee=blade;u.attack=u.wind=0;u.method="";
+            u.equipping=blade?.37:Math.max(.16,Number(gun.t[0]));
+            if (blade) m.spatial(u,"unsheathe",.22,.10);
+        }
+
         public function step(u:Fighter,dt:Number):void {
             var b:Motor=u.body,level:int=m.cfg.hunter;
             u.pilot.hunter=level;
@@ -69,6 +115,7 @@ package dust {
                 b.step(dt,0,0,0,false);
                 return;
             }
+            if (u.pulse.charge>0) {u.pulse.bot(m,u,dt);return;}
             if (!m.started) {
                 u.pilot.step(dt,u.post,4.92,m.team);
                 if (b.vx*b.vx+b.vz*b.vz>.14) u.yaw=u.pilot.yaw;
@@ -96,15 +143,16 @@ package dust {
             var gun:Object=m.bank.items[u.botCode];
             var able:Boolean=!u.hero && !u.infected;
             // Reload continues after a target dies or moves behind cover.
-            if (able && u.reload>0 && u.attack<=0 && !u.locked) {
+            if (able && !u.melee && u.equipping<=0 && u.reload>0 && u.attack<=0 && !u.locked) {
                 u.reload-=dt;
                 if (u.reload<=0) u.ammo=gun.stats.stock;
             }
             if (!target) {
+                if (able) equip(u,false,gun);
                 var home:Motor=able && u.postId!=-1 ? u.post : null;
                 u.pilot.step(dt,home,speed,m.team);
                 if (home) {
-                    if (u.attack<=0 && u.reload<=0 && u.ammo<gun.stats.stock*.54)
+                    if (!u.melee && u.equipping<=0 && u.attack<=0 && u.reload<=0 && u.ammo<gun.stats.stock*.54)
                         u.reload=Math.max(.85,Number(gun.stats.reload));
                     if (b.vx*b.vx+b.vz*b.vz>.52) u.yaw=u.pilot.yaw;
                     else {
@@ -122,16 +170,25 @@ package dust {
             var d:Number=Match.distance(b,e);
             var shield:Boolean=target.alpha && target.skill>0;
             var closing:Number=((b.x-e.x)*e.vx+(b.z-e.z)*e.vz)/Math.max(d,.1);
-            var canMount:Boolean=able && !shield && (gun.alt=="butt" || gun.alt=="bayonet") &&
+            var canMount:Boolean=able && !u.melee && !shield && (gun.alt=="butt" || gun.alt=="bayonet") &&
                 gun.impact && gun.impact.heavy && target.hp<=gun.impact.heavy[0]*m.strength*.01;
             var finish:Boolean=able && !shield && target.hp<=920*m.strength*.01 &&
                 !canMount && d<(u.reload>0 ? 5.36 : 4.6) && target.protect<=.18;
             if (canMount && d>gun.reach+.38) {finish=d<4.35;canMount=false;}
-            if (!u.locked && u.attack<=0) u.melee=finish;
-            var cutting:Boolean=u.locked ? u.melee : finish;
+            if (able) {
+                // Avoid drawing and stowing repeatedly at a distance threshold.
+                if (u.melee && !shield && target.hp<=920*m.strength*.01 && d<5.7) finish=true;
+                equip(u,finish,gun);
+            }
+            var cutting:Boolean=able && u.melee;
             if (cutting && !shield) speed*=1.19;
-            u.pilot.finisher=cutting ? 2.51 : 0;
-            u.pilot.backpedal=cutting || u.reload>0 || d<7 && (shield || target.skill>0);
+            // A reloading rifleman ordinarily retreats, but once the stock
+            // or bayonet is committed the retreat must not make his own
+            // stationary target leave the contact volume before impact.
+            var bracing:Boolean=able && !cutting && (canMount ||
+                u.attack>0 && (u.method=="butt" || u.method=="bayonet"));
+            u.pilot.finisher=bracing ? gun.reach-.34 : cutting ? 2.51 : 0;
+            u.pilot.backpedal=!bracing && (cutting || u.reload>0 || d<7 && (shield || target.skill>0));
             if (u.locked && u.infected) speed*=.83;
             u.pilot.step(dt,e,speed,m.team);
             if (able && !u.locked) u.aim.follow(u,target,dt,d,u.pilot.visible);
@@ -146,12 +203,14 @@ package dust {
                 u.rush(m.cfg);
                 m.spatial(u,"roar",.28,.46);
             }
-            if (able && u.reload<=0 && u.ammo<gun.stats.stock*.31 &&
+            if (able && (u.equipping>0 || cutting!=finish)) return;
+            if (able && !cutting && u.reload<=0 && u.ammo<gun.stats.stock*.31 &&
                 !u.pilot.visible && d>10 && u.attack<=0) u.reload=Math.max(.85,Number(gun.stats.reload));
             if (!u.pilot.visible || u.rest>.000001 || target.vanish>0 || target.protect>.15) return;
+            if (u.ascended && u.alpha && u.pulse.prepare(m,u,target)) return;
             if (able && !u.aim.onTarget) return;
             if (u.infected || u.hero || finish || canMount) {
-                var radius:Number=u.infected ? (level==0?1.79:1.94) : u.hero ? 3.01 : canMount ? gun.reach-.12 : 2.82;
+                var radius:Number=u.infected ? intercept(b,e,d,level) : u.hero ? 3.01 : canMount ? gun.reach-.12 : 2.82;
                 if (!u.infected && closing>1) radius+=Math.min(.92,closing*.18);
                 if (d>radius) {
                     if (u.infected || u.hero || !shield && !canMount) return;
@@ -182,7 +241,7 @@ package dust {
             // Commit to a heavy claw when the victim is uninjured, or when
             // its longer reach is needed. Quick claws finish wounded victims.
             u.heavy=!u.infected || f.hero || d>1.79 || (level==0 ?
-                d<1.18 && m.rand()<.55 : f.hp>(u.alpha?75:56) && (level==2 || m.rand()<.58));
+                d<1.18 && m.rand()<.55 : !m.cfg.infect && f.hp>(u.alpha?75:56));
             u.method=u.infected ? "claw" : u.hero ? "sword" : mounted ? gun.alt : "knife";
             u.wind=u.infected ? (u.heavy?.205:1/6) : u.hero ? .27 : mounted ? gun.mount[0] : .25;
             u.delayed=u.wind;

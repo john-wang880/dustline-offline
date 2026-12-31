@@ -195,6 +195,16 @@ package dust {
             var yaw:Number = key[4]+idle*(.047*lead+.018*breath)-.13*air;
             var pitch:Number = key[5]+idle*(.052*lead+.019*breath)+.107*air-.11*impact;
             var roll:Number = key[6]+idle*(.083*lead+.024*breath)-.15*air+.11*flash;
+            // Face both palms towards the sight while keeping the elbows
+            // planted. Open on discharge, then settle as the charge rebuilds.
+            if (info.beam) {
+                var pull:Number=info.charge || 0, thrust:Number=info.recoil || 0;
+                x+=.014-.053*pull+.026*thrust;
+                y+=.014+.018*pull-.012*thrust;
+                z+=.021*pull-.094*thrust;
+                yaw-=.14+.05*pull;roll+=.18+.12*pull;
+                pitch+=.11*pull-.16*thrust;
+            }
             var cy:Number = Math.cos(yaw), syaw:Number = Math.sin(yaw);
             var cp:Number = Math.cos(pitch), sp:Number = Math.sin(pitch);
             var cr:Number = Math.cos(roll), sr:Number = Math.sin(roll);
@@ -269,6 +279,11 @@ package dust {
             fragment[12] = info.alpha ? .348 : .152;
             fragment[13] = info.alpha ? .139 : .082;
             fragment[14] = info.alpha ? .031 : .055;
+            if (info.beam) {
+                fragment[12]=.026;
+                fragment[13]=.25+.26*info.charge;
+                fragment[14]=.31+.26*info.recoil;
+            }
             fragment[16] = .343*flash;
             fragment[17] = .145*flash;
             fragment[18] = .073*flash;

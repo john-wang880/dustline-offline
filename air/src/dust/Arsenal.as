@@ -16,7 +16,8 @@ package dust {
         public var attackWait:Number=0,shotAge:Number=10,rightAge:Number=10,leftAge:Number=10;
         public var chain:int=0,flash:Number=0,bloom:Number=0,heat:Number=0;
         public var charge:Number=0,haste:Number=0,rush:Number=0,rage:Boolean=false;
-        public var cell:Number=20,beam:Boolean=false,beamWarm:Number=0,battery:Number=16;
+        public var beam:Boolean=false,battery:Number=16;
+        public function get cell():int {return me.pulse.cells;}
         public var projectiles:Array=[],grenadeMode:int=0,projected:Number=0;
         public var gold:Boolean=false,goldMags:int=0,attackBuffer:Number=0;
         public var split:int=0,burst:int=0,stun:Number=0;
@@ -67,10 +68,10 @@ package dust {
             mountedHeld=false;
             bufferKey=0;attackBuffer=0;
         }
-        public function get keyName():String {return me.infected ? (beam ? "终极射线" : me.alpha ? "母体利爪" : "变异利爪") : item.name;}
+        public function get keyName():String {return me.infected ? (beam ? "双束射线" : me.alpha ? "母体利爪" : "变异利爪") : item.name;}
         public function reset(newRound:Boolean):void {
             if (newRound) {saved={};locks={};shotGate={};thrown=false;projectiles.length=0;stamp=0;battery=16;}
-            charge=haste=freeAmmo=rush=0;beam=false;cell=20;beamWarm=0;spin=0;
+            charge=haste=freeAmmo=rush=0;beam=false;spin=0;
             prev=1;slot=0;kit=me.hero ? ["E004","E007"] : m.cfg.kit.concat();
             if (me.infected) {code="";item=s={};slot=2;cancel();return;}
             if (!me.hero) pouch(newRound);
@@ -131,7 +132,7 @@ package dust {
             if (action=="reload") {action="";attackWait=0;}
         }
         public function cancel():void {
-            disarm();pausedLoad=null;fromReload=false;
+            me.pulse.cancel();disarm();pausedLoad=null;fromReload=false;
             action="";age=zoom=flash=pause=attackWait=attackBuffer=heat=antic=0;
             scopeLevel=0;scopeBlend=focus=0;
             shotAge=rightAge=leftAge=10;aimed=braced=landed=confirmed=arming=rage=false;
@@ -253,13 +254,9 @@ package dust {
             if (action || attackWait>.000001 || !me.active) return;
             if (code && locks[code]>m.clock+.000001) return;
             if (beam) {
-                if (left || pressed==1) {
-                    beamWarm+=dt;
-                    if (beamWarm>=.17 && cell>=1) {
-                        cell--;attackWait=.25;flash=1;shotAge=0;
-                        audio.play("pulse",.68);ray(true,-.055,0);ray(true,.055,0);
-                    }
-                } else {beamWarm=0;cell=Math.min(20,cell+dt);}
+                if (me.pulse.player(m,dt,left || pressed==1,left)) {
+                    flash=1;shotAge=0;attackBuffer=0;
+                }
             } else if (knife || me.infected) {
                 if (code=="C032" && (left || pressed==1) && pressed!=2) {
                     heat=Math.min(1,heat+dt/.6);
@@ -439,7 +436,7 @@ package dust {
             shotAge=0;chain++;flash=1;
             bloom=Math.min(1,bloom+(braced?.044:.16));
             var pellets:int=secondaryShot?5:Math.max(1,int(s.pellets));
-            for (var i:int=0;i<pellets;i++) ray(false,0,i,secondaryShot);
+            for (var i:int=0;i<pellets;i++) ray(i,secondaryShot);
             if (code=="A117") focus=0;
             var high:Boolean=s.sight=="scope";
             var gain:Number=braced?.36:1;
@@ -459,18 +456,18 @@ package dust {
         }
 /** Hit volumes are intersected on the original sightline. Recoil is
          * applied after testing the outgoing round, and never moves a victim. */
-        private function ray(laser:Boolean,offset:Number,pellet:int,under:Boolean=false):void {
+        private function ray(pellet:int,under:Boolean=false):void {
             var p:Motor=me.body;
-            var x:Number=p.x+Math.cos(m.cam.yaw)*offset,z:Number=p.z-Math.sin(m.cam.yaw)*offset;
+            var x:Number=p.x,z:Number=p.z;
             var y:Number=p.eyeY;
-            var spread:Number=laser?0:Number(s.jitter)*(.38+bloom*1.4+(p.grounded?0:.83))*(1-zoom*.84)*(braced?.35:1);
+            var spread:Number=Number(s.jitter)*(.38+bloom*1.4+(p.grounded?0:.83))*(1-zoom*.84)*(braced?.35:1);
             var yaw:Number=m.cam.aimYaw+(m.rand()-m.rand())*spread;
             var pitch:Number=m.cam.aimPitch+(m.rand()-m.rand())*spread;
             var dx:Number=-Math.sin(yaw)*Math.cos(pitch),dy:Number=Math.sin(pitch),dz:Number=-Math.cos(yaw)*Math.cos(pitch);
             var end:Number=m.world.raycast(x,y,z,dx,dy,dz,126);
             var best:Number=end,victim:Fighter=null,head:Boolean=false,feet:Boolean=false;
             var candidates:Array=[];
-            var through:Boolean=!laser && code=="A117" && zoom>.88;
+            var through:Boolean=code=="A117" && zoom>.88;
             for each (var b:Fighter in m.units) {
                 if (!b.active || b.infected==me.infected || b.protect>0) continue;
                 var q:Motor=b.body;
@@ -489,10 +486,7 @@ package dust {
                 if (near<best) {best=near;victim=b;head=cy>=q.height-.31;feet=cy<.65;}
             }
             if (victim) {
-                if (laser) {
-                    if (pellet==0 && victim==lastBeamVictim && lastBeamClock==m.clock) return;
-                    lastBeamVictim=victim;lastBeamClock=m.clock;m.scratch(me,victim,true);
-                } else if (through) {
+                if (through) {
                     candidates.sortOn("t",Array.NUMERIC);
                     for (var c:int=0;c<Math.min(4,candidates.length);c++) {
                         var info:Object=candidates[c];
@@ -501,9 +495,8 @@ package dust {
                 } else ball(victim,head,feet,under,1);
             }
             if (pellet==0 && best<120) m.bursts.push({x:x+dx*best,y:y+dy*best,z:z+dz*best,time:m.clock,
-                type:laser ? "beam" : victim ? "hit" : "stone",side:side});
+                type:victim ? "hit" : "stone",side:side});
         }
-        private var lastBeamVictim:Fighter,lastBeamClock:Number=-1;
         private function ball(victim:Fighter,head:Boolean,feet:Boolean,under:Boolean,energy:Number):void {
             var power:Number=Number(s.damage);
             if (item.impact && item.impact.base) {

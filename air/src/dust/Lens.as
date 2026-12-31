@@ -31,6 +31,28 @@ package dust {
             if (tilt!=0) vp.appendRotation(-tilt*DEG,Vector3D.Z_AXIS);
             vp.append(projection);
         }
+        // A tracer may cross the screen with both ends outside it. Clip
+        // in homogeneous space before dividing, including at the eye plane.
+        public var ax:Number,ay:Number,bx:Number,by:Number;
+        public function segment(x0:Number,y0:Number,z0:Number,x1:Number,y1:Number,z1:Number):Boolean {
+            var a:Vector3D=vp.transformVector(new Vector3D(x0,y0,z0));
+            var b:Vector3D=vp.transformVector(new Vector3D(x1,y1,z1));
+            var lo:Number=0,hi:Number=1;
+            for (var i:int=0;i<5;i++) {
+                var p:Number=a.w+(i==0?-.11:i==1?a.x:i==2?-a.x:i==3?a.y:-a.y);
+                var q:Number=b.w+(i==0?-.11:i==1?b.x:i==2?-b.x:i==3?b.y:-b.y);
+                if (p<0 && q<0) return false;
+                if (p<0) lo=Math.max(lo,p/(p-q));
+                if (q<0) hi=Math.min(hi,p/(p-q));
+                if (lo>=hi) return false;
+            }
+            var aw:Number=a.w+(b.w-a.w)*lo,bw:Number=a.w+(b.w-a.w)*hi;
+            ax=640+640*(a.x+(b.x-a.x)*lo)/aw;
+            ay=360-360*(a.y+(b.y-a.y)*lo)/aw;
+            bx=640+640*(a.x+(b.x-a.x)*hi)/bw;
+            by=360-360*(a.y+(b.y-a.y)*hi)/bw;
+            return true;
+        }
         public function screen(wx:Number,wy:Number,wz:Number):Boolean {
             var p:Vector3D=vp.transformVector(new Vector3D(wx,wy,wz));
             if (p.w<.04) return false;

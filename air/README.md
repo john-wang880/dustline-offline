@@ -13,6 +13,12 @@
 - 玩家抓伤人类后可主动注射。人机要亲自完成感染才会自动使用。已注射者被击杀仍会恢复人形。胜负判定等待最后一支已注射的解药结算。
 - 计时器下显示解药回人和刀杀出局人数。变异方人数等于开局人数加有效感染次数，减去恢复人数与出局人数。使用枪械击杀后的复活倒计时计入原阵营。
 
+### 终局射线与近战
+
+- 终极母体进化后按 2 切换双束射线，按 3 切回爪击。射程 36 米，两束分别判定墙体和最近目标，命中同一人只计算一次伤害。20 格能量，停止发射后每秒恢复 1 格。
+- 玩家按住左键可反复蓄力。人机出手前亮起 0.72 秒的蓄力光，瞄准点固定，可横移或找掩体。每次对同一英雄最多造成 500 伤害。防抓血清不抵挡射线。
+- 标准与困难难度下，变异体会判断守卫是否在换弹、附近有几支枪在掩护，尝试从侧面截住跑动的目标。爪击在生效帧检查距离、视野和角度。人机切短刀要先拔刀，使用刺刀或枪托时只会暂停换弹。
+
 ## 开局设置
 
 大厅最下方可以调整开局变异体总人数，或按 F2 再按 Tab，拖动「开局变异体」。12 人局可选 1～11 名，16 人局可选 1～15 名。默认 6 名，含 1 名母体。开局预选阵营，准备 15 秒后一起变身。局中调整在下一回合生效。跳箱和近战训练保持原有编制。
@@ -53,11 +59,11 @@ tools/strike.py 在构建时调整 16 件上举挥砍类武器的手腕和手肘
 测试使用随游戏生成的碰撞和装备数据。保留 trace 输出，检查最后一行的 errors 字段。测试程序会在结束时请求退出。
 
 ```sh
-for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks MatchChecks
+for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks MatchChecks
 do
   mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAYERGLOBAL" -source-path+=src -source-path+=build/sim -default-frame-rate=60 -use-network=false -static-link-runtime-shared-libraries -compiler.omit-trace-statements=false -output "build/$test.swf" "tests/$test.as"
   RUST_LOG=error,avm_trace=info ruffle --no-gui -v 0 "build/$test.swf"
 done
 ```
 
-RuleChecks 包含人数边界、护盾、解药、开局阵营和近身撤退。MountedChecks 包含蓄力、镜倍率、黄金备弹、换弹中近战和攻击时序。MatchChecks 默认每张地图跑两回合，使用脚本操作和正常的伤害判定。也可以用 tools/bench.py 汇总多次模拟。TransitionChecks 逐地图比较站立、蹲伏、跳跃、手动收腿和二次空格收腿时的变身轨迹，同时检查倒地、复活与最后一击。StageReplay 是独立的画面回归程序。用与 Main 相同的参数编译并放在 data 旁，传入 -Pclip=outbreak、-Pclip=knife 或 -Pclip=mount。按 F7 逐帧前进，或传入 -Pauto=1 自动播放。前者使用真实人机对局，两个武器用例固定靶位并停用人机移动，沿用原伤害、血量和出刀时序。
+PulseChecks 检查双束命中、遮挡、侧移和画面边缘裁剪。HuntChecks 检查起手与命中分离、换弹近战与武器切换。RuleChecks 包含人数边界、护盾、解药、开局阵营和近身撤退。MountedChecks 包含蓄力、镜倍率、黄金备弹、换弹中近战和攻击时序。MatchChecks 默认每张地图跑两回合，使用脚本操作和正常的伤害判定。也可以用 tools/bench.py 汇总多次模拟。TransitionChecks 逐地图比较站立、蹲伏、跳跃、手动收腿和二次空格收腿时的变身轨迹，同时检查倒地、复活与最后一击。StageReplay 是独立的画面回归程序。用与 Main 相同的参数编译并放在 data 旁，传入 -Pclip=outbreak、-Pclip=knife 或 -Pclip=mount。按 F7 逐帧前进，或传入 -Pauto=1 自动播放。前者使用真实人机对局，两个武器用例固定靶位并停用人机移动，沿用原伤害、血量和出刀时序。
