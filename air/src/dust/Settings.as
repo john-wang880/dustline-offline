@@ -1,7 +1,7 @@
 package dust {
     import flash.net.SharedObject;
     public final class Settings {
-        public static const VERSION:String="0.9.8";
+        public static const VERSION:String="0.9.9";
         public static const MAPS:Array=["harbor","pass","quarry","city","depot","fort","astrolabe","aurora"];
         public static const TITLES:Array=["赤湾船坞","白砾关城","雾岭矿场","星井古城","沙港货场","日灼要塞","风蚀星台","极光隔离站"];
         public static const DESCRIPTIONS:Array=[
@@ -33,6 +33,31 @@ package dust {
         public var squad:int=2;
         public var bag:int=0,drill:int=0,strain:int=0;
         public var ward:int=3,interval:int=30,bonus:int=25,coordination:int=0,starters:int=6;
+        // In classic a defender must still be human when the bar fills.
+        // Keep manual room choices intact, even when a hero is unreachable.
+        public function heroAfter(strength:int=100):int {
+            return strength>=250 ? 0 : bonus>0 ? Math.ceil((250-strength)/bonus) : -1;
+        }
+        public function minimumBonus(humans:int,strength:int=100,keep:int=1):int {
+            if (strength>=250) return 0;
+            if (keep<1 || humans<=keep) return -1;
+            var n:int=Math.ceil((250-strength)/(humans-keep));
+            return n<=100 ? n : -1;
+        }
+        public function get heroShortfall():Boolean {
+            return mode==1 && (bonus<=0 || heroAfter()>=count-starters);
+        }
+        public function get lobbyAdvice():String {
+            if (heroShortfall) {
+                var n:int=minimumBonus(count-starters);
+                if (n>0) return "本局无法变英雄。按 F2 将每次感染调到 +"+n+"% 或更高。";
+                return "本局无法变英雄。请增加人类人数或减少变异体。";
+            }
+            if (overrun) return pressureHint;
+            if (mode==1) return "累计感染 "+heroAfter()+" 人，幸存者按 E 可变身英雄";
+            return "";
+        }
+        public function get warn():Boolean {return overrun || heroShortfall;}
         public function get overrun():Boolean {return count-starters<=Math.max(2,int(count*.2));}
         public function get pressureHint():String {
             return "仅剩 "+(count-starters)+" 名人类，容易被迅速感染。可减少开局变异体。";

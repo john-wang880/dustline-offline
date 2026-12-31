@@ -1,8 +1,16 @@
 # 赤砂防线 · ActionScript 3 / Stage3D
 
-[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.8)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
+[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.9)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
 
 本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。八张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
+
+## 0.9.9 人机交战与经典变异
+
+- 困难档变异体在出爪前会估计对手能否跑出攻击距离。估计使用本机模拟训练的 17 个系数，随游戏离线运行。追击中的减速、爪击距离、前摇和伤害都沿用原值。[训练数据、验证和复现方法](AI.md)
+- 人类小队分别看守入口。队友已经拔刀迎敌时，另一名枪手会尽量拉开距离掩护。小队可以提醒附近能看到自己的同伴，每个枪手仍需亲自发现目标、转身和瞄准。人少时优先选择隔街能互相照应的高台。
+- 在经典变异大厅按 **F2** 再按 **Tab**。如果开局人数和感染加成无法让幸存者变身，大厅会提醒你。规则页按当前人数计算两种选择。12 人开局 6 只时，选 **余 1 人** 设为每次 +30%，选 **余 2 人** 设为 +38%。对局中可在这里查看离 250% 还差多少次感染。
+- 默认每成功感染一名人类，所有人类的攻击力加 25 个百分点。开局变身、枪杀、刀杀均不加。终极变异仍在最后 45 秒开放英雄。
+- [上版的武器演示与动作对照视频](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/stage3d-showcase-v0.9.8) 含换弹中使用近战、握点、轨迹和抛壳的慢放。
 
 ## 0.9.8 第一人称动作和抛壳
 

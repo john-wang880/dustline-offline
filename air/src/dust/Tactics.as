@@ -17,6 +17,7 @@ package dust {
             var enemy:Fighter=null,best:Number=1e6,p:Motor=u.body;
             var level:int=m.cfg.hunter;
             var sentry:Boolean=!u.infected && !u.hero;
+            var alerted:Fighter=sentry ? m.defense.warning(u) : null;
             var reach:Number=sentry && m.bank.items[u.botCode].family=="狙击" ? 36 : 25.5;
             var fx:Number=-Math.sin(u.yaw),fz:Number=-Math.cos(u.yaw);
             for each (var f:Fighter in m.units) {
@@ -33,7 +34,7 @@ package dust {
                     var alignment:Number=fx*(q.x-p.x)+fz*(q.z-p.z);
                     var cone:Number=reach>30 ? .52 : .25;
                     if (u.attack>0 && u.method=="shot") cone+=.15;
-                    if (d>reach || (f!=u.enemy && alignment<cone*d)) continue;
+                    if (d>reach || (f!=u.enemy && f!=alerted && alignment<cone*d)) continue;
                 }
                 var sight:Boolean=d<=37 && m.canSee(p,q);
                 if (!sight) {
@@ -57,6 +58,7 @@ package dust {
                 } else {
                     // A shield in arm's reach needs immediate attention.
                     // Distant enemies already shielded are lower priority.
+                    if (f==alerted && d<13 && d>3.5) rank-=1.27;
                     if (f.alpha && f.skill>0) rank+=d<5.7 ? -2.1 : 2.6;
                     if (f.hp<=920 && d<7) rank-=3.1;
                     if (d<3.5 && f.protect<.35) rank-=6;
@@ -131,6 +133,7 @@ package dust {
             if (!m.started) {
                 u.pilot.step(dt,u.post,4.92,m.team);
                 if (b.vx*b.vx+b.vz*b.vz>.14) u.yaw=u.pilot.yaw;
+                else if (!u.starter && b.grounded && u.postId!=-1) m.defense.scan(u,dt);
                 return;
             }
             // Never transfer an attack to someone who happens to walk into
@@ -176,13 +179,7 @@ package dust {
                     if (able && !u.melee && u.equipping<=0 && u.attack<=0 && u.reload<=0 && u.ammo<gun.stats.stock*.54)
                         u.reload=Math.max(.85,Number(gun.stats.reload));
                     if (b.vx*b.vx+b.vz*b.vz>.52) u.yaw=u.pilot.yaw;
-                    else {
-                        // Cover the courtyard from a post and periodically
-                        // look down the side lanes. Limit rotation per tick.
-                        var watch:Number=Math.atan2(b.x,b.z)+Math.sin(m.clock*.91+u.id*1.4)*1.33;
-                        var swivel:Number=Math.atan2(Math.sin(watch-u.yaw),Math.cos(watch-u.yaw));
-                        u.yaw+=Math.min(2.2*dt,Math.max(-2.2*dt,swivel));
-                    }
+                    else m.defense.scan(u,dt);
                 }
                 u.aim.reset();
                 return;
@@ -197,7 +194,16 @@ package dust {
                 gun.impact && gun.impact.heavy && target.hp<=gun.impact.heavy[0]*m.strength*.01;
             var finish:Boolean=able && !shield && target.hp<=920*m.strength*.01 &&
                 !canMount && d<(u.reload>0 ? 5.36 : 4.6) && target.protect<=.18;
-            if (canMount && d>gun.reach+.38) {finish=d<4.35;canMount=false;}
+            if (canMount) {
+                // A long stock swing and a short knife have different reach
+                // and damage. Hold the gun while the target is still closing.
+                var leadIn:Number=Math.min(.92,Math.max(0,closing)*.18);
+                canMount=d<=gun.reach+Math.max(.38,leadIn);
+            }
+            // One fighter closes in. A partner stays on the gun to cover
+            // the recovery, unless the threat is already at arm's length.
+            if (able && !u.melee && !u.locked && (finish || canMount) && d>2.32 &&
+                m.defense.committed(u,target)) finish=canMount=false;
             if (able) {
                 // Avoid drawing and stowing repeatedly at a distance threshold.
                 if (u.melee && !shield && target.hp<=920*m.strength*.01 && d<5.7) finish=true;
@@ -290,11 +296,15 @@ package dust {
         }
         private function startAttack(u:Fighter,f:Fighter,d:Number,drawn:Boolean,mounted:Boolean,gun:Object):void {
             var b:Motor=u.body,e:Motor=f.body,level:int=m.cfg.hunter;
-            u.melee=drawn;
             // Commit to a heavy claw when the victim is uninjured, or when
             // its longer reach is needed. Quick claws finish wounded victims.
-            u.heavy=!u.infected || f.hero || d>1.79 || (level==0 ?
+            var heavy:Boolean=!u.infected || f.hero || d>1.79 || (level==0 ?
                 d<1.18 && m.rand()<.55 : !m.cfg.infect && f.hp>(u.alpha?75:56));
+            // Only delay an uncommitted hard-mode claw. The existing range,
+            // view, cooldown and contact tests still govern every attack.
+            if (u.infected && level==2 && !m.practice && d>1.32 &&
+                ClawLead.score(b,e,heavy,u.slow>0,!u.alpha && u.skill>0)>=ClawLead.DEFER) return;
+            u.melee=drawn;u.heavy=heavy;
             u.method=u.infected ? "claw" : u.hero ? "sword" : mounted ? gun.alt : "knife";
             u.wind=u.infected ? (u.heavy?.205:1/6) : u.hero ? .27 : mounted ? gun.mount[0] : .25;
             u.delayed=u.wind;

@@ -113,7 +113,7 @@ package dust {
                     cfg.mode=i;tick();
                 }
             }
-            if (mode<2 && cfg.overrun) label(cfg.pressureHint,37,299,14,ORANGE,"left",365);
+            if (mode<2 && cfg.lobbyAdvice) label(cfg.lobbyAdvice,37,299,14,cfg.warn?ORANGE:AQUA,"left",365);
             else label(HINTS[mode],37,299,14,FROST,"left",360);
             line(37,337,402,337,EDGE);
             if (mode<2) {
@@ -129,7 +129,7 @@ package dust {
                 if (button("−",122,664,44,34) && cfg.starters>1) {cfg.starters--;tick();cfg.save();}
                 if (button("+",214,664,44,34) && cfg.starters<cfg.count-1) {cfg.starters++;tick();cfg.save();}
                 label(cfg.starters,190,668,19,GOLD,"center");
-                label((cfg.count-cfg.starters)+" 人类 对 "+cfg.starters+" 变异体",270,674,14,cfg.overrun?ORANGE:MUTED,"left",132);
+                label((cfg.count-cfg.starters)+" 人类 对 "+cfg.starters+" 变异体",270,674,14,cfg.warn?ORANGE:MUTED,"left",132);
             } else {
                 label(mode==2?"跳跃动作":"近战动作",38,360,22,WHITE);
                 var lines:Array=mode==2 ? [
@@ -286,8 +286,27 @@ package dust {
             label("只限母体    /    减伤 50%    /    进化和复活保留冷却",62,318,15,AQUA);
             line(62,358,592,358,EDGE);
             slider(5,386);
-            label("每感染一人提高人类攻击力，击杀不加，上限 250%。",62,441,15,MUTED);
-            label("100%     →     "+(100+cfg.bonus)+"%",62,475,26,GOLD);
+            label(cfg.mode==1?"每次感染提高攻击力。可按变英雄时的幸存人数选择加成。":"每感染一人提高人类攻击力，击杀不加，上限 250%。",62,441,15,MUTED);
+            label("100%  →  "+(100+cfg.bonus)+"%",62,475,25,GOLD,"left",184);
+            if (cfg.mode==1) {
+                var people:int=cfg.count-cfg.starters;
+                var alive:int=cfg.heroShortfall ? 0 : people-cfg.heroAfter();
+                var first:int=cfg.minimumBonus(people);
+                var second:int=cfg.minimumBonus(people,100,2);
+                if (first<0) label("至少需 3 名人类开局",588,478,17,ORANGE,"right",316);
+                else if (alive>=2 || alive==1 && second<0)
+                    label("感染 "+cfg.heroAfter()+" 人，余 "+alive+" 人时可变英雄",588,478,17,AQUA,"right",316);
+                else {
+                    if (alive==0) {
+                        if (button("余 1 人   +"+first+"%",258,472,157,40,false,true,15)) {
+                            cfg.bonus=first;drag=-1;tick();
+                        }
+                    } else label("余 1 人可变英雄",337,480,15,AQUA,"center",155);
+                    if (second>0 && button("余 2 人   +"+second+"%",430,472,162,40,false,false,15)) {
+                        cfg.bonus=second;drag=-1;tick();
+                    }
+                }
+            }
             slider(6,534);
             label("变异体配合",667,128,21,WHITE);
             cfg.coordination=row("协作程度",667,178,["各自追击","就近配合","协同围猎"],cfg.coordination,466,40);
@@ -298,7 +317,22 @@ package dust {
             cfg.squad=1+row("人类小队",667,424,["1 人","2 人","3 人","4 人"],cfg.squad-1,466,40);
             label(cfg.squad==1?"各自守点，不安排随行队友。":"每队上限含你本人，高台站稳后最多分配 "+(cfg.squad-1)+" 名队友支援。",667,478,15,AQUA);
             label("下回合 "+(cfg.count-cfg.starters)+" 名人类 对 "+cfg.starters+" 名变异体，含 1 名母体。",667,514,16,FROST);
-            label(cfg.overrun ? cfg.pressureHint : "第 15 秒原地变身，开局不增加攻击力。",667,548,16,cfg.overrun ? ORANGE : MUTED);
+            var info:String=cfg.overrun ? cfg.pressureHint : "第 15 秒原地变身，开局不增加攻击力。";
+            var alert:Boolean=cfg.overrun;
+            if (cfg.mode==1) {
+                if (game && game.started && game.over<=0) {
+                    var left:int=cfg.heroAfter(game.strength);
+                    alert=left<0 || left>=game.humans;
+                    info=left==0 ? "当前攻击力已满，幸存者可按 E 变身。" :
+                        alert ? "当前回合  ·  按现有攻击力与人数，幸存者无法变英雄。" :
+                        "当前回合  ·  再有 "+left+" 人被感染，攻击力达到 250%。";
+                } else if (cfg.heroShortfall) {
+                    alert=true;
+                    info=cfg.bonus==0 ? "感染加成已关闭，攻击力将保持 100%。" :
+                        "需感染 "+cfg.heroAfter()+" 人，当前配置无法解锁英雄。";
+                }
+            }
+            label(info,667,548,16,alert ? ORANGE : MUTED,"left",535);
         }
         private function options():String {
             darkPage();navTitle("对局设置","F2      /      键鼠、画面与本地对局");

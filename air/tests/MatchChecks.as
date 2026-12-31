@@ -51,6 +51,7 @@ package {
             cfg.serum = options.serum!="0";
             cfg.starters = options.starters!=null ? int(options.starters) : 6;
             cfg.squad = options.squad!=null ? int(options.squad) : 2;
+            cfg.bonus = options.bonus!=null ? int(options.bonus) : 25;
             cfg.checkRules();
             cfg.enhance = options.enhance=="1";
             cfg.coordination=options.coordination!=null ? int(options.coordination) : 0;

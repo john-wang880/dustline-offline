@@ -168,9 +168,56 @@ package {
                 check(guard.reload<pause,"restore reload "+id);
             }
         }
+        private function leadTests():void {
+            // Independent outputs from tools/learn_claw.py. Rotate and mirror
+            // every example so no world axis can leak into the prediction.
+            var profiles:Array=[
+                [2.75,0,true,0,0,0,5.69,0,0,1,1,0,0,-1.07683693],
+                [2.75,0,true,0,0,0,2.84,0,0,1,1,1,0,1.51734038],
+                [2.15,.2,true,-.47,4.6,3.2,2.52,-.6,.4,0,0,1,1,-.26789316],
+                [1.74,0,false,4.9,0,0,1.15,0,0,1,1,1,0,.76299150],
+                [2.18,1.06,true,-4.1,-1.78,0,3.58,1,5,0,1,0,0,-3.82954176],
+                [1.32,-1.05,true,.71,.18,5.69,.17,-2.94,0,1,0,0,1,-3.64563367]
+            ];
+            var p:Motor=new Motor(game.world),q:Motor=new Motor(game.world);
+            for (var i:int=0;i<72;i++) {
+                var x:Number=Math.cos(i*.161),z:Number=Math.sin(i*.161),mirror:Number=i%2?1:-1;
+                for each (var a:Array in profiles) {
+                    p.x=3.1*i;p.y=1.27;p.z=-.41*i;
+                    q.x=p.x+x*a[0];q.y=p.y+a[1];q.z=p.z+z*a[0];
+                    q.vx=x*a[3]-z*a[4]*mirror;q.vz=z*a[3]+x*a[4]*mirror;q.vy=a[5];
+                    p.vx=x*a[6]-z*a[7]*mirror;p.vz=z*a[6]+x*a[7]*mirror;p.vy=a[8];
+                    p.grounded=Boolean(a[9]);q.grounded=Boolean(a[10]);
+                    var score:Number=ClawLead.score(p,q,a[2],a[11],a[12]);
+                    check(Math.abs(score-a[13])<.000001,"local model coefficients "+score+"/"+a[13]);
+                }
+            }
+            p.x=q.x;p.z=q.z;p.y=q.y;
+            check(isFinite(ClawLead.score(p,q,true,true,false)),"coincident scores");
+        }
+        private function slowedClaw():void {
+            reset(2);
+            var p:Motor=bot.body,q:Motor=guard.body;
+            q.reset(0,0,-2.93);q.vz=4;p.vz=-2.84;
+            bot.slow=.18;bot.slowFactor=.5;
+            pilot.step(bot,DT);
+            check(bot.enemy==guard && !bot.locked && bot.rest<=0,"do not swing early under fire");
+            q.vz=0;
+            var turns:int=0;
+            while (!bot.locked && turns++<44) {bot.tick(DT);pilot.step(bot,DT);}
+            check(bot.locked==guard && guard.hp==100,"close and commit without dealing instant damage");
+            var yaw:Number=bot.attackYaw,when:Number=bot.delayed;
+            q.reset(4,0,-5);
+            for (var n:int=0;n<16;n++) {
+                bot.tick(DT);pilot.step(bot,DT);
+                if (bot.locked) check(bot.attackYaw==yaw,"no tracking after commitment");
+            }
+            check(guard.hp==100 && !bot.locked && when>.15,"normal wind-up and whiff");
+        }
         private function run(e:Event):void {
             removeEventListener(Event.ENTER_FRAME,run);
             loadLevel(maps[0]);
+            leadTests();slowedClaw();
             for (var h:int=0;h<3;h++) {
                 for (var c:int=0;c<3;c++) crowd(h,c);
                 if (h==0) continue;

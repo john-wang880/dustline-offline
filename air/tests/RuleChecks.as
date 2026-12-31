@@ -268,8 +268,36 @@ package {
             check(Math.abs(me.body.vz+4.92*1.25)<.001,"human keeps the post-cure escape");
             input.clear();cfg.strain=0;
         }
+        private function advice():void {
+            var room:Settings=new Settings(false);
+            room.count=12;room.mode=1;
+            check(room.heroAfter()==6 && room.heroShortfall && room.minimumBonus(6)==30 && room.minimumBonus(6,100,2)==38,"six versus six shortfall");
+            check(room.lobbyAdvice.indexOf("30%")>=0 && room.starters==6 && room.bonus==25,"advice is optional");
+            room.bonus=30;
+            check(room.heroAfter()==5 && !room.heroShortfall && room.heroAfter(239)==1,"last human can transform");
+            room.bonus=0;
+            check(room.heroAfter()==-1 && room.heroAfter(250)==0 && room.heroShortfall,"disabled gain");
+            for each (var n:int in [12,16]) {
+                room.count=n;
+                for (var k:int=1;k<n;k++) {
+                    var h:int=n-k;
+                    room.starters=k;
+                    var minimum:int=room.minimumBonus(h),pair:int=room.minimumBonus(h,100,2);
+                    for (var gain:int=0;gain<=100;gain++) {
+                        room.bonus=gain;room.mode=1;
+                        var shortfall:Boolean=100+(h-1)*gain<250;
+                        check(room.heroShortfall==shortfall &&
+                            (minimum<0 || gain<minimum)==shortfall,"every room threshold");
+                        check((pair<0 || gain<pair)==(100+(h-2)*gain<250),"two survivors");
+                        room.mode=0;
+                        check(!room.heroShortfall,"ultimate remains timed");
+                    }
+                }
+            }
+        }
         private function run(e:Event):void {
             removeEventListener(Event.ENTER_FRAME,run);
+            advice();
             start(0,2,12);start(1,2,12);
             start(0,0,12,11);start(1,1,16,15);start(0,0,16,1);start(1,0,16,8);
             shield(1);shield(0);meter(0);meter(1);

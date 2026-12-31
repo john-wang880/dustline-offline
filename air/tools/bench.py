@@ -112,6 +112,7 @@ def main():
     args.add_argument("--metrics", action="store_true")
     args.add_argument("--swipes", action="store_true", help="Log per-claw inputs and outcomes for local analysis")
     args.add_argument("--starters", type=series, default=[6])
+    args.add_argument("--bonus", type=series, default=[25], help="Strength gain per new infection, 0..100")
     args.add_argument("--coordination", type=series, default=[0])
     args.add_argument("--squad", type=series, default=[2], help="Human squad sizes, from 1 to 4")
     args.add_argument("--no-serum", action="store_true")
@@ -131,10 +132,12 @@ def main():
     movie=a.movie.resolve()
     key=hashlib.sha256(movie.read_bytes()).hexdigest()[:12]
     a.folder.mkdir(exist_ok=True,parents=True)
-    cases=list(itertools.product(a.seeds,a.players,a.difficulty,a.first,a.modes,a.hunter,a.starters,a.coordination,a.squad))
+    cases=list(itertools.product(a.seeds,a.players,a.difficulty,a.first,a.modes,a.hunter,a.starters,a.coordination,a.squad,a.bonus))
     jobs=[]
     for case in cases:
-        options=dict(zip(("seed","count","difficulty","first","mode","hunter","starters","coordination","squad"),case))
+        options=dict(zip(("seed","count","difficulty","first","mode","hunter","starters","coordination","squad","bonus"),case))
+        if not 0<=options["bonus"]<=100:
+            args.error("bonus must be 0..100")
         if not 1<=options["squad"]<=4:
             args.error("squad size must be 1..4")
         if a.arena:

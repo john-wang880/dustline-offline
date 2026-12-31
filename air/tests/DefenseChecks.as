@@ -110,6 +110,54 @@ package {
                 checkAssignment(1,"rejoin");
             }
         }
+        private function sightLine():void {
+            game.start();game.started=true;
+            game.world.load([[0,-.5,0,100,1,100]]);
+            cfg.squad=2;
+            for each (var u:Fighter in game.units) {
+                u.active=false;u.postId=-1;
+            }
+            var front:Fighter=game.units[1],rear:Fighter=game.units[2],rival:Fighter=game.units[3];
+            front.form(false);rear.form(false);rival.form(true);
+            front.active=rear.active=rival.active=true;
+            front.postId=rear.postId=1;
+            front.body.reset(0,0,0);rear.body.reset(2,0,0);
+            rival.body.reset(0,0,-10);rival.protect=0;
+            front.pilot.visible=true;front.enemy=rival;
+            var plan:DefensePlan=game.defense;
+            check(plan.warning(rear)==rival,"local partner knows a visible threat");
+            rear.yaw=Math.PI;rear.check=rear.rest=rear.protect=0;
+            var ammo:int=rear.ammo;
+            new Tactics(game).step(rear,DT);
+            check(rear.enemy==rival && rear.ammo==ammo && !rear.locked && Math.abs(rear.yaw-Math.PI)<.15,
+                "must turn and acquire after a call");
+            front.pilot.visible=false;
+            check(!plan.warning(rear),"lost sight");
+            front.pilot.visible=true;
+            rival.vanish=.4;
+            check(!plan.warning(rear),"hidden target");
+            rival.vanish=0;
+            front.postId=2;
+            check(!plan.warning(rear),"separate sites");
+            front.postId=1;
+            rival.body.reset(0,0,-3);front.melee=true;
+            check(plan.committed(rear,rival),"partner is drawing a blade");
+            cfg.squad=1;
+            check(!plan.warning(rear) && !plan.committed(rear,rival),"independent guard");
+            cfg.squad=2;
+            front.form(true);
+            check(!plan.warning(rear) && !plan.committed(rear,rival),"infected partner cannot call");
+            front.form(false);front.postId=1;front.enemy=rival;
+            front.pilot.visible=true;front.melee=true;
+            rear.body.reset(11,0,0);
+            check(!plan.warning(rear) && !plan.committed(rear,rival),"out of earshot");
+            rear.body.reset(2,0,0);
+            game.world.addBox(1,1,0,.19,3,2);
+            check(!plan.warning(rear) && !plan.committed(rear,rival),"wall cuts off support");
+            game.world.load([[0,-.5,0,100,1,100]]);
+            game.world.addBox(0,1,-1.5,6,4,.32);
+            check(!plan.warning(rear) && !plan.committed(rear,rival),"no tag through cover");
+        }
         private function run(e:Event):void {
             if (cursor>=maps.length) {
                 removeEventListener(Event.ENTER_FRAME,run);
@@ -125,6 +173,7 @@ package {
             }
             prepare();
             for each (var id:int in game.map.id=="fort"?[2,3,6]:[1,3,5]) station(id);
+            sightLine();
         }
     }
 }
