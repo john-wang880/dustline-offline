@@ -193,7 +193,7 @@ var announce_time=0.
 var feed=[]
 var reports=[]
 var chains={}
-const CHAIN_TIME=4.2
+const REPORT_LIFETIME=4.2 # Display duration only. Round counters have no timeout.
 var FX=[]
 var burst_texture:GradientTexture2D
 var supply=[]
@@ -206,7 +206,9 @@ var human_win=false
 var survival=0.
 var bot_audio=0.
 var boost=0.
+var tuning=preload("res://battle_settings.gd").new()
 var sensitivity=1.0
+var scope_sensitivity=1.0
 var volume=.72
 var fullscreen=false
 var restore_mode=DisplayServer.WINDOW_MODE_WINDOWED
@@ -236,7 +238,8 @@ func _ready():
 	get_viewport().size_changed.connect(_reframe_menu)
 	var loaded=options.load(prefs_path)==OK
 	if loaded:
-		sensitivity=options.get_value("aim","speed",1.)
+		sensitivity=tuning.read_speed(options,"speed")
+		scope_sensitivity=tuning.read_speed(options,"scope_speed")
 		volume=options.get_value("audio","effects",.72)
 		sfx.calls_enabled=options.get_value("audio","calls",true)==true
 		quality=options.get_value("display","shadows",true)
@@ -331,6 +334,7 @@ func apply_options():
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(volume,.0001)))
 	AudioServer.set_bus_mute(0,volume<=0.)
 	options.set_value("aim","speed",sensitivity)
+	options.set_value("aim","scope_speed",scope_sensitivity)
 	options.set_value("aim","color",reticle)
 	options.set_value("display","shadows",quality)
 	options.set_value("display","motion",motion)
@@ -634,6 +638,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	finale=false
 	warning=false
 	combo=0
+	blade_streak=0
 	last_kill=-10.
 	attack_flash=-10.
 	attack_added=0
@@ -765,10 +770,7 @@ func on_change():
 	previous=2
 	cure_time=0.
 	heavy=false
-	combo=0
-	last_kill=-10.
-	feed.clear()
-	blade_streak=0
+	# A new body still belongs to the same player and round.
 	zoom=false
 	spin=0.
 	_load_ammo()
@@ -797,6 +799,7 @@ func tell(msg:String,seconds:float=1.95):
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if tuning and tuning.drag!="": tuning.end_drag(self)
 		if state=="active": pause()
 		elif state=="end": series.suspended=true
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN: series.suspended=false
@@ -807,6 +810,7 @@ func _input(event):
 		set_fullscreen(not is_fullscreen())
 		apply_options()
 		return
+	if tuning.key_input(self,event): return
 	if panel=="showroom":
 		hud.demo.handle(self,event)
 		return
@@ -910,7 +914,9 @@ func _input(event):
 		if coach.running and not (event is InputEventKey and event.physical_keycode in [KEY_T,KEY_Y,KEY_C]): return
 	if event is InputEventMouseMotion:
 		if Engine.get_process_frames()-mouse_capture_frame<=2: return
-		var f=.0022*sensitivity*(1.-ads*(.744 if Kit.is_scope(weapon_id()) else .4))
+		# Preserve each weapon's normal zoom ratio at a multiplier of 1.
+		var scoped=(.256 if Kit.is_scope(weapon_id()) else .60)*scope_sensitivity
+		var f=.0022*sensitivity*lerpf(1.,scoped,ads)
 		if motion:
 			sway=(sway+event.screen_relative*f*.39).limit_length(.058)
 		yaw-=event.screen_relative.x*f
@@ -1850,7 +1856,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			if source=="jade": mag[1]=mini(stock[1],mag[1]+5)
 			if knife_credit:
 				knife_kills+=1
-				blade_streak=blade_streak+1 if clock-slash_time<CHAIN_TIME else 1
+				blade_streak+=1
 				slash_time=clock
 				b.react_to_blade(mounted_cut or heavy)
 				if source=="thunder": player.hp=minf(player.hp+25.,player.max_hp)
@@ -1885,21 +1891,17 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 # and a new weapon or respawn should never rewrite an earlier event.
 func _report(a,b,item,action):
 	if duel or practice: return
-	chains.erase(b.id)
-	if b==player:
-		combo=0
-		last_kill=-10.
-		blade_streak=0
-		feed.clear()
 	if a==player: return
-	var previous=chains.get(a.id)
-	var count=previous.count+1 if previous and clock-previous.at<CHAIN_TIME else 1
-	chains[a.id]={"at":clock,"count":count}
+	var count=round_chain(a)+1
+	chains[a.id]=count
 	if item=="hero_cut": item="claymore"
 	elif item not in ["claws","spore"] and item not in Kit.LABELS: item=a.gun
 	reports.push_front({"at":clock,"killer":a.title,"victim":b.title,"infected":a.infected,
 		"mine":b==player,"id":item,"combo":count,"action":action})
 	if reports.size()>4: reports.pop_back()
+
+func round_chain(actor)->int:
+	return combo if actor==player else chains.get(actor.id,0)
 
 func stamp_age() -> float:
 	# Six 60 Hz ticks may undershoot the exact audio cue by a few ulps.
@@ -1913,7 +1915,7 @@ func finishing():
 	return hud.Medal.active(self) and clock-last_kill<.35 and hud.Medal.age(self)<hud.Medal.lifetime(feed[0].combo)
 
 func reward(action,via,critical=false,blade_finish=false):
-	combo=combo+1 if clock-last_kill<CHAIN_TIME else 1
+	combo+=1
 	var simultaneous=absf(clock-last_kill)<.05
 	last_kill=clock
 	if not duel and not practice: sfx.announce(combo,action)

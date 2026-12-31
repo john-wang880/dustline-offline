@@ -656,7 +656,9 @@ func _plan():
 		pursuit.clear()
 		return
 	think=randf_range(.18,.32) if game.duel else (randf_range(.112,.162) if aim else randf_range(.17,.265))
-	if infected: squad.hunt(self)
+	if infected:
+		if not game.duel: think*=game.series.PLAN_SCALE[game.series.mutant_ai]
+		squad.hunt(self)
 	else:
 		squad.rally(self)
 		squad.cover(self)
@@ -810,13 +812,13 @@ func _bot(dt:float):
 				rush()
 			if cooldown<=0 and dist<CLAW_RANGE and (game.duel or foe.protection<CLAW_HIT) and game.clear(position+UP*1.25,foe.upper(1.04)):
 				attack=CLAW_LENGTH
-				cooldown=.94 if game.duel else (.82 if alpha else .86)
+				cooldown=.94 if game.duel else game.series.CLAW_RECOVERY[game.series.mutant_ai]-(.04 if alpha else 0.)
 				_claw_target=foe
 				_claw_form=foe._form
 				_claw_face=face if not face.is_zero_approx() else -basis.z
 				if not game.duel and dist>.9:
 					# Choose an angle now, then commit. No aim correction during wind-up.
-					var ahead=squad.claw_lead(foe,face,CLAW_HIT)
+					var ahead=squad.claw_lead(foe,face,CLAW_HIT)*game.series.ANTICIPATION[game.series.mutant_ai]
 					_claw_face=(delta*MASK_XZ+ahead).normalized()
 				if foe==game.player:
 					var cue=game.steps.placement(game,self)

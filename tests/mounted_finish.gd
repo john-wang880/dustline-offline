@@ -76,13 +76,14 @@ func run():
 			if Kit.ALT.get(id,"") in g.skills.MELEE: finish_with(id)
 		check(g.knife_kills-start==20,"five stocks and fifteen bayonets")
 	g.clock+=5.
+	var prior=g.blade_streak
 	for id in ["A080","B006"]:
 		primary.change(true)
 		ready_for(id)
 		reset(primary,1.76,1.)
 		tap(R)
 		advance(contact_ticks(id)+6)
-		check(g.blade_streak==(1 if id=="A080" else 2) and g.stamp_age()==0.,"mixed finish refreshes the seal "+id)
+		check(g.blade_streak==prior+(1 if id=="A080" else 2) and g.stamp_age()==0.,"mixed finish refreshes the seal "+id)
 	g.practice=true
 	primary.change(true)
 	ready_for("A080")

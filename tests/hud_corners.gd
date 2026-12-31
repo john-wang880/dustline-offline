@@ -8,6 +8,7 @@ const Cells=preload("res://locker_assets/index.gd")
 class RecordingPanel:
 	const FONT=preload("res://display.ttf")
 	const PLATE=Color.BLACK
+	const Medal=preload("res://streak_medal.gd")
 	var center=Vector2(720,405)
 	var width=1440.
 	var locker
@@ -52,15 +53,17 @@ func run():
 	g.feed=[{"id":"D003","action":"爆破","at":g.clock-.4,"infected":false,"combo":1}]
 	panel.clear()
 	Equipment.streak(panel,g)
-	check("连击" not in panel.words and "爆破" in panel.words and "击杀" not in panel.words,"single event has no duplicate caption")
+	check("连杀" not in panel.words and "爆破" in panel.words and "击杀" not in panel.words,"single event has no duplicate caption")
 	g.feed[0].combo=3
+	g.combo=3
 	panel.clear()
 	Equipment.streak(panel,g)
-	check("3" in panel.words and "连击" in panel.words and panel.pics==["D003","D003"],"delayed blast keeps its own image after switching")
+	check("3" in panel.words and "连杀" in panel.words and panel.pics==["D003","D003"],"delayed blast keeps its own image after switching")
 	g.clock+=4.3
 	panel.clear()
 	Equipment.streak(panel,g)
-	check(panel.words.is_empty() and panel.pics.is_empty(),"expired streak hidden")
+	check("3 连杀" in panel.words and panel.pics.is_empty(),"expired weapon card leaves a compact total")
+	panel.clear()
 	g.duel=true
 	g.feed[0].at=g.clock
 	Equipment.streak(panel,g)

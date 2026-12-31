@@ -155,6 +155,7 @@ func button(id,x,y,w,h):
 	return buttons[id].has_point(pointer)
 
 func menu_input(event):
+	if g.panel=="settings" and g.tuning.pointer(self,g,event): return
 	if g.panel=="locker" and locker.handle(g,event): return
 	if not event is InputEventMouseButton or not event.pressed or event.button_index!=MOUSE_BUTTON_LEFT: return
 	if g.state=="active": return
@@ -169,6 +170,7 @@ func activate(key):
 		demo.command(g,key)
 		return
 	g.sfx.play("select",.6)
+	if g.panel=="settings" and g.tuning.command(g,key): return
 	if g.panel=="strain":
 		strains.command(g,key)
 		return
@@ -224,7 +226,8 @@ func activate(key):
 			g.sfx.clear_match()
 			get_tree().quit()
 		"close": g.panel=""
-		"settings","help": g.panel=key
+		"settings": g.tuning.open(g)
+		"help": g.panel=key
 		"team": g.initial_team=(g.initial_team+1)%3
 		"locker": g.locker()
 		"ultimate","classic":
@@ -250,8 +253,7 @@ func activate(key):
 		"field_animation": g.field_animation=not g.field_animation
 		"aim": g.reticle=1-g.reticle
 		"vol+","vol-": g.volume=clampf(snappedf(g.volume+(.1 if key=="vol+" else -.1),.1),0.,1.)
-		"sens+","sens-": g.sensitivity=clampf(snappedf(g.sensitivity+(.1 if key=="sens+" else -.1),.1),.2,2.5)
-	if key in ["team","ultimate","classic","claw_rule","sound","calls","full","quality","motion","field_animation","aim","vol+","vol-","sens+","sens-"]: g.apply_options()
+	if key in ["team","ultimate","classic","claw_rule","sound","calls","full","quality","motion","field_animation","aim","vol+","vol-"]: g.apply_options()
 
 func action(id,label,x,y,w,h,primary=true):
 	if primary:
@@ -272,7 +274,9 @@ func _draw():
 		viewer.render_target_update_mode=SubViewport.UPDATE_DISABLED
 		locker.index.field.visible=false
 	if g.state=="menu": _menu()
-	else: _game()
+	else:
+		_game()
+		if g.state=="active": g.tuning.feedback(self,g)
 	if g.state=="active" and g.map_open and not g.scores: chart.draw(self,g)
 	if g.scores and g.state in ["active","end"] and g.panel=="":
 		_scoreboard()
@@ -337,31 +341,12 @@ func _options():
 	if g.panel=="help":
 		preload("res://field_manual.gd").draw(self,g)
 		return
-	var p=pane("游戏设置",746,662)
-	var x=p.x
-	var y=p.y
-	icon("close",x+692,y+52,RED if button("close",x+670,y+31,44,44) else WHITE)
-	var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["英文击杀播报","calls","开" if g.sfx.calls_enabled else "关"],["全屏显示    F11","full","开" if g.is_fullscreen() else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["镜头动效","motion","开" if g.motion else "关"],["准星颜色","aim","青色" if g.reticle else "白色"],["第一人称动作","field_animation","精细持握" if g.field_animation else "经典持握"]]
-	for i in opts.size():
-		var yy=y+130+i*59
-		txt(opts[i][0],x+48,yy,21)
-		if i<2:
-			for j in 2:
-				var xx=x+468+j*177
-				var hover=button(opts[i][1]+["-","+"][j],xx,yy-19,47,42)
-				rect(xx,yy-19,47,42,RED if hover else Color("243644"))
-				txt(["-","+"][j],xx+23,yy-1,26,WHITE,.5)
-		else:
-			var hover=button(opts[i][1],x+469,yy-19,222,42)
-			rect(x+469,yy-19,222,42,RED if hover else Color("243644"))
-		txt(opts[i][2],x+580,yy,20,WHITE,.5)
-		line(x+45,yy+30,x+697,yy+30,SOFT)
-	txt("设置自动保存在本机",center.x,y+618,16,TEXT,.5)
+	g.tuning.draw(self,g)
 
 func _paused():
 	var p=pane("游戏暂停",460,502)
 	for i in 5:
-		action(["resume","help","settings","again","menu"][i],["继续练习" if g.practice else "继续战斗","操作说明","游戏设置","重新开始","返回主菜单"][i],p.x+44,p.y+117+73*i,372,56,i==0)
+		action(["resume","help","settings","again","menu"][i],["继续练习" if g.practice else "继续战斗","操作说明","对局设置    F2","重新开始","返回主菜单"][i],p.x+44,p.y+117+73*i,372,56,i==0)
 
 func _result():
 	var series=g.series
@@ -445,10 +430,10 @@ func _scoreboard():
 	txt("#%02d"%(mine+1),x+729,y+37,29,WHITE,.5)
 	line(x+773,y+22,x+765,y+58,Color(GOLD,.37),1.5)
 	txt("%d 分"%roster[mine][1][3],x+822,y+38,22,GOLD,.5)
-	var cols=[61,161,297,408,495,600,729,841]
+	var cols=[61,155,279,369,442,529,628,723,841]
 	rect(x+22,y+81,876,36,Color("040e19bb"))
-	for i in 8:
-		txt(["名次","队员","当前身份","击杀","感染","伤害","本回合","总分"][i],x+cols[i],y+98,16,GOLD if i==7 else Front.COOL,.5)
+	for i in 9:
+		txt(["名次","队员","当前身份","击杀","感染","伤害","连杀","本回合","总分"][i],x+cols[i],y+98,16,GOLD if i==8 else CYAN if i==6 else Front.COOL,.5)
 	var end=y+120+roster.size()*step
 	rect(x+787,y+117,111,end-y-117,Color("ffcf740b"))
 	for index in roster.size():
@@ -473,10 +458,13 @@ func _scoreboard():
 		var state="复活  %.1f"%f.respawn if f.respawn>0. and not f.eliminated else f.role()
 		txt(state,x+cols[2],yy-1,16,Front.COOL if f.eliminated else GOLD if f.hero else c,.5)
 		for k in 3: txt(stats[k],x+cols[k+3],yy-1,17,WHITE,.5)
-		txt(row[2],x+cols[6],yy-1,17,Front.COOL,.5)
-		txt(stats[3],x+cols[7],yy-1,20,GOLD,.5)
+		var chain=g.round_chain(f)
+		txt(chain,x+cols[6],yy-1,17,CYAN if chain else Front.COOL,.5)
+		txt(row[2],x+cols[7],yy-1,17,Front.COOL,.5)
+		txt(stats[3],x+cols[8],yy-1,20,GOLD,.5)
 	line(x+22,end+4,x+898,end+4,Front.EDGE)
 	txt("击杀 +10     感染 +15     刀杀额外 +30     每 200 伤害 +1",x+35,end+30,16,Front.COOL)
+	txt("连杀只在新回合清零",x+616,end+30,16,GOLD,.5)
 	txt("松开 TAB 返回",x+882,end+30,16,CYAN,1.)
 
 func _drill_hud():

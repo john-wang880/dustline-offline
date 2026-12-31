@@ -330,6 +330,7 @@ func _intercept(f,flat:Vector3,length:float):
 	var lateral=(f.foe.velocity*FLAT).slide(face)
 	if not observation.is_empty(): lateral=lateral.lerp(predicted,.76)
 	var lead=(lateral*clampf(length*.119,.14,.65)).limit_length(2.6)
+	lead*=f.game.series.ANTICIPATION[f.game.series.mutant_ai]
 	var arc=tangent*lane*smoothstep(1.98,5.7,length)*minf(2.18,length*.4)
 	for offset in [lead+arc,lead]:
 		if offset.length_squared()<.024: continue
@@ -342,6 +343,8 @@ func can_rush(f,dist:float,height:float):
 	if f.game.duel: return dist>5. and dist<11.
 	if absf(height)>1.45 or crossing or f.climbing or f.pursuit.timer>0.: return false
 	if f.foe.protection>.36 or f.stuck>.26: return false
+	if f.game.series.mutant_ai==0: return dist>5.7 and dist<8.7
+	if f.game.series.mutant_ai==2: return dist>2.18 and dist<(15.2 if f.alpha else 13.9)
 	var escaping=f.foe.velocity.dot(f.position.direction_to(f.foe.position))>2.
 	var start=14.6 if f.alpha and f.stagger>0. else 12.4 if support or escaping else 10.8
 	return dist> (2.34 if escaping or support or f.stagger>0. else 3.9) and dist<start
@@ -372,6 +375,11 @@ func hunt(f):
 		predicted=g.pursuit_model.lead(actor,flat.normalized().cross(UP),observation,f.time_alive)
 	else:
 		observation.clear()
+	# Easy bots pursue directly without coordinated side routes. Keep
+	# normal navigation, claw reach, attack telegraphs and hit points.
+	if g.series.mutant_ai==0:
+		_stop(f)
+		return
 	if f.aim and absf(delta.y)<1.5 and length>1.95 and length<8.1 and f.has_footing():
 		_intercept(f,flat,length)
 	if crossing:
@@ -393,7 +401,7 @@ func hunt(f):
 		if mate.squad.crossing: side=int((mate.squad.flank-f.position).dot(flat.cross(UP))<0.)
 	var under_fire=f.stagger>0. and f.aim and (actor==g.player or actor.foe==f)
 	if not partners and not under_fire: return
-	last_route=f.time_alive+2.24+.18*(f.id%4)
+	last_route=f.time_alive+(1.36 if g.series.mutant_ai==2 else 2.24)+.18*(f.id%4)
 	var nav=f.get_world_3d().navigation_map
 	var layers=3 if g.high_routes else 1
 	var target=f.destination

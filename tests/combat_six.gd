@@ -65,7 +65,7 @@ func ledger(p,a,b,c):
 	b.change(true)
 	b.protection=0.
 	g.strike(b,a,9999.,false,"claws")
-	check(g.reports[0].infected and g.reports[0].victim==a.title and g.reports[0].id=="claws" and not g.chains.has(a.id),"infection history and victim reset")
+	check(g.reports[0].infected and g.reports[0].victim==a.title and g.reports[0].id=="claws" and g.round_chain(a)==2,"infection history and victim round total")
 	g.block_ready=false
 	g.strike(b,p,999.,false,"claws")
 	check(g.reports.size()==4 and g.reports[0].mine and g.reports[0].combo==2,"infection of local player remains visible")
@@ -105,7 +105,7 @@ func ledger(p,a,b,c):
 		check(g.sfx.pending_call==g.sfx.CALLS[n] and g.sfx.pending_call!=g.sfx.CALLS[n-1],"spoken high kill count")
 	g.clock+=4.21
 	g.reward("斩杀","C002",false,true)
-	check(g.combo==1 and g.sfx.pending_call==g.sfx.CALLS["斩杀"],"start a fresh chain after timeout")
+	check(g.combo==4 and g.sfx.pending_call==g.sfx.CALLS[4],"next tier after the previous card expired")
 	var order=g.series.ranking(g.fighters)
 	check(order[0][0]==p and order[0][1][3]==p.merit(),"sorted by total points")
 	g.series.totals[c.id]=[0,0,0,9000]
@@ -116,12 +116,12 @@ func ledger(p,a,b,c):
 		key.pressed=down
 		g._input(key)
 		check(g.scores==down,"hold Tab and release")
-	check(not badge.active(g),"single finish keeps the solo seal")
+	check(badge.active(g) and g.feed[0].combo==4,"fourth kill keeps the round ribbon")
 	g.slash_time=g.clock
 	g.reward("斩杀","C002",false,true)
 	check(badge.active(g) and badge.age(g)<0.,"blade wings wait for contact stamp")
 	g.clock+=g.Blade.STAMP_DELAY
-	check(badge.age(g)==0. and badge.title(g.combo)=="DOUBLE KILL","knife double stamps together with its medal")
+	check(badge.age(g)==0. and badge.title(g.combo)=="RAMPAGE","fifth kill stamps together with its medal")
 	g.hud.activate("calls")
 	g.sfx.announce(4,"斩杀")
 	check(not g.sfx.pending_call and not g.options.get_value("audio","calls"),"disable speech independently of other sound")

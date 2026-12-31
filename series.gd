@@ -6,6 +6,13 @@ const SIZES=[12,16]
 const LENGTHS=[5,7,13]
 const BREAK=5.
 const TIERS=["基础","标准","精英"]
+# Separate the strength of the opposing AI from teammate gun quality.
+# Standard preserves all original reaction times and melee timings.
+const HUNTERS=["简单","标准","困难"]
+const PLAN_SCALE=[1.72,1.,.73]
+const CLAW_RECOVERY=[1.16,.86,.71]
+const ANTICIPATION=[.28,1.,1.12]
+var mutant_ai=1
 var arsenal=1
 var size=16
 var length=7
@@ -23,6 +30,8 @@ var closed=false
 var suspended=false
 
 func load_rules(cfg:ConfigFile):
+	var hunter=cfg.get_value("game","mutant_ai",1)
+	mutant_ai=hunter if hunter is int and hunter>=0 and hunter<HUNTERS.size() else 1
 	var tier=cfg.get_value("game","bot_arsenal",1)
 	arsenal=int(tier) if tier is int and tier>=0 and tier<TIERS.size() else 1
 	var players=cfg.get_value("game","players",16)
@@ -31,6 +40,7 @@ func load_rules(cfg:ConfigFile):
 	length=int(rounds) if rounds is int and rounds in LENGTHS else 7
 
 func save_rules(cfg:ConfigFile):
+	cfg.set_value("game","mutant_ai",mutant_ai)
 	cfg.set_value("game","bot_arsenal",arsenal)
 	cfg.set_value("game","players",size)
 	cfg.set_value("game","rounds",length)

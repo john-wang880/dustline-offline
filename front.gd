@@ -155,10 +155,10 @@ static func room(h,g):
 		h.txt("跳箱练习" if id=="train" else "刀战特训",sx+sw*.5,by+391,19,LITE,.5)
 		h.txt("重刀迎击" if id=="duel" else ("%d 条路线"%g.courses().size()),sx+sw*.5,by+416,14,GOLD if hot else COOL,.5)
 		sx+=sw+10
-	for op in [["help","keys","操作说明",0],["settings","gear","游戏设置",168],["exit","exit","退出游戏",336]]:
+	for op in [["help","keys","操作说明",0],["settings","gear","对局设置  F2",168],["exit","exit","退出游戏",336]]:
 		var xx=x+op[3]+3
 		var yy=by+471
-		var tint=COOL if not h.button(op[0],xx-4,yy-20,130,42) else GOLD
+		var tint=COOL if not h.button(op[0],xx-4,yy-20,147 if op[0]=="settings" else 130,42) else GOLD
 		h.icon(op[1],xx+13,yy,tint,.88)
 		h.txt(op[2],xx+36,yy-1,17,tint)
 

@@ -102,15 +102,17 @@ static func _wings(h,x,y,n,hit):
 	h.draw_set_transform(Vector2.ZERO)
 	_digits(h,n,x,y-3,(31 if n<10 else 23 if n<100 else 18)+floori(hit*5.),WHITE,.5)
 	h.cut(x-21,y+14,42.,16.,metal,4.)
-	h.txt("连击",x,y+21,13,INK,.5)
+	h.txt("连杀",x,y+21,13,INK,.5)
 
 static func team(h,g):
 	if g.duel or g.practice: return
-	var y=92. if not g.feed.is_empty() and g.clock-g.feed[0].at<g.CHAIN_TIME else 29.
+	var y=29.
+	if g.combo>0:
+		y=92. if not g.feed.is_empty() and g.clock-g.feed[0].at<g.REPORT_LIFETIME else 64.
 	for row in g.reports:
 		var age=g.clock-row.at
-		if age<0. or age>=g.CHAIN_TIME: continue
-		var x=h.width-305.+26.*(1.-smoothstep(0.,.12,age))+320.*smoothstep(3.96,g.CHAIN_TIME,age)
+		if age<0. or age>=g.REPORT_LIFETIME: continue
+		var x=h.width-305.+26.*(1.-smoothstep(0.,.12,age))+320.*smoothstep(3.96,g.REPORT_LIFETIME,age)
 		var c=HEAT if row.infected else MINT
 		var v=MINT if row.infected else HEAT
 		_strip(h,x,y,281.,30.,7.,Color("0a16259e"),Color("071321ed"))
@@ -128,15 +130,30 @@ static func team(h,g):
 		h.txt(row.victim,x+237,y+14,16,SUN if row.mine else v,.5,true)
 		y+=33.
 
+# The large ribbon fades. Keep the round count visible after the last
+# weapon card has gone away, without covering the four other reports.
+static func _round_total(h,g):
+	if g.combo<=0 or g.practice: return
+	var x=h.width-199.
+	var tone=h.Medal.accent(g.combo) if g.combo>=2 else MINT
+	_strip(h,x,24.,176.,32.,7.,Color("10202fb0"),Color("061420f4"))
+	h.cut(x+166.,24.,10.,32.,tone,6.)
+	_badge(h,Vector2(x+22.,40.),"连杀",tone)
+	h.txt("本回合",x+42.,39.,14,ICE,0.,true)
+	h.txt("%d 连杀"%g.combo,x+153.,39.,18,tone,1.,true)
+
 static func streak(h,g):
-	if g.feed.is_empty() or g.duel: return
+	if g.duel: return
+	if g.feed.is_empty() or g.clock-g.feed[0].at>=g.REPORT_LIFETIME:
+		_round_total(h,g)
+		return
 	var card=g.feed[0]
 	var age=g.clock-card.at
-	if age<0. or age>=g.CHAIN_TIME: return
+	if age<0.: return
 	var tier=clampi(card.combo-1,0,3)
 	var tint=h.Medal.accent(card.combo) if card.combo>=7 else HEAT if card.infected else SUN if tier or card.action=="斩杀" else MINT
 	var hit=1.-smoothstep(.035,.24,age)
-	var x=h.width-340.+42.*(1.-smoothstep(0.,.105,age))+358.*smoothstep(3.94,g.CHAIN_TIME,age)
+	var x=h.width-340.+42.*(1.-smoothstep(0.,.105,age))+358.*smoothstep(3.94,g.REPORT_LIFETIME,age)
 	var y=24.
 	var tone=Color("451e1cde") if card.infected else Color("49321fde") if tier else Color("164046df")
 	# Reserve the left column only once a chain has actually started.
@@ -147,8 +164,6 @@ static func streak(h,g):
 	h.cut(x+296,y+4,22,55,Color(tint,.18),14)
 	h.cut(x+300,y+4,18,55,tint,14)
 	_strip(h,x+10+inset,y+58,294.-inset,2.,.5,Color(tint,.03),Color(tint,.28))
-	var length=(278.-inset)*(1.-age/g.CHAIN_TIME)
-	h.cut(x+302-length,y+58,length,2.,Color(tint,.94),.25)
 	if tier:
 		_wings(h,x+44,y+27,card.combo,hit)
 		h.line(x+85,y+11,x+74,y+51,Color(ICE,.35))

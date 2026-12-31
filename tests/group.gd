@@ -110,16 +110,19 @@ func run() -> void:
 	for f in opponents:
 		f.tick(4.)
 		f.draw_actor(g.clock+4.)
-		check(f.hp==g.Fighter.RUNNER and f.respawn==0. and f.protection>0. and f.visible,"blade victim revives protected")
-		check(f.model._material.get_shader_parameter("protection")>0.,"protection reaches the render material")
-		f.tick(1.22)
-		f.draw_actor(g.clock+5.22)
-		check(f.model._material.get_shader_parameter("protection")==0.,"protection pulse ends with immunity")
+		check(f.eliminated and f.respawn>0. and f.hp==0.,"blade victim stays eliminated")
 	g.clock+=5.22
-	g.strike(g.player,near,near.max_hp,false,"knife")
-	check(g.knife_kills==4 and g.blade_streak==1,"late blade finish starts a fresh count")
-	g.strike(rear,g.player,150.,false)
-	check(g.player.infected and g.weapon==3 and g.blade_streak==0,"infection resets streak and equips claws")
+	var fourth=g.fighters[4]
+	fourth.change(true)
+	fourth.protection=0.
+	g.strike(g.player,fourth,fourth.max_hp,false,"knife")
+	check(g.knife_kills==4 and g.blade_streak==4,"delayed blade finish keeps the count")
+	var attacker=g.fighters[5]
+	attacker.change(true)
+	attacker.protection=0.
+	g.block_ready=false
+	g.strike(attacker,g.player,150.,false,"claws")
+	check(g.player.infected and g.weapon==3 and g.blade_streak==4,"infection preserves the round count and equips claws")
 	check(g.windup==0. and g.edge.pending==0 and g.melee==0.,"infection clears unfinished weapon input")
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)
