@@ -1,10 +1,12 @@
 # 赤砂防线 · Dustline
 
-**3.0.9 试玩 8.4.5**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.9)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
+**3.0.10 试玩 8.4.6**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
 
 离线第一人称变异战。把 ZIP **完整解压**，双击 `Dustline.exe`，按 **Enter** 开战。无需登录或安装 Godot。程序未签名，需支持 OpenGL 3.3。按 **F11** 切换全屏。
 
-## 试玩 8.4.5　小队分守与变异体加速
+## 试玩 8.4.6　原地变异
+
+- **原地变异**　开局第 15 秒，母体和所有开局变异体在当前位置变身。身边有人、正在跳箱或站在高台都不会被传走。中途被感染也在接触处变身，保留朝向。被枪杀或炸死后复活、注射解药恢复人类仍使用随机出生点。
 
 - **攻击力**　两种变异战都只在成功感染人类后增长。默认从 100% 开始，每感染一人加 25 个百分点，6 次到 250%。人类共用本回合的攻击力，解药回人不扣，重新加入人类战斗时享受现有加成。开局变身、爪击未感染、击杀、伤害、助攻和补给都不加攻击力。
 - **解药回人**　终极变异中，电脑变异体要亲自感染成功，才会主动注射解药。你自己挠伤人类后就能按 **E**，同回合可以反复获得解药。母体不能使用。上方计分区分别显示「解药回人」和「刀杀出局」的累计次数，枪杀等待复活仍计入变异体人数。

@@ -41,19 +41,12 @@ func begin(g,skill_trial=false):
 	if booked.is_empty(): return
 	previous=booked.slice(0,1) if skill_trial else booked.duplicate()
 	booked.clear()
-	# Apply all roles before spacing out ordinary mutants. A starting
-	# conversion must never score a claw, grant serum or raise attack power.
+	# Revealing a reserved role is not a respawn. Stay on the same crate,
+	# stair or ledge, even when a survivor stands within claw range.
 	for actor in g.fighters:
 		if actor.id in previous:
 			actor.change(true,actor.id==previous[0])
-	for actor in g.fighters:
-		if not actor.id in previous: continue
-		if actor!=g.player and not actor.alpha:
-			for other in g.fighters:
-				if not other.infected and actor.position.distance_squared_to(other.position)<3.8*3.8:
-					actor.position=g.spawn_for(actor)
-					break
-		g.skill_stage.evolve(g,actor)
+			g.skill_stage.evolve(g,actor)
 	g.sfx.play("roar")
 	var line="变异爆发   %d 名变异体，含 1 名母体"%previous.size()
 	if g.player.alpha: line="你是母体   按 F 开盾减伤 50%"

@@ -28,6 +28,57 @@ func openings():
 	check(g.phased and g.mutants==6 and g.outbreak.previous.size()==6,"actual seeded outbreak")
 	for i in g.outbreak.previous: check(g.fighters[i].infected and g.fighters[i].alpha==(i==g.outbreak.previous[0]),"initial role %d"%i)
 
+func in_place():
+	# Reproduce the previous 3.8 m condition: a runner next to a surviving
+	# human must never be sent to a different street on the reveal frame.
+	for side in [0,1,2]:
+		g.initial_team=side
+		g.rules.starters=10
+		g.start()
+		var booked=g.outbreak.booked.duplicate()
+		var before={}
+		var tucked=g.fighters[booked[1]]
+		var target
+		for f in g.fighters:
+			f.position=Vector3(-4.+(f.id%4)*1.03,5.4,12.+floori(f.id/4.)*.94)
+			f.velocity=Vector3(2.1,-1.12,-.6)
+			f.rotation.y=.12+f.id*.124
+			if not f.id in booked: target=f
+			if f==tucked: f._set_tuck(.10,true,false)
+			before[f.id]=[f.transform,f.velocity,f.tuck_ratio]
+		g.yaw=.73
+		g.pitch=-.13
+		g.phased=true
+		g.outbreak.begin(g)
+		var exact=true
+		for f in g.fighters:
+			exact=exact and before[f.id]==[f.transform,f.velocity,f.tuck_ratio] and f.infected==(f.id in booked)
+		check(exact and tucked.tuck_ratio>.9 and g.outbreak.recent.is_empty(),"all starters and neighbours stay in place, side "+str(side))
+		check(g.yaw==.73 and g.pitch==-.13 and g.attack_percent==100,"no view snap or bonus on reveal")
+		var m=g.fighters[booked[0]]
+		target.protection=0.
+		g.strike(m,target,300.,false,"claws")
+		check(target.infected and before[target.id]==[target.transform,target.velocity,target.tuck_ratio] and g.attack_percent==125,"mid-round infection stays at contact")
+		g.go_menu()
+	# Force the player to be an ordinary starting mutant and then cover
+	# a later conversion of the local human, both with a live camera.
+	g.initial_team=0
+	g.start()
+	g.phased=true
+	g.outbreak.booked=[1,0]
+	var p=g.player
+	var here=p.transform
+	g.yaw=1.125
+	g.pitch=-.25
+	g.outbreak.begin(g)
+	check(p.infected and not p.alpha and p.transform==here and g.yaw==1.125 and g.pitch==-.25,"local ordinary starter stays put")
+	p.change(false)
+	p.protection=0.
+	g.block_left=0
+	g.strike(g.fighters[1],p,300.,false,"claws")
+	check(p.infected and p.transform==here and g.yaw==1.125 and g.pitch==-.25 and g.attack_percent==125,"local mid-round contact stays put")
+	g.go_menu()
+
 func revivals():
 	var h=g.player
 	var a=g.fighters[2]
@@ -90,5 +141,6 @@ func run():
 	openings()
 	revivals()
 	g.go_menu()
+	in_place()
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

@@ -178,7 +178,7 @@ func role():
 func merit():
 	return support+stats[0]*10+stats[1]*15+floori(stats[2]/200.)+(game.knife_kills if id==0 else tactics.slays)*30
 
-func reset_motion(keep_jump:bool=false):
+func reset_motion(keep_jump:bool=false,keep_feet:bool=false):
 	landing_impact=0.
 	launched=false
 	takeoff_y=0.
@@ -194,7 +194,7 @@ func reset_motion(keep_jump:bool=false):
 	grace=0.
 	climbing=false
 	push=Vector3.ZERO
-	if not keep_jump and tuck_ratio>0.: _set_tuck(1.,false,has_footing())
+	if not keep_jump and not keep_feet and tuck_ratio>0.: _set_tuck(1.,false,has_footing())
 
 func change(mut:bool,leader:bool=false,final_form:bool=false):
 	# Changing form or respawning ends the effect but never buys a
@@ -224,7 +224,9 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	var keep_jump=not mut and not infected and leader and final_form and escape.state==escape.AIRBORNE
 	if not keep_jump: escape.reset()
 	pounce.clear()
-	reset_motion(keep_jump)
+	# Do not snap tucked feet down on the conversion frame. Normal
+	# collision-aware movement releases the crouch on following ticks.
+	reset_motion(keep_jump,mut and not infected and not game.duel)
 	ranged_delay=0.
 	ray_cells=CELL_LIMIT
 	cell_progress=0.
