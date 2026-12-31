@@ -1,4 +1,4 @@
-"""Typeset the two-view contact sheet from the eight original scene renders."""
+"""Typeset the two-view contact sheet from the native scene renders."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from register import META
@@ -17,7 +17,7 @@ def diagram(root,destination):
     paper='#f5f4f0'
     ice='#e5ebeb'
     pearl='#c5dbe0'
-    width,height=2400,1570
+    width,height=2400,1570+658*((len(META)-3)//2)
     board=Image.new('RGB',(width,height),paper)
     pen=ImageDraw.Draw(board)
     def text(x,y,s,size,paint=ink,bold=False,right=False):
@@ -32,6 +32,7 @@ def diagram(root,destination):
     text(width-76,80,'A R C H I V E    1 6     /     2 0 1 6',32,'#ffcb96',True,True)
     for k,(uid,(title,group,kind,art,fx,_,_)) in enumerate(META.items()):
         left=70+1150*(k%2)
+        if k==len(META)-1 and k%2==0:left=(width-1104)//2
         top=199+658*(k//2)
         right=left+1104
         text(left,top+33,uid,36,teal,True)
@@ -53,9 +54,9 @@ def diagram(root,destination):
             tone=pearl if index else label
             text(x+27,y+472,('第 17 帧' if index else art),25,color,True)
             text(x+524,y+472,fx if index else '静态外观',25,tone,False,True)
-    pen.line((70,1497,width-70,1497),fill='#bccacc',width=2)
-    text(70,1531,'原创三维展件     /     使用资料名称检索',24,label)
-    text(width-70,1530,'BLEND     +     GLB        /        24 FPS        /        48 帧',24,label,True,True)
+    pen.line((70,height-73,width-70,height-73),fill='#bccacc',width=2)
+    text(70,height-39,'原创三维展件     /     使用资料名称检索',24,label)
+    text(width-70,height-40,'BLEND     +     GLB        /        24 FPS        /        48 帧',24,label,True,True)
     board.save(destination,'JPEG',quality=94,subsampling=0,optimize=True)
 
 

@@ -1,5 +1,6 @@
 ﻿编号,资料检索名,分类,用途,本版造型,本版动效,区分依据,静态工程,静态 GLB,动作工程,带动作 GLB,透明外观,透明动效
 F020,雪人背包,随身道具,背部挂件,雪地邮袋,六角飞雪,B028 与 C026 是其他栏位的物品。此处单列背部挂件。,studio/F020.blend,glb/F020.glb,action/F020 FX.blend,playback/F020.glb,renders/F020.png,effects/F020.png
+F021,猴年背包,随身道具,背部挂件,灵桃锦囊,玉璧流萤,2016 年活动公告确认背包名称。猴形吉祥物另有报道，配色、绳结和光效为本版自拟。,studio/F021.blend,glb/F021.glb,action/F021 FX.blend,playback/F021.glb,renders/F021.png,effects/F021.png
 E049,惊雷 · 能量防护罩,模式附加物,机甲范围效果,穹顶投影,脉冲扫掠,E009 是固定武器。范围防护与 E018 铁甲体正面盾、E020 病毒补给、E027 能量外壳分列。,studio/E049.blend,glb/E049.glb,action/E049 FX.blend,playback/E049.glb,renders/E049.png,effects/E049.png
 E050,烈焰 · 能量炮弹,模式附加物,机甲投射效果,熔光流星,螺旋焰尾,E010 是固定武器。此处只表现独立投射物，另有 E041 为不同场景的音爆弹。,studio/E050.blend,glb/E050.glb,action/E050 FX.blend,playback/E050.glb,renders/E050.png,effects/E050.png
 E051,地下墓穴 · 蜘蛛卵,模式附加物,场内任务目标,萤石丝茧,茧光浮尘,E048 为首领的蛛网陷阱。此处单列关卡中的目标物，仅展示一枚。,studio/E051.blend,glb/E051.glb,action/E051 FX.blend,playback/E051.glb,renders/E051.png,effects/E051.png

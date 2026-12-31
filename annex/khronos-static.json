@@ -1,13 +1,13 @@
 {
   "validator": "2.0.0-dev.3.10",
-  "files": 4,
+  "files": 5,
   "errors": 0,
   "warnings": 0,
-  "infos": 111,
-  "unusedUV": 111,
+  "infos": 152,
+  "unusedUV": 152,
   "issues": {
     "UNUSED_OBJECT": {
-      "count": 111,
+      "count": 152,
       "severity": 2,
       "firstFile": "E049.glb",
       "message": "This object may be unused."

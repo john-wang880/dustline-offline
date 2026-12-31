@@ -30,6 +30,36 @@
     "glb_sha256": "482fcde33a197cf349bd365e8190c3ced5c6a54590ed2a51f55d1c4c7a46566a"
   },
   {
+    "id": "F021",
+    "mode": "static",
+    "objects": 7,
+    "materials": 16,
+    "triangles": 38782,
+    "vertices": 19991,
+    "channels": 0,
+    "sampled_frames": 1,
+    "transforms": 7,
+    "max_transform_error": 0.0,
+    "loop_error": 0.0,
+    "blend_sha256": "1fd4db459b304b2f5bfb031af876835fea4a26755ec1a24b588621d72ad73455",
+    "glb_sha256": "8d031bee63239bbff505c2917c395b6d8eaa1c2855a10170e83cb86c6557a8d4"
+  },
+  {
+    "id": "F021",
+    "mode": "FX",
+    "objects": 10,
+    "materials": 18,
+    "triangles": 41872,
+    "vertices": 21644,
+    "channels": 12,
+    "sampled_frames": 48,
+    "transforms": 480,
+    "max_transform_error": 1.788e-07,
+    "loop_error": 0.0,
+    "blend_sha256": "0a844cbc64b9dc8d3cf15f55a9c42a65094eeb40c1ee44926caf8a6ffe216639",
+    "glb_sha256": "9b5c4b022afc182b34f0eba3fd1ef2c7ac73ba9969293890b08757ff36e5e270"
+  },
+  {
     "id": "E049",
     "mode": "static",
     "objects": 6,

@@ -41,6 +41,14 @@ PAINT = {
     'Warm':      ('f6654f', 0, .67, 0, 1, 'cloth'),
     'Saddle':    ('a65839', .06, .51, 0, 1, 'leather'),
     'Chocolate': ('573638', .06, .51, 0, 1, 'leather'),
+    'Ivory':     ('fff4d5', .02, .38),
+    'Fir':       ('135650', .02, .56, 0, 1, 'cloth'),
+    'Auburn':    ('833b31', .01, .61, 0, 1, 'cloth'),
+    'Ginger':    ('c06e36', .01, .57, 0, 1, 'cloth'),
+    'Tea':       ('f8cb91', 0, .64, 0, 1, 'cloth'),
+    'Celadon':   ('6fdfbc', .23, .27, .04, 1, 'stone'),
+    'Wine':      ('851d32', .01, .52, 0, 1, 'leather'),
+    'Silk':      ('c92f36', .05, .47, 0, 1, 'cloth'),
     'Button':    ('222032', .13, .20),
     'Rose':      ('fb9a80', 0, .63),
     'Amber':     ('ff8129', .04, .48),
@@ -571,4 +579,153 @@ def E051_fx():
         sweep(path,[.03,.06,.09,.11,.15,.18,.15,.21,.17,.045],'Chartreuse',
               hint=(-sin(q),cos(q),0),steps=6)
     tracks['裂隙微光']=((0,0,14),lambda u:((0,0,0),(0,0,0),.98+.066*sin(tau*2*u-1.11)))
+    return tracks
+
+# A stitched monkey-year pack. All dimensions and motifs are original.
+def _braid(points,width,first,second,turns=5):
+    path=list(map(A,points))
+    segments=[]
+    for a,b in zip(path,path[1:]):
+        segments.extend(a.lerp(b,i/8) for i in range(8))
+    segments.append(path[-1])
+    for arm,color in enumerate((first,second)):
+        spiral=[]
+        for i,p in enumerate(segments):
+            d=(segments[min(len(segments)-1,i+1)]-segments[max(i-1,0)]).normalized()
+            normal=d.cross(A(Y)).normalized()
+            t=tau*turns*i/(len(segments)-1)+arm*pi
+            spiral.append(p+(A(Y)*sin(t)+normal*cos(t))*width*.45)
+        sweep(spiral,width*.64,color,steps=7)
+
+def _peach(x,y,z,r=1.0):
+    with moved(x,y,z,s=r):
+        for s in [-1,1]:
+            with moved(sx=s):
+                with moved(.45,0,0,ry=-19):
+                    orb(0,0,0,.94,.85,1.25,'Warm',14,9)
+                    orb(.18,-.76,.19,.27,.12,.46,'Rose',10,6)
+                with moved(.61,0,.94,ry=38):
+                    orb(0,0,0,.42,.39,.96,'Celadon',11,7)
+        rod((0,0,.64),(.09,.03,1.56),.13,'Chocolate',7,.025)
+
+def F021():
+    part('锦缎主袋与双层夹心')
+    cushion((0,.1,0),31.2,37.8,14.4,8.4,'Wine')
+    cushion((0,-2.75,-.2),30.2,35.3,11.2,8.5,'Silk')
+    cushion((0,-5.6,1.1),27.3,31.8,7.4,7.6,'Fir')
+    perimeter=rounded_path(0,0,31,37.2,8.5,.02,k=10,straight=17)
+    sweep(perimeter,.41,'Chocolate',loop=True)
+    stitches(perimeter+[perimeter[0]],.165,'Copper')
+    sweep(rounded_path(0,0,31.2,37.6,8.4,1.2,k=10),.25,'Saddle',loop=True)
+    part('提环与肩垫')
+    for s in (-1,1):
+        with moved(sx=s):
+            cushion((6.5,7.3,0),10.8,29.7,2.7,4.4,'Fir')
+            p=[(6,4.5,16),(6,9.5,16.6),(7.1,12.1,14.7),(8.2,13.3,8.7),
+               (9.4,14.3,1),(10.7,13.9,-5),(12.1,10.1,-12),(12.6,6.1,-14),(12.7,4.6,-15.2)]
+            sweep(p,1.13,'Chocolate',2.35,X,12)
+            sweep([(x+1.85,y,z) for x,y,z in p],.53,'Ginger',.41,X,9)
+            box(10.7,-5.1,5.25,2.9,2.71,'Gilt',13.65,.26,.3,13)
+            box(10.7,-5.1,4.2,1.53,3,'Wine',13.66,.22,.31,13)
+            box(7,16.6,4.85,4.95,7.2,'Chocolate',2.1,.27,.82,-11)
+    sweep([(-6,.4,17.4),(-6.6,.5,20.2),(-5,1,22.6),(-2,1,23.2),(2,1,23.2),
+           (5,1,22.6),(6.6,.5,20.2),(6,.4,17.4)],1.05,'Wine',1.28,Y,12)
+    part('卷云边与扣合')
+    edge=rounded_path(0,1.1,25.95,30.5,7.2,-8.13,k=12,straight=14)
+    sweep(edge,.42,'Copper',loop=True)
+    trim=rounded_path(0,1.1,24.2,29,6.5,-8.96,k=9,straight=13)
+    stitches(trim+[trim[0]],.105)
+    for s in (-1,1):
+        with moved(sx=s):
+            cushion((15.4,-.82,-4.1),5.1,17,8.4,2.51,'Fir')
+            cushion((15.65,-2.06,-6.06),4.8,12.3,8.6,2.27,'Ginger')
+            box(15.8,-1,5.6,2.24,9.6,'Auburn',-2.14,.29,.63)
+            box(15.8,-1,3.74,1.21,9.83,'Gilt',-2.18,.28,.46)
+            ring((15.4,-1.2,5.1),Y,1.26,.35,'Copper',20,7)
+            for k in range(2):
+                points=[]
+                for j in range(27):
+                    t=j/26
+                    angle=pi*.7+t*1.84*pi
+                    r=2.0-1.52*t
+                    points.append((11.5+r*cos(angle),-9.32,-6.2-k*4+r*sin(angle)))
+                sweep(points,.148,'Gilt')
+    part('猴形帽盖')
+    for s in (-1,1):
+        with moved(sx=s):
+            orb(10.5,-9.7,6.6,4.3,2.32,4.4,'Ginger',26,16)
+            orb(10.5,-11,6.6,3.17,1.43,3.27,'Tea',22,13)
+            orb(10.5,-11.57,6.64,2.28,1.04,2.39,'Rose',21,12)
+            ring((12.76,-11.36,3.69),Y,.98,.23,'Gilt',20,6)
+    orb(0,-9.65,6.63,11.16,5.1,9.36,'Auburn',36,20)
+    orb(0,-10.5,6.86,10.64,4.92,9.07,'Ginger',36,20)
+    for s in (-1,1):
+        with moved(sx=s):
+            with moved(3.7,-13.4,6.9,ry=-13):
+                orb(0,0,0,5.16,2.4,5.64,'Tea',27,15)
+            orb(4,-15.65,7,1.01,.49,1.29,'Button',20,12)
+            orb(3.68,-16.06,7.52,.26,.13,.28,'Ivory',10,8)
+            orb(4.14,-16.1,6.56,.16,.09,.16,'Gilt',10,6)
+            orb(6.41,-15.46,4.63,1.11,.31,.57,'Rose',15,7)
+            sweep([(2.77,-15.27,9.78),(3.44,-15.25,10.15),(4.12,-15.15,10.2),
+                   (5.12,-14.93,9.8)],[.12,.24,.25,.12],'Chocolate')
+    orb(0,-13.73,3.76,6.1,2.75,4.05,'Tea',27,15)
+    for s in (-1,1):orb(.64*s,-16.49,5.25,.24,.16,.31,'Chocolate',10,7)
+    smile=[(x,-16.38+.034*x*x,2.55+.108*x*x) for x in [i*.24 for i in range(-11,12)]]
+    sweep(smile,.14,'Chocolate',steps=9)
+    sweep([(-2.1,-10,14.1),(-1.4,-10.6,16.2),(.17,-11.1,17.52),
+           (2,-11.34,17.29),(3.4,-11.5,17.73),(4.4,-11.67,18.76)],
+          [1.98,2.19,1.87,1.28,.68,.06],'Auburn',steps=14)
+    sweep([(-2.5,-12.43,14.5),(-1.5,-12.77,16.3),(.21,-12.9,17.28),
+           (2.1,-12.5,17.07),(3.16,-12.12,17.64)],[.29,.4,.34,.23,.07],'Gilt')
+    part('下袋与桃枝')
+    cushion((0,-7.21,-10.73),26,13.7,6.2,5.95,'Wine')
+    cushion((0,-8.53,-10.73),24.73,12.13,4.28,5.71,'Silk')
+    trim=rounded_path(0,-10.73,22.95,10.56,4.86,-10.46,k=10,straight=17)
+    sweep(trim,.19,'Gilt',loop=True)
+    for s in (-1,1):
+        with moved(sx=s):
+            branch=[(1.5,-10.83,-13.9),(4.7,-10.92,-12.93),(6.13,-10.91,-11.46),(8.45,-10.81,-10.6),
+                    (9.14,-10.78,-9.21),(9.22,-10.47,-8)]
+            sweep(branch,[.32,.26,.22,.16,.12,.04],'Copper')
+            _peach(7.03,-11.34,-10.32,1.23)
+            for k in range(2):
+                with moved(5.21+k*3.7,-10.93,-13.43+k*2.3,ry=60-9*k):
+                    orb(0,0,0,.42,.34,1.24,'Celadon',12,7)
+    part('编织吉结')
+    for s in (-1,1):
+        with moved(sx=s):
+            _braid([(.3,-12.13,-2.58),(2.3,-12.05,-1.1),(4.08,-12.35,-1.29),
+                    (4.79,-12.44,-2.51),(4.07,-12.5,-3.48),(2.46,-12.34,-3.51),(.27,-12.23,-2.7)],
+                   .42,'Copper','Silk',6)
+            _braid([(.48,-12.46,-2.7),(1.56,-12.3,-4.6),(1.1,-12.42,-5.87)],
+                   .31,'Gilt','Silk',3)
+    part('玉锁垂穗')
+    ring((0,-12.83,-8.1),Y,2.32,.82,'Celadon',32,10)
+    ring((0,-12.81,-8.1),Y,3.19,.21,'Gilt',36,8)
+    ring((0,-12.87,-8.1),Y,1.47,.145,'Copper',22,7)
+    crystal((0,-12.93,-8.09),.82,1.19,'Gilt')
+    for j in range(4):orb(0,-12.81,-11.62-.53*j,.42,.47,.42,'Gilt' if j%2 else 'Celadon',11,7)
+    cz(0,-14.61,-13.16,.85,'Gilt',-12.82,16,.12)
+    for j in range(14):
+        a=tau*j/14
+        sweep([(.44*cos(a),-12.83+.44*sin(a),-14.2),(.6*cos(a),-12.83+.67*sin(a),-15.62),
+               (.94*cos(a),-12.9+.95*sin(a),-17.39),(1.15*cos(a),-12.61+1.13*sin(a),-19.24+.52*cos(a))],
+              [.17,.26,.32,.26],'Wine' if j%2 else 'Silk',steps=7)
+
+def F021_fx():
+    tracks={'玉锁垂穗':((0,-12.7,-4.9),lambda u:((0,0,0),(5+3*sin(tau*u),12*sin(tau*u),3*cos(tau*u)),1))}
+    for j in range(3):
+        label='流萤 · %d'%(j+1)
+        part(label)
+        for k in range(7):
+            a=tau*(k/7+j/21)
+            x,z=20.6*cos(a),23.5*sin(a)-.74
+            y=-5.5+4.4*sin(3*a)
+            crystal((x,y,z),.22+.12*cos(7*a),.76+.35*cos(7*a),'Light')
+            orb(x+.81,y+.31,z+.76,.21,.19,.21,'Marigold',9,6)
+            if k%2==0:
+                sweep([(x+.2*m,y,z+.55*m) for m in range(4)],[.135,.092,.072,.025],'Marigold',steps=6)
+        tracks[label]=((0,-6,0),lambda u,j=j:((0,0,1.29*sin(tau*u+j)),(0,-18*cos(tau*u+j),0),
+            .99+.037*sin(tau*u+j)))
     return tracks
