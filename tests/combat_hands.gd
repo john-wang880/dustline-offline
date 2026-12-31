@@ -4,7 +4,7 @@ const View=preload("res://combat_hands.gd")
 
 func place(id):
 	ready_for(id)
-	g.clock+=.21
+	g.clock+=View.raise_time(id)+DT
 	g.arms.shot_age=12.
 	g._camera(DT)
 
@@ -58,13 +58,16 @@ func traces():
 		advance(8)
 		g._camera(DT)
 		check(g.hands.segment=="alt" and g.hands.visible and primary.hp==9000.,"right-click wind-up "+id)
-		advance(4)
+		advance(contact_ticks(id)-8)
 		g._camera(DT)
 		check(g.hands.segment=="alt" and g.mag==before and primary.hp<9000.,"one contact without firing "+id)
 		g.select_weapon(2)
 		g._camera(DT)
 		check(g.hands.current==g.blade and g.hands.segment=="draw","cancel on switch "+id)
 		advance(8)
+		g._camera(DT)
+		check(g.shoot_time==0. and g.hands.segment=="draw","draw can yield to buffered blade "+id)
+		advance(ceili(g.hands.draw_span/DT))
 		g._camera(DT)
 		check(g.hands.segment=="aim","ready at the end of the draw "+id)
 	place("C002")
@@ -87,6 +90,32 @@ func traces():
 	advance(6)
 	g._camera(DT)
 	check(g.hands.pose.frame>=locked and g.hands.pose.frame<64.,"carry and return during stamp")
+
+func quick_cuts():
+	for id in ["C002","C006","C011","C035","C039"]:
+		place(id)
+		reset(primary,1.70)
+		g.select_weapon(0)
+		g._camera(DT)
+		g.select_weapon(2)
+		g._camera(DT)
+		tap(L)
+		advance(6)
+		g._camera(DT)
+		check(not g.heavy and g.windup>0. and g.hands.segment=="slash","early input interrupts draw "+id)
+		check(g.melee_length==g.shoot_time and g.hands.pose.blend_weight==0.,"light attack uses item period and clears blend "+id)
+		var frames=ceili(g.windup/DT-.00001)
+		advance(frames-1)
+		g._camera(DT)
+		check(primary.hp==9000. and g.hands.pose.transform.is_finite(),"light wind before damage "+id)
+		advance(1)
+		g._camera(DT)
+		check(primary.hp<9000. and not g.edge.flick_due,"one contact after wind "+id)
+		var hp=primary.hp
+		advance(45)
+		g._camera(DT)
+		check(primary.hp==hp and g.hands.segment=="aim","no second contact or replayed draw "+id)
+		check(View.cut_curve(.37,.37,.56,true)==.56,"preserve contact frame "+id)
 
 func variants():
 	for id in g.skills.FORMS:
@@ -192,6 +221,7 @@ func run():
 	g.field_animation=true
 	await hands()
 	traces()
+	quick_cuts()
 	await variants()
 	reload_throw()
 	g.fighters=all

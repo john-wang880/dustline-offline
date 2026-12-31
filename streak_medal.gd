@@ -3,12 +3,15 @@ extends RefCounted
 # An original split-wing insignia. All the metalwork is baked at load time.
 # The centre can take either a live count or the player's own blade artwork.
 const Slash=preload("res://slash.gd")
-const TITLES=["DOUBLE KILL","TRIPLE KILL","MULTI KILL","RAMPAGE","UNSTOPPABLE","DOMINATING","LEGENDARY"]
+const TITLES=["DOUBLE KILL","TRIPLE KILL","MULTI KILL","RAMPAGE","UNSTOPPABLE","SEVEN KILLS","EIGHT KILLS","NINE KILLS","GODLIKE"]
 const METALS=[
 	["faffff","9df7ff","34bde8","2062af","102c54"],
 	["ffffdc","ffe493","ffb525","db6513","632403"],
 	["fff8dc","ffc484","ff562a","c62017","610e23"],
 	["fff7ff","ffc0fe","dc58ff","7925c8","310950"],
+	["eeffff","9bffdf","24efb9","0788a1","14385b"],
+	["fffaff","bddefe","719afb","6430dc","2e125d"],
+	["fff4e6","ffb6cf","ff345d","ba1558","620e38"],
 	["ffffff","fff1b2","ffd12d","eb3020","690831"]]
 const SPAN=2.32
 const WING="""
@@ -69,7 +72,35 @@ static func _static_init():
 		labels.append(bake(PLATE,colors,220,52))
 
 static func tier(count:int):
-	return 0 if count==2 else 1 if count==3 else 2 if count==4 else 3 if count<8 else 4
+	return clampi(count-2,0,3) if count<7 else mini(count-3,7)
+
+static func accent(count:int):
+	return Color(METALS[tier(count)][2])
+
+static func lifetime(count:int):
+	return 3.05 if count>=10 else SPAN
+
+# A pair of faceted spurs for each rank above six. They fan out in sequence
+# behind the existing crest and leave the aiming point clear.
+static func _spurs(h,num,elapsed,alpha,k):
+	var rank=mini(num-6,4)
+	for i in rank:
+		var open=smoothstep(.025*i,.18+.025*i,elapsed)
+		if open<=.001: continue
+		var light=Color(Color(METALS[k][0]),alpha*open)
+		var shade=Color(Color(METALS[k][3]),alpha*open)
+		var edge=Color(Color(METALS[k][1]),alpha*open)
+		for s in [-1,1]:
+			var base=Vector2(49*s,-26)
+			var tip=base+Vector2((124-29*i)*s,-35-14*i)*open
+			var a=base+Vector2(6*s,-19)*open
+			var b=base+Vector2(26*s,4)*open
+			h.draw_colored_polygon(PackedVector2Array([a,tip,base]),edge)
+			h.draw_colored_polygon(PackedVector2Array([base,tip,b]),shade)
+			h.draw_line(a,tip,light,1.7,true)
+			if rank==4:
+				var flash=sin(PI*clampf((elapsed-.12-.066*i)/.42,0.,1.))
+				Slash._glint(h,tip,22.,flash*alpha)
 
 static func title(count:int):
 	return TITLES[clampi(count-2,0,TITLES.size()-1)]
@@ -89,7 +120,7 @@ static func stamp(h,g,centre,stamp_age,custom):
 	var row=g.feed[0]
 	var blade=row.action=="斩杀"
 	var elapsed=age(g)
-	var duration=Slash.DURATION if blade else SPAN
+	var duration=Slash.DURATION if blade else lifetime(row.combo)
 	if elapsed<0. or elapsed>=duration: return
 	var num=row.combo
 	var k=tier(num)
@@ -102,9 +133,10 @@ static func stamp(h,g,centre,stamp_age,custom):
 	var leave=smoothstep(duration-.35,duration,elapsed)
 	var alpha=1.-leave
 	var size=unit*(1.21-.21*open-.062*press-.15*leave)
-	var spread=lerpf(.52,1.,open)+.035*press+.045*k
+	var spread=lerpf(.52,1.,open)+.035*press+.045*min(k,4)
 	h.draw_set_transform(p,0.,Vector2.ONE*size)
 	Slash._sprite(h,Slash._halo,Vector2.ZERO,Vector2(413,210),(.27+.71*flick)*alpha,metal)
+	if num>=7: _spurs(h,num,elapsed,alpha,k)
 	for i in [-1,1]:
 		var lean=(1.-open)*.42
 		var pos=p+Vector2(i*(12 if blade else 0),0)*size
@@ -134,7 +166,7 @@ static func stamp(h,g,centre,stamp_age,custom):
 	h.txt(text,0,2,n,Color(.027,.042,.09,alpha),.5)
 	h.txt(text,0,0,n,Color(metal,alpha),.5)
 	h.draw_set_transform(p,0.,Vector2.ONE*unit)
-	var sweep=smoothstep(.12,.54,elapsed)
+	var sweep=smoothstep(1.19,1.70,elapsed) if num>=10 and elapsed>1. else smoothstep(.12,.54,elapsed)
 	Slash._glint(h,Vector2(lerpf(-76.,76.,sweep),y-14.),15.,sin(sweep*PI)*alpha)
 	for side in [-1,1]:
 		Slash._glint(h,Vector2(side*(126.+k*4.),-55.),25.,flick*alpha)

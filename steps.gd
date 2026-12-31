@@ -51,7 +51,14 @@ func tick(g,dt:float):
 		if not climbing and not f.has_footing(): continue
 		var speed=(f.velocity*XZ).length()
 		if not landed and not climbing and speed<1.05: continue
-		if not landed and f.step_time>0.: continue
+		# A visible mutant's contact is sampled by the renderer. Consume it
+		# only once even if multiple physics ticks precede the next draw.
+		# Keep the timer for concealed fighters and simulation-only games.
+		var gait=f.model.gait if f.infected and f.model else null
+		if gait and f.visible and g.clock-gait.sample_time<.125:
+			if not landed and not gait.footfall: continue
+			gait.footfall=false
+		elif not landed and f.step_time>0.: continue
 		f.step_time=.255 if climbing else clampf(1.63/maxf(1.,speed),.229,.47)
 		f.left_foot=not f.left_foot
 		if f.infected==g.player.infected or cooldown>0.: continue

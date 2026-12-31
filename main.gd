@@ -1233,13 +1233,15 @@ func _camera(dt:float):
 	cam.fov=lerpf(67.,ballistics.zoom_fov(weapon_id()),ads)+sprint*4.0*weight+(3.6*weight if player.run_time>0 else 0.)
 	arms.rotary=spin
 	arms.charge=aux.tension if not aux.cocked else .21
-	arms.stab=aux.stab/aux.THRUST
+	arms.stab=1.-aux.phase()
+	if aux.stab>0. and motion and aux.knife_finish(aux.last_id):
+		aux.Mounted.camera(self,1.-arms.stab)
 	arms.attachment=aux.report>0. and weapon_id()==aux.last_id
 	arms.injecting=1.-cure_time/INJECTION_TIME if cure_time>0. else 0.
 	arms.cast_amount=clampf(1.-windup/missiles.CHARGE,0.,1.) if weapon==5 and windup>0. else 0.
 	var load_phase=1.-reload_time/reload_max if reload_time>0. else 0.
 	if aux.stab>0. and load_phase>0.:
-		var end_distance=minf(aux.stab,aux.THRUST-aux.stab)
+		var end_distance=minf(aux.stab,aux.cycle-aux.stab)
 		load_phase*=1.-smoothstep(0.,.089,end_distance)
 	arms.update_view(clock,dt,weapon_id(),movement,ads,load_phase,recoil,phase,sprint,heavy)
 	var staged=hands.present(self,dt,movement,load_phase,phase,sprint)
@@ -1408,6 +1410,9 @@ func _local(dt):
 	melee=maxf(0,melee-dt)
 	if windup>0:
 		windup=maxf(0.,windup-dt)
+		if edge.flick_due and weapon==2 and windup<=Equipment.LIGHT_HIT*Equipment.LIGHT_LENGTH:
+			edge.flick_due=false
+			sfx.blade("flick",blade)
 		if windup<.000001:
 			windup=0.
 			if weapon==5:
@@ -1517,6 +1522,9 @@ func swipe(strong:bool=false):
 	if weapon==2 and blade in Kit.ENTRIES:
 		if not strong:
 			shoot_time=clampf(Kit.EDGES[blade].period,.245,.66)
+			# Carry the blade through a complete rhythm instead of resetting
+			# to an idle grip between successive light attacks.
+			melee_length=shoot_time
 		elif blade in skills.DEFLECT: skills.ward=.165
 		if blade=="C035" and skills.joined:
 			shoot_time*=1.22
@@ -1532,7 +1540,8 @@ func swipe(strong:bool=false):
 	else:
 		edge.reset()
 		windup=melee_length*(Equipment.HEAVY_HIT if heavy else Equipment.LIGHT_HIT)
-		sfx.blade("swing" if heavy else "flick",blade)
+		edge.flick_due=not heavy and melee_length>Equipment.LIGHT_LENGTH
+		if not edge.flick_due: sfx.blade("swing" if heavy else "flick",blade)
 
 func _contact():
 	var volley=Impact.Volley.new(self)
@@ -1886,7 +1895,7 @@ func stamp_age() -> float:
 func finishing():
 	if state!="end": return false
 	if clock-slash_time<.35 and stamp_age()<preload("res://slash.gd").DURATION: return true
-	return hud.Medal.active(self) and clock-last_kill<.35 and hud.Medal.age(self)<hud.Medal.SPAN
+	return hud.Medal.active(self) and clock-last_kill<.35 and hud.Medal.age(self)<hud.Medal.lifetime(feed[0].combo)
 
 func reward(action,via,critical=false,blade_finish=false):
 	combo=combo+1 if clock-last_kill<CHAIN_TIME else 1

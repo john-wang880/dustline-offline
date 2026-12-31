@@ -140,6 +140,7 @@ func setup(type: String, variant: int = 0) -> void:
 	_leader = type == "alpha" or type == "hero"
 	_strike_pose.clear()
 	_phase = variant * 2.41
+	if _infected: gait=Gait.new(_phase)
 	_air = 0.0
 	_last_time = 0.0
 	gather=0.
@@ -954,6 +955,8 @@ var landing:=0.
 var tucked:=0.
 var ground_speed:=0.
 var _extra_cycle:=0.
+const Gait=preload("res://mutant_stride.gd")
+var gait:Gait
 
 func _blend_pose(joint:int,angles:Vector3,blend:float):
 	var from=_skeleton.get_bone_pose_rotation(joint)
@@ -1068,7 +1071,14 @@ func animate(time: float, move: float, attack: float, hit: float, dead: float, i
 		_extra_cycle=fposmod(_extra_cycle+dt*maxf(0.,ground_speed-4.)*.444,1.)
 		if vault>=0.: _air=smoothstep(0.,.181,vault)*(1.-smoothstep(.747,1.,vault))
 		elif landing>0.: _air=0.
-	var cycle := time*(2.17 if _infected else 1.88)+_phase+_extra_cycle
+	var cycle := time*1.88+_phase+_extra_cycle
+	var tracked:=_infected and gait.sample_time==time
+	if tracked:
+		cycle=gait.cycle
+		speed=gait.drive*(1.-fall)
+		_air=gait.air*(1.-fall)
+	elif _infected:
+		cycle=time*2.17+_phase
 	var stride := -cos((cycle+.05)*TAU)
 	var breath := sin(time*3.2+_phase)
 	var aim := 1.0-fall
@@ -1077,32 +1087,41 @@ func animate(time: float, move: float, attack: float, hit: float, dead: float, i
 	var slash := smoothstep(.204,.418,attack)*(1-smoothstep(.51,1,attack))*aim
 	var hip := lerpf(.917+.007*breath,.893-.047*cos((cycle-.144)*TAU*2),speed)
 	if _infected:
-		hip -= .038+.055*slash+.216*gather+.166*landing+tucked/_skeleton.scale.y
+		hip=lerpf(.868+.005*breath,.858-.034*gait.run-.019*cos((cycle-.159)*TAU*2.),speed)
+		hip-=.049*slash+.216*gather+maxf(.131*gait.compress,.166*landing)+tucked/_skeleton.scale.y
 	else:
 		# Retraction raises the capsule's soles, not the whole torso.
 		# Compress the stance again as the leading heel takes the weight.
 		hip-=tucked/_skeleton.scale.y+.078*gather+.173*landing*(1.-minf(1.,tucked*2.9))
-	var sway := sin(cycle*TAU)*speed*.023
+	var sway := sin(cycle*TAU)*speed*(.012 if _infected else .023)
 	_skeleton.position = Vector3(sway,lerpf(hip,.212,fall)*_skeleton.scale.y,lerpf(.047 if _infected else 0.0,.22,fall))
 	_skeleton.rotation = Vector3(1.527*fall,.22*_side*fall,-.14*_side*fall)
 	for s in SIDES:
-		_step(s,cycle,speed,hip,fall)
+		if tracked: gait.leg(_skeleton,Joint.L_THIGH if s<0 else Joint.R_THIGH,s,_side,hip,KNEE_LENGTH,fall)
+		else: _step(s,cycle,speed,hip,fall)
 	if _infected:
-		var pitch := -.221-.145*speed+.034*breath-.198*slash+.174*rise+.13*hit+.28*fall-.14*_air-.67*tucked
-		_pose(Joint.CHEST,pitch,.219*stride*speed+_side*(.61*rise-.62*slash),.058*stride*speed-.072*slash*_side)
-		_pose(Joint.HEAD,-pitch-.094+.046*hit,-.167*stride*speed + _side*(.38*slash-.38*rise),.04*breath-.132*hit*_side)
-		_pose(Joint.JAW,-.042-.036*breath-.13*speed-.253*kick-.052*_air)
+		var pump:=stride*speed*(1.-kick)*(.54+.46*absf(gait.direction.z))
+		var bank:=speed*(.11*gait.turn-.14*gait.direction.x)
+		var pitch:=-.294-(.077+.137*gait.run)*speed+.015*breath-.198*slash+.174*rise+.13*hit+.28*fall-.091*_air-.67*tucked-.144*gait.compress+.21*gait.climb
+		_pose(Joint.CHEST,pitch,.128*pump+_side*(.61*rise-.62*slash),.023*pump+bank-.072*slash*_side)
+		_pose(Joint.HEAD,-pitch-.131+.046*hit,-.105*pump+_side*(.38*slash-.38*rise),-.68*bank-.132*hit*_side)
+		_pose(Joint.JAW,-.042-.023*breath-.09*speed-.253*kick-.052*_air)
 		for s in SIDES:
 			var arm := Joint.L_ARM if s < 0 else Joint.R_ARM
-			var wind: float = .744*stride*speed*s*(1-kick)
+			var wind:float=(.306+.153*gait.run)*pump*s
+			var reach:=_air*(1.-.67*gait.brace)
 			if s == _side:
-				_pose(arm,.096+wind+.047*breath+.81*rise+1.832*slash+1.054*_air,.559*s*slash,s*(.418-.142*speed+.876*rise-.141*slash+.392*_air))
-				_pose(arm+1,.778+.315*speed-.28*wind+.26*rise-.77*slash,s*.243,0)
-				_pose(arm+2,.091+.131*breath-.216*slash,0,s*.121)
+				_pose(arm,.353+wind+.023*breath+.67*rise+1.58*slash+.65*reach,.559*s*slash,s*(.274+.802*rise-.096*slash+.236*_air))
+				_pose(arm+1,.864+.268*speed+.16*wind+.21*rise-.82*slash,s*.248,0)
+				_pose(arm+2,-.138+.048*breath-.216*slash,0,s*.121)
 			else:
-				_pose(arm,-.106+wind-.59*slash+.05*breath+.569*_air,0,s*(.412+.417*kick+.351*_air))
-				_pose(arm+1,.653-.226*wind+.346*speed,.38*s,-.06*s)
-				_pose(arm+2,.053+.149*breath)
+				_pose(arm,.085+wind-.55*slash+.026*breath+.39*reach,0,s*(.304+.392*kick+.286*_air))
+				_pose(arm+1,.748+.151*wind+.308*speed,.29*s,-.06*s)
+				_pose(arm+2,-.093+.053*breath)
+			if gait.climb>0.:
+				var pull:float=s*cos(cycle*TAU)
+				_blend_pose(arm,Vector3(1.78+.672*pull,0.,s*.143),gait.climb)
+				_blend_pose(arm+1,Vector3(.88-.538*pull,s*.098,0.),gait.climb)
 		if gather>0. or vault>=0. or landing>0.: _vault_pose()
 	elif _carried==Tactics.SWORD:
 		_sword_pose(breath,speed,stride,hit)

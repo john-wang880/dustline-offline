@@ -12,10 +12,12 @@ var drawn := -1.
 var contact := -1.
 var result := MISS
 var pending := 0
+var flick_due:=false
 
 func reset() -> void:
 	drawn = -1.
 	pending = 0
+	flick_due=false
 	result = MISS
 	contact = -1.
 
@@ -35,7 +37,7 @@ func pose(progress: float, now: float, strong: bool, axe: bool = false, clip_len
 	# Let the cutting edge cross the sight first. The catch happens just
 	# beyond it, so the target's reaction is visible during the brief pause.
 	var carry := .023 if strong else .010
-	var hold := (.052 if result == FINISH else .026) if strong else .013
+	var hold := (.061 if result == FINISH else .032) if strong else .017
 	var age := maxf(now - contact,0.)
 	var travel := minf(carry,age) + maxf(0.,age-carry-hold)
 	var resume := smoothstep(carry+hold,carry+hold+(.096 if strong else .075),age)
@@ -61,8 +63,8 @@ func camera(now: float, phase: float, strong: bool, blade: String) -> Vector2:
 		if result != MISS:
 			pressure = (1.-smoothstep(.010,.082,now-contact))*(1. if result==FINISH else .70)
 		return movement+Vector2(.0007*back-.0008*drive,.022*drive-.008*back+.014*pressure)
-	var tilt := 1. if strong else -.5
-	movement += Vector2(tilt*(.0014*back-.0019*drive),(.017*drive-.009*back)*(1. if strong else .48))*heft
+	var tilt := 1. if strong else -.61
+	movement += Vector2(tilt*(.0027*back-.0032*drive),(.018*drive-.011*back)*(1. if strong else .48))*heft
 	if result == MISS: return movement
 	# Brief pressure at contact, then settle without reversing or zooming.
 	var force := (1. if result==FINISH else (.76 if result==HIT else .51))*heft*(1. if strong else .63)

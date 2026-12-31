@@ -932,7 +932,9 @@ func draw_actor(t:float):
 			if pounce.state==pounce.FLIGHT: model.vault=pounce.elapsed/pounce.duration
 			if has_footing() and attack<=0.: model.landing=landing_impact
 		var floor_hit=FieldFX.receiver(self)
-		if not infected:
+		if infected:
+			model.gait.track(self,t,floor_hit,model._skeleton.scale.z)
+		else:
 			model.motion(self)
 			# Time to ground under gravity, using the shadow's existing ray.
 			model.touchdown=INF

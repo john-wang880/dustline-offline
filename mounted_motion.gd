@@ -1,0 +1,49 @@
+extends RefCounted
+
+# One clock for the animated hands and the classic rig. At u=.5 the
+# damage has landed. A miss has no pause and carries a little farther.
+static func raised(id)->bool:
+	return id in ["A064","A113"]
+
+static func take(pose,id,stock:bool,u:float,landed:bool):
+	var gather=smoothstep(0.,.23,u)*(1.-smoothstep(.27,.465,u))
+	var drive=smoothstep(.28,.50,u)*(1.-smoothstep(.50,.84,u))
+	var recover=sin(PI*smoothstep(.50,.87,u))
+	var follow=0. if landed else sin(PI*smoothstep(.50,.72,u))
+	var shift:Vector3
+	var turn:Vector3
+	if stock:
+		# Cock the muzzle up to the right, roll the grip across, then
+		# lift clear to the left. A077 only has its neutral grip take
+		# and A108 supplies an axial thrust without a stock rotation.
+		turn=Vector3(.47,-.29,.29)*gather+Vector3(.28,.04,-.21)*recover
+		shift=Vector3(.007,.009,-.008)*gather+Vector3(-.005,.003,-.010)*drive
+		if id in ["A077","A108"]:
+			turn+=Vector3(-.21,1.21,-.46)*drive
+			shift+=Vector3(-.004,0.,-.024)*drive
+		turn+=Vector3(-.061,.089,-.12)*follow
+	elif raised(id):
+		# Chop down from above the shoulder rather than winding up at
+		# hip level like a short straight thrust.
+		turn=Vector3(.61,-.10,.47)*gather+Vector3(.053,.055,-.15)*drive
+		turn.x-=.17*follow
+		shift=Vector3(.004,.023,-.008)*gather+Vector3(-.011,.008,-.014)*drive
+	else:
+		turn=Vector3(-.068,-.061,-.16)*gather+Vector3(.061,.076,.063)*drive
+		shift=Vector3(.003,.001,.001)*gather+Vector3(-.012,.006,-.015)*drive
+		shift.z-=.006*follow
+	# Rotate around the sampled grip. The muzzle, hands and all animated
+	# attachments share this transform, including alternate finishes.
+	var pivot=pose.transform*pose._world[49].origin
+	var rotation=Basis.from_euler(turn)
+	pose.transform=Transform3D(rotation,pivot-rotation*pivot+shift)*pose.transform
+
+static func camera(g,u:float):
+	# Axial movement and roll only. Keep the centre ray fixed during
+	# the strike and leave the contact pulse to the normal hit code.
+	var stock=g.Kit.ALT[g.aux.last_id]=="butt"
+	var gather=smoothstep(0.,.215,u)*(1.-smoothstep(.26,.45,u))
+	var push=smoothstep(.303,.5,u)*(1.-smoothstep(.50,.765,u))
+	var roll=(.012*gather-.016*push) if stock else (.009*gather-.006*push)
+	g.cam.position+=g.cam.basis.z*(.021*gather-.048*push)
+	g.cam.basis*=Basis(Vector3.BACK,roll)

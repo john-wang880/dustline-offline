@@ -37,6 +37,7 @@ func rapid():
 	advance(143)
 	check(g.mag[1]==16 and not g.ballistics.first_reload_used.has("B022"),"tactical reload preserves the opportunity")
 	g.full_ammo()
+	var spare=g.reserve[1]
 	g.mag[1]=0
 	g.reload_gun()
 	check(is_equal_approx(g.reload_max,span*.65),"first empty reload is faster")
@@ -48,7 +49,7 @@ func rapid():
 	advance(86)
 	check(g.mag[1]==0,"first magazine is not loaded too early")
 	advance(1)
-	check(g.mag[1]==16 and g.reserve[1]==32 and g.ballistics.first_reload_used.get("B022",false),"one successful accelerated refill")
+	check(g.mag[1]==16 and g.reserve[1]==spare-16 and g.ballistics.first_reload_used.get("B022",false),"one successful accelerated refill")
 	g.mag[1]=0
 	g.reload_gun()
 	check(is_equal_approx(g.reload_max,span),"second empty reload is normal")
@@ -76,13 +77,14 @@ func recycle():
 	advance(1)
 	check(g.mag[1]==5 and g.reserve[1]==spare-10,"holstering cannot double the final reload")
 	ready_for("B028")
+	spare=g.reserve[1]
 	check(Kit.GUNS.B028.feed=="stream","pneumatic feed")
 	g.mag[1]=1
 	mouse(L,true)
 	advance(55)
 	mouse(L,false)
 	advance(1)
-	check(g.mag[1]==6 and g.reserve[1]==6 and g.reload_time<=0.,"snow launcher auto-loads on release")
+	check(g.mag[1]==6 and g.reserve[1]==spare-6 and g.reload_time<=0.,"snow launcher auto-loads on release")
 	g.mag[1]=1
 	g.reserve[1]=3
 	g.shoot_time=0.

@@ -91,7 +91,7 @@ func ammo():
 	g.mag[0]=0
 	g.mag[1]=1
 	g.reload_gun()
-	check(g.reload_time>0. and g.reserve[0]==g.Kit.reserve_limit(g.primary),"only magazines are short")
+	check(g.reload_time>0. and g.reserve[0]==g.skills.capacity(g,g.primary),"only magazines are short")
 	g._update_items(DT)
 	check(g.reload_time==0. and g.mag==g.stock and box.delay>0. and not box.node.visible,"pickup fills both mags instantly and cancels reload")
 	var remaining=g.reserve.duplicate()

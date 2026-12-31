@@ -36,7 +36,8 @@ func controls(id,item):
 	if p.sight=="dual": notes[0]="双持交替连发"
 	if p.charge: notes[0]="按住左键蓄力，松开发射"
 	if item.alt in Skills.MELEE:
-		notes.append("右键%s %s"%[item.action,pair(item.impact.heavy)])
+		var timing=secondary.timing(id)
+		notes.append("右键%s %s，%.2f 秒命中，%.2f 秒可再出手"%[item.action,pair(item.impact.heavy),timing.x,timing.y])
 	elif item.alt=="launcher":
 		notes.append("右键下挂榴弹，独立备弹 %d 发"%secondary.limit(id))
 		if id=="A083": notes.append("爆心 391，波及 9 米，直击按胸部计算")
@@ -65,7 +66,7 @@ func controls(id,item):
 		"A053","B016": notes.append("红色镭射")
 		"A069": notes.append("备弹已含额外一匣")
 		"A078": notes.append("每次击杀回填 5 发")
-		"A095": notes.append("整盘供弹，黄金套装使弹池增至 %d 发，拾取补给回填"%(p.stock+Gold.POOL_UNIT))
+		"A095": notes.append("整盘供弹，黄金套装使弹池增至 %d 发，拾取补给回填"%(p.stock+Gold.POOL_UNIT*(1+Gold.personal_pouches(id).size())))
 		"A108": notes.append("环形辅助准星")
 		"A120": notes.append("爆头击杀回填 2 发")
 		"A125": notes.append("满蓄冰箭直击 ×1.58")
@@ -82,7 +83,9 @@ func gun_row(id,item):
 	# resolves the body zone and distance for each pellet that actually lands.
 	var damage=pair(item.impact.base)
 	if item.impact.has("full"): damage+=" → "+pair(item.impact.full)
-	var reserve=Kit.reserve_limit(id)
+	var count=Gold.personal_pouches(id).size()
+	var loaded=p.stock+(count*Gold.POOL_UNIT if p.effect=="cell" else 0)
+	var reserve=Kit.reserve_limit(id)+(0 if p.effect=="cell" else count*p.stock)
 	var rest=reserve%p.stock
 	var magazines=str(floori(float(reserve)/p.stock))
 	if rest: magazines+=" 余 %d 发"%rest
@@ -97,7 +100,7 @@ func gun_row(id,item):
 	var actions=controls(id,item)
 	var challenge=Gold.challenge(id)
 	if challenge!="": actions+="，"+challenge+"（挑战限定）"
-	return [damage,str(roundi(60./p.period)),"%d / %d"%[p.stock,reserve],magazines,reload_time,str(item.swap),actions]
+	return [damage,str(roundi(60./p.period)),"%d / %d"%[loaded,reserve],magazines,reload_time,str(item.swap),actions]
 
 func blade_action(id,item):
 	var p=item.stats
@@ -153,9 +156,9 @@ func gun_guide(output):
 	output.append("")
 	output.append("**射击**　单发点左键，连发按住左键。射速按基础射击间隔折算。双枪分控时按单手计算伤害和射速，两手各占一半弹量。双持交替时共用弹匣。贯穿目标后伤害递减，墙壁会挡住射击。")
 	output.append("")
-	output.append("**弹药**　弹匣和备弹都按发计，表中未计套装奖励。后备弹匣列出备弹可装满几匣、还余几发。按 `R` 装填。逐发装填列出从空仓到满仓的时间，已包含首发额外的 0.12 秒。有弹后可按左键打断装填。绿色补给箱能补满当前携带的枪械和下挂弹药。")
+	output.append("**弹药**　弹匣和备弹都按发计，表中已计入两种变异模式的个人枪种弹匣、变异弹匣和模式加发，未计套装奖励。后备弹匣列出备弹可装满几匣、还余几发。按 `R` 装填。逐发装填列出从空仓到满仓的时间，已包含首发额外的 0.12 秒。有弹后可按左键打断装填。绿色补给箱能补满当前携带的枪械和下挂弹药。")
 	output.append("")
-	output.append("**枪械副攻击**　右键近战不耗弹，只打最近的一个目标。枪托横击、刺刀突刺击杀均计为刀杀，正式对局中目标本回合出局。变异体受击只减速，不会被击退。动作名后的数字为身 / 头伤害。刺刀可及 2.54 米，枪托 2.21 米，能量刃 3.12 米，近战刀 2.68 米。A051 下挂榴弹的爆心伤害为 610，半径 5.75 米。A083 见表。")
+	output.append("**枪械副攻击**　右键近战不耗弹，只打最近的一个目标。枪托、刺刀击杀均计为刀杀，正式对局中目标本回合出局。变异体受击只减速，不会被击退。动作名后的数字为身 / 头伤害。命中与下次出手时间均从起手算起。普通刺刀可及 2.54 米，A064 为 2.20 米，枪托 2.21 米，能量刃 3.12 米，近战刀 2.68 米。A051 下挂榴弹的爆心伤害为 610，半径 5.75 米。A083 见表。")
 	output.append("")
 
 func main_skills(output):
@@ -202,7 +205,7 @@ func catalog():
 	out.append("- **战斗强化**　普通人类按 `F` 恢复 45 生命，5.5 秒内射击间隔缩短 22%，装填时间缩短 35%，冷却 22 秒。手持有专属技能的主武器时，`F` 只用于释放该技能。")
 	out.append("- **黄金套装**　任一背包同时装备 3 件或 4 件黄金装备，所有背包的主、副武器各加一匣备弹。双持算一件。按 2016 年规则，A125 皓月神弓不计件。`H` 领用的临时枪不计件，也不享受加成。")
 	var stock=Kit.GUNS.A127.stock
-	var reserve=Kit.reserve_limit("A127")
+	var reserve=Kit.reserve_limit("A127")+stock*Gold.personal_pouches("A127").size()
 	out.append("- **配装示例**　把 %s放进同一个背包，黄金AK47 的弹匣仍装 %d 发，备弹从 %d 发增至 %d 发。再配 D009 黄金高爆，备弹不变。多套黄金只加一次，可与暗月叠加。换包或拆下套装再装回时，各枪只保留没用完的额外弹药。"%[named(["A127","B006","C003"]),stock,reserve,reserve+stock])
 	out.append("- **挑战限定**　档案里的战场急救能投放医疗包，强力跳跃提高跳跃高度，撼地震击能击退敌人，狂怒咆哮提高移速和伤害。这四种技能和套装复活仅用于挑战。变异战中，手持黄金主武器按 `F` 仍是战斗强化。")
 	out.append("- **暗月套装**　%s。同一背包带 2 件，套装枪械备弹上限各增加一匣。带 3 件，用套装装备击杀触发 4 秒灰烬，套装伤害提高 12%%。集齐 4 件，暗月双鱼伤害再乘 1.72。"%named(Skills.MOON))

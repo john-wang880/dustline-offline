@@ -26,7 +26,7 @@ func finish_with(id):
 	var hit_with_knife=Kit.ALT[id] in ["butt","bayonet"]
 	var tag=id+(" ultimate" if g.ultimate else " classic")
 	tap(R)
-	advance(10)
+	advance(contact_ticks(id)-1)
 	check(primary.hp==1. and g.knife_kills==cuts,"no credit during windup "+tag)
 	advance(1)
 	check(primary.hp==0. and primary.eliminated==hit_with_knife,"contact and elimination "+tag)
@@ -81,14 +81,14 @@ func run():
 		ready_for(id)
 		reset(primary,1.76,1.)
 		tap(R)
-		advance(17)
+		advance(contact_ticks(id)+6)
 		check(g.blade_streak==(1 if id=="A080" else 2) and g.stamp_age()==0.,"mixed finish refreshes the seal "+id)
 	g.practice=true
 	primary.change(true)
 	ready_for("A080")
 	reset(primary,1.76,1.)
 	tap(R)
-	advance(17)
+	advance(contact_ticks("A080")+6)
 	check(g.feed[0].action=="斩杀" and not primary.eliminated and primary.respawn>0.,"training keeps the stamp and allows respawn")
 	g.fighters=all
 	g.go_menu()

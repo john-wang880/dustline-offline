@@ -21,6 +21,9 @@ func ready_for(id):
 	g.clock+=1.
 	g.sfx.cancel_blade()
 
+func contact_ticks(id):
+	return ceili(g.aux.timing(id).x/DT-.0001)
+
 func gun_melee():
 	var total=0
 	for id in Kit.ENTRIES:
@@ -33,13 +36,13 @@ func gun_melee():
 		reset(rear,2.03)
 		var direct=Kit.ENTRIES[id].impact.heavy[0]
 		tap(R)
-		advance(9)
+		advance(contact_ticks(id)-1)
 		g._camera(DT)
 		check(primary.hp==9000. and g.arms.stab>0. and g.aux.stab>0. and not g.zoom,"visible mounted windup "+id)
-		advance(2)
+		advance(1)
 		check(primary.hp==9000.-direct and rear.hp==9000.,"single frontal hit, table value "+id+" actual "+str(9000.-primary.hp))
 		check(primary.push.is_zero_approx() and primary.mobility()<1. and g.mag[slot]==stock,"melee slows without firing or pushing "+id)
-		advance(30)
+		advance(ceili(g.aux.stab/DT)+1)
 		check(primary.hp==9000.-direct and g.aux.stab==0.,"no repeat "+id)
 		reset(primary,1.76)
 		tap(R)
@@ -47,10 +50,10 @@ func gun_melee():
 		advance(16)
 		check(primary.hp==9000. and g.aux.stab==0.,"switch cancels jab "+id)
 		g.select_weapon(slot)
-		advance(34)
+		advance(ceili(g.shoot_time/DT)+1)
 		g.mag[slot]=0
 		tap(R)
-		advance(13)
+		advance(contact_ticks(id))
 		check(primary.hp<9000. and g.reload_time==0.,"empty magazine still allows melee "+id)
 	check(total==22 and Kit.ALT["A077"]=="butt" and Kit.ALT["A108"]=="butt","all melee alternates")
 	print("Mounted attacks ",total)
@@ -232,7 +235,7 @@ func abilities():
 	g.bags[0]=g.skills.MOON.duplicate()
 	g.equip(0)
 	g.full_ammo()
-	check(g.skills.pieces(g)==4 and g.reserve[0]==Kit.reserve_limit("A124")+g.stock[0],"full set extended reserve")
+	check(g.skills.pieces(g)==4 and g.reserve[0]==Kit.reserve_limit("A124")+4*g.stock[0],"full set adds one magazine to mutation reserves")
 	g.shoot_time=0.
 	tap(L)
 	check(9000.-primary.hp>Kit.GUNS.A124.damage*1.6,"four piece multiplier")
@@ -345,7 +348,7 @@ func under_pressure():
 		advance(35)
 		var before=g.reload_time
 		tap(R)
-		advance(12)
+		advance(contact_ticks(id))
 		if id=="A035":
 			check(primary.hp==9000.-Kit.ENTRIES[id].impact.heavy[0],"silver AK bayonet contact during reload")
 			check(g.aux.stab>0. and g.reload_time==before,"bayonet pauses the magazine change")

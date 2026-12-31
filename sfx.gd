@@ -22,8 +22,10 @@ var _motor: AudioStreamPlayer
 const CALLS={
 	2:preload("res://foley/call_2.wav"),3:preload("res://foley/call_3.wav"),
 	4:preload("res://foley/call_4.wav"),5:preload("res://foley/call_5.wav"),
-	6:preload("res://foley/call_6.wav"),7:preload("res://foley/call_7.wav"),
-	8:preload("res://foley/call_8.wav"),"爆头":preload("res://foley/call_head.wav"),
+	6:preload("res://foley/call_6.wav"),7:preload("res://foley/call_seven.wav"),
+	8:preload("res://foley/call_eight.wav"),9:preload("res://foley/call_nine.wav"),
+	10:preload("res://foley/call_ten.wav"),11:preload("res://foley/call_godlike.wav"),
+	"爆头":preload("res://foley/call_head.wav"),
 	"斩杀":preload("res://foley/call_blade.wav"),"感染":preload("res://foley/call_infect.wav")
 }
 var _caller:=AudioStreamPlayer.new()
@@ -107,7 +109,7 @@ func _add_bus(bus: StringName, destination: StringName) -> int:
 
 func announce(chain:int,action:String):
 	if not calls_enabled: return
-	pending_call=CALLS[mini(chain,8)] if chain>1 else CALLS.get(action)
+	pending_call=CALLS[mini(chain,11)] if chain>1 else CALLS.get(action)
 	call_delay=.275 if action=="斩杀" else .095
 
 func _process(dt:float):

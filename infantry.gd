@@ -5,6 +5,7 @@ extends Node3D
 # the hand. Swapping factions never changes the physical fighter capsule.
 const Bank=preload("res://model_bank.gd")
 const Kit=preload("res://loadouts.gd")
+const Mounted=preload("res://mounted_motion.gd")
 const Issue=preload("res://issued.gd")
 const Roster=preload("res://armory/roster.gd")
 const ShaderRig=preload("res://infantry.gdshader")
@@ -223,7 +224,8 @@ func motion(f):
 	_jab=0.
 	if f.squad.thrust>0.:
 		var elapsed=f.game.aux.THRUST-f.squad.thrust
-		_jab=smoothstep(.058,f.game.aux.POINT,elapsed)-smoothstep(.209,.422,elapsed)
+		var release=f.game.aux.POINT+(.043 if f.squad.struck else 0.)
+		_jab=smoothstep(.058,f.game.aux.POINT,elapsed)-smoothstep(release,.435,elapsed)
 		_jab-=sin(PI*smoothstep(0.,.113,elapsed))*.37
 	if not _hero and f.reload_time>0.:
 		_reload=clampf(1.-f.reload_time/Kit.GUNS[armament].reload,.001,1.)
@@ -302,6 +304,11 @@ func sole_y():
 	return y
 
 func _mount(upper):
+	if _jab!=0. and not _hero:
+		# Reach with the firing arm, then solve the support hand from
+		# the updated weapon. Keep both wrists seated through the turn.
+		var grip=_global[HAND].origin+Vector3(.042,.026,.112)*_jab
+		_solve(ARM,grip,Vector3(-.67,-1.,-.09),1.)
 	var hand=_global[WRIST]
 	var position=hand*Issue.vec(body.handles.sword if _hero else body.handles.rifle)
 	var carrier=Transform3D(hand.basis*Basis(_q(upper,55)),position)
@@ -389,7 +396,10 @@ func animate(time:float,move:float,_attack:float,hit:float,_dead:float,is_airbor
 			elif i==2:
 				var aim=Quaternion(Vector3.RIGHT,-_bend+hit*.11+landing*.18)
 				if _jab!=0.:
-					aim=aim*Quaternion(Vector3.UP,.27*_jab)*Quaternion(Vector3.RIGHT,.22*_jab)
+					var stock=Kit.ALT.get(armament)=="butt"
+					var pitch=.18 if stock else .085
+					if _jab<0. and Mounted.raised(armament): pitch=1.02
+					aim=aim*Quaternion(Vector3.UP,(.53 if stock else .08)*_jab)*Quaternion(Vector3.RIGHT,pitch*_jab)
 				if _hero and _order and _order.action==_order.CUT:
 					# Aim the longer blade at chest level on the physics tick
 					# that deals damage. Rotate the shoulders, not the hilt.

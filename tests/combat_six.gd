@@ -80,7 +80,7 @@ func ledger(p,a,b,c):
 	check(g.reports.size()==4 and g.feed.size()==1,"dedicated personal slot")
 	var badge=g.hud.Medal
 	check(badge.active(g) and badge.age(g)==0. and badge.title(g.combo)=="TRIPLE KILL","centre emblem uses the strongest local result")
-	check(badge.tier(2)!=badge.tier(3) and badge.tier(4)!=badge.tier(5) and badge.title(22)=="LEGENDARY","graduated medal art and title cap")
+	check(badge.tier(2)!=badge.tier(3) and badge.tier(4)!=badge.tier(5) and badge.title(22)=="GODLIKE","graduated medal art and title cap")
 	g.state="end"
 	g.end_at=g.t
 	check(g.finishing(),"last kill gets its medal before results")
@@ -94,7 +94,15 @@ func ledger(p,a,b,c):
 	g.resume()
 	g.sfx._process(.32)
 	check(not g.sfx.pending_call and g.sfx._caller.stream==call,"one priority line on resume")
-	for sound in g.sfx.CALLS.values(): check(sound.get_length()>.6 and sound.get_length()<1.8,"short English call")
+	for key in g.sfx.CALLS:
+		var length=g.sfx.CALLS[key].get_length()
+		if key is int and key==10: check(length>1.8 and length<2.6,"ten kills plus Godlike")
+		else: check(length>.6 and length<1.8,"short English call")
+	for n in range(7,11):
+		check(badge.tier(n)!=badge.tier(n-1),"distinct high medal")
+		check(badge.title(n)==["SEVEN KILLS","EIGHT KILLS","NINE KILLS","GODLIKE"][n-7],"title matches count")
+		g.sfx.announce(n,"斩杀")
+		check(g.sfx.pending_call==g.sfx.CALLS[n] and g.sfx.pending_call!=g.sfx.CALLS[n-1],"spoken high kill count")
 	g.clock+=4.21
 	g.reward("斩杀","C002",false,true)
 	check(g.combo==1 and g.sfx.pending_call==g.sfx.CALLS["斩杀"],"start a fresh chain after timeout")
@@ -118,8 +126,8 @@ func ledger(p,a,b,c):
 	g.sfx.announce(4,"斩杀")
 	check(not g.sfx.pending_call and not g.options.get_value("audio","calls"),"disable speech independently of other sound")
 	g.hud.activate("calls")
-	g.sfx.announce(11,"击杀")
-	check(g.sfx.pending_call==g.sfx.CALLS[8],"high chains cap at the final call")
+	g.sfx.announce(19,"击杀")
+	check(g.sfx.pending_call==g.sfx.CALLS[11],"high chains cap at the final call")
 	g.sfx.clear_match()
 	check(not g.sfx.pending_call,"navigation cancels stale call")
 	g.motion=true

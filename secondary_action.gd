@@ -3,7 +3,9 @@ extends RefCounted
 # The rifle trigger and its attachment share a recovery lock, but not ammunition.
 # Mode, charge and mounted rounds are local to a match.
 const Kit=preload("res://loadouts.gd")
+const Mounted=preload("res://mounted_motion.gd")
 const UP=Vector3.UP
+# Preserve close-range bot timing. Player timing is selected per gun.
 const THRUST=.49
 const SPIN_READY=.9999
 const POINT=.178
@@ -22,6 +24,10 @@ var cocked=false
 var released=false
 var tension=0.
 var stab=0.
+var wind=POINT
+var cycle=THRUST
+var hit_pause=.0
+var _swish=.0
 var connected=false
 var report=0.
 
@@ -30,6 +36,8 @@ func interrupt():
 	braced=false
 	settle=0.
 	stab=0.
+	hit_pause=0.
+	_swish=0.
 	report=0.
 	connected=false
 
@@ -92,10 +100,44 @@ func action(g,id):
 # The energy blade and off-hand strike share the contact animation but
 # retain their original scoring. Only a stock or bayonet grants a knife kill.
 static func reach(id):
+	if id=="A064": return 2.20
 	return {"butt":2.21,"saber":3.12,"fang":2.68}.get(Kit.ALT.get(id,""),2.54)
 
 static func knife_finish(id):
 	return Kit.ALT.get(id,"") in ["butt","bayonet"]
+
+# Seconds to contact and to the next possible strike. Only the total
+# cycle was reported for A064. The split follows the other raised cut.
+static func timing(id)->Vector2:
+	match id:
+		"A113": return Vector2(.60,1.)
+		"A064": return Vector2(.56,1.40)
+		"A120": return Vector2(.56,1.)
+		"B036": return Vector2(.44,1.20)
+		"A097": return Vector2(.34,.74)
+		"B006": return Vector2(.15,.42)
+		"A100": return Vector2(.38,.73)
+		"A077": return Vector2(.48,.89)
+	if Kit.ALT.get(id)=="butt": return Vector2(.47,.84)
+	if id in Kit.ENTRIES: return Vector2(.23,.53)
+	return Vector2(POINT,THRUST)
+
+# Both renderers use the same contact marker. Holding the pose on a
+# real impact borrows time from recovery, never from the weapon clock.
+func phase()->float:
+	if stab<=0.: return 1.
+	var elapsed=cycle-stab
+	if elapsed<wind:
+		var t=elapsed/wind
+		return .5*lerpf(t,t*t*t,.46 if wind>.3 else .23)
+	return .5+.5*maxf(0.,elapsed-wind-hit_pause)/(cycle-wind-hit_pause)
+
+func _swing(g):
+	var mode=Kit.ALT[last_id]
+	var sound={"butt":"heavy","saber":"jump_arc","fang":"swing"}.get(mode,"lunge")
+	var rate=clampf(.266/wind,.94,1.78) if sound=="lunge" else .94
+	g.sfx.play(sound,.685,.106,rate)
+	_swish=0.
 
 func release_support(g):
 	braced=false
@@ -122,6 +164,9 @@ func pointer(g,down):
 			released=true
 		return true
 	if g.player.respawn>0. or g.cure_time>0. or (g.reload_time>0. and id!="A035"): return true
+	# Only a late press can queue another swing. An early double-click
+	# must not force a second attack after a long recovery.
+	if stab>.12: return true
 	if mode in ["rush","rage","arrowhead"]:
 		g.skills.right(g,mode)
 	elif mode=="cock":
@@ -165,11 +210,13 @@ func pointer(g,down):
 func tick(g,dt):
 	report=maxf(0.,report-dt)
 	if stab>0.:
-		stab=maxf(0.,stab-dt)
-		if not connected and THRUST-stab+1e-6>=POINT:
+		stab=g.after_tick(stab,dt)
+		var elapsed=cycle-stab
+		if _swish>0. and elapsed+1e-6>=_swish: _swing(g)
+		if not connected and elapsed+1e-6>=wind:
 			connected=true
 			_contact(g)
-		return true
+		if stab>0. or pending<=0.: return true
 	if g.weapon>=2: return false
 	var id=g.weapon_id()
 	if g.reload_time>0. and id!="A035": return false
@@ -225,12 +272,18 @@ func tick(g,dt):
 					shell.shell_bands=data.damage
 				g.ballistics.group(g,id,shell,factor if data.has("count") else 83.*factor,Vector3.FORWARD,sight)
 		"bayonet","butt","saber","fang":
-			stab=THRUST
+			var clock=timing(id)
+			wind=clock.x
+			cycle=clock.y
+			stab=cycle
+			hit_pause=0.
 			connected=false
-			g.shoot_time=THRUST
+			g.shoot_time=cycle
 			g.recoil=0.
-			var sound={"butt":"heavy","saber":"jump_arc","fang":"swing"}.get(mode,"lunge")
-			g.sfx.play(sound,.685,.106,.91)
+			# The swish crests just before contact, even on a long wind-up.
+			_swish=wind-{"butt":.184,"saber":.126}.get(mode,.289)
+			if _swish<=0.: _swing(g)
+			else: g.sfx.play("clink",.29,.12,1.22 if mode=="butt" else .94)
 		_: return false
 	g.player.concealed=false
 	g.ballistics.timing_error=0.
@@ -238,31 +291,42 @@ func tick(g,dt):
 	return true
 
 func _contact(g):
-	if g.player.infected or last_id!=g.weapon_id(): return
+	if g.player.infected or g.player.respawn>0. or last_id!=g.weapon_id(): return
 	var from=g._eye()
 	var aim=Vector3.FORWARD.rotated(Vector3.RIGHT,g.pitch).rotated(UP,g.yaw)
 	var mode=Kit.ALT[last_id]
 	var nearest=reach(last_id)
 	var victim=null
+	var contact=Vector3.ZERO
+	var width=.67 if mode=="butt" else .57
 	for f in g.fighters:
 		if not f.infected or f.respawn>0.: continue
-		var point=f.position+UP*1.28
+		# Test at the aimed height on the torso instead of a fixed spot
+		# behind the target's cover. A stock sweeps a wider lateral band.
+		var size=1.13 if f.alpha else 1.
+		var height=from.y+aim.y*(f.upper(1.28)-from).dot(aim)-f.upper(0.).y
+		var point=f.upper(clampf(height,.95*size,1.60*size))
 		var delta=point-from
-		if delta.length()>=nearest or delta.dot(aim)<=0. or delta.cross(aim).length()>.57: continue
+		if delta.length()>=nearest or delta.dot(aim)<=0. or delta.cross(aim).length()>width: continue
 		if not g.clear(from,point): continue
 		nearest=delta.length()
 		victim=f
+		contact=point
 	if not victim: return
 	if victim.protection>0.:
-		g.sparks(victim.position+UP*1.28,Color("7edaff"))
+		g.sparks(contact,Color("7edaff"))
 		return
 	var data=g.Impact.blade(last_id,from,aim,victim,true,true) if last_id in Kit.ENTRIES else Vector2(591.,0.)
 	g.strike(g.player,victim,data.x*g.attack_multiplier(),data.y>0.,"mounted",Vector3.ZERO,last_id)
+	hit_pause=.062 if victim.hp<=0. else .037
 	if mode=="saber": g.sparks(victim.upper(1.35),Color("fff4a2"))
-	if mode=="butt": g.blast_kick=.34
 	if Kit.is_gold(last_id): g.Gilding.accent(g,victim.upper(1.34)-aim*.28,victim.respawn>0.)
-	g.sparks(victim.position+UP*1.28,Color("ff9043"))
-	if victim.hp<=0. and knife_finish(last_id):
-		g.sfx.blade("finish",last_id)
+	g.sparks(contact,Color("ff9043"))
+	if knife_finish(last_id):
+		var lethal=victim.hp<=0.
+		var custom=g.sfx.personal.cue_for(last_id,"finish" if lethal else "bite")
+		var sound="bash" if mode=="butt" else "pierce"
+		if lethal: sound+="_finish"
+		g.sfx.play(custom if custom!="" else sound,.98 if lethal else .8)
 	else:
 		g.sfx.play("guard",.41,.03,.82)

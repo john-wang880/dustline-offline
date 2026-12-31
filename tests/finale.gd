@@ -56,7 +56,7 @@ func run():
 	g.resume()
 	g._local(2.1)
 	check(g.cured and not me.infected and g.weapon==0,"cure restores the human loadout")
-	check(g.mag==g.stock and g.reserve==[g.Kit.reserve_limit(g.primary),g.Kit.reserve_limit(g.sidearm)],"both equipped firearms replenished")
+	check(g.mag==g.stock and g.reserve==[g.skills.capacity(g,g.primary),g.skills.capacity(g,g.sidearm)],"both equipped firearms replenished")
 	check(g.saved_ammo["awm"]==[1,5] and g.grenades==0,"serum cannot restock other bags or grenades")
 	me.change(true)
 	me.protection=0.

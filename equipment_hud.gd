@@ -83,7 +83,7 @@ static func _badge(h,at,label,tint):
 # A bevelled, winged rank insignia. Wings open by tier and the central
 # shield follows the actual chain count, including a multi-target volley.
 static func _wings(h,x,y,n,hit):
-	var metal=MINT if n==2 else SUN if n==3 else HEAT if n<=5 else Color("ff4965")
+	var metal=h.Medal.accent(n) if n>=7 else MINT if n==2 else SUN if n==3 else HEAT if n<=5 else Color("ff4965")
 	var level=clampi(n-1,1,3)
 	h.draw_set_transform(Vector2(x,y),0.,Vector2.ONE*(1.+.15*hit))
 	for side in [-1,1]:
@@ -134,7 +134,7 @@ static func streak(h,g):
 	var age=g.clock-card.at
 	if age<0. or age>=g.CHAIN_TIME: return
 	var tier=clampi(card.combo-1,0,3)
-	var tint=HEAT if card.infected else SUN if tier or card.action=="斩杀" else MINT
+	var tint=h.Medal.accent(card.combo) if card.combo>=7 else HEAT if card.infected else SUN if tier or card.action=="斩杀" else MINT
 	var hit=1.-smoothstep(.035,.24,age)
 	var x=h.width-340.+42.*(1.-smoothstep(0.,.105,age))+358.*smoothstep(3.94,g.CHAIN_TIME,age)
 	var y=24.

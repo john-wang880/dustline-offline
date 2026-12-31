@@ -37,6 +37,7 @@ var regroup_until=0.
 var rendezvous=Vector3.ZERO
 var regrouping=false
 var thrust=0.
+var struck=false
 var intended
 var life=0
 var strike_dir=Vector3.ZERO
@@ -244,6 +245,7 @@ func jump_clear(f,dist:float):
 func cancel_thrust():
 	intended=null
 	thrust=0.
+	struck=false
 
 func try_finish(f,target,dist):
 	var g=f.game
@@ -258,6 +260,7 @@ func try_finish(f,target,dist):
 	strike_dir=dir
 	life=target._form
 	thrust=g.aux.THRUST
+	struck=false
 	f.cooldown=thrust
 	f.concealed=false
 	return true
@@ -271,7 +274,7 @@ func advance_thrust(f,dt):
 	thrust=maxf(0.,thrust-dt)
 	if intended==null or thrust>g.aux.THRUST-g.aux.POINT: return
 	# Direction and target life were locked at the start. This is a
-	# physical contact, with the same reach and width as a player's.
+	# physical contact. Keep the original narrower AI hit corridor.
 	var target=intended
 	intended=null
 	if not is_instance_valid(target) or target._form!=life or not target.infected: return
@@ -282,11 +285,12 @@ func advance_thrust(f,dt):
 	if delta.length()>=g.aux.reach(f.gun) or delta.dot(strike_dir)<=0. or delta.cross(strike_dir).length()>.57: return
 	if not g.clear(from,point): return
 	var profile=g.Impact.blade(f.gun,from,strike_dir,target,true,true)
+	struck=true
 	g.strike(f,target,profile.x*damage_scale,profile.y>0.,"mounted",Vector3.ZERO,f.gun)
 	g.sparks(point,Color("ffae48"))
 	if from.distance_squared_to(g.player.position)<100.:
 		var cue=g.steps.placement(g,f)
-		g.sfx.play("hit",.51,cue.y,.76)
+		g.sfx.play("bash" if g.Kit.ALT.get(f.gun)=="butt" else "pierce",.51,cue.y,.89)
 
 func track(target):
 	if target.id!=facing:

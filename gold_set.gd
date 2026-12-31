@@ -7,6 +7,9 @@ const CHALLENGE={
 	"步枪":"战场急救","冲锋":"战场急救","狙击":"强力跳跃",
 	"弩箭":"强力跳跃","霰弹":"撼地震击","机枪":"狂怒咆哮"}
 const POOL_UNIT=100
+# The 2016 pouches grant one magazine, except shotguns and two weapons
+# with documented two-magazine gains (Type 56 and the twin SMGs).
+const DOUBLE_POUCH=["A060","A086"]
 
 static func pieces(bag):
 	var count=0
@@ -35,10 +38,22 @@ func reset():
 	mounted.clear()
 	remaining.clear()
 
+# Ordinary personal gun in either mutation mode. The ledger tracks each
+# pouch independently across bag changes. The catalog uses the same rule.
+static func personal_pouches(id):
+	var sources=["family","mutation"]
+	# Continuous feed uses two extensions and has no spare magazine.
+	if Kit.GUNS[id].effect=="cell": return sources
+	# A069 already includes the 180 rounds granted by the mode.
+	if id!="A069": sources.append("round")
+	if Kit.FAMILY[id]=="霰弹" or id in DOUBLE_POUCH: sources.append("family2")
+	return sources
+
 static func _bonuses(g,id):
 	var result=[]
 	if id not in Kit.ENTRIES or (g.cache.equipped and id==g.primary): return result
 	if g.player and (g.player.hero or g.player.infected): return result
+	if g.player and not g.practice and not g.duel: result=personal_pouches(id)
 	if id in Kit.MOON and g.skills.pieces(g)>=2: result.append("moon")
 	if active(g.bags): result.append("gold")
 	return result

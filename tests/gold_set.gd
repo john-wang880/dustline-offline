@@ -44,10 +44,15 @@ func all_guns():
 				g.bags[0][slot]=id
 				g.equip(0)
 				var stock=Kit.GUNS[id].stock
-				var extra=stock if enabled and id!="A095" else 0
-				var loaded=stock+(100 if enabled and id=="A095" else 0)
+				var double_pouch=Kit.FAMILY[id]=="霰弹" or id in ["A060","A086"]
+				var loaded=stock
+				var spare=Kit.reserve_limit(id)+stock*(3+int(double_pouch)+int(enabled))
+				if id=="A069": spare=770+180*int(enabled)
+				if id=="A095":
+					spare=0
+					loaded=500+100*int(enabled)
 				expect(g.stock[slot]==loaded and g.mag[slot]==loaded,"loaded %s %s"%[id,enabled])
-				expect(g.reserve[slot]==Kit.reserve_limit(id)+extra and not g.short_on_ammo(),"reserve %s %s"%[id,enabled])
+				expect(g.reserve[slot]==spare and not g.short_on_ammo(),"reserve %s %s"%[id,enabled])
 
 func edit_set(items):
 	# Follow real locker ordering. The new bags replace the old ones before
@@ -63,20 +68,21 @@ func recharge():
 	g._update_items(1./60.)
 	expect(box.delay>0. and not g.short_on_ammo() and g.reload_time==0.,"pickup fills carried weapons and cancels reload")
 
+# 3 default magazines, then one more if a gold set is active.
 func stow():
 	g.equip(2)
-	expect(g.mag==[38,10] and g.reserve==[114,50],"four pieces award only one magazine")
+	expect(g.mag==[38,10] and g.reserve==[228,80],"four pieces award only one magazine")
 	g.shoot()
 	g.reload_gun()
 	g._local(g.reload_max+.05)
-	expect(g.mag==[38,10] and g.reserve==[113,50],"real AK reload")
+	expect(g.mag==[38,10] and g.reserve==[227,80],"real AK reload")
 	g.reserve[1]-=6
 	edit_set(["A127","B006","C003","D001"])
-	expect(g.reserve==[113,44],"three pieces keep partial bonuses")
+	expect(g.reserve==[227,74],"three pieces keep partial bonuses")
 	edit_set(["A127","B006","C002","D001"])
-	expect(g.reserve==[76,40],"two pieces cannot use set magazines")
+	expect(g.reserve==[190,70],"two pieces cannot use set magazines")
 	edit_set(SET)
-	expect(g.reserve==[113,44],"reattach unspent rounds only")
+	expect(g.reserve==[227,74],"reattach unspent rounds only")
 	g.reserve=[0,0]
 	for swap in 4:
 		edit_set(PLAIN)
@@ -89,7 +95,7 @@ func stow():
 	g.reload_gun()
 	expect(g.reload_time>0.,"reload pending")
 	recharge()
-	expect(g.mag==[38,10] and g.reserve==[114,50],"resupply restores both bonuses")
+	expect(g.mag==[38,10] and g.reserve==[228,80],"resupply restores both bonuses")
 	g.equip(1)
 	edit_set(PLAIN)
 	g.reserve[0]=7
@@ -104,21 +110,21 @@ func stow():
 	edit_set(PLAIN)
 	recharge()
 	edit_set(SET)
-	expect(g.reserve[0]==60 and g.short_on_ammo(),"ordinary pickup leaves detached bonus empty")
+	expect(g.reserve[0]==150 and g.short_on_ammo(),"ordinary pickup leaves detached bonus empty")
 	recharge()
-	expect(g.reserve[0]==90,"active pickup replenishes bonus rounds")
+	expect(g.reserve[0]==180,"active pickup replenishes bonus rounds")
 
 func attachments():
 	g.bags[1]=["A051","B006","C003","D009"]
 	edit_set(PLAIN)
-	expect(g.reserve==[105,50] and g.aux.amount("A051")==5,"three support slots qualify, launcher capacity unchanged")
+	expect(g.reserve==[210,80] and g.aux.amount("A051")==5,"three support slots qualify, launcher capacity unchanged")
 	g.aux.counts["A051"]=1
 	g.grenades=0
 	g.pouch=0
 	g.equip(0)
 	g.equip(1)
 	expect(g.aux.amount("A051")==1 and g.grenades==0 and g.pouch==0,"switching never grants explosives")
-	expect(g.reserve==[105,50],"spent grenade still counts as equipment")
+	expect(g.reserve==[210,80],"spent grenade still counts as equipment")
 	recharge()
 	expect(g.aux.amount("A051")==5 and g.grenades==1 and g.pouch==1,"normal supply limits")
 	g.bags[1]=PLAIN.duplicate()
@@ -127,38 +133,38 @@ func attachments():
 func pool():
 	g.bags[0]=["A095","B006","C003","D009"]
 	g.equip(0)
-	expect(g.stock[0]==400 and g.mag[0]==400 and g.reserve[0]==0,"no stacking from multiple sets")
+	expect(g.stock[0]==600 and g.mag[0]==600 and g.reserve[0]==0,"no stacking from multiple sets")
 	g.shoot()
 	g.reload_gun()
-	expect(g.mag[0]==399 and g.reload_time==0.,"continuous fire never requires reload")
+	expect(g.mag[0]==599 and g.reload_time==0.,"continuous fire never requires reload")
 	g.bags[0][3]="D001"
 	edit_set(PLAIN)
-	expect(g.stock[0]==300 and g.mag[0]==300,"detach extra pool")
+	expect(g.stock[0]==500 and g.mag[0]==500,"detach extra pool")
 	edit_set(SET)
-	expect(g.mag[0]==399,"restore only remaining extra pool")
+	expect(g.mag[0]==599,"restore only remaining extra pool")
 	g.mag[0]=0
 	edit_set(PLAIN)
 	edit_set(SET)
 	expect(g.mag[0]==0 and g.reserve[0]==0,"pool cannot refill from swapping")
 	recharge()
-	expect(g.mag[0]==400 and Kit.GUNS.A095.stock==300,"green box fills 400 without changing base data")
+	expect(g.mag[0]==600 and Kit.GUNS.A095.stock==300,"green box fills 600 without changing base data")
 
 func moon():
 	g.bags[0]=["A124","B037","C002","D001"]
 	g.equip(0)
-	expect(g.reserve==[280,84] and g.skills.pieces(g)==2,"gold plus moon")
+	expect(g.reserve==[490,126] and g.skills.pieces(g)==2,"gold plus moon")
 	g.reserve[0]-=7
 	edit_set(PLAIN)
-	expect(g.reserve==[210,70],"moon without gold")
+	expect(g.reserve==[420,112],"moon without gold")
 	g.reserve[0]-=4
 	edit_set(SET)
-	expect(g.reserve[0]==269,"partially spent bonuses stack")
+	expect(g.reserve[0]==479,"partially spent bonuses stack")
 	g.bags[0][1]="B001"
 	g.equip(0)
-	expect(g.reserve[0]==203,"gold and moon balances remain independent")
+	expect(g.reserve[0]==413,"gold and moon balances remain independent")
 	g.bags[0][1]="B037"
 	g.equip(0)
-	expect(g.reserve[0]==269,"return to the pair")
+	expect(g.reserve[0]==479,"return to the pair")
 
 func cache_and_roles():
 	g.bags[0]=["A012","B006","C003","D001"]
@@ -166,20 +172,20 @@ func cache_and_roles():
 	edit_set(PLAIN)
 	g.cache.create(g,g.player.position,"A030")
 	key(KEY_H)
-	expect(g.cache.equipped and g.primary=="A030" and g.reserve==[30,40],"temporary gold cannot complete a set")
+	expect(g.cache.equipped and g.primary=="A030" and g.reserve==[30,70],"temporary gold cannot complete a set")
 	key(KEY_H)
 	edit_set(SET)
 	key(KEY_H)
-	expect(g.cache.equipped and g.reserve==[30,50],"temporary gun excluded, permanent sidearm benefits")
+	expect(g.cache.equipped and g.reserve==[30,80],"temporary gun excluded, permanent sidearm benefits")
 	g.bags[0][0]="A030"
 	g.equip(0)
-	expect(g.reserve[0]==45,"own copy receives one magazine")
+	expect(g.reserve[0]==90,"own copy receives pouches and one set magazine")
 	g.reserve[0]-=4
 	key(KEY_H)
 	expect(g.reserve[0]==30,"cache has no access to permanent bonus")
 	g.reserve[0]-=6
 	key(KEY_H)
-	expect(g.reserve[0]==35,"shared normal reserve plus 11 permanent rounds")
+	expect(g.reserve[0]==80,"shared normal reserve plus 56 permanent rounds")
 	g.player.evolve()
 	key(KEY_H)
 	key(KEY_B)
@@ -187,7 +193,7 @@ func cache_and_roles():
 	g.player.change(true)
 	expect(g.weapon==3 and g.reserve==[24,40],"infected cannot claim bonuses")
 	g.player.change(false)
-	expect(g.reserve==[35,50],"restore remaining ammo without a refill")
+	expect(g.reserve==[80,80],"restore remaining ammo without a refill")
 	for skill in SKILLS:
 		g.bags[0][0]=SKILLS[skill][0]
 		g.equip(0)
@@ -196,6 +202,24 @@ func cache_and_roles():
 		g.boost=0.
 		key(KEY_F)
 		expect(g.boost==5.5 and g.player.hp==65. and g.player.special==22.,"normal F instead of "+skill)
+
+func mode_allowances():
+	g.bags=[["A086","B001","C002","D001"],["A060","B001","C002","D001"],["A095","B001","C002","D001"]]
+	for ultimate in [false,true]:
+		g.ultimate=ultimate
+		g.equip(0)
+		g.start()
+		expect(g.mag==[70,17] and g.reserve==[420,102],"mode + both pouches for primary and pistol "+str(ultimate))
+		g.equip(1)
+		expect(g.mag[0]==20 and g.reserve[0]==160,"Type 56 keeps its 80 base rounds and gains 4 magazines")
+		g.equip(2)
+		expect(g.mag[0]==500 and g.reserve[0]==0,"G11 has two extensions and no reloadable spares")
+		g.go_menu()
+	g.equip(0)
+	for training in [true,false]:
+		g.start(training,0,not training)
+		expect(g.mag==[70,17] and g.reserve==[140,51],"standard reserves in training and sparring "+str(training))
+		g.go_menu()
 
 func run():
 	await physics_frame
@@ -218,7 +242,8 @@ func run():
 	g.mag=[1,0]
 	g.reserve=[0,0]
 	g.start()
-	expect(g.mag==[38,10] and g.reserve==[114,50],"round reset")
+	expect(g.mag==[38,10] and g.reserve==[228,80],"round reset")
 	g.go_menu()
+	mode_allowances()
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

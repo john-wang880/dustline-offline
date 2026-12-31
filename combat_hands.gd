@@ -33,6 +33,8 @@ var _alt={}
 var _window=.136
 var _dual=false
 var staged=false
+var draw_span:=0.
+var _seated:=false
 
 func reset():
 	current=""
@@ -84,6 +86,8 @@ func _equip(code,clock):
 	entered=clock if _worn else clock-1.
 	_worn=true
 	current=code
+	draw_span=raise_time(code)
+	_seated=entered<clock
 	var spec=Kit.GUNS.get(code,{})
 	_right=Marks.shot(code)
 	# A three-frame rotary flash spans the rise and fall of one kick.
@@ -119,12 +123,49 @@ static func map_hit(t:float,contact:float,mark:float) -> float:
 	if t<=contact: return mark*t/contact
 	return mark+(1.-mark)*(t-contact)/(1.-contact)
 
+# Let the weapon's mass determine how long the wrist settles. Gameplay
+# remains interruptible as soon as the existing input gate opens.
+static func raise_time(code:String) -> float:
+	if code not in Kit.ENTRIES: return Blade.READY if code in Kit.EDGES else .165
+	var gear=Kit.ENTRIES[code]
+	var weight=clampf(gear.swap,.25,1.25)
+	match code[0]:
+		"C": return clampf(.169+.37*weight+(.057 if gear.stats.style=="pair" else 0.),.24,.49)
+		"B": return .127+.205*weight
+		"A": return .175+.24*weight
+	return .165
+
+static func draw_frame(u:float):
+	# Travel rapidly out of the holster, then ease into the shoulder.
+	return 1.-.873*pow(1.-clampf(u,0.,1.),1.49)
+
+static func cut_curve(t:float,contact:float,mark:float,strong:bool) -> float:
+	# Preserve both authored endpoints and the exact crossing. Pull the
+	# wrist back first, accelerate through contact and brake on recovery.
+	var u=clampf(t/contact,0.,1.)
+	if t<=contact:
+		var load=u*(1.-u)*(.51 if strong else .31)
+		return mark*(u-load)
+	u=clampf((t-contact)/(1.-contact),0.,1.)
+	return mark+(1.-mark)*(u+u*(1.-u)*(.62 if strong else .33))
+
 func _knife(g,phase):
 	var cut="power" if g.heavy else "slash"
 	var when=Arm.HEAVY_HIT if g.heavy else Arm.LIGHT_HIT
 	var mark=Marks.hit(current,cut)
 	if mark<0.: return false
-	var sampled=_take(cut,map_hit(phase,when,mark),0.,g.cam.fov)
+	var at=cut_curve(phase,when,mark,g.heavy)
+	if g.skills.saw.active: at=map_hit(phase,when,mark)
+	var elapsed=g.melee_length-g.melee
+	var previous=age-elapsed
+	var blend=minf(.082,g.melee_length*when*.51)
+	if previous>=0. and previous<draw_span and elapsed<blend and not g.skills.saw.active:
+		var bounds=pose.span("draw")
+		if bounds:
+			pose.blend_frame=lerpf(bounds[0],bounds[1],draw_frame(previous/draw_span))
+			pose.blend_weight=1.-smoothstep(0.,blend,elapsed)
+	var sampled=_take(cut,at,0.,g.cam.fov)
+	pose.blend_weight=0.
 	if sampled:
 		pose.ease_sleeves(progress)
 		if g.skills.saw.active: Marks.hide_sweeps(pose)
@@ -167,11 +208,16 @@ func _sample(g,dt,phase,loading):
 	if g.weapon==2 and (g.melee>0. or g.skills.saw.active): return _knife(g,phase)
 	if g.weapon==4 and (g.pin_down or g.melee>0.): return _toss(g,dt,phase)
 	if g.aux.stab>0. and current==g.aux.last_id:
-		var t=1.-g.aux.stab/g.aux.THRUST
+		var t=g.aux.phase()
 		var mark=Marks.hit(current,"alt")
-		if mark<0.: return false
-		var u=map_hit(t,g.aux.POINT/g.aux.THRUST,mark)
-		return _take("alt",u,0.,fov)
+		if current=="A077":
+			if not _take("aim",.5,0.,fov): return false
+			segment="alt"
+			progress=t
+		elif mark<0. or not _take("alt",map_hit(t,.5,mark),0.,fov): return false
+		if g.aux.knife_finish(current):
+			g.aux.Mounted.take(pose,current,Kit.ALT[current]=="butt",t,g.aux.hit_pause>0.)
+		return true
 	if g.reload_time>0.:
 		if _take("reload",loading,0.,fov): return true
 		return _take("nock",loading,0.,fov)
@@ -182,11 +228,8 @@ func _sample(g,dt,phase,loading):
 		if _take(_gesture,u,aim,fov): return true
 	if g.ads>0. and g.ads<1. and pose.span("zoom"):
 		if _take("zoom",g.ads,aim,fov): return true
-	var ready=Blade.READY if g.weapon==2 else .165
-	if age<ready:
-		# Omit the empty lead-in of the long showcase draw. Keep the last
-		# frame in the same pose as the start of a buffered attack.
-		return _take("draw",.23+.77*age/ready,aim,fov)
+	if not _seated and age<draw_span:
+		return _take("draw",draw_frame(age/draw_span),aim,fov)
 	var breathe=.5+.35*sin(g.clock*2.81) if g.motion else .5
 	return _take("aim",breathe,aim,fov)
 
@@ -268,6 +311,23 @@ func _layer(g,move,sprint,phase):
 	shift+=Vector3(.004,-.006,.002)*running
 	var scope=Kit.is_scope(current) and g.ads>.05
 	if scope: shift.y-=.037*smoothstep(.42,.86,g.ads)
+	if segment=="draw":
+		var u=clampf(age/draw_span,0.,1.)
+		var drop=1.-smoothstep(.0,.55,u)
+		var seat=sin(PI*smoothstep(.37,1.,u))
+		var weight=clampf(draw_span/.32,.68,1.31)
+		shift+=Vector3(.007*drop,-.024*drop+.003*seat,.006*drop-.004*seat)*weight
+		tilt+=Vector3(-.124*drop+.027*seat,.071*drop,-.16*drop+.054*seat)*weight
+	elif segment in ["power","slash"] and not g.skills.saw.active:
+		var wind=smoothstep(.0,.61,phase/notch)-smoothstep(.62,1.,phase/notch)
+		var follow_through=smoothstep(notch,notch+.124,phase)-smoothstep(notch+.18,.93,phase)
+		var point=Kit.gesture(current)=="knife"
+		var weight=1. if g.heavy else .56
+		var cross=0. if point else 1.
+		shift+=Vector3(.007*cross,.002,.008)*wind*weight
+		shift+=Vector3(-.008*cross,-.003,-.006)*follow_through*weight
+		tilt+=Vector3(.038,-.055*cross,-.098*cross)*wind*weight
+		tilt+=Vector3(-.035,.051*cross,.093*cross)*follow_through*weight
 	if g.aux.settle>0.:
 		var fixed=smoothstep(0.,1.,g.aux.settle)
 		shift=shift.lerp(Vector3(-.011,.005,-.006),fixed*.9)
@@ -305,6 +365,8 @@ func _step(g,dt,move,loading,phase,sprint) -> bool:
 		segment="scope"
 		return true
 	if not _sample(g,dt,phase,loading): return false
+	# Never replay the tail of a draw when a tap interrupts it.
+	if segment!="draw": _seated=true
 	if g.weapon<2 and code in Kit.GUNS: _flash(g)
 	_layer(g,move,sprint,phase)
 	return true

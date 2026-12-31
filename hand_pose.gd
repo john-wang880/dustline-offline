@@ -19,6 +19,10 @@ static var _suit: ShaderMaterial
 var code = ""
 var entry = {}
 var frame = 1.
+# Optional outgoing take, in the same rig. Blend bone-local translations
+# and orientations so a buffered cut can interrupt the draw mid-grip.
+var blend_frame:=1.
+var blend_weight:=0.
 var sight = 0.
 var lens = 66.
 var clip_near = .048
@@ -238,6 +242,9 @@ func sample_frame(at:float,aim:float=0.,camera_fov:float=0.,scale_z:float=1.):
 	var a = floori(frame)-1
 	var b = mini(a+1,int(entry.frames)-1)
 	var u = frame-1.-a
+	var source=floori(blend_frame)-1
+	var source_next=mini(source+1,int(entry.frames)-1)
+	var fraction=blend_frame-source-1.
 	var alt=floori(_left_frame)-1
 	var alt_next=mini(alt+1,int(entry.frames)-1)
 	var frac=_left_frame-1.-alt
@@ -251,6 +258,9 @@ func sample_frame(at:float,aim:float=0.,camera_fov:float=0.,scale_z:float=1.):
 		var w=u if limb==1 else frac if limb==2 else middle-rest
 		var pos = _read_v(int(c[1]),first,second,w)
 		var rot = _read_q(int(c[2]),first,second,w)
+		if blend_weight>0.:
+			pos=pos.lerp(_read_v(int(c[1]),source,source_next,fraction),blend_weight)
+			rot=rot.slerp(_read_q(int(c[2]),source,source_next,fraction),blend_weight)
 		var local = Transform3D(Basis(rot),pos)
 		if i<COUNT:
 			_skeleton.set_bone_pose_position(i,pos)
