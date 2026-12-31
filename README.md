@@ -4,6 +4,21 @@
 
 [武器大图](docs/Archive16-Weapons.jpg)　[武器特效大图](docs/Archive16-EffectsWeapons.jpg)　[逐件对照表](catalog/mapping.csv)　[技能与操作](catalog/functions.csv)　[变异体技能视频](docs/Archive16-Skills.mp4)　[八体技能同屏](docs/Archive16-Synchronised.png)
 
+## 本次备份入口
+
+[交付包恢复说明](delivery/README.md) · [Excel 对照表](delivery/Archive16.xlsx) · [PDF 清单](delivery/Archive16-Checklist.pdf) · [公开资料核对记录](editions/02/references/recent.csv)
+
+|内容|入口|
+|---|---|
+|30 套改版武器|[文件说明](editions/02/arms/README.md) · [外观](editions/02/arms/stills) · [特效](editions/02/arms/effects) · [全身](editions/02/arms/equipped) · [第一人称](editions/02/arms/foreground)|
+|终极变异第二版|[八种角色总工程](editions/02/complete/Archive16-Ultimate-II.blend) · [高清合影](editions/02/docs/Archive16-Cast-II.png) · [技能合影](editions/02/docs/Archive16-Synchronised-II.png) · [逐个播放](editions/02/cinema)|
+|原始分辨率图片|[334 张外观](editions/01/prints/stills) · [334 张特效](editions/01/prints/effects) · [39 张角色图](editions/01/prints/people) · [八种变异体](editions/02/docs/mutants) · [技能特写](editions/02/docs/powers)|
+|新增挂件与场内道具|[附录及五件展品](annex/README.md) · [两视图总览](annex/Annex.jpg)|
+|训练场|[按键说明](integration/godot/range/README.md) · [界面截图](editions/02/docs/range) · [交付包恢复](delivery/README.md)|
+|进行中的工作|[四件试制稿](editions/02/drafts/README.md) · [两版动作与规则待核项](editions/02/arms/audit/differences.csv)|
+
+30 件改版和 4 件试制稿沿用基础库中的编号。最新训练场包为 `Archive16-Range-II-03.zip`。基础库仍保留全套历史文件，切换版本时请同时替换同一编号的动作、模型和镜头记录。
+
 ### 在赤砂防线试用
 
 使用 [2.6.1 源码工程](https://github.com/john-wang880/dustline-offline/tree/8f37b9ac0706efb7c94acac2a18f3d542f135831)和 Godot 4.7.2。把[试用包](https://raw.githubusercontent.com/john-wang880/dustline-offline/refs/heads/backup/armory-2016/docs/Archive16-Dustline-Starter.zip)中的 `archive16` 目录放在 `project.godot` 旁，打开 `archive16/dustline.tscn` 按 **F6**，按 Enter 开局，按 **F2** 选择本栏外观。可先看[选择界面](docs/Dustline-picker.png)、[特效页](docs/Dustline-choice.png)、[开火](docs/Dustline-fire.png)、[换弹](docs/Dustline-insert.png)和[八体测试画面](docs/Dustline-lineup.png)。F5 仍启动原有游戏。

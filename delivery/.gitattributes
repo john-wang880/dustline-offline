@@ -1,0 +1,7 @@
+*.xlsx binary -delta
+*.pdf binary -delta
+*.bin binary -delta
+*.json.gz binary -delta
+*.json text eol=lf
+*.mp4.[0-9][0-9][0-9] binary -delta
+SHA256SUMS text eol=lf

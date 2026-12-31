@@ -1,0 +1,946 @@
+{
+  "A002-AK47.mp4": {
+    "size": 132118,
+    "sha256": "8d2bb39e089749c392d194ab3dc239be0468b3fe5ed2477bea15342aebcbfbb5",
+    "path": "delivery/other/A002-AK47.mp4"
+  },
+  "Archive16-Action.zip": {
+    "size": 157415511,
+    "sha256": "cc977f95dfa813f0549515211b6abbc9b6d81a03be4f74626dc5c6c6d14d3f46",
+    "zip": [
+      "delivery/packages/Archive16-Action.zip.json.gz",
+      "9e6a14504d690b83f2e79a6a3b7245d57ec7eebef2298eeb286300b26851a76a",
+      366
+    ]
+  },
+  "Archive16-Actors.mp4": {
+    "sha256": "b09b0915cd10342dcc8ac8da871fd4060b2981744c47af7bbb18b9bcd3233654",
+    "size": 407542615,
+    "parts": [
+      [
+        "delivery/volumes/Archive16-Actors.mp4/Archive16-Actors.mp4.001",
+        48234496,
+        "d3c91c68d1026fee8dea9798d73a610405145be788ab05731e28015204b2ad17"
+      ],
+      [
+        "delivery/volumes/Archive16-Actors.mp4/Archive16-Actors.mp4.002",
+        48234496,
+        "f873e53e3f8515b68b3bcd640be6eb7263eb8a7b506fa18bbd5a95e584be31ee"
+      ],
+      [
+        "delivery/volumes/Archive16-Actors.mp4/Archive16-Actors.mp4.003",
+        48234496,
+        "6c05f064845b4fa18d1574da9f10552fbc15bf7395f96146e6079e86719679eb"
+      ],
+      [
+        "delivery/volumes/Archive16-Actors.mp4/Archive16-Actors.mp4.004",
+        48234496,
+        "89bb6c61835b4485b4636d19d9813327cbe0f64ce89f29884b012e1adbd3fb7d"
+      ],
+      [
+        "delivery/volumes/Archive16-Actors.mp4/Archive16-Actors.mp4.005",
+        48234496,
+        "78f57f93ba44e3858c5488792844d0369e74a44fe1f2125c7aab82361cb853d3"
+      ],
+      [
+        "delivery/volumes/Archive16-Actors.mp4/Archive16-Actors.mp4.006",
+        48234496,
+        "090d2f805a54ef4f63686542a92eba4192404c1e90b2efcb2cc42c6e5d5f13d2"
+      ],
+      [
+        "delivery/volumes/Archive16-Actors.mp4/Archive16-Actors.mp4.007",
+        48234496,
+        "ac61415ddce8806d3540675461e253a6ccb4fe591e95a3efc5b9cd3a30d830e5"
+      ],
+      [
+        "delivery/volumes/Archive16-Actors.mp4/Archive16-Actors.mp4.008",
+        48234496,
+        "76b2a7e20456346521c51e7bdf30891769be906ff89644b7e51bae79260c4b14"
+      ],
+      [
+        "delivery/volumes/Archive16-Actors.mp4/Archive16-Actors.mp4.009",
+        21666647,
+        "189910eabdd4ab34d98670e34b1a8f901a6e9370ff5cf4a3b08d87e71e4bd5a6"
+      ]
+    ]
+  },
+  "Archive16-Annex-II.zip": {
+    "size": 31257848,
+    "sha256": "c833101ee499c0a42ce6c655cbe642cb97d9c200b995246b2b65284942af184e",
+    "zip": [
+      "delivery/packages/Archive16-Annex-II.zip.json.gz",
+      "8fb02a49b5f7301d65abfdc4f95005546cceff89bc4eeb50bf172286ecb1aa5e",
+      38
+    ]
+  },
+  "Archive16-Annex.zip": {
+    "size": 24410181,
+    "sha256": "8c0865cf13ce6bceb96ca71d236e512291652a91865a5b614a15b92b2c2b4614",
+    "zip": [
+      "delivery/packages/Archive16-Annex.zip.json.gz",
+      "b956ef134c528edadb2eb173630647b9576cab1d0f2ad5e8da7d1254f426942a",
+      32
+    ]
+  },
+  "Archive16-Appendix.jpg": {
+    "size": 4508053,
+    "sha256": "f7734d3b2dc75927510e8c3a977e3a800e420f616e46b7d021ded611bed5be42",
+    "path": "docs/Archive16-Appendix.jpg"
+  },
+  "Archive16-Arms-II-01.jpg": {
+    "size": 3148076,
+    "sha256": "fd1bac38e8da89d9ba5ef1e6a2b5b6287af98c66df351d36355d6cd53a618101",
+    "path": "editions/02/arms/docs/Archive16-Arms-II-01.jpg"
+  },
+  "Archive16-Arms-II-01.zip": {
+    "size": 74934053,
+    "sha256": "1836fa4d6a5f9426cc2179b7daabc80af458f93e84479601653fad520d29aefc",
+    "zip": [
+      "delivery/packages/Archive16-Arms-II-01.zip.json.gz",
+      "68e77ba87a3986f3af766e6b95d77707d893cc481cca6a178c69e8e98fdaea5d",
+      67
+    ]
+  },
+  "Archive16-Arms-II-02.jpg": {
+    "size": 2640104,
+    "sha256": "2cfbd8112c022b3714f448a40b65aae6b2a3fd160cf0d4fcd32165eb63097690",
+    "path": "editions/02/arms/docs/Archive16-Arms-II-02.jpg"
+  },
+  "Archive16-Arms-II-02.zip": {
+    "size": 91217064,
+    "sha256": "f5841da23da657730d08041dd8730e0c68b5e9485392fa5da7947e46ed20ec15",
+    "zip": [
+      "delivery/packages/Archive16-Arms-II-02.zip.json.gz",
+      "085f9ed3826261c86b23e5505bab4ef6cce0d34dda9d4ddd7fdef0c1da39eff7",
+      67
+    ]
+  },
+  "Archive16-Blender-Starter.zip": {
+    "size": 77929851,
+    "sha256": "dad98119d11c4b53d3c15f56c5e4883f73927c2d0994eb6a3dd6095ec6aa8bd2",
+    "path": "docs/Archive16-Blender-Starter.zip"
+  },
+  "Archive16-Blender.zip": {
+    "size": 872653118,
+    "sha256": "f1fd2fd5590b559e05539a7abd711b311c51c209387cdeccf3c1c5400b73dc3d",
+    "zip": [
+      "delivery/packages/Archive16-Blender.zip.json.gz",
+      "e3fea8f0c7bab264fdb2075bf59af214cf4990ae61edf182a466354f9703aefb",
+      977
+    ]
+  },
+  "Archive16-Bridge.zip": {
+    "size": 300281,
+    "sha256": "44da4204485bd24e646c592bc3f1d4d6bcf647024fb5eca9a5e3a744c2d61963",
+    "zip": [
+      "delivery/packages/Archive16-Bridge.zip.json.gz",
+      "7023f56526a0f75377b84716e7abb003225b8a9e8f7ebc9590cb72f63cc886bd",
+      15
+    ]
+  },
+  "Archive16-Cast-II.png": {
+    "size": 8811057,
+    "sha256": "9cb0f6f48c9bc3c55fe348c776bd3829d497c31137683a5053f63d480e3c112e",
+    "path": "editions/02/docs/Archive16-Cast-II.png"
+  },
+  "Archive16-Cast.png": {
+    "size": 8541914,
+    "sha256": "b86d2189cb22e839c71ec69695cad8c6d30abbd94a4d7c54c2da21e8b32b6850",
+    "path": "docs/Archive16-Cast.png"
+  },
+  "Archive16-Checklist.pdf": {
+    "size": 102185673,
+    "sha256": "6091dbc486c9d032e84158c08719f86d02b4525453c351be1194bb2e3d43bbe9",
+    "path": "delivery/Archive16-Checklist.pdf"
+  },
+  "Archive16-Creatures-II.mp4": {
+    "sha256": "c64dd8f2f9c50e0c63e3a0167604a57ea9ed16a7602700ffc51f929a147c8ddc",
+    "size": 143375331,
+    "parts": [
+      [
+        "delivery/volumes/Archive16-Creatures-II.mp4/Archive16-Creatures-II.mp4.001",
+        48234496,
+        "70d7c10b5648f6ddba7d75394db6eebb7a7f3db5c35bdea23b4047cbd176725b"
+      ],
+      [
+        "delivery/volumes/Archive16-Creatures-II.mp4/Archive16-Creatures-II.mp4.002",
+        48234496,
+        "c6c721466b22a331b972cf4b8ff152dea4e53af9fced611388369a067e25355f"
+      ],
+      [
+        "delivery/volumes/Archive16-Creatures-II.mp4/Archive16-Creatures-II.mp4.003",
+        46906339,
+        "06252b88fdaff4c723bacf2e2017db3c402070e10da3bcf6b97fc4879fb8d03d"
+      ]
+    ]
+  },
+  "Archive16-Creatures.mp4": {
+    "sha256": "7c5122ab667c979976eae59376bbcf6a0c5491e3f38565c8020e09aa0e9a2169",
+    "size": 117476350,
+    "parts": [
+      [
+        "delivery/volumes/Archive16-Creatures.mp4/Archive16-Creatures.mp4.001",
+        48234496,
+        "214da0c00734f8de3295421053830a0403e127d487b2d146360a94081695e82d"
+      ],
+      [
+        "delivery/volumes/Archive16-Creatures.mp4/Archive16-Creatures.mp4.002",
+        48234496,
+        "6d60ce6be1c7d4c0ddd0bff63f7a479f6e726e8fb772a15a6ce94cb498508c4e"
+      ],
+      [
+        "delivery/volumes/Archive16-Creatures.mp4/Archive16-Creatures.mp4.003",
+        21007358,
+        "59c8623c38930370a26a9d6e3001560f4fc650f95d1b9c2a46496d31759141ff"
+      ]
+    ]
+  },
+  "Archive16-Demo.mp4": {
+    "size": 40273950,
+    "sha256": "6ad0ea06c718418b1546c797c2536f2c84114e59e70b1722e8f9996552791b7a",
+    "path": "docs/Archive16-Demo.mp4"
+  },
+  "Archive16-Dustline-Link.zip": {
+    "size": 21781370,
+    "sha256": "54ff5b3608728a9811b31398b55b4ea96f90f0becdc7dbfb09899a3a89ee2874",
+    "path": "docs/Archive16-Dustline-Link.zip"
+  },
+  "Archive16-Dustline-Starter.zip": {
+    "size": 62255190,
+    "sha256": "a6abb60873aa535c1d8e3a27c938a1670d820339633f4808b3e95829864bcaa3",
+    "path": "docs/Archive16-Dustline-Starter.zip"
+  },
+  "Archive16-Dustline.zip": {
+    "size": 443537804,
+    "sha256": "72e611a572033acf717b885cf59f18397833bf54273f8c3a22e1dda356db6f67",
+    "zip": [
+      "delivery/packages/Archive16-Dustline.zip.json.gz",
+      "6a673883bcf4636983675e5fe2567e99ea3b75df64dbe636c4df110c98780eea",
+      786
+    ]
+  },
+  "Archive16-Effects.jpg": {
+    "size": 2079942,
+    "sha256": "54946683c4cad3756f9a7490e35c9189f358afc078358061a586b218b6346b4e",
+    "path": "docs/Archive16-Effects.jpg"
+  },
+  "Archive16-EffectsAppendix.jpg": {
+    "size": 8016780,
+    "sha256": "44f106cc0a711ba99e68b079aa3883bba7e2c80d44946e72e7c9cf04f40d2537",
+    "path": "docs/Archive16-EffectsAppendix.jpg"
+  },
+  "Archive16-EffectsWeapons.jpg": {
+    "size": 16424294,
+    "sha256": "4f7d8498f4387030db2f096238c30f8d3aeae3b0f7a5c6bd04069f719ca4c3c7",
+    "path": "docs/Archive16-EffectsWeapons.jpg"
+  },
+  "Archive16-Equipped.mp4": {
+    "sha256": "b41d86fd252a8a836db331dd180fe558a165231ec052f3b2ae4a658a9b583969",
+    "size": 736542634,
+    "parts": [
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.001",
+        48234496,
+        "7ecfc3ebc7f2e25cc558a599a2645ca68dd87772943ba48a3ab85b2704ba59eb"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.002",
+        48234496,
+        "32d2cde0cd0535a0f4d881ac1f189d8188680941c8d31419823248250767e32e"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.003",
+        48234496,
+        "1495b51a353886b6d40055081e6f77d21e4f366ea7f5d4476c8dd29f1b25a19b"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.004",
+        48234496,
+        "354ee307611a0d9da50bf1f0dee100966f2dde22122e2cd8a916e0eeae9ceb3c"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.005",
+        48234496,
+        "f1a58e5b869b15400617ed7a33ad119ddccd0ca0b31b4c29b8ebabdca09135d0"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.006",
+        48234496,
+        "c390f8b47a6e40109fa3da7c1c9ab52dc744af59ec5053c9768be3b49d852391"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.007",
+        48234496,
+        "249f71e6d18b41b4c53a4cc440de61be518253c832e87522b35562b5072c5912"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.008",
+        48234496,
+        "629d7d6d00c60eb9831ff2b480b392f92afb9ecccbda85b55c4c3038bc6f13d8"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.009",
+        48234496,
+        "49ad5ad1ffeaa08cbbe7ca9400abf0033df38a1570cf59c454ef0b490a6a0716"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.010",
+        48234496,
+        "821f835427a0e37d56b7f6aa811ffdadf665f01d9f8e6f4b7ff3a1812d357713"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.011",
+        48234496,
+        "c8134eed115ac4caf20a007e84ba0ae80129a0c932a37913b88da0076d482e6e"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.012",
+        48234496,
+        "f7c31ab76c2a35c273c9174e612d24ac2669d4d958181a42751f6d3916cb1e2a"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.013",
+        48234496,
+        "67335fbb950a46b716ecb95fd0c1f8ff4cea0c505566b86c09799aefe3e9f163"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.014",
+        48234496,
+        "1ae82e904a3f4ebb08a9e147814b338db03c7deed0913c2f82597d24eb333bd1"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.015",
+        48234496,
+        "635161cb5c65281d94798f4856cb1b471a9f321b0debd959784e69c5827eb459"
+      ],
+      [
+        "delivery/volumes/Archive16-Equipped.mp4/Archive16-Equipped.mp4.016",
+        13025194,
+        "b851f7442ab6e20d739eb973cbb95dcb9e0a3542e3d60b97871db6561808c81a"
+      ]
+    ]
+  },
+  "Archive16-Equipped.zip": {
+    "size": 817164902,
+    "sha256": "daf70fcf98ee3e06e9166a3d5f8b1b3a9be4d3a7f0781ad1ec6b71257a9ac046",
+    "zip": [
+      "delivery/packages/Archive16-Equipped.zip.json.gz",
+      "9b660c0601387c6bc7ffd22ca0787605f94b221eb1c497170871081c4df6f90c",
+      503
+    ]
+  },
+  "Archive16-FX-II-01.mp4": {
+    "size": 3305054,
+    "sha256": "2608ed2896a359ba795607bb4b7cdb1371a9a87e07cbc2197634719d0cedd0fd",
+    "path": "editions/02/arms/docs/Archive16-FX-II-01.mp4"
+  },
+  "Archive16-FX-II-02.mp4": {
+    "size": 2627530,
+    "sha256": "e4c9d6d6940b6c6baf595a755c9ac2f1f624202feed947ad17655db349d379ae",
+    "path": "editions/02/arms/docs/Archive16-FX-II-02.mp4"
+  },
+  "Archive16-FX-Motion.zip": {
+    "size": 80011810,
+    "sha256": "a7a4ea23c7a544c3a576963d2755fa8733a061da6efc54c9bc7f6b501447c787",
+    "zip": [
+      "delivery/packages/Archive16-FX-Motion.zip.json.gz",
+      "ac3bb058d54832d701b4fe78f5764afe85952b8ea461451bd1d7562fe082e05b",
+      366
+    ]
+  },
+  "Archive16-FX-PNG.zip": {
+    "size": 359625552,
+    "sha256": "e2795c80e78bd332f091fc3560dc4472ec610969b1af0b92dbac19ee243c70fb",
+    "zip": [
+      "delivery/packages/Archive16-FX-PNG.zip.json.gz",
+      "bf37258ce05223928f29abc1c44056aef8655eea4f2240c07c3800965cb7c545",
+      366
+    ]
+  },
+  "Archive16-FX.mp4": {
+    "size": 6237623,
+    "sha256": "d299e461e3c2d5826a15d9ac9a7d12ed3677d6a31d920773f03cd185b88c3648",
+    "path": "docs/Archive16-FX.mp4"
+  },
+  "Archive16-FirstPerson-Preview.zip": {
+    "size": 2986158,
+    "sha256": "c3fbde0584c226f94e0a9af21d0b295491f864fae48a23683a896afe408aa4a2",
+    "zip": [
+      "delivery/packages/Archive16-FirstPerson-Preview.zip.json.gz",
+      "fdba289cdd1fa851c0fc672406ec5a0b6ef0daf0e90d3325bde587cb9804de2a",
+      27
+    ]
+  },
+  "Archive16-FirstPerson-Starter.zip": {
+    "size": 33406187,
+    "sha256": "82bdd2da32dde91146aecdd805f1654ce80cf4c2b330a28c3f0780e3afa5e8ce",
+    "path": "docs/Archive16-FirstPerson-Starter.zip"
+  },
+  "Archive16-FirstPerson-Studio-Starter.zip": {
+    "size": 36323543,
+    "sha256": "52bbe9982bd818ab8485256bba82a63d1795f351e9d92ce9788e63cdee7aeec9",
+    "zip": [
+      "delivery/packages/Archive16-FirstPerson-Studio-Starter.zip.json.gz",
+      "0f1facf13cdd6abb0c67ca2cafd12542ef1527a7e324196ee3b576340a0d0b1a",
+      52
+    ]
+  },
+  "Archive16-FirstPerson-Studio.zip": {
+    "size": 654509739,
+    "sha256": "920678efd4b42defd105dd2de2792e98c4755bea984b3a2cb650afa2376fa198",
+    "zip": [
+      "delivery/packages/Archive16-FirstPerson-Studio.zip.json.gz",
+      "22ae2bb335b5f696853b67e32bcb68b8fed92371df86c937559d7997c1ed95ad",
+      524
+    ]
+  },
+  "Archive16-GLB-303.zip": {
+    "size": 93823612,
+    "sha256": "d8a7da56d4c75319b326f3447724f284d069264e252d35e15acf726965c24e23",
+    "zip": [
+      "delivery/packages/Archive16-GLB-303.zip.json.gz",
+      "7c59bdc8cd876cf7bccc0af84ca21703f82e23706d74f7471d0fd2f279acae36",
+      312
+    ]
+  },
+  "Archive16-GLB-314.zip": {
+    "size": 96765411,
+    "sha256": "08bb97c1a1da8ef82fb51cac4c310d5048886db41567d102a5a7cd2704e873f9",
+    "zip": [
+      "delivery/packages/Archive16-GLB-314.zip.json.gz",
+      "c457baf6f425090705945acd66a70fd1e84a6ea14ce4148234822b4881cf6eec",
+      326
+    ]
+  },
+  "Archive16-GLB-328.zip": {
+    "size": 100459907,
+    "sha256": "aa8b69da49bd053ae73eb4380f3496a93cc9cd0491c00f1189da4c9c3f868cb8",
+    "zip": [
+      "delivery/packages/Archive16-GLB-328.zip.json.gz",
+      "532c43af889f0850352b0ee0b2a09c8a23c35ffdbff8bac19013a08803237455",
+      343
+    ]
+  },
+  "Archive16-GLB-334.zip": {
+    "size": 101753171,
+    "sha256": "1d5a3fa5301fa9bd49ca598f1138722adfb17d383d6dfdb663d70367d892dded",
+    "zip": [
+      "delivery/packages/Archive16-GLB-334.zip.json.gz",
+      "46b94ce4577f0899653673ff8958ede330a17e6c7c7a4c958bd3312fba94169d",
+      350
+    ]
+  },
+  "Archive16-GLB-full.zip": {
+    "size": 101918252,
+    "sha256": "713f3f196a83a913dc523fbfe088c2e7c74950f89c6eba6888e23ab80f3a448a",
+    "zip": [
+      "delivery/packages/Archive16-GLB-full.zip.json.gz",
+      "ab287fa692a02468af2e2859727042af6784be695fa31ec4bf00d0257c054db1",
+      367
+    ]
+  },
+  "Archive16-GLB.zip": {
+    "size": 95610501,
+    "sha256": "69f48fc874080a8c880fb70308172fdca0f28834b264df4d458d73446f662ef4",
+    "zip": [
+      "delivery/packages/Archive16-GLB.zip.json.gz",
+      "58c887b8f413d63a1a539980fef073f635aa4938314b24e44587afe03c380225",
+      321
+    ]
+  },
+  "Archive16-Godot-Mutants.zip": {
+    "size": 32771109,
+    "sha256": "05fe1ab2ba51474fb6eb7de5d58443a6f895be10ab67aaf73c9b89ea69565786",
+    "path": "docs/Archive16-Godot-Mutants.zip"
+  },
+  "Archive16-Godot-Starter.zip": {
+    "size": 59024301,
+    "sha256": "ec7e74721da41a292ba28851e7250d1496de5eec3fb57272b929de011df7d892",
+    "path": "docs/Archive16-Godot-Starter.zip"
+  },
+  "Archive16-Godot.zip": {
+    "size": 604719028,
+    "sha256": "0cb1a713e37934f21d90951024b381bef28db62d68a16e37e3ba1b961c6c7a7e",
+    "zip": [
+      "delivery/packages/Archive16-Godot.zip.json.gz",
+      "4aefc91a8a7cb042be75baaac38b9bac26c0fac31d5385fef863c0cf83173d6e",
+      638
+    ]
+  },
+  "Archive16-Hands-II-08.zip": {
+    "size": 35787467,
+    "sha256": "6ebc2e7689ce501c368f12a76db0bef9df5ff36fea7aef746f7a43b3a034e2b8",
+    "zip": [
+      "delivery/packages/Archive16-Hands-II-08.zip.json.gz",
+      "db246bede133e514f36305bb52a6203cb57ed89331a7a57cbf37be74370875bf",
+      44
+    ]
+  },
+  "Archive16-Hands-II-15.zip": {
+    "size": 63490471,
+    "sha256": "40f323a7880fc1c62bdf292bbaec0838b9f38633de258eb54786580cad5c3ac0",
+    "zip": [
+      "delivery/packages/Archive16-Hands-II-15.zip.json.gz",
+      "42da71d943835bb600c174a43478335a77a852f52912fb7ad0a450e169308410",
+      58
+    ]
+  },
+  "Archive16-Highlights.jpg": {
+    "size": 1404421,
+    "sha256": "1658406c34dcfda273698bb15e15bcd01cdb9695d7d841d7d54669954fb1db93",
+    "path": "docs/Archive16-Highlights.jpg"
+  },
+  "Archive16-Interactive-III.html": {
+    "size": 60403762,
+    "sha256": "bed6d6258eb270165467ec371d4a9ce7fde4a6a4b6f63240b93101a50ea79784",
+    "path": "editions/02/docs/Archive16-Interactive-III.html"
+  },
+  "Archive16-Library.zip": {
+    "size": 103949144,
+    "sha256": "6bdb34ff513cefdf3c07aac12a7c3c2200da020eaf1721d062750ac25e3a0053",
+    "zip": [
+      "delivery/packages/Archive16-Library.zip.json.gz",
+      "97603e50c62a403191f27bc923f409f775d74c3dca1634513b239fecf6282e9d",
+      46
+    ]
+  },
+  "Archive16-Live-Sampler.zip": {
+    "size": 71248228,
+    "sha256": "ed9bde5de3e02cf8af7f5f86dddd21eda5abf96412580031c6e23301610b6aef",
+    "path": "docs/Archive16-Live-Starter.zip"
+  },
+  "Archive16-Live-Starter.zip": {
+    "size": 59339249,
+    "sha256": "43e5837e03e701de1d53cdf06c737204f3650be3a640addcbc74c69abc75daa9",
+    "zip": [
+      "delivery/packages/Archive16-Live-Starter.zip.json.gz",
+      "75635a15d5595dff0d456042affce1a6749e192c22a5ba1e1d8afc878843072b",
+      57
+    ]
+  },
+  "Archive16-Live-Update.zip": {
+    "size": 330099,
+    "sha256": "11d88ec753fd3f7b8c7ac96f3f0502de499be3f87d81af6f52cd16a427d7f33d",
+    "path": "docs/Archive16-Bridge.zip"
+  },
+  "Archive16-Live.zip": {
+    "size": 605033976,
+    "sha256": "36c305eb6eabbdeaede013f44d9a0447e635d9888ece3144d786a5cb6ab3de56",
+    "zip": [
+      "delivery/packages/Archive16-Live.zip.json.gz",
+      "6717daf4e8fe3dac890070b830fffe187c0056c8630040cb573c8ba28f52cf8f",
+      653
+    ]
+  },
+  "Archive16-Logic-II.zip": {
+    "size": 218735,
+    "sha256": "2e8d06f90e5e694763c15256c37eda7f666cbbed230a8d71c0bbe5253a57b154",
+    "zip": [
+      "delivery/packages/Archive16-Logic-II.zip.json.gz",
+      "97e12f3a311d73ca13b2c5e2653051a2189dd8f7e656079c41272de4ee8e064b",
+      29
+    ]
+  },
+  "Archive16-Logic-III.zip": {
+    "size": 286033,
+    "sha256": "c91fd405b6241f780561a644547b8a6e685c6293b91106bcd4a95c84b28e0e61",
+    "zip": [
+      "delivery/packages/Archive16-Logic-III.zip.json.gz",
+      "3cad2a08cad000548cc57530d2d9b38486d4b69c51d1e83156b15f544787fa31",
+      40
+    ]
+  },
+  "Archive16-Logic-IV.zip": {
+    "size": 287102,
+    "sha256": "e2f19deabf6f2cea7cc021cf78e61411a38b88b698a3e3d72423c1ccfe79ab53",
+    "path": "docs/Archive16-Logic.zip"
+  },
+  "Archive16-Logic-Plus.zip": {
+    "size": 142965,
+    "sha256": "8fcf62c71ae8e4d035b6b937574ba837026d1365b8349f052f8503a8b0dbdbc8",
+    "zip": [
+      "delivery/packages/Archive16-Logic-Plus.zip.json.gz",
+      "6dc6f040e141d10d1dc0a145a6a1e2a076343988ae8bb47f160337316fedcc77",
+      20
+    ]
+  },
+  "Archive16-Logic.zip": {
+    "size": 118054,
+    "sha256": "cd871b913b1fe5c03784371c04b20e09cf32baf4015d49a20b80d56cb26a0ff5",
+    "zip": [
+      "delivery/packages/Archive16-Logic.zip.json.gz",
+      "cf61e27725039f060526060cc712892a1046bc5a677e97bef4a4d9d6993ebd14",
+      15
+    ]
+  },
+  "Archive16-Mutants-II.zip": {
+    "size": 166240009,
+    "sha256": "45e0ae0088c18a6d3ed447f6a743016cf866f54b8004a92305e56b0503a4fbff",
+    "zip": [
+      "delivery/packages/Archive16-Mutants-II.zip.json.gz",
+      "43caab6d92301510fe304c4635b3926e2a224edf573ddfb991af91a55c02a052",
+      40
+    ]
+  },
+  "Archive16-Mutants-Plus.html": {
+    "size": 53146792,
+    "sha256": "ca620d52c47464edfcf24f63f7a7a33ca5d47ef828a76161800f18f70168ea9d",
+    "path": "delivery/viewers/Archive16-Mutants-Plus.html"
+  },
+  "Archive16-Mutants.html": {
+    "size": 53135972,
+    "sha256": "d39673b177aba9096a7036e04136c0ece218201db1d0cb955d5a5501e85ad821",
+    "path": "delivery/viewers/Archive16-Mutants.html"
+  },
+  "Archive16-Mutants.jpg": {
+    "size": 2383214,
+    "sha256": "a0457d86134ebeb9f9ccf9f5f41cb22aca7a92754a07872b8897ae101397c5cf",
+    "path": "docs/Archive16-Mutants.jpg"
+  },
+  "Archive16-Mutants.zip": {
+    "size": 74071480,
+    "sha256": "ebceb7224babcd6dfc901b3295e5eebb4322b72c978311fdf9423ff75a631a2f",
+    "zip": [
+      "delivery/packages/Archive16-Mutants.zip.json.gz",
+      "ea2bcf26bf0b591a60f27dce0ab6b3e39171d2e731c70d692553517c8cd159eb",
+      25
+    ]
+  },
+  "Archive16-Operators.jpg": {
+    "size": 6769730,
+    "sha256": "714366187cc7e40c5f3212d03472a20783f85649678707c66fd447c67c6fb470",
+    "path": "docs/Archive16-Operators.jpg"
+  },
+  "Archive16-PNG.zip": {
+    "size": 399926833,
+    "sha256": "ad027cad1b1caa5a6df257a2f43e7edb80e0eae4b1c08e248e3bacb28f66b51c",
+    "zip": [
+      "delivery/packages/Archive16-PNG.zip.json.gz",
+      "82dc43d20134227951d046a36c6de4015cc84f927d695873c046a830f38046cc",
+      366
+    ]
+  },
+  "Archive16-People.zip": {
+    "size": 170215901,
+    "sha256": "f444ee059fcd58b2e51bb02487b8f067f41d81085384c2aabdd1bf621a041bae",
+    "zip": [
+      "delivery/packages/Archive16-People.zip.json.gz",
+      "8c9c09336ad7458fac8386e97967ed53bb78a36e15d1e6132a9534316444cf7f",
+      83
+    ]
+  },
+  "Archive16-Range-II-01.csv": {
+    "size": 54957,
+    "sha256": "87720e03c927f2647e704c868a0f2e8613a9941ef8fc6d807aec77f14e2c0cee",
+    "path": "editions/02/docs/Archive16-Range-II-01.csv"
+  },
+  "Archive16-Range-II-01.mp4": {
+    "size": 23392312,
+    "sha256": "a33ff21a9e9dcf6ddf6ae7a13a7f788b6069485d23ac27fa516bd940533825dd",
+    "path": "editions/02/docs/Archive16-Range-II-01.mp4"
+  },
+  "Archive16-Range-II-01.zip": {
+    "size": 166666665,
+    "sha256": "463105efebce7389f90e2723aa67bdc06881e6b6493e6a39324e7d157d9c78ad",
+    "zip": [
+      "delivery/packages/Archive16-Range-II-01.zip.json.gz",
+      "56cd9c96767b70714325d451264c8d3a456d894209df3af88deb150ec28f4d5d",
+      152
+    ]
+  },
+  "Archive16-Range-II-02.zip": {
+    "size": 187153487,
+    "sha256": "156177d5c48579cabdcb572cd6b16bab1e9f2766fe9f64a12ffde8b0bb62cefa",
+    "zip": [
+      "delivery/packages/Archive16-Range-II-02.zip.json.gz",
+      "2aaf2a88f20aa6b8b81bb9abf3f590af4d162f9b0373d312e564efe42e31577e",
+      163
+    ]
+  },
+  "Archive16-Range-II-03.zip": {
+    "size": 209890244,
+    "sha256": "41362d4523c780aaa0a7fdbd043de6d2904b290fd750c133af50ff8d65a80883",
+    "zip": [
+      "delivery/packages/Archive16-Range-II-03.zip.json.gz",
+      "ec5fceb34744debc619dfd82979a18b005a2eeb0fe7d116f460950e4666da22e",
+      171
+    ]
+  },
+  "Archive16-Range-Patch-II-01.zip": {
+    "size": 402556,
+    "sha256": "e2243becfd2a9d0d46e7e7e28ccb2c0096014782595c9f2a1c816fe6f57038c7",
+    "zip": [
+      "delivery/packages/Archive16-Range-Patch-II-01.zip.json.gz",
+      "1d8ebd1387812176277a055617ec08e26f6d4e03702099f461c7c0064457ce8e",
+      30
+    ]
+  },
+  "Archive16-Range-Patch-II-02.zip": {
+    "size": 444938,
+    "sha256": "42e4e6c0495f8072708322ee18eee8cfcd19b49f250313c1ea97ace9afad9331",
+    "zip": [
+      "delivery/packages/Archive16-Range-Patch-II-02.zip.json.gz",
+      "8c7af043a106598fa9d688789c15aad8fde0a54fdf95da74d97918deb37c9166",
+      33
+    ]
+  },
+  "Archive16-Range-Patch-II-03.zip": {
+    "size": 449723,
+    "sha256": "c1ac9d38b150844317145827874dffd5b17af652ff54568c3795c6c2d082c041",
+    "zip": [
+      "delivery/packages/Archive16-Range-Patch-II-03.zip.json.gz",
+      "4577f11d12aea80b0041138a1817020cef5f976bdd3ff810296444f1a70ed01d",
+      33
+    ]
+  },
+  "Archive16-Singles.zip": {
+    "size": 143569139,
+    "sha256": "6f8dfc2bf644ef159fd0e1a4d8f96db954153dd816140d1f08005fdcc018fcfe",
+    "zip": [
+      "delivery/packages/Archive16-Singles.zip.json.gz",
+      "7729fbba13490ebde8b9c2e8f11debf7f19a3834b7708d855b7a25c673adc664",
+      367
+    ]
+  },
+  "Archive16-Skills-II.mp4": {
+    "size": 10722098,
+    "sha256": "66dea576ba86ca02d04f5631fbfad8d2031ad0d53e5f80a1e7ce94f28137f88e",
+    "path": "editions/02/docs/Archive16-Skills-II.mp4"
+  },
+  "Archive16-Skills.jpg": {
+    "size": 2354344,
+    "sha256": "97f374505057c9ff7035ee9c07a9d4d78733733c3e5d10695a3b0d4a8aaaebdf",
+    "path": "docs/Archive16-Skills.jpg"
+  },
+  "Archive16-Skills.mp4": {
+    "size": 8886429,
+    "sha256": "2acb6b7f0f5ec780fc27ba7cf3cefb04cd9377d4d5ef60c3deb49b9245bf22c3",
+    "path": "docs/Archive16-Skills.mp4"
+  },
+  "Archive16-Stats-II.html": {
+    "size": 41124193,
+    "sha256": "41f437ccd02f6e8c15b0d6c99aaab03ecb907fa2313fbcf5fa1ae425aa2ad118",
+    "path": "delivery/viewers/Archive16-Stats-II.html"
+  },
+  "Archive16-Synchronised-II.png": {
+    "size": 9151566,
+    "sha256": "265fc997d72cdcd33585bca935466b1111a4d93b66162355f3b246f0695432bf",
+    "path": "editions/02/docs/Archive16-Synchronised-II.png"
+  },
+  "Archive16-Synchronised.png": {
+    "size": 9052296,
+    "sha256": "50e79f10df8dd7dca330b524269b090fd4333cb5880bd80ea738670cc1685da5",
+    "path": "docs/Archive16-Synchronised.png"
+  },
+  "Archive16-Tools.zip": {
+    "size": 4683814,
+    "sha256": "57a79c2070936ade3f08eef9a7f5d5c9541527d3640f8bb43c9a6f1d225b13dc",
+    "path": "docs/Archive16-Tools.zip"
+  },
+  "Archive16-Transitions.jpg": {
+    "size": 2186956,
+    "sha256": "f9f21953bced0a1baf89a4ba2d983377aef3b32348a9b0f8c2c647bf199b1eaa",
+    "path": "docs/Archive16-Transitions.jpg"
+  },
+  "Archive16-Ultimate.blend": {
+    "size": 39984660,
+    "sha256": "bdac6eb8a1b874966d85cd5fb664e164461b4641c045dfed6d5fb2bc7a0b2ee7",
+    "path": "complete/Archive16-Ultimate.blend"
+  },
+  "Archive16-Weapons.jpg": {
+    "size": 11001500,
+    "sha256": "a053850310c6dfc4a7ba77ee0d4dfc76c45a546a5d75eca9bda9ffe8b32a2a2a",
+    "path": "docs/Archive16-Weapons.jpg"
+  },
+  "Archive16-Weapons.mp4": {
+    "sha256": "9763b56812a88cd4d6867791983c9f2ba01cf6626046eea65a8d81e97e3e8513",
+    "size": 154129487,
+    "parts": [
+      [
+        "delivery/volumes/Archive16-Weapons.mp4/Archive16-Weapons.mp4.001",
+        48234496,
+        "7bcd30400e0d9aa13e39aeecdf27e63fa8b847ef52e2384b6fe838c411c820a6"
+      ],
+      [
+        "delivery/volumes/Archive16-Weapons.mp4/Archive16-Weapons.mp4.002",
+        48234496,
+        "31ed72013acb5d0e76b76eaeb2b47f05b387b23c8e281d774deebbc346a5ef19"
+      ],
+      [
+        "delivery/volumes/Archive16-Weapons.mp4/Archive16-Weapons.mp4.003",
+        48234496,
+        "42e371b7f87d7fd3a4bbc0bffb0959e88cda5ad47a7226f51ee70dcb5ee41f90"
+      ],
+      [
+        "delivery/volumes/Archive16-Weapons.mp4/Archive16-Weapons.mp4.004",
+        9425999,
+        "93578ea5b90668b935c704e831fdc0f48ffc8c0b043542876b8e4d61829db9e3"
+      ]
+    ]
+  },
+  "Archive16-catalog.html": {
+    "size": 40953795,
+    "sha256": "c1ea88acf0e9f778f386e917a7722e7bcb8b86eae394840ddc0274e6d1b6b371",
+    "path": "delivery/viewers/Archive16-catalog.html"
+  },
+  "Archive16.blend": {
+    "size": 101845870,
+    "sha256": "cf62e096cf1bbe5d1be70d89b07c13b0224e23f4e73804833370e155b2c1d14c",
+    "path": "complete/Archive16.blend"
+  },
+  "Archive16.xlsx": {
+    "size": 25035310,
+    "sha256": "09d4c0f28e5be4433e91fc48e47f4e3115b1aff850716fbe0577db286fe63c1e",
+    "path": "delivery/Archive16.xlsx"
+  },
+  "Edition02-Draft/A113.png": {
+    "size": 479102,
+    "sha256": "0e34c807a8f49b62ce91c1e5965b897b4fdf37d6c407a446fcafa9d9771d1466",
+    "path": "editions/02/drafts/early/A113.png"
+  },
+  "Edition02-Draft/V004.png": {
+    "size": 2667116,
+    "sha256": "78c3ff489abc5dc1517ebbf0a40a4f6b9260595cb9b30e67ede9901527772b9e",
+    "path": "editions/02/docs/mutants/V004.png"
+  },
+  "Edition02-Draft/V008-beam.png": {
+    "size": 1833207,
+    "sha256": "85248a4a92ea411cbb58109fc8dbf82e13d5a76c54c9f08a85198d3f53f1caf5",
+    "path": "editions/02/docs/powers/V008.png"
+  },
+  "Edition02-Draft/V008.blend": {
+    "size": 7522512,
+    "sha256": "60cea6bb91f7d4904717e23d0849f359d35ccf78faaec52aba54b121e5cca34f",
+    "path": "editions/02/drafts/early/V008.blend"
+  },
+  "Edition02-Draft/V008.glb": {
+    "size": 20841320,
+    "sha256": "52cde5a812542f57df656d1dcf275c286ab23cb2712c3628720b7b84f10571d7",
+    "path": "editions/02/drafts/early/V008.glb"
+  },
+  "Range-II/A002-fire.png": {
+    "size": 1236804,
+    "sha256": "9d45bd7d12c67db23920d3bf903360d857f200cfa3ace1c9d482e1aeb00b9593",
+    "path": "editions/02/docs/range/A002-fire.png"
+  },
+  "Range-II/A002-reload.png": {
+    "size": 1269256,
+    "sha256": "d6a478d90e998deac1b340aa0b5e53d993853c317e1761352b1580a1295cb7df",
+    "path": "editions/02/docs/range/A002-reload.png"
+  },
+  "Range-II/A069-fire.png": {
+    "size": 1192878,
+    "sha256": "58f80d0b7d7da13ba46d0f43b7353426976a85ce2c151597f785c562a8a4213b",
+    "path": "editions/02/docs/range/A069-fire.png"
+  },
+  "Range-II/A097-fade.png": {
+    "size": 1135550,
+    "sha256": "4a581a386266562747643930bb119b6d18946b4d33dfbb6ddacce44c17846f19",
+    "path": "editions/02/docs/range/A097-fade.png"
+  },
+  "Range-II/A113-fire.png": {
+    "size": 1137856,
+    "sha256": "fc27b67025106c4944946c193a5fe95a46745f4fc19fd8057cddb676fd3ca239",
+    "path": "editions/02/docs/range/A113-fire.png"
+  },
+  "Range-II/A120-fire.png": {
+    "size": 1166302,
+    "sha256": "bebb103bc0010147f4adac0ca88d1b583b19aa109eb59625a5f6f354d38204ff",
+    "path": "editions/02/docs/range/A120-fire.png"
+  },
+  "Range-II/AK47-first.png": {
+    "size": 1226108,
+    "sha256": "f53767aee669f21eb7060303b579189c93c370b4a270e6f92dfa5f3fa17919b4",
+    "path": "editions/02/docs/range/AK47-first.png"
+  },
+  "Range-II/AK47-reload.png": {
+    "size": 1263435,
+    "sha256": "03cb519ca745fd9c6b31d8c05c2b31e0d4facd67d7b6606539ef977c36b1b8d3",
+    "path": "editions/02/docs/range/AK47-reload.png"
+  },
+  "Range-II/AK47-shoot.png": {
+    "size": 1237430,
+    "sha256": "c89c29270b28012f0d619a95e2ba9aa2accf3cb978ae900719fb72d235ac5a08",
+    "path": "editions/02/docs/range/AK47-shoot.png"
+  },
+  "Range-II/D011-bounce.png": {
+    "size": 1233396,
+    "sha256": "b2b39c6185f5d36871a947ca32ad7ecaaefbda380ea97bbe9b16187ae8c81de7",
+    "path": "editions/02/docs/range/D011-bounce.png"
+  },
+  "Range-II/D011-second.png": {
+    "size": 1222877,
+    "sha256": "3e5560bd8fbd1c68c42cd00b0c1cef1cc8f5039bbb0443d7adbd774f56252de8",
+    "path": "editions/02/docs/range/D011-second.png"
+  },
+  "Range-II/D019-fuse.png": {
+    "size": 1225856,
+    "sha256": "bd50f044796603c53f384572a30147d5b7ceaadb800b661d9ab963ef48034484",
+    "path": "editions/02/docs/range/D019-fuse.png"
+  },
+  "Ultimate-II/V001-mutants.png": {
+    "size": 2822387,
+    "sha256": "e87c47f4d8c5278305d004e6221c3f19d1f9284687a40d4f529ab9c1bfa767be",
+    "path": "editions/02/docs/mutants/V001.png"
+  },
+  "Ultimate-II/V001-powers.png": {
+    "size": 1875453,
+    "sha256": "c83429b4d48e0904e8268d699c4a5927b4435d418a8d3a72ff486e5eb6964825",
+    "path": "editions/02/docs/powers/V001.png"
+  },
+  "Ultimate-II/V004-mutants.png": {
+    "size": 2667116,
+    "sha256": "78c3ff489abc5dc1517ebbf0a40a4f6b9260595cb9b30e67ede9901527772b9e",
+    "path": "editions/02/docs/mutants/V004.png"
+  },
+  "Ultimate-II/V004-powers.png": {
+    "size": 1770807,
+    "sha256": "1249d9164979b7dd8c26dd00f08aacc04d2c4691fcf2d8831da7acaa40827b0f",
+    "path": "editions/02/docs/powers/V004.png"
+  },
+  "Ultimate-II/V005-mutants.png": {
+    "size": 2816721,
+    "sha256": "f859010f712d369376c5d8faf39d3d3e7a003148a455a4e03fe678fa011e7472",
+    "path": "editions/02/docs/mutants/V005.png"
+  },
+  "Ultimate-II/V005-powers.png": {
+    "size": 2122191,
+    "sha256": "29fd317ef61c40c8532057555f7eb45040d422298a4c3b6623d4f00e3cac85a5",
+    "path": "editions/02/docs/powers/V005.png"
+  },
+  "Ultimate-II/V006-mutants.png": {
+    "size": 2737721,
+    "sha256": "36609fd2f7a8a025c3a5f46669d1350121578947de36076b7156cc366a26c9a5",
+    "path": "editions/02/docs/mutants/V006.png"
+  },
+  "Ultimate-II/V006-powers.png": {
+    "size": 2170476,
+    "sha256": "75238cb03b898040cb7d31148b5b45601d150f1ef00df54bf822e3485d9e0c61",
+    "path": "editions/02/docs/powers/V006.png"
+  },
+  "Ultimate-II/V007-mutants.png": {
+    "size": 2625834,
+    "sha256": "021f5e5d3d6f4989f494e84f6c0c7e5c3b603c4704c783a9b8927b17789ddf9e",
+    "path": "editions/02/docs/mutants/V007.png"
+  },
+  "Ultimate-II/V007-powers.png": {
+    "size": 2114073,
+    "sha256": "3a9bf90dc5ba1caf1274e87b7d404a0640281c1c3e9b2be5b6d1036f12c8edc2",
+    "path": "editions/02/docs/powers/V007.png"
+  },
+  "Ultimate-II/V008-mutants.png": {
+    "size": 2961514,
+    "sha256": "20461ddbc6bc3254ac7a9734ca64e377e40f1f1ad6475885db62942c13fd5b92",
+    "path": "editions/02/docs/mutants/V008.png"
+  },
+  "Ultimate-II/V008-powers.png": {
+    "size": 1833207,
+    "sha256": "85248a4a92ea411cbb58109fc8dbf82e13d5a76c54c9f08a85198d3f53f1caf5",
+    "path": "editions/02/docs/powers/V008.png"
+  },
+  "blender_assets.cats.txt": {
+    "size": 783,
+    "sha256": "1fdd7ba0dd9b28af032453003919494e0d7f0ef51e6b6c9417afd62196741602",
+    "path": "complete/blender_assets.cats.txt"
+  }
+}

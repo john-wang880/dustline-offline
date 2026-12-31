@@ -1,0 +1,4 @@
+﻿请与含持械模型的 Godot 包配套。将本压缩包解压到原包同级目录。
+也可将 logic 和 trial 两个文件夹复制到原包 integration/godot 目录下。
+打开 Godot 编辑器，在项目中选择 trial/trial.tscn，然后按 F6。
+若已单独使用并修改 logic 文件夹，请先保留修改副本。详细说明见 trial/README.md。

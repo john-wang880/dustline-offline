@@ -1,0 +1,329 @@
+﻿id,name,slot,group,period,evidence,index_key,source,shape,finish,features,note
+A001,95式,主武器,步枪,2013,图鉴,311348,https://news.4399.com/gonglue/ssjj/wuqi/wq/311348.html,q95,graphite,carry,
+A002,AK47,主武器,步枪,2013,图鉴,311365,https://news.4399.com/gonglue/ssjj/wuqi/wq/311365.html,ak,wood,plain,
+A003,AK47-A,主武器,步枪,2013,图鉴,311366,https://news.4399.com/gonglue/ssjj/wuqi/wq/311366.html,ak,walnut,spike,
+A004,AK47-战魂,主武器,步枪,2013,图鉴,311368,https://news.4399.com/gonglue/ssjj/wuqi/wq/311368.html,ak,spirit,spike,
+A005,AN94,主武器,步枪,2013,图鉴,311369,https://news.4399.com/gonglue/ssjj/wuqi/wq/311369.html,an94,carbon,plain,
+A006,AR15,主武器,步枪,2013,图鉴,311370,https://news.4399.com/gonglue/ssjj/wuqi/wq/311370.html,ar15,graphite,carry,
+A007,AR15-S,主武器,步枪,2013,图鉴,311371,https://news.4399.com/gonglue/ssjj/wuqi/wq/311371.html,ar15,marine,can,
+A008,AUG,主武器,步枪,2013,图鉴,311372,https://news.4399.com/gonglue/ssjj/wuqi/wq/311372.html,aug,olive,integral,
+A009,AWM,主武器,狙击枪,2013,图鉴,311374,https://news.4399.com/gonglue/ssjj/wuqi/wq/311374.html,awm,olive,scope,
+A010,AWM-S,主武器,狙击枪,2013,图鉴,311375,https://news.4399.com/gonglue/ssjj/wuqi/wq/311375.html,awm,marine,can,
+A011,FAMAS,主武器,步枪,2013,图鉴,311376,https://news.4399.com/gonglue/ssjj/wuqi/wq/311376.html,famas,graphite,carry,
+A012,M4A1,主武器,步枪,2013,图鉴,311377,https://news.4399.com/gonglue/ssjj/wuqi/wq/311377.html,m4,carbon,carry,
+A013,M4A1-A,主武器,步枪,2013,图鉴,311378,https://news.4399.com/gonglue/ssjj/wuqi/wq/311378.html,m4,sand,carry,
+A014,M4A1-S,主武器,步枪,2013,图鉴,311379,https://news.4399.com/gonglue/ssjj/wuqi/wq/311379.html,m4,marine,can,
+A015,M249,主武器,机枪,2013,图鉴,311380,https://news.4399.com/gonglue/ssjj/wuqi/wq/311380.html,m249,olive,belt,
+A016,MP5,主武器,冲锋枪,2013,图鉴,311381,https://news.4399.com/gonglue/ssjj/wuqi/wq/311381.html,mp5,graphite,plain,
+A017,SCAR,主武器,步枪,2013,图鉴,311382,https://news.4399.com/gonglue/ssjj/wuqi/wq/311382.html,scar,sand,plain,
+A018,特种95式,主武器,步枪,2013,图鉴,311383,https://news.4399.com/gonglue/ssjj/wuqi/wq/311383.html,q95,marine,dot,
+A019,FAMAS-R,主武器,步枪,2013,图鉴,313942,https://news.4399.com/gonglue/ssjj/wuqi/wq/313942.html,famas,forest,rail,
+A020,RPK,主武器,机枪,2013,图鉴,313943,https://news.4399.com/gonglue/ssjj/wuqi/wq/313943.html,rpk,walnut,drum,
+A021,SCAR-S,主武器,步枪,2013,图鉴,313944,https://news.4399.com/gonglue/ssjj/wuqi/wq/313944.html,scar,marine,dot,
+A022,巴雷特M107,主武器,狙击枪,2013,图鉴,313948,https://news.4399.com/gonglue/ssjj/wuqi/wq/313948.html,barrett,carbon,brake,
+A023,加特林,主武器,机枪,2013,图鉴,313949,https://news.4399.com/gonglue/ssjj/wuqi/wq/313949.html,rotary,iron,six,
+A024,AK12,主武器,步枪,2013,图鉴,332664,https://news.4399.com/gonglue/ssjj/wuqi/wq/332664.html,ak12,carbon,rail,
+A025,RPK-S,主武器,机枪,2013,图鉴,332665,https://news.4399.com/gonglue/ssjj/wuqi/wq/332665.html,rpk,marine,drum,
+A026,雷明顿MSR,主武器,狙击枪,2013,图鉴,332669,https://news.4399.com/gonglue/ssjj/wuqi/wq/332669.html,msr,sand,scope,
+A027,SVD,主武器,狙击枪,2014,图鉴,344419,https://news.4399.com/gonglue/ssjj/wuqi/wq/344419.html,svd,walnut,scope,
+A028,黄金AWM,主武器,狙击枪,2014,图鉴,344427,https://news.4399.com/gonglue/ssjj/wuqi/wq/344427.html,awm,gold,scope,
+A029,黄金RPK,主武器,机枪,2014,图鉴,344432,https://news.4399.com/gonglue/ssjj/wuqi/wq/344432.html,rpk,gold,drum,
+A030,黄金巴雷特,主武器,狙击枪,2014,图鉴,344435,https://news.4399.com/gonglue/ssjj/wuqi/wq/344435.html,barrett,gold,brake,
+A031,黄金加特林,主武器,机枪,2014,图鉴,344437,https://news.4399.com/gonglue/ssjj/wuqi/wq/344437.html,rotary,gold,six,
+A032,白银M249,主武器,机枪,2014,图鉴,346610,https://news.4399.com/gonglue/ssjj/wuqi/wq/346610.html,m249,silver,belt,
+A033,AK47炎煌,主武器,步枪,2014,图鉴,348998,https://news.4399.com/gonglue/ssjj/wuqi/wq/348998.html,ak,ember,spike fin,
+A034,M4A1冰锋,主武器,步枪,2014,图鉴,349002,https://news.4399.com/gonglue/ssjj/wuqi/wq/349002.html,m4,ice,can fin,
+A035,白银AK47,主武器,步枪,2014,图鉴,349009,https://news.4399.com/gonglue/ssjj/wuqi/wq/349009.html,ak,silver,spike,
+A036,10式狙击,主武器,狙击枪,2014,图鉴,359174,https://news.4399.com/gonglue/ssjj/wuqi/wq/359174.html,q10,carbon,brake,
+A037,白银M4A1,主武器,步枪,2014,图鉴,359179,https://news.4399.com/gonglue/ssjj/wuqi/wq/359179.html,m4,silver,can,
+A038,纪念版AK47,主武器,步枪,2014,图鉴,367357,https://news.4399.com/gonglue/ssjj/wuqi/wq/367357.html,ak,trophy,spike,
+A039,白银RPK,主武器,机枪,2014,图鉴,371725,https://news.4399.com/gonglue/ssjj/wuqi/wq/371725.html,rpk,silver,drum,
+A040,双持蓝魔,主武器,冲锋枪,2014,图鉴,371726,https://news.4399.com/gonglue/ssjj/wuqi/wq/371726.html,uzi,cobalt,pair,
+A041,M3,主武器,霰弹枪,2014,图鉴,381572,https://news.4399.com/gonglue/ssjj/wuqi/wq/381572.html,m3,graphite,pump,
+A042,白银巴雷特,主武器,狙击枪,2014,图鉴,381574,https://news.4399.com/gonglue/ssjj/wuqi/wq/381574.html,barrett,silver,brake,
+A043,气锤,主武器,霰弹枪,2014,图鉴,381577,https://news.4399.com/gonglue/ssjj/wuqi/wq/381577.html,jack,olive,drum,
+A044,SCAR星痕,主武器,步枪,2014,图鉴,386290,https://news.4399.com/gonglue/ssjj/wuqi/wq/386290.html,scar,star,dot,
+A045,95式烈焰,主武器,步枪,2014,图鉴,390423,https://news.4399.com/gonglue/ssjj/wuqi/wq/390423.html,q95,flame,carry,
+A046,MG3炼狱,主武器,机枪,2014,图鉴,395652,https://news.4399.com/gonglue/ssjj/wuqi/wq/395652.html,mg3,cinder,belt,
+A047,Galil,主武器,步枪,2014,图鉴,399571,https://news.4399.com/gonglue/ssjj/wuqi/wq/399571.html,galil,graphite,wire,
+A048,幻影弩箭,主武器,弓弩,2014,图鉴,399573,https://news.4399.com/gonglue/ssjj/wuqi/wq/399573.html,cross,phantom,optical,
+A049,白银加特林,主武器,机枪,2014,图鉴,405328,https://news.4399.com/gonglue/ssjj/wuqi/wq/405328.html,rotary,silver,six,
+A050,AK47玫瑰,主武器,步枪,2014,图鉴,411123,https://news.4399.com/gonglue/ssjj/wuqi/wq/411123.html,ak,floral,spike,
+A051,AUGA3,主武器,步枪,2014,图鉴,411128,https://news.4399.com/gonglue/ssjj/wuqi/wq/411128.html,auga3,sand,rail,
+A052,特种LR4,主武器,狙击枪,2014,图鉴,411132,https://news.4399.com/gonglue/ssjj/wuqi/wq/411132.html,lr4,olive,scope,
+A053,M4A4镭射,主武器,步枪,2014,图鉴,423276,https://news.4399.com/gonglue/ssjj/wuqi/wq/423276.html,m4a4,beam,laser,
+A054,XM1014,主武器,霰弹枪,2014,图鉴,423279,https://news.4399.com/gonglue/ssjj/wuqi/wq/423279.html,xm,olive,tube,
+A055,黄金SCAR,主武器,步枪,2014,图鉴,423280,https://news.4399.com/gonglue/ssjj/wuqi/wq/423280.html,scar,gold,dot,
+A056,黄金弩箭,主武器,弓弩,2014,图鉴,423282,https://news.4399.com/gonglue/ssjj/wuqi/wq/423282.html,cross,gold,optical,
+A057,黄金气锤,主武器,霰弹枪,2014,图鉴,423283,https://news.4399.com/gonglue/ssjj/wuqi/wq/423283.html,jack,gold,drum,
+A058,黄金双持UZI,主武器,冲锋枪,2014,图鉴,423287,https://news.4399.com/gonglue/ssjj/wuqi/wq/423287.html,uzi,gold,pair,
+A059,10式红星,主武器,狙击枪,2014,图鉴,433677,https://news.4399.com/gonglue/ssjj/wuqi/wq/433677.html,q10,banner,brake,
+A060,56式步枪,主武器,步枪,2014,图鉴,433679,https://news.4399.com/gonglue/ssjj/wuqi/wq/433679.html,type56,wood,spike,
+A061,双持MAUL,主武器,霰弹枪,2014,图鉴,433683,https://news.4399.com/gonglue/ssjj/wuqi/wq/433683.html,maul,graphite,pair,
+A062,P90,主武器,冲锋枪,2014,图鉴,443776,https://news.4399.com/gonglue/ssjj/wuqi/wq/443776.html,p90,carbon,ring,
+A063,AN94鹰眼,主武器,步枪,2014,图鉴,443780,https://news.4399.com/gonglue/ssjj/wuqi/wq/443780.html,an94,falcon,scope,
+A064,AK47荣耀,主武器,步枪,2014,图鉴,449077,https://news.4399.com/gonglue/ssjj/wuqi/wq/449077.html,ak,glory,spike crest,
+A065,M4A1荣耀,主武器,步枪,2014,图鉴,449082,https://news.4399.com/gonglue/ssjj/wuqi/wq/449082.html,m4,glory,can crest,
+A066,M14EBR,主武器,步枪,2014,图鉴,456648,https://news.4399.com/gonglue/ssjj/wuqi/wq/456648.html,m14,graphite,rail,
+A067,汤姆逊冲锋,主武器,冲锋枪,2014,图鉴,456649,https://news.4399.com/gonglue/ssjj/wuqi/wq/456649.html,tommy,walnut,drum,
+A068,圣诞加特林,主武器,机枪,2014,图鉴,462413,https://news.4399.com/gonglue/ssjj/wuqi/wq/462413.html,rotary,festive,six,
+A069,雷霆之怒,主武器,机枪,2015,图鉴,477941,https://news.4399.com/gonglue/ssjj/wuqi/wq/477941.html,rpk,storm,drum fin core,
+A070,SG551,主武器,步枪,2015,图鉴,499718,https://news.4399.com/gonglue/ssjj/wuqi/wq/499718.html,sg551,olive,rail,
+A071,PP19地狱犬,主武器,冲锋枪,2015,图鉴,499728,https://news.4399.com/gonglue/ssjj/wuqi/wq/499728.html,pp19,hound,helix,
+A072,DSR-1,主武器,狙击枪,2015,图鉴,499735,https://news.4399.com/gonglue/ssjj/wuqi/wq/499735.html,dsr,graphite,scope,
+A073,Scout,主武器,狙击枪,2015,图鉴,508890,https://news.4399.com/gonglue/ssjj/wuqi/wq/508890.html,scout,olive,scope,
+A074,KAC收割者,主武器,机枪,2015,图鉴,508893,https://news.4399.com/gonglue/ssjj/wuqi/wq/508893.html,kac,sand,belt,
+A075,HK416爱丽丝,主武器,步枪,2015,图鉴,514408,https://news.4399.com/gonglue/ssjj/wuqi/wq/514408.html,hk416,wonder,dot,
+A076,FAL,主武器,步枪,2015,图鉴,519221,https://news.4399.com/gonglue/ssjj/wuqi/wq/519221.html,fal,olive,plain,
+A077,毁灭者,主武器,霰弹枪,2015,图鉴,519225,https://news.4399.com/gonglue/ssjj/wuqi/wq/519225.html,xm,blaze,salvo spike,
+A078,炎魔咆哮,主武器,狙击枪,2015,图鉴,530321,https://news.4399.com/gonglue/ssjj/wuqi/wq/530321.html,inferno,hell,brake fin,
+A079,XM8,主武器,步枪,2015,图鉴,539772,https://news.4399.com/gonglue/ssjj/wuqi/wq/539772.html,xm8,sand,integral,
+A080,M4A4军魂,主武器,步枪,2015,图鉴,539779,https://news.4399.com/gonglue/ssjj/wuqi/wq/539779.html,m4a4,spirit,dot,
+A081,SCAR七夕,主武器,步枪,2015,图鉴,544349,https://news.4399.com/gonglue/ssjj/wuqi/wq/544349.html,scar,lilac,dot,
+A082,黄金M14EBR,主武器,步枪,2015,图鉴,547368,https://news.4399.com/gonglue/ssjj/wuqi/wq/547368.html,m14,gold,rail,
+A083,M249狂蟒,主武器,机枪,2015,图鉴,550882,https://news.4399.com/gonglue/ssjj/wuqi/wq/550882.html,m249,python,belt,
+A084,终结者,主武器,步枪,2015,图鉴,554944,https://news.4399.com/gonglue/ssjj/wuqi/wq/554944.html,caseless,cobalt,reflex,
+A085,88式狙击,主武器,狙击枪,2015,图鉴,558783,https://news.4399.com/gonglue/ssjj/wuqi/wq/558783.html,q88,olive,scope,
+A086,猎魔双鱼,主武器,冲锋枪,2015,图鉴,558788,https://news.4399.com/gonglue/ssjj/wuqi/wq/558788.html,fmg,tide,pair,
+A087,黄金地狱犬,主武器,冲锋枪,2015,图鉴,562676,https://news.4399.com/gonglue/ssjj/wuqi/wq/562676.html,pp19,gold,helix,
+A088,OTS糖果,主武器,步枪,2015,图鉴,567488,https://news.4399.com/gonglue/ssjj/wuqi/wq/567488.html,ots,candy,can,
+A089,M1887,主武器,霰弹枪,2015,图鉴,567493,https://news.4399.com/gonglue/ssjj/wuqi/wq/567493.html,lever,walnut,loop,
+A090,UMP45,主武器,冲锋枪,2015,图鉴,576735,https://news.4399.com/gonglue/ssjj/wuqi/wq/576735.html,ump,charcoal,plain,
+A091,M200影袭,主武器,狙击枪,2015,图鉴,576739,https://news.4399.com/gonglue/ssjj/wuqi/wq/576739.html,m200,phantom,scope,
+A092,M4A1冥王星,主武器,步枪,2015,图鉴,576748,https://news.4399.com/gonglue/ssjj/wuqi/wq/576748.html,m4,pluto,can,
+A093,FN2K暴君,主武器,步枪,2015,图鉴,576755,https://news.4399.com/gonglue/ssjj/wuqi/wq/576755.html,fn2k,tyrant,under,
+A094,黄金95式,主武器,步枪,2015,图鉴,578239,https://news.4399.com/gonglue/ssjj/wuqi/wq/578239.html,q95,gold,carry,
+A095,G11门神,主武器,机枪,2015,图鉴,587816,https://news.4399.com/gonglue/ssjj/wuqi/wq/587816.html,g11,gate,feed,
+A096,AK47战损,主武器,步枪,2016,图鉴,592382,https://news.4399.com/gonglue/ssjj/wuqi/wq/592382.html,ak,worn,spike,
+A097,末日审判,主武器,霰弹枪,2016,图鉴,599829,https://news.4399.com/gonglue/ssjj/wuqi/wq/599829.html,judge,plasma,fin core,
+A098,白银SCAR,主武器,步枪,2016,图鉴,604559,https://news.4399.com/gonglue/ssjj/wuqi/wq/604559.html,scar,silver,dot,
+A099,白银95式,主武器,步枪,2016,图鉴,604570,https://news.4399.com/gonglue/ssjj/wuqi/wq/604570.html,q95,silver,carry,
+A100,斯特林火焰,主武器,冲锋枪,2016,图鉴,607141,https://news.4399.com/gonglue/ssjj/wuqi/wq/607141.html,sterling,flame,side,
+A101,黄金双鱼,主武器,冲锋枪,2016,图鉴,612941,https://news.4399.com/gonglue/ssjj/wuqi/wq/612941.html,fmg,gold,pair,
+A102,AK47战意,主武器,步枪,2016,图鉴,617037,https://news.4399.com/gonglue/ssjj/wuqi/wq/617037.html,ak,resolve,spike,
+A103,黄金收割者,主武器,机枪,2016,图鉴,621342,https://news.4399.com/gonglue/ssjj/wuqi/wq/621342.html,kac,gold,belt,
+A104,黄金鹰眼,主武器,步枪,2016,图鉴,624212,https://news.4399.com/gonglue/ssjj/wuqi/wq/624212.html,an94,gold,scope,
+A105,TAR21,主武器,步枪,2016,图鉴,626071,https://news.4399.com/gonglue/ssjj/wuqi/wq/626071.html,tavor,sand,dot,
+A106,LR4魔瞳,主武器,狙击枪,2016,图鉴,626074,https://news.4399.com/gonglue/ssjj/wuqi/wq/626074.html,lr4,pupil,scope fin,
+A107,AWM天狼星,主武器,狙击枪,2016,图鉴,630569,https://news.4399.com/gonglue/ssjj/wuqi/wq/630569.html,awm,sirius,scope fin,
+A108,AD16狂鲨,主武器,步枪,2016,图鉴,635211,https://news.4399.com/gonglue/ssjj/wuqi/wq/635211.html,ad16,shark,dot fin,
+A109,MP40,主武器,冲锋枪,2016,图鉴,635249,https://news.4399.com/gonglue/ssjj/wuqi/wq/635249.html,mp40,iron,wire,
+A110,寒霜,主武器,弓弩,2016,图鉴,641139,https://news.4399.com/gonglue/ssjj/wuqi/wq/641139.html,compound,ice,dual,
+A111,绿魂,主武器,步枪,2016,图鉴,646767,https://news.4399.com/gonglue/ssjj/wuqi/wq/646767.html,energy,jade,core,
+A112,脉动SCAR,主武器,步枪,2016,图鉴,646774,https://news.4399.com/gonglue/ssjj/wuqi/wq/646774.html,scar,aqua,dot,
+A113,魔龙骑士,主武器,步枪,2016,图鉴,646784,https://news.4399.com/gonglue/ssjj/wuqi/wq/646784.html,ak,drake,spike fin core,
+A114,M4A1战意,主武器,步枪,2016,图鉴,657362,https://news.4399.com/gonglue/ssjj/wuqi/wq/657362.html,m4,resolve,can,
+A115,MK路霸,主武器,机枪,2016,图鉴,657379,https://news.4399.com/gonglue/ssjj/wuqi/wq/657379.html,mk,road,belt,
+A116,03式,主武器,步枪,2016,图鉴,669523,https://news.4399.com/gonglue/ssjj/wuqi/wq/669523.html,q03,graphite,wire spike,
+A117,M96影刺,主武器,狙击枪,2016,图鉴,675113,https://news.4399.com/gonglue/ssjj/wuqi/wq/675113.html,m96,plasma,scope fin,
+A118,MP5风行者,主武器,冲锋枪,2016,图鉴,680444,https://news.4399.com/gonglue/ssjj/wuqi/wq/680444.html,mp5,gale,can fin,
+A119,M1887秘银,主武器,霰弹枪,2016,图鉴,681143,https://news.4399.com/gonglue/ssjj/wuqi/wq/681143.html,lever,moon,loop,
+A120,圣光骑士,主武器,步枪,2016,图鉴,690689,https://news.4399.com/gonglue/ssjj/wuqi/wq/690689.html,m4,halo,spike fin core,
+A121,暴怒者,主武器,霰弹枪,2016,图鉴,692004,https://news.4399.com/gonglue/ssjj/wuqi/wq/692004.html,rage,blaze,drum fin,
+A122,SSG08,主武器,狙击枪,2016,图鉴,692010,https://news.4399.com/gonglue/ssjj/wuqi/wq/692010.html,ssg,sand,scope,
+A123,巴雷特荣耀,主武器,狙击枪,2016,图鉴,700586,https://news.4399.com/gonglue/ssjj/wuqi/wq/700586.html,barrett,glory,brake crest,
+A124,暗月双鱼,主武器,冲锋枪,2016,图鉴,708819,https://news.4399.com/gonglue/ssjj/wuqi/wq/708819.html,fmg,eclipse,pair,
+A125,皓月神弓,主武器,弓弩,2016,图鉴,708845,https://news.4399.com/gonglue/ssjj/wuqi/wq/708845.html,compound,lunar,dual crest,
+A126,RPK暗星,主武器,机枪,2016,图鉴,713734,https://news.4399.com/gonglue/ssjj/wuqi/wq/713734.html,rpk,nova,drum,
+A127,黄金AK47,主武器,步枪,2014,补录,,https://news.4399.com/gonglue/ssjj/gonggao/344067.html,ak,gold,spike,早期也称黄金军刺AK
+A128,黄金M4A1,主武器,步枪,2014,补录,,https://news.4399.com/gonglue/ssjj/gonggao/344067.html,m4,gold,can,早期也称黄金M4
+A129,AK12悟空,主武器,步枪,2016,补录,,https://news.4399.com/gonglue/ssjj/xinwen/595752.html,ak12,sun,rail,猴年活动
+A130,M14EBR悟空,主武器,步枪,2016,补录,,https://news.4399.com/gonglue/ssjj/xinwen/617790.html,m14,sun,rail,猴年活动
+A131,AR15炫彩,主武器,步枪,2016,补录,,https://news.4399.com/gonglue/ssjj/xinwen/620322.html,ar15,prism,can,活动步枪
+A132,97式铁血,主武器,步枪,2016,补录,,https://news.4399.com/gonglue/ssjj/xinwen/665591.html,q97,banner,dot,八月版本
+A133,纪念版M4A1,主武器,步枪,2014,补录,,https://news.4399.com/gonglue/ssjj/yxgl/wq/671342.html,m4,trophy,can,2014 年季后赛已有奖励记录
+A134,黄金双持MAUL,主武器,霰弹枪,2016,补录,,https://news.4399.com/gonglue/ssjj/yxgl/wq/679877.html,maul,gold,pair,又称黄金MAUL
+A135,黄金终结者,主武器,步枪,2016,补录,,https://news.4399.com/gonglue/ssjj/wenda/702144.html,caseless,gold,reflex,黄金军火库
+A136,白银AWM,主武器,狙击枪,2016,补录,,https://news.4399.com/gonglue/ssjj/bbzq/708824.html,awm,silver,can,神器工厂月神礼盒
+A137,黄金MG3,主武器,机枪,2016,补录,,https://news.4399.com/gonglue/ssjj/gonggao/685764.html,mg3,gold,belt crest,十月黄金军火库限时上架
+A138,黄金汤姆逊,主武器,冲锋枪,2016,补录,,https://news.4399.com/gonglue/ssjj/gonggao/685764.html,tommy,gold,drum crest,十月黄金军火库限时上架
+A139,纪念版AWM,主武器,狙击枪,2014,补录,,https://news.4399.com/gonglue/ssjj/xinwen/388252.html,awm,trophy,scope league,2014 年季后赛与 2015 年季后赛奖励
+A140,纪念版95式,主武器,步枪,2015,补录,,https://news.4399.com/gonglue/ssjj/wuqi/wq/748197.html,q95,trophy,carry,第五赛季奖励，旧索引编号 G001
+A141,纪念版SCAR,主武器,步枪,2015,补录,,https://news.4399.com/gonglue/ssjj/wuqi/wq/748198.html,scar,trophy,dot,第五赛季奖励，旧索引编号 G002
+A142,纪念版巴雷特,主武器,狙击枪,2015,补录,,https://news.4399.com/gonglue/ssjj/wuqi/wq/748216.html,barrett,trophy,brake,第五赛季奖励，旧索引编号 G003
+B001,GLOCK,副武器,副武器,2013,图鉴,311384,https://news.4399.com/gonglue/ssjj/wuqi/fwq/311384.html,glock,graphite,plain,
+B002,USP,副武器,副武器,2013,图鉴,311385,https://news.4399.com/gonglue/ssjj/wuqi/fwq/311385.html,usp,carbon,can,
+B003,沙漠之鹰,副武器,副武器,2013,图鉴,311386,https://news.4399.com/gonglue/ssjj/wuqi/fwq/311386.html,deagle,nickel,plain,
+B004,DEAGLE-A,副武器,副武器,2013,图鉴,313933,https://news.4399.com/gonglue/ssjj/wuqi/fwq/313933.html,deagle,marine,plain,
+B005,M500,副武器,副武器,2013,图鉴,332659,https://news.4399.com/gonglue/ssjj/wuqi/fwq/332659.html,m500,nickel,plain,
+B006,黄金沙漠之鹰,副武器,副武器,2014,图鉴,344411,https://news.4399.com/gonglue/ssjj/wuqi/fwq/344411.html,deagle,gold,plain,
+B007,白银沙漠之鹰,副武器,副武器,2014,图鉴,348948,https://news.4399.com/gonglue/ssjj/wuqi/fwq/348948.html,deagle,silver,plain,
+B008,幻彩沙漠之鹰,副武器,副武器,2014,图鉴,348954,https://news.4399.com/gonglue/ssjj/wuqi/fwq/348954.html,deagle,prism,plain,
+B009,双持黄金沙鹰,副武器,副武器,2014,图鉴,366223,https://news.4399.com/gonglue/ssjj/wuqi/fwq/366223.html,deagle,gold,pair,
+B010,双持沙鹰,副武器,副武器,2014,图鉴,366232,https://news.4399.com/gonglue/ssjj/wuqi/fwq/366232.html,deagle,iron,pair,
+B011,纪念版沙鹰,副武器,副武器,2014,图鉴,367356,https://news.4399.com/gonglue/ssjj/wuqi/fwq/367356.html,deagle,trophy,plain,
+B012,柯尔特巨蟒,副武器,副武器,2014,图鉴,377468,https://news.4399.com/gonglue/ssjj/wuqi/fwq/377468.html,python,nickel,walnut,
+B013,黑白双煞,副武器,副武器,2014,图鉴,386288,https://news.4399.com/gonglue/ssjj/wuqi/fwq/386288.html,infinity,ivory,pair,
+B014,炎爆弹弓,副武器,副武器,2014,图鉴,390425,https://news.4399.com/gonglue/ssjj/wuqi/fwq/390425.html,sling,flame,ring,
+B015,黄金巨蟒,副武器,副武器,2014,图鉴,423269,https://news.4399.com/gonglue/ssjj/wuqi/fwq/423269.html,python,gold,walnut,
+B016,镭射沙鹰,副武器,副武器,2014,图鉴,438560,https://news.4399.com/gonglue/ssjj/wuqi/fwq/438560.html,deagle,beam,laser,
+B017,Beretta92,副武器,副武器,2014,图鉴,466769,https://news.4399.com/gonglue/ssjj/wuqi/fwq/466769.html,beretta,graphite,can,
+B018,92式,副武器,副武器,2015,图鉴,477933,https://news.4399.com/gonglue/ssjj/wuqi/fwq/477933.html,q92,graphite,plain,
+B019,如意火铳,副武器,副武器,2015,图鉴,483495,https://news.4399.com/gonglue/ssjj/wuqi/fwq/483495.html,flint,festive,floral,
+B020,黄金弹弓,副武器,副武器,2015,图鉴,519210,https://news.4399.com/gonglue/ssjj/wuqi/fwq/519210.html,sling,gold,ring,
+B021,撕裂者,副武器,副武器,2015,图鉴,519213,https://news.4399.com/gonglue/ssjj/wuqi/fwq/519213.html,ripper,cinder,salvo,
+B022,CZ75迅猛龙,副武器,副武器,2015,图鉴,539802,https://news.4399.com/gonglue/ssjj/wuqi/fwq/539802.html,cz75,raptor,auto,
+B023,M1911,副武器,副武器,2015,图鉴,550878,https://news.4399.com/gonglue/ssjj/wuqi/fwq/550878.html,colt,walnut,plain,
+B024,PX4风暴,副武器,副武器,2015,图鉴,558780,https://news.4399.com/gonglue/ssjj/wuqi/fwq/558780.html,px4,charcoal,plain,
+B025,黄金双煞,副武器,副武器,2015,图鉴,562667,https://news.4399.com/gonglue/ssjj/wuqi/fwq/562667.html,infinity,gold,pair,
+B026,荣耀沙鹰,副武器,副武器,2015,图鉴,567479,https://news.4399.com/gonglue/ssjj/wuqi/fwq/567479.html,deagle,glory,crest,
+B027,M500野火,副武器,副武器,2015,图鉴,576790,https://news.4399.com/gonglue/ssjj/wuqi/fwq/576790.html,m500,wildfire,plain,
+B028,雪球炮,副武器,副武器,2015,图鉴,581346,https://news.4399.com/gonglue/ssjj/wuqi/fwq/581346.html,snow,festive,bell,
+B029,USP海王星,副武器,副武器,2016,图鉴,592340,https://news.4399.com/gonglue/ssjj/wuqi/fwq/592340.html,usp,ocean,can,
+B030,SVI1911,副武器,副武器,2016,图鉴,621319,https://news.4399.com/gonglue/ssjj/wuqi/fwq/621319.html,svi,iron,dot,
+B031,毛瑟铁魂,副武器,副武器,2016,图鉴,626036,https://news.4399.com/gonglue/ssjj/wuqi/fwq/626036.html,mauser,spirit,stock,
+B032,脉动93R,副武器,副武器,2016,图鉴,626042,https://news.4399.com/gonglue/ssjj/wuqi/fwq/626042.html,m93,aqua,burst,
+B033,猎魔沙鹰,副武器,副武器,2016,图鉴,651645,https://news.4399.com/gonglue/ssjj/wuqi/fwq/651645.html,deagle,infernal,dot fin,
+B034,柯尔特1873,副武器,副武器,2016,图鉴,657382,https://news.4399.com/gonglue/ssjj/wuqi/fwq/657382.html,peacemaker,walnut,plain,
+B035,M1911木星,副武器,副武器,2016,图鉴,681152,https://news.4399.com/gonglue/ssjj/wuqi/fwq/681152.html,colt,orbit,plain,
+B036,蝰蛇,副武器,副武器,2016,图鉴,685477,https://news.4399.com/gonglue/ssjj/wuqi/fwq/685477.html,viper,venom,companion,
+B037,暗月双鹰,副武器,副武器,2016,图鉴,708815,https://news.4399.com/gonglue/ssjj/wuqi/fwq/708815.html,deagle,eclipse,pair,
+B038,铁管左轮,副武器,副武器,2016,图鉴,713732,https://news.4399.com/gonglue/ssjj/wuqi/fwq/713732.html,revolver,rust,short,
+B039,毛瑟M1932,副武器,副武器,2014,补录,,https://news.7k7k.com/content/20160119/768779.html,mauser,walnut,stock,早期版另见 2015 年 1 月历史列表
+C001,军用手斧,近战武器,近战武器,2013,图鉴,311387,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/311387.html,axe,olive,plain,
+C002,尼泊尔军刀,近战武器,近战武器,2013,图鉴,332661,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/332661.html,kukri,iron,plain,
+C003,黄金尼泊尔军刀,近战武器,近战武器,2014,图鉴,344414,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/344414.html,kukri,gold,plain,
+C004,丛林砍刀,近战武器,近战武器,2014,图鉴,359170,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/359170.html,machete,graphite,plain,
+C005,双持警棍,近战武器,近战武器,2014,图鉴,371720,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/371720.html,tonfa,carbon,pair,
+C006,白银尼泊尔军刀,近战武器,近战武器,2014,图鉴,390435,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/390435.html,kukri,silver,plain,
+C007,拳套,近战武器,近战武器,2014,图鉴,390436,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/390436.html,gloves,cinnabar,pair,
+C008,马来剑,近战武器,近战武器,2014,图鉴,399564,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/399564.html,kris,nickel,wave,
+C009,黄金军铲,近战武器,近战武器,2014,图鉴,423273,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/423273.html,shovel,gold,fold,
+C010,特种军铲,近战武器,近战武器,2014,图鉴,428665,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/428665.html,shovel,olive,fold,
+C011,黄金手斧,近战武器,近战武器,2014,图鉴,443766,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/443766.html,axe,gold,plain,
+C012,双持毒牙,近战武器,近战武器,2014,图鉴,456643,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/456643.html,fang,venom,pair,
+C013,新年球棒,近战武器,近战武器,2014,图鉴,466749,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/466749.html,bat,festive,plain,
+C014,激光剑,近战武器,近战武器,2014,图鉴,466762,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/466762.html,saber,beam,plain,
+C015,死神镰刀,近战武器,近战武器,2015,图鉴,489255,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/489255.html,scythe,reaper,crescent,
+C016,波斯弯刀,近战武器,近战武器,2015,图鉴,508883,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/508883.html,persian,sand,curve,
+C017,登山镐,近战武器,近战武器,2015,图鉴,525537,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/525537.html,pickaxe,cobalt,plain,
+C018,黄金毒牙,近战武器,近战武器,2015,图鉴,527478,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/527478.html,fang,gold,pair,
+C019,撬棍,近战武器,近战武器,2015,图鉴,530309,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/530309.html,crowbar,cinnabar,hook,
+C020,指虎,近战武器,近战武器,2015,图鉴,544345,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/544345.html,knuckle,brass,plain,
+C021,流星锤,近战武器,近战武器,2015,图鉴,550868,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/550868.html,flail,iron,chain,
+C022,三棱军刺,近战武器,近战武器,2015,图鉴,562687,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/562687.html,spike,carbon,plain,
+C023,荣耀尼泊尔,近战武器,近战武器,2015,图鉴,572062,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/572062.html,kukri,glory,crest,
+C024,战损砍刀,近战武器,近战武器,2015,图鉴,576761,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/576761.html,machete,worn,plain,
+C025,彩虹激光剑,近战武器,近战武器,2015,图鉴,576765,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/576765.html,saber,prism,rainbow,
+C026,圣诞鹿角,近战武器,近战武器,2015,图鉴,585307,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/585307.html,antlers,festive,pair,
+C027,狼牙棒,近战武器,近战武器,2016,图鉴,592344,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/592344.html,club,walnut,studs,
+C028,木剑,近战武器,近战武器,2016,图鉴,592384,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/592384.html,voxel,wood,plain,
+C029,钻石剑,近战武器,近战武器,2016,图鉴,609643,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/609643.html,voxel,diamond,plain,
+C030,脉动球棒,近战武器,近战武器,2016,图鉴,626051,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/626051.html,bat,aqua,plain,
+C031,铁甲钢拳,近战武器,近战武器,2016,图鉴,626061,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/626061.html,gauntlet,iron,pair,
+C032,鬼绞,近战武器,近战武器,2016,图鉴,630533,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/630533.html,saw,hazard,chain,
+C033,喵刃,近战武器,近战武器,2016,图鉴,635239,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/635239.html,paw,candy,pair,
+C034,板砖,近战武器,近战武器,2016,图鉴,646744,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/646744.html,brick,terra,plain,
+C035,夺命双镰,近战武器,近战武器,2016,图鉴,669525,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/669525.html,sickles,reaper,pair,
+C036,暗月双刺,近战武器,近战武器,2016,图鉴,708804,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/708804.html,fang,eclipse,pair,
+C037,酒吧凶器,近战武器,近战武器,2016,图鉴,713707,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/713707.html,bottle,jade,shard,
+C038,双截龙,近战武器,近战武器,2016,图鉴,713737,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/713737.html,nunchaku,ember,chain,
+C039,小刀,近战武器,近战武器,2016,补录,,https://news.4399.com/gonglue/ssjj/yxgl/wq/684526.html,knife,graphite,plain,初始武器，又称新手小刀或匕首
+C040,纪念版尼泊尔,近战武器,近战武器,2015,补录,,https://news.4399.com/gonglue/ssjj/xinwen/543565.html,kukri,trophy,league,第五赛季王者段位及 2016 年天梯联赛奖励
+D001,高爆手雷,投掷武器,投掷武器,2013,图鉴,311388,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/311388.html,frag,olive,plain,
+D002,闪光弹,投掷武器,投掷武器,2013,图鉴,311389,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/311389.html,flash,iron,vents,
+D003,手雷,投掷武器,投掷武器,2013,图鉴,311390,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/311390.html,ball,olive,plain,
+D004,变异手雷,投掷武器,投掷武器,2014,图鉴,348987,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/348987.html,mutant,acid,bio,
+D005,幻彩高爆手雷,投掷武器,投掷武器,2014,图鉴,348991,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/348991.html,frag,prism,plain,
+D006,糖果高爆,投掷武器,投掷武器,2014,图鉴,390437,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/390437.html,sweet,candy,ribbon,
+D007,白银高爆手雷,投掷武器,投掷武器,2014,图鉴,399568,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/399568.html,frag,silver,plain,
+D008,甜心高爆,投掷武器,投掷武器,2014,图鉴,411106,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/411106.html,heart,floral,crest,
+D009,黄金高爆,投掷武器,投掷武器,2014,图鉴,423274,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/423274.html,frag,gold,plain,
+D010,南瓜高爆,投掷武器,投掷武器,2014,图鉴,443771,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/443771.html,pumpkin,harvest,plain,
+D011,双响炮,投掷武器,投掷武器,2015,图鉴,483486,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/483486.html,cracker,festive,double,
+D012,愚人高爆,投掷武器,投掷武器,2015,图鉴,499688,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/499688.html,joker,lilac,spirit,
+D013,月饼高爆,投掷武器,投掷武器,2015,图鉴,554939,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/554939.html,cake,sand,round,
+D014,脉动高爆,投掷武器,投掷武器,2016,图鉴,635234,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/635234.html,soda,aqua,bottle,
+D015,巴西足球高爆,投掷武器,投掷武器,2016,图鉴,663038,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/663038.html,football,brazil,tiles,
+D016,冰霜手雷,投掷武器,投掷武器,2016,图鉴,681158,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/681158.html,frost,ice,fin,
+D017,荣耀高爆,投掷武器,投掷武器,2016,图鉴,704104,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/704104.html,frag,glory,crest,
+D018,暗月流星,投掷武器,投掷武器,2016,图鉴,708794,https://news.4399.com/gonglue/ssjj/wuqi/tzwq/708794.html,meteor,eclipse,fin,
+D019,悟空高爆,投掷武器,投掷武器,2016,补录,,https://news.4399.com/gonglue/ssjj/xinwen/623350.html,monkey,sun,crest,猴年活动
+E001,C4任务道具,模式装备,模式装备,早期,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/276061.html,case,olive,prop,早期爆破模式道具，封闭外壳
+E002,人类英雄拳刃,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/444575.html,claw,cobalt,pair,变异模式近战，描述性名称
+E003,人类英雄榴弹枪,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/402053.html,launcher,cobalt,wheel,变异模式远程英雄，2014 年更新称榴弹炮
+E004,人类英雄吸血利刃,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/444575.html,talon,reaper,pair,变异模式近战，描述性名称
+E005,人类英雄弩箭,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/444575.html,cross,lilac,hero,变异模式远程，描述性名称
+E006,幽灵探测仪,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/509515.html,scanner,jade,scan,幽灵变异
+E007,英雄剑,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/576969.html,hero,halo,long,团队英雄
+E008,AQM战术光束剑,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/656535.html,mechsword,beam,long,机甲流光与烈焰的固定武器
+E009,机甲火箭炮,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/656535.html,pod,road,quad,机甲惊雷的固定武器
+E010,机甲激光炮,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/678250.html,cannon,blaze,coil,机甲烈焰的固定武器
+E011,暴君榴弹炮,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/bbzq/646731.html,pod,acid,tyrant,变异狂潮
+E012,侦测装置,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/bbzq/646731.html,scanner,blaze,heat,变异狂潮热能视野
+E013,弹药包,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/jj/576700.html,kit,olive,ammo,团队英雄补给
+E014,医疗包,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/jj/576700.html,kit,cinnabar,medic,团队英雄补给
+E015,疾速,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/jj/576700.html,bonus,aqua,sprint,团队英雄拾取标志
+E016,头部放大器,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/jj/576700.html,bonus,lilac,magnify,团队英雄拾取标志
+E017,小鸡快跑 · 鸡蛋,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/703671.html,egg,aqua,pickup,模式内拾取物
+E018,铁甲体 · 能量护盾,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/bbzq/617009.html,shield,beam,field,变异模式技能的静态展示
+E019,小鸡快跑 · 跟随鸡,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/703671.html,chick,aqua,companion,收集后随身出现的小鸡模型
+E020,变异病毒补给品,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/341459.html,ward,jade,shield,死神降临，提供防护罩
+E021,武器补给品,模式装备,模式装备,2014,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/402053.html,fielddrop,forest,supply,变异战和死神降临的补给
+E022,刀锋战士武器箱,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/586303.html,meleecrate,glory,crossed,刀锋战士开局拾取物
+E023,弹药箱,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wq/650716.html,fieldtin,olive,reserve,模式内的弹药补给，按评测中提及的名称另作展示
+E024,充能电池,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/656535.html,recharge,beam,single,机甲流光与惊雷的动力来源，作为设定道具单列
+E025,充能电池Ⅱ,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/678250.html,recharge,ember,twin,机甲烈焰的动力来源，作为设定道具单列
+E026,死亡射线,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/492350.html,nova_lens,nova,strand,终极变异 2.0 中可切换的远程武器，晶体与光束为原创静态示意
+E027,能量外壳,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/492350.html,aegis,plasma,cage,终极时刻的防护效果，独立展示外层晶格及内核
+E028,能源装置,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/bbzq/587746.html,station,gale,mode,泰坦实验室中可激活的任务装置，按场内道具单列
+E029,超魅影手里剑,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/584345.html,shuriken,phantom,disc,丧尸围城的敌方投掷物，飞刃按静态道具设计
+E030,超魅影近战刀,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/661865_3.html,rogueblade,phantom,blade,由攻略对近战动作的描述命名，刀型与配饰为独立设计
+E031,变异炸弹,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/dt/564742.html,rift,hell,field,凯勒贝洛斯的技能，将危险圈与悬浮能量体一同展示
+E032,技能学习箱,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/551195.html,ability,beam,console,限量测试公告提及的城门补给设施
+E033,安泰奥斯重炮,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/593229.html,quadriga,gate,heavy,泰坦实验室的首领装备，与变异狂潮的暴君榴弹炮分别收录
+E034,咆哮体加特林,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/691019.html,rotary,rust,brute,异变加特林与咆哮体的武器合并展示，外部护板为独立设计
+E035,辐射炸弹,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/wf/691019.html,spore,venom,sphere,辐射工程师的绿色远程攻击，采用结晶球体表示
+E036,变异特种兵AK47,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/dt/621577_2.html,ak,rust,corrupted,绝命突袭中的敌方持枪状态，原型另见 A002
+E037,变异狙击手用枪,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/dt/621577_2.html,sentry,venom,corrupted,仅能确认使用狙击枪，具体型号待考，采用独立轮廓
+E038,天煞真空刃,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/dt/621577_2.html,crescent,pupil,triple,天煞的三道剑刃波动，静态效果展示
+E039,虚空装置,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/dt/621577_3.html,voidorb,eclipse,shield,绝命突袭中的首领防护装置，俗称防护球
+E040,牛魔王流星锤,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/dt/713925.html,taurus,tyrant,chain,地下墓穴关卡中的敌方锤具，常规流星锤另见 C021
+E041,音爆弹,模式装备,模式装备,2016,旁证,,https://news.4399.com/gonglue/ssjj/yxgl/dt/621577_3.html,sonic,lunar,wave,绝命突袭中带白光的投射物，环带为静态示意
+E042,弹药补给箱,模式装备,模式装备,2015,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/551195.html,fieldlocker,road,rack,城门处的固定补给箱，和可拾取的弹药箱分开收录
+F001,C4工具钳,随身道具,随身道具,2013,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/303705.html,pliers,hazard,tool,又称埋包或拆包钳
+F002,手雷包,随身道具,随身道具,2013,旁证,,https://news.4399.com/gonglue/ssjj/xinwen/303705.html,pouch,olive,gear,投掷装备
+F003,防弹头盔,随身道具,随身道具,2013,旁证,,https://news.7k7k.com/content/20160119/768747.html,helmet,olive,gear,防具
+F004,防弹背心,随身道具,随身道具,2013,旁证,,https://news.7k7k.com/content/20160119/768751.html,vest,sand,gear,防具
+F005,步枪弹匣,随身道具,随身道具,2013,旁证,,https://news.7k7k.com/content/20160119/768755.html,rim,graphite,rifle,外观道具
+F006,冲锋枪弹匣,随身道具,随身道具,2016,旁证,,https://news.7k7k.com/content/20160119/768753.html,rim,cobalt,smg,外观道具
+F007,机枪弹匣,随身道具,随身道具,2013,旁证,,https://news.7k7k.com/content/20160119/768742.html,rim,olive,box,外观道具
+F008,狙击枪弹匣,随身道具,随身道具,2016,旁证,,https://news.7k7k.com/content/20160119/768740.html,rim,sand,sniper,外观道具
+F009,手枪弹匣,随身道具,随身道具,2016,旁证,,https://news.7k7k.com/content/20160119/768735.html,rim,nickel,pistol,外观道具
+F010,变异弹匣,随身道具,随身道具,2014,旁证,,https://news.7k7k.com/content/20160119/768731.html,rim,acid,drum,外观道具
+F011,霰弹枪弹匣,随身道具,随身道具,2016,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/617951.html,rim,cinder,shot,外观道具
+F012,探测仪电池,随身道具,随身道具,2015,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/509895.html,cell,jade,power,幽灵变异
+F013,皓月之翼,随身道具,随身道具,2016,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/708838.html,wings,lunar,pair,神器工厂背部挂件
+F014,变异血清,随身道具,随身道具,2013,旁证,,https://news.4399.com/gonglue/ssjj/wenda/505679.html,cell,acid,serum,随身道具
+F015,熊猫玩偶,随身道具,随身道具,2014,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/433672.html,charm,ivory,panda,装饰挂件
+F016,火鸡,随身道具,随身道具,2014,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/456617.html,charm,harvest,turkey,装饰挂件
+F017,呆呆羊,随身道具,随身道具,2015,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/483430.html,charm,moon,sheep,装饰挂件
+F018,糖果战旗,随身道具,随身道具,2015,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/519168.html,flag,candy,ribbon,装饰挂件
+F019,火箭鸡,随身道具,随身道具,2016,旁证,,https://news.4399.com/gonglue/ssjj/wuqi/dj/663056.html,charm,festive,rocket,装饰挂件
+H001,夺命双镰 · 组合,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/669525.html,sickles,reaper,joined,C035 的另一种展示状态，不重复计入
+H002,M96影刺 · 满蓄,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/675113.html,m96,plasma,scope fin charged,A117 的另一种展示状态，不重复计入
+H003,末日审判 · 觉醒,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/599829.html,judge,plasma,fin core awakened,A097 的另一种展示状态，不重复计入
+H004,夺命双镰 · Ⅰ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/669525.html,sickles,reaper,pair stage1,C035 的潜能展示 · 小试身手，静态效果独立设计
+H005,夺命双镰 · Ⅱ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/669525.html,sickles,reaper,pair stage2,C035 的潜能展示 · 初露锋芒，静态效果独立设计
+H006,夺命双镰 · Ⅲ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/669525.html,sickles,reaper,pair stage3,C035 的潜能展示 · 久经沙场，静态效果独立设计
+H007,夺命双镰 · 组合 Ⅰ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/669525.html,sickles,reaper,joined stage1,H001 的潜能展示 · 小试身手，静态效果独立设计
+H008,夺命双镰 · 组合 Ⅱ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/669525.html,sickles,reaper,joined stage2,H001 的潜能展示 · 初露锋芒，静态效果独立设计
+H009,夺命双镰 · 组合 Ⅲ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/669525.html,sickles,reaper,joined stage3,H001 的潜能展示 · 久经沙场，静态效果独立设计
+H010,M96影刺 · Ⅰ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/675113.html,m96,plasma,scope fin stage1,A117 的潜能展示 · 小试身手，静态效果独立设计
+H011,M96影刺 · Ⅱ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/675113.html,m96,plasma,scope fin stage2,A117 的潜能展示 · 初露锋芒，静态效果独立设计
+H012,M96影刺 · Ⅲ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/675113.html,m96,plasma,scope fin stage3,A117 的潜能展示 · 久经沙场，静态效果独立设计
+H013,M96影刺 · 满蓄 Ⅰ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/675113.html,m96,plasma,scope fin charged stage1,H002 的潜能展示 · 小试身手，静态效果独立设计
+H014,M96影刺 · 满蓄 Ⅱ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/675113.html,m96,plasma,scope fin charged stage2,H002 的潜能展示 · 初露锋芒，静态效果独立设计
+H015,M96影刺 · 满蓄 Ⅲ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/675113.html,m96,plasma,scope fin charged stage3,H002 的潜能展示 · 久经沙场，静态效果独立设计
+H016,MP5风行者 · Ⅰ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/680444.html,mp5,gale,can fin stage1,A118 的潜能展示 · 小试身手，静态效果独立设计
+H017,MP5风行者 · Ⅱ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/680444.html,mp5,gale,can fin stage2,A118 的潜能展示 · 初露锋芒，静态效果独立设计
+H018,MP5风行者 · Ⅲ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/680444.html,mp5,gale,can fin stage3,A118 的潜能展示 · 久经沙场，静态效果独立设计
+H019,蝰蛇 · Ⅰ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/685477.html,viper,venom,companion stage1,B036 的潜能展示 · 小试身手，静态效果独立设计
+H020,蝰蛇 · Ⅱ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/685477.html,viper,venom,companion stage2,B036 的潜能展示 · 初露锋芒，静态效果独立设计
+H021,蝰蛇 · Ⅲ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/fwq/685477.html,viper,venom,companion stage3,B036 的潜能展示 · 久经沙场，静态效果独立设计
+H022,暴怒者 · Ⅰ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/692004.html,rage,blaze,drum fin stage1,A121 的潜能展示 · 小试身手，静态效果独立设计
+H023,暴怒者 · Ⅱ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/692004.html,rage,blaze,drum fin stage2,A121 的潜能展示 · 初露锋芒，静态效果独立设计
+H024,暴怒者 · Ⅲ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/wq/692004.html,rage,blaze,drum fin stage3,A121 的潜能展示 · 久经沙场，静态效果独立设计
+H025,双截龙 · Ⅰ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/713737.html,nunchaku,ember,chain stage1,C038 的潜能展示 · 小试身手，静态效果独立设计
+H026,双截龙 · Ⅱ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/713737.html,nunchaku,ember,chain stage2,C038 的潜能展示 · 初露锋芒，静态效果独立设计
+H027,双截龙 · Ⅲ,附加形态,附加形态,2016,形态,,https://news.4399.com/gonglue/ssjj/wuqi/jzwq/713737.html,nunchaku,ember,chain stage3,C038 的潜能展示 · 久经沙场，静态效果独立设计

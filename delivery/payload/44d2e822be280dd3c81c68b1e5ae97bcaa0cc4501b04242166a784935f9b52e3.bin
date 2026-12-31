@@ -1,0 +1,3 @@
+﻿打开 docs/mutation.md 查看帧号和操作方法。技能总览在 docs/Archive16-Skills.jpg。
+
+使用 Blender 4.3 或更新版本。时间线为 24 帧每秒。按编号查找 catalog/segments.csv，按空格播放。GLB 文件含完整 Preview 和分段动画。历史名称供查阅，模型和动作独立制作。

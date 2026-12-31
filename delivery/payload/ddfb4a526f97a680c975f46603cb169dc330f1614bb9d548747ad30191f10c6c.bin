@@ -1,0 +1,3 @@
+﻿248 个持械演示。打开 equipped 中的 .blend 或导入 playback 内的动画 GLB。相机 01 查看全身，02 查看近景，04 查看主观视角。投掷另有 06 相机。动作是比例与时序示意，试算参数见 catalog/gameplay.csv。
+
+使用 Blender 4.3 或更新版本。时间线为 24 帧每秒。按编号查找 catalog/segments.csv，按空格播放。GLB 文件含完整 Preview 和分段动画。历史名称供查阅，模型和动作独立制作。

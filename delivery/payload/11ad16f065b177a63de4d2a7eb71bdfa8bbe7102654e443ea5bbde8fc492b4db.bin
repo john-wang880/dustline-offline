@@ -1,0 +1,4 @@
+﻿规则脚本可直接复制到 Godot 4.7.2 项目中。见 logic/README.md。
+在本目录运行以下命令即可验证本地安装，无需 GLB。
+godot --headless --path . --script res://logic/example.gd
+这个小包只提供数值、逻辑与自检示例。要看人物和武器动作请使用模型包。

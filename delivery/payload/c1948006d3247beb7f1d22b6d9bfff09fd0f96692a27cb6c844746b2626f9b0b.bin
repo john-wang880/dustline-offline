@@ -1,0 +1,165 @@
+{
+  "id": "A093",
+  "name": "FN2K暴君",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/wq/576755.html",
+  "static": {
+    "meshes": 17,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 15080,
+    "triangles": 28232,
+    "work": "曜石 · 金蜂巢"
+  },
+  "fx": {
+    "meshes": 17,
+    "moving": 2,
+    "effects": 5,
+    "vertices": 15080,
+    "triangles": 28232,
+    "work": "曜石 · 金蜂巢"
+  },
+  "held": {
+    "id": "A093",
+    "operator": "P031",
+    "name": "FN2K暴君",
+    "actor": "长夏",
+    "frames": 159,
+    "preview": 29,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 19,
+        "seconds": 0.75
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 20,
+        "end": 35,
+        "seconds": 0.625
+      },
+      {
+        "key": "shoot",
+        "title": "射击",
+        "start": 36,
+        "end": 55,
+        "seconds": 0.79
+      },
+      {
+        "key": "alt",
+        "title": "下挂霰弹",
+        "start": 56,
+        "end": 82,
+        "seconds": 1.08
+      },
+      {
+        "key": "reload",
+        "title": "整匣换弹",
+        "start": 83,
+        "end": 142,
+        "seconds": 2.44
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 143,
+        "end": 159,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 17,
+    "vertices": 30943,
+    "seconds": 3.47,
+    "translation_error": 5.748e-06,
+    "axis_error": 1.6551e-05,
+    "prop_error": 7.598e-06,
+    "arm_step": 18.885,
+    "wrist_step": 0.070315,
+    "edition_meshes": 22,
+    "edition_motion": 7,
+    "clips": 7,
+    "nodes": 97,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 318,
+    "error": 4.2173486998408657e-07
+  },
+  "foreglb": {
+    "id": "A093",
+    "name": "FN2K暴君",
+    "rig": "P031",
+    "frames": 159,
+    "takes": 6,
+    "joints": 55,
+    "meshes": 26,
+    "triangles": 55996,
+    "camera_frames": 318,
+    "camera_error": "4.9952456e-07",
+    "pose_delta": 0,
+    "path": "foreglb/A093.glb",
+    "bytes": 5190272,
+    "sha256": "302184934f50bc92ae71bb621a284018fa1d94bab05547a5d14c95a82283db22",
+    "source_bytes": 8147292,
+    "source_sha256": "50b3e8018ab341b2e306df59c1a700900005a9930bf465d805d2d730b2007a53"
+  },
+  "files": {
+    "studio": {
+      "path": "studio/A093.blend",
+      "bytes": 1027665,
+      "sha256": "c7b0ee44d1b318fa19bba4857ffee25ff9258b7df8b6d9ce60acfa67a8cf4576"
+    },
+    "glb": {
+      "path": "glb/A093.glb",
+      "bytes": 2920132,
+      "sha256": "376b5c50658f224a5a1462a82abd06d88d9c4991dc21288af9aa625b01660872"
+    },
+    "stills": {
+      "path": "stills/A093.png",
+      "bytes": 2082179,
+      "sha256": "49162bd5ff361a152ab11f784f4e15a7be59d535b47b7de60be022c6fec83974"
+    },
+    "action": {
+      "path": "action/A093.blend",
+      "bytes": 1077823,
+      "sha256": "d8bd2c6a6667483ac010541bc7fbd8fa65e223c52073fb771ab4286bd41e7ba7"
+    },
+    "actionglb": {
+      "path": "actionglb/A093.glb",
+      "bytes": 3122552,
+      "sha256": "419488285ab995dc94fd5f27c97a8d73562ce17eacd8d9a6ac0bb296176f31e9"
+    },
+    "effects": {
+      "path": "effects/A093.png",
+      "bytes": 1618028,
+      "sha256": "d1908aff97e476263cb2f2b070c574181b2c4045e44ade1869f084e5d1090698"
+    },
+    "equipped": {
+      "path": "equipped/A093.blend",
+      "bytes": 2381595,
+      "sha256": "068066c4c9d05f134da9efd5489c09b2d38547eaf33f04d674f794449808dbf8"
+    },
+    "playback": {
+      "path": "playback/A093.glb",
+      "bytes": 8147292,
+      "sha256": "50b3e8018ab341b2e306df59c1a700900005a9930bf465d805d2d730b2007a53"
+    },
+    "foreground": {
+      "path": "foreground/A093.blend",
+      "bytes": 2366656,
+      "sha256": "06622bd2f6e49db2256ff60ccf01978bf44a75d8c9af65d0ba1d183d38cb1f09"
+    },
+    "foreglb": {
+      "path": "foreglb/A093.glb",
+      "bytes": 5190272,
+      "sha256": "302184934f50bc92ae71bb621a284018fa1d94bab05547a5d14c95a82283db22"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+﻿道具编号,名称,类别,角色编号,本版代号,角色资料词,动作顺序,总帧数,预览秒,片段数,Blender工程,动画GLB
+A002,AK47,步枪,P001,砾岩,比伯,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,editions/02/arms/equipped/A002.blend,editions/02/arms/playback/A002.glb
+A009,AWM,狙击枪,P006,高隼,泰勒,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,editions/02/arms/equipped/A009.blend,editions/02/arms/playback/A009.glb
+A012,M4A1,步枪,P002,沉潮,盖兹,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,editions/02/arms/equipped/A012.blend,editions/02/arms/playback/A012.glb
+A093,FN2K暴君,步枪,P031,长夏,云力,切出 / 持握 / 射击 / 下挂霰弹 / 整匣换弹 / 复位,159,6.625,6,editions/02/arms/equipped/A093.blend,editions/02/arms/playback/A093.glb
+C035,夺命双镰,近战武器,P018,藤花,秦月,切出 / 持握 / 连击 / 组合与拆分 / 重击／烈风 / 复位,159,6.625,6,editions/02/arms/equipped/C035.blend,editions/02/arms/playback/C035.glb

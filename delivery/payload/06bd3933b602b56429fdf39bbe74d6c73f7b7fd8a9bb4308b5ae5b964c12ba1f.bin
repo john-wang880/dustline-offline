@@ -1,0 +1,3 @@
+﻿用 Godot 4.7.2 导入 integration/godot/project.godot 后按 F5。
+单击进入，WASD 移动，左键主攻击，右键副动作，R 换弹。按 Tab 选择武器和目标，Esc 释放指针。
+详细按键见 integration/godot/range/README.md。可以另外选中 studio.tscn 按 F6 打开完整模型库。

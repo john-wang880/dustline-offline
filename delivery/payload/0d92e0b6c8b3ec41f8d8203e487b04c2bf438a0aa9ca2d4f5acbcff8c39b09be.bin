@@ -1,0 +1,36 @@
+# 年表口径
+
+范围为初代网页游戏截至 2016 年 12 月 31 日的武器和部分有独立外形的附属装备。按可识别的装备名分项。双持为一套，不同命名的限定款分别记。组合、拆分或蓄力形态作为同一件武器的附加展示。按历史名称检索即可找到对应原创道具。
+
+- A 至 D 对应主、副、近战与投掷。index.csv 记录四个对比列表内的 220 项。armory.csv 的“图鉴”行与其按图鉴编号逐一对应。“补录”行依据当年新闻、评测和活动说明加入。
+- E 为特定模式装备及补给。F 为装备、弹匣与挂件。两类单列，不计入常规武器数。E017 与 E019 分别对应[小鸡快跑](https://news.4399.com/gonglue/ssjj/yxgl/wf/703671.html)的拾取物和随行小鸡，E018 是[变异战](https://news.4399.com/gonglue/ssjj/bbzq/617009.html)护盾技能的静态表现。英雄武器的具体叫法参考[人类英雄条目](https://bkso.baidu.com/item/人类英雄/63057766)及[早期模式记录](https://news.4399.com/gonglue/ssjj/yxgl/wf/650682.html)，部分名称为方便检索所作的描述。
+- G 为资料页仍可找到、上线时间证据不足的联赛款，单独保存。2017 年 1 月才开放的[幽灵双子](https://news.4399.com/gonglue/ssjj/wenda/719078.html)不计入。
+- H 为形态展示，组合的双镰对应 C035，满蓄的 M96 对应 A117，[觉醒状态](https://news.4399.com/gonglue/ssjj/xinwen/602055.html)的末日审判对应 A097。这些状态与原条目共用图鉴入口，不重复计入武器总数。
+- period 为历史资料的时期标签。对比页以同批记录、邻近的有日期公告和旧索引作归档参考。期别不代表精确首发日期。个别图鉴的图片后来更换过，图片路径日期不能独立确定首发。毛瑟 M1932 可在[早期目录转录](https://m.51yue.net/thread/20150108/3991485.html)与 7k7k 交叉查到。小刀为初始装备，归到有独立评测的资料年。
+- shape、finish、features 用于重建原创网格、材质与外观配件，属于设计参数。图鉴中的武器名称、款式和类别供考据。双鱼按正文所述双持冲锋枪分类，复合弓与弩单列。保留早期资料中“AK47-战魂”等拼写。
+- 公开目录不完整，现有比对不能证明从未遗漏过任何短期活动、内测或模式限定物品。没有纳入人物、地图、喷漆图标、票券和数值效果。
+
+## 核对资料节选
+
+[2013 年步枪目录](https://news.4399.com/gonglue/ssjj/xinwen/328262.html) · [2013 年 12 月维护](https://news.4399.com/gonglue/ssjj/gonggao/332198.html) · [首批黄金系列](https://news.4399.com/gonglue/ssjj/gonggao/344067.html) · [第二批黄金系列](https://news.4399.com/gonglue/ssjj/xinwen/428297.html) · [挑战模式奖励](https://news.4399.com/gonglue/ssjj/bbzq/576718.html) · [2016 年 10 月 AK 系列](https://news.4399.com/gonglue/ssjj/yxgl/wq/684031.html) · [三周年 M4 系列](https://news.4399.com/gonglue/ssjj/bbzq/698282.html) · [神器工厂](https://news.4399.com/gonglue/ssjj/bbzq/708824.html) · [年末挑战奖励回顾](https://news.4399.com/gonglue/ssjj/xinwen/716634.html)
+
+## 同一件武器的不同外观
+
+H004 至 H027 分别记录下列 6 款的三级潜能。部分资料只说明解锁效果的种类和可见范围，无法确定每级的几何差异。本库用可独立隐藏的静态网格呈现色带、辉光和徽记。Ⅰ、Ⅱ、Ⅲ 表示展示阶段，形态不会增加常规武器计数。
+
+| 父项 | 分册中的展示编号 | 对照记录 |
+| --- | --- | --- |
+| C035 夺命双镰 | H004–H006 分体，H007–H009 组合 | [形态与阶段](https://news.4399.com/gonglue/ssjj/yxgl/wq/669697.html) · [符文效果](https://news.4399.com/gonglue/ssjj/yxgl/wq/701243.html) |
+| A117 M96影刺 | H010–H012 默认，H013–H015 满蓄 | [潜能与蓄力](https://news.4399.com/gonglue/ssjj/yxgl/wq/675996.html) · [阶段记录](https://news.4399.com/gonglue/ssjj/yxgl/wq/675668.html) |
+| A118 MP5风行者 | H016–H018 | [外观特性](https://news.4399.com/gonglue/ssjj/yxgl/wq/681027.html) |
+| B036 蝰蛇 | H019–H021 枪与配刃 | [三阶段说明](https://news.4399.com/gonglue/ssjj/yxgl/wq/688389.html) |
+| A121 暴怒者 | H022–H024 | [火光、徽章与焰纹](https://news.4399.com/gonglue/ssjj/yxgl/wq/696138.html) |
+| C038 双截龙 | H025–H027 | [12 月 29 日介绍](https://news.4399.com/gonglue/ssjj/xinwen/714402.html) · [次年 1 月的阶段说明](https://news.4399.com/gonglue/ssjj/wenda/715887.html) |
+
+双截龙的最后一级改变了其他玩家所见的效果。H027 的外环是为静态展示增加的可见性提示。M96 的三套纹饰细节为本项目自行设定。
+
+## 对比表没有列出的限时黄金款
+
+[10 月 17 日公告](https://news.4399.com/gonglue/ssjj/gonggao/685764.html)列出同批限时上架的黄金终结者、黄金 MG3、黄金地狱犬、黄金汤姆逊与黄金 95 式。A137 和 A138 据此补入，前者还有[后补图鉴页](https://news.4399.com/gonglue/ssjj/wuqi/wq/756311.html)，后者可与 [10 月底的评测](https://m.juxia.com/news/2016-10-31/222337.html)交叉核对。
+
+年末的 RPK 暗星、铁管左轮和酒吧凶器由 [12 月 27 日公告](https://news.4399.com/gonglue/ssjj/bbzq/713724.html)直接确认。毛瑟 M1932 还出现在 [2015 年 10 月 31 日的礼包公告](https://news.4399.com/gonglue/ssjj/huodong/568267.html)中。

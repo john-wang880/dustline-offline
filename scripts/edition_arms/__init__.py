@@ -17,7 +17,9 @@ DESIGNS={'A069':'storm','A113':'drake','A034':'ice','A120':'halo','A097':'rift',
          'C002':'monsoon','B036':'viper','A117':'equinox','A125':'selene','A086':'shoal',
          'C021':'pendulum','C025':'prism','A091':'mirage','D016':'winter','D002':'beacon',
          'B010':'estuary','A040':'glacier','A061':'hound','A001':'bamboo','A051':'dune',
-         'A015':'canvas','A089':'cedar','A083':'malachite','B038':'brindle','C038':'comet'}
+         'A015':'canvas','A089':'cedar','A083':'malachite','B038':'brindle'}
+# C038 is reserved for comet.py. Keep its lens data but exclude this
+# unfinished study from the default batch until its module exists.
 
 def draft(uid,animated,attached=False):
     module=import_module('.'+DESIGNS[uid],__name__)

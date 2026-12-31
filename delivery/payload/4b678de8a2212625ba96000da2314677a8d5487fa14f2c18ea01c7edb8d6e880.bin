@@ -1,0 +1,2 @@
+﻿在编辑器中打开 trial/trial.tscn 后按 F6打开武器联动试用。先按 G 开盾，左键射击。改为背面后再射击，按 R 换弹。
+在右上角打开模型库，可查看完整动作。用法详见 integration/godot/trial/README.md。
