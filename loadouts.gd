@@ -34,9 +34,9 @@ static var PERKS={
 	"axe":"重击可横扫身前多个目标，减速 1.2 秒",
 	"ember":"每 5 发触发一次双倍伤害",
 	"frost":"持续射击加速，命中减速 35%",
-	"comet":"击退强化，子弹可贯穿两个目标",
+	"comet":"子弹可贯穿两个目标",
 	"thunder":"重击距离 3.15 米，斩杀恢复 25 生命",
-	"carbine":"单发威力大，击退强",
+	"carbine":"单发威力大，命中减速",
 	"rifle":"后坐力小，射速快",
 	"pistol":"轻便可靠，弹匣容量大",
 	"knife":"右键向前突刺，重击距离 2.78 米",
@@ -58,13 +58,13 @@ const FILTERS=[
 	["全部","爆破","战术"]]
 const HEROES=["mgl","claymore","warhammer","g11_support","whirl","sunblade","sentry","lancer","solar","arc","helix","light_prism","kukri_glass","m500_ash","ak_ash","eagle_glass"]
 const TUNING={"ice":"寒芯弹，短时减速","light":"轻量化，换弹提速","steady":"强化握把，后坐降低","quiet":"消声器，散布收窄","burn":"热芯弹，命中追加灼伤"}
-const TRAITS={"bypass":"重击穿透部分护盾","chill":"重击使目标短暂减速","push":"重击击退加强","stun":"可打断对手的攻击动作"}
+const TRAITS={"bypass":"重击穿透部分护盾","chill":"重击使目标短暂减速","push":"重击使目标减速","stun":"可打断对手的攻击动作"}
 # Right-click functions are mounted to individual configurations.
 static var ALT={"aug_a3":"launcher","saw_field":"launcher","f2k_breach":"scatter",
 	"g18":"selector","fal":"selector","ak_field":"bayonet","ak_gilt":"bayonet",
 	"ak_battle":"bayonet","type56":"bayonet","sling":"draw","sling_gilt":"draw","snow":"draw"}
 const ALT_DESC={"launcher":"右键发射下挂榴弹，落点范围伤害","scatter":"右键发射下挂霰弹，近身爆发",
-	"selector":"右键切换连射和三连发","bayonet":"右键刺刀突刺，近距离击退一人","draw":"按住右键蓄力，松开发射，弹道更平直"}
+	"selector":"右键切换连射和三连发","bayonet":"右键刺刀突刺，近距离攻击一人","draw":"按住右键蓄力，松开发射，弹道更平直"}
 static var META={}
 static var FAMILY={"ember":"步枪","frost":"机枪","carbine":"步枪","rifle":"步枪",
 	"comet":"手枪","jade":"手枪","pistol":"手枪","knife":"短刃","thunder":"长刃","axe":"工具","grenade":"爆破"}

@@ -257,9 +257,6 @@ func storm(g,reaper:bool,volley=null):
 		if depth<0. or depth>length or delta.cross(dir).length()>(1.86 if reaper else 1.26): continue
 		if not g.clear(from,from+delta): continue
 		g.strike(g.player,f,damage,false,"cyclone" if reaper else id,Vector3.ZERO,id,volley)
-		if not f.anchored:
-			f.push+=dir*4.8
-			if reaper: f.velocity.y=6.28
 		g.sparks(f.upper(),tone)
 	volley.display(g)
 	for arm in 3:

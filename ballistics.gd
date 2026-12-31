@@ -362,9 +362,6 @@ func group(g,id,spec,power,dir,sight,rounds=1,hand=1,surge=false,linked=false,ri
 			g.sfx.play("blast",.58)
 		var dead=f.respawn>0.
 		if id=="frost" or spec.tune=="ice": f.chill=maxf(f.chill,.56 if id=="frost" else .352)
-		if (ripple or kind=="scatter") and not f.anchored and f.shield<=0. and not dead:
-			var planar=(f.position-g.player.position)*Vector3(1,0,1)
-			f.push=(f.push+planar.normalized()*(5.1 if ripple else 4.41)).limit_length(9.3)
 		if g.skills.shot_fx=="rage" and not dead:
 			burns[f]={"form":f._form,"next":1.,"interval":1.,"count":4,"damage":100.,"via":"A121"}
 		if spec.tune=="burn" and not dead:

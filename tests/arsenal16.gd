@@ -38,7 +38,7 @@ func gun_melee():
 		check(primary.hp==9000. and g.arms.stab>0. and g.aux.stab>0. and not g.zoom,"visible mounted windup "+id)
 		advance(2)
 		check(primary.hp==9000.-direct and rear.hp==9000.,"single frontal hit, table value "+id+" actual "+str(9000.-primary.hp))
-		check(primary.push.length()>7. and g.mag[slot]==stock,"impulse without bullets "+id)
+		check(primary.push.is_zero_approx() and primary.mobility()<1. and g.mag[slot]==stock,"melee slows without firing or pushing "+id)
 		advance(30)
 		check(primary.hp==9000.-direct and g.aux.stab==0.,"no repeat "+id)
 		reset(primary,1.76)
@@ -265,7 +265,7 @@ func blades():
 	advance(16)
 	tap(R)
 	advance(22)
-	check(g.skills.whirlwind<.1 and primary.velocity.y>0. and rear.hp<9000.,"charged heavy launches cyclone")
+	check(g.skills.whirlwind<.1 and primary.velocity.is_zero_approx() and rear.hp<9000. and rear.push.is_zero_approx() and rear.mobility()<1.,"charged heavy launches cyclone")
 	for id in g.skills.DEFLECT:
 		ready_for(id)
 		reset(primary,1.78)
@@ -284,7 +284,7 @@ func blades():
 	reset(primary,1.64)
 	tap(R)
 	advance(26)
-	check(primary.velocity.y>4.,"powered saw uppercut")
+	check(primary.hp<9000. and primary.velocity.is_zero_approx() and primary.mobility()<1.,"powered saw slows without lifting")
 	for id in g.skills.FORMS:
 		ready_for(id)
 		for rank in 3:

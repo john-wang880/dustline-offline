@@ -104,7 +104,7 @@ func _blade():
 	_step()
 	check(h.threat(a,p)<0. and warning().is_empty(),"no stale warning after contact")
 	var after=p.hp
-	check(p.shield==0. and after<p.max_hp and count+1==h.connects and p.push.length()>6.,"physical frontal cut")
+	check(p.shield==0. and after<p.max_hp and count+1==h.connects and p.push.is_zero_approx() and p.mobility()<1.,"physical frontal cut")
 	_step(34)
 	check(h.connects==count+1 and p.hp==after,"only one damage event per target per swing")
 	_setup(2.78)

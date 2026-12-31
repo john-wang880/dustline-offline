@@ -75,7 +75,7 @@ func interruptions():
 	check(g.heavy and g.windup>0. and not motor.active and not live(),"right click cuts the motor before the uppercut")
 	var contacts=motor.strikes
 	advance(18)
-	check(primary.velocity.y>5. and contacts==motor.strikes,"uppercut without another powered hit")
+	check(primary.velocity.is_zero_approx() and primary.push.is_zero_approx() and primary.stagger>0. and contacts==motor.strikes,"uppercut without another powered hit")
 
 func drain():
 	ready_for("C032")
@@ -118,7 +118,7 @@ func drain():
 	tap(R)
 	check(g.heavy and not motor.active,"heavy attack does not depend on charge")
 	advance(20)
-	check(primary.velocity.y>5.,"heavy hit while charging")
+	check(primary.velocity.is_zero_approx() and primary.push.is_zero_approx() and primary.stagger>0.,"heavy hit while charging")
 	var battery=motor.energy
 	g.select_weapon(0)
 	advance(20)

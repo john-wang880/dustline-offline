@@ -89,6 +89,11 @@ func action(g,id):
 	var mode=Kit.ALT.get(id,"")
 	return "warm" if mode=="brace" and g.classic_rotary else mode
 
+# The energy blade and off-hand strike share the contact animation but
+# retain their original scoring. Only a stock or bayonet grants a knife kill.
+static func knife_finish(id):
+	return Kit.ALT.get(id,"") in ["butt","bayonet"]
+
 func release_support(g):
 	braced=false
 	g.sfx.play("clink",.51,.06,1.16)
@@ -249,9 +254,12 @@ func _contact(g):
 		g.sparks(victim.position+UP*1.28,Color("7edaff"))
 		return
 	var data=g.Impact.blade(last_id,from,aim,victim,true,true) if last_id in Kit.ENTRIES else Vector2(591.,0.)
-	g.strike(g.player,victim,data.x*g.attack_multiplier(),data.y>0.,"mounted")
+	g.strike(g.player,victim,data.x*g.attack_multiplier(),data.y>0.,"mounted",Vector3.ZERO,last_id)
 	if mode=="saber": g.sparks(victim.upper(1.35),Color("fff4a2"))
 	if mode=="butt": g.blast_kick=.34
 	if Kit.is_gold(last_id): g.Gilding.accent(g,victim.upper(1.34)-aim*.28,victim.respawn>0.)
 	g.sparks(victim.position+UP*1.28,Color("ff9043"))
-	g.sfx.play("guard",.41,.03,.82)
+	if victim.hp<=0. and knife_finish(last_id):
+		g.sfx.blade("finish",last_id)
+	else:
+		g.sfx.play("guard",.41,.03,.82)

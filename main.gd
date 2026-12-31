@@ -1577,7 +1577,6 @@ func _contact():
 			if powered: impact*=.45
 			if skills.riposte: impact*=2.5
 			if joined: impact*=1.48
-			if blade=="C032" and heavy and not f.anchored: f.velocity.y=6.
 		# Training judges the timing and reach of a single committed cut.
 		# Match damage always follows the equipped weapon's profile.
 		if duel and not player.infected and blade in Kit.ENTRIES and heavy:
@@ -1718,6 +1717,10 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		var ash_active=volley.ash if volley!=null else skills.ash>0.
 		if ash_active: amount*=1.12
 	var is_blade=a==player and source in Kit.EDGES
+	# A mounted finisher earns knife credit without inheriting a drawn
+	# blade's on-hit effects, rush parry, or heavy attack state.
+	var mounted_cut=a==player and source=="mounted" and aux.knife_finish(credit)
+	var knife_credit=is_blade or mounted_cut or source=="hero_cut"
 	# A drawn weapon's heavy cut can stop the mother's rush. Bayonets,
 	# projectiles and quick cuts do not cancel her charge.
 	if b.guard_time>0.:
@@ -1735,7 +1738,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		if player.veiled>0.: strain.after_damage(self)
 	amount=Impact.snapped_damage(amount)
 	b.struck()
-	if b.infected and (source=="bot_round" or source in Kit.GUNS): b.tagged(amount,crit)
+	if b.infected and amount>0.: b.tagged(amount,crit)
 	var technique=Kit.EDGES[source].effect if is_blade and heavy else ""
 	var absorbed=minf(b.shield,amount*(.12 if technique=="bypass" else 1.))
 	if absorbed>0:
@@ -1748,29 +1751,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	a.stats[2]+=dealt
 	b.hp=maxf(0.,Impact.snapped_damage(b.hp-amount))
 	b.hurt=1.
-	Valor.award(self,a,b,dealt,is_blade or source=="hero_cut",(heavy and is_blade) or source=="hero_cut",source=="hero_knife")
-	if b.infected and b.shield<=0. and not b.anchored:
-		# Nearby AI defenders buy room to retreat. Player aim and received
-		# knockback stay independent of this crowd-balancing rule.
-		var impulse=1.05
-		if a!=player and b!=player and b.position.distance_squared_to(a.position)<25.:
-			impulse=2.8
-		if source=="hero_cut": impulse=6.7
-		if a!=player and source in Kit.ENTRIES and source in Kit.GUNS:
-			impulse=Kit.GUNS[source].push*(.85 if b!=player else .42)
-			if b.guard_time>0.: impulse*=.71
-		if a==player:
-			if source=="grenade": impulse=9.8
-			elif source=="mounted": impulse=8.3
-			elif source in Kit.GUNS: impulse=Kit.GUNS[source].push
-			elif source in ["heat","arc_hit"]: impulse=.26
-			elif technique=="pull": impulse=-7.5
-			elif technique=="push": impulse=12.3
-			else: impulse=8.2 if heavy else 5.2
-			if crit: impulse*=1.28
-		var impact=origin if source=="grenade" else a.position
-		var outward=((b.position-impact)*Vector3(1,0,1)).normalized()
-		b.push=(b.push+outward*impulse).limit_length(12.5 if technique=="push" else 8.6)
+	Valor.award(self,a,b,dealt,knife_credit,(heavy and is_blade) or source=="hero_cut",source=="hero_knife")
 	if b==player:
 		if duel and rush_drill: last_claw=clock
 		sfx.play("hurt")
@@ -1789,7 +1770,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	if b.hp>0: return
 	if b.infected:
 		if intercept.active: intercept.stop(self,b)
-		b.eliminated=not duel and not practice and not strain.trial and (is_blade or source=="hero_cut")
+		b.eliminated=not duel and not practice and not strain.trial and knife_credit
 		b.respawn=respawn_delay
 		if b.eliminated:
 			b.velocity=Vector3.ZERO
@@ -1809,17 +1790,17 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		a.stats[0]+=1
 		if a==player:
 			if source=="jade": mag[1]=mini(stock[1],mag[1]+5)
-			if is_blade:
+			if knife_credit:
 				knife_kills+=1
 				blade_streak=blade_streak+1 if clock-slash_time<4.2 else 1
 				slash_time=clock
-				b.react_to_blade(heavy)
+				b.react_to_blade(mounted_cut or heavy)
 				if source=="thunder": player.hp=minf(player.hp+25.,player.max_hp)
-			var label="斩杀" if is_blade else "爆头" if crit else "爆破" if source=="grenade" else "击杀"
+			var label="斩杀" if knife_credit else "爆头" if crit else "爆破" if source=="grenade" else "击杀"
 			var via=item_id if item_id!="" else credit
 			if source=="cyclone": label="烈风"
-			if source=="mounted": label=Kit.ENTRIES[via].action if via in Kit.ENTRIES else "近战"
-			reward(label,via if via in Kit.LABELS else weapon_id(),crit,is_blade)
+			if source=="mounted" and not mounted_cut: label=Kit.ENTRIES[via].action if via in Kit.ENTRIES else "近战"
+			reward(label,via if via in Kit.LABELS else weapon_id(),crit,knife_credit)
 	else:
 		if intercept.active:
 			intercept.defeated(self,a,b)

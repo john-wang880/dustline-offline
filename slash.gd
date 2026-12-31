@@ -13,7 +13,8 @@ const WASH := """
 <path fill="#ffbd35" d="M54 91Q88 40 141 42Q93 47 54 91ZM166 197Q208 182 229 151Q217 183 166 197ZM33 163L122 123L81 146ZM193 112L292 81L242 101Z"/>
 <path fill="#230909" d="M55 82Q89 31 163 27Q105 22 55 82ZM209 202L244 157L220 194ZM26 112L44 101L41 110ZM242 55L255 47L254 53L245 58ZM81 193L99 202L86 201Z"/>
 """
-const DURATION := 1.8
+const DURATION := 3.0
+const FADE_TIME := .38
 static var _dot: Texture2D
 static var _ink: Texture2D
 static var _halo: GradientTexture2D
@@ -173,7 +174,7 @@ static func draw(hud,center:Vector2,elapsed:float,combo:int,custom:Texture2D=nul
 	var stamp:=smoothstep(.0,.062,t)*(1.-smoothstep(.062,.126,t))
 	var press:=smoothstep(.061,.12,t)*(1.-smoothstep(.12,.18,t))
 	var heat:=smoothstep(0.,.072,t)*(1.-smoothstep(.072,.185,t))
-	var leave:=smoothstep(1.42,DURATION,t)
+	var leave:=smoothstep(DURATION-FADE_TIME,DURATION,t)
 	var fade:=1.-leave
 	var p:=center+Vector2(-2.-7.*wind+11.*leave,153.+4.*wind+3.*press+8.*leave)*unit
 	hud.draw_set_transform(p,0.,Vector2.ONE*unit)

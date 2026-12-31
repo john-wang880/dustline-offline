@@ -75,7 +75,7 @@ func movement():
 	check(target.mobility()==1.,"clean next life")
 	target.protection=0.
 	g.strike(p,target,120.,false,g.blade)
-	check(target.stagger==0.,"no bullet slow from a knife")
+	check(target.stagger>0. and target.mobility()<1. and target.push.is_zero_approx(),"knife slows without knockback")
 	var ally=g.fighters[3]
 	ally.change(false)
 	p.change(true)

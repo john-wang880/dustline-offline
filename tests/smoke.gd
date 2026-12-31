@@ -66,7 +66,7 @@ func run():
 	g._camera(0.)
 	g.shoot()
 	check(target.hp<target.max_hp and not g.hit_crit and g.mag[0]==35,"rifle damage to torso")
-	check(target.push.length()>4.,"unshielded mutant receives knockback")
+	check(target.mobility()<1. and target.push.is_zero_approx(),"unshielded mutant slows in place")
 	target.shield=180.
 	hp_snapshot(target)
 	# The regeneration tick advances the target's pursuit by a tenth of

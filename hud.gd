@@ -384,7 +384,7 @@ func _result():
 		txt(["击杀","感染","伤害","生存秒数","积分"][i],xx,y+307,16,Front.COOL,.5)
 		txt(stats[i],xx,y+342,24,GOLD if i==4 else WHITE,.5)
 	var count=series.cuts if complete else g.knife_kills
-	txt("持刀斩杀   %d 次        额外积分   +%d        最高攻击力   %d%%"%[count,30*count,series.peak if complete else g.attack_percent],center.x,y+398,16,GOLD,.5)
+	txt("刀杀   %d 次        额外积分   +%d        最高攻击力   %d%%"%[count,30*count,series.peak if complete else g.attack_percent],center.x,y+398,16,GOLD,.5)
 	action("menu","返回主菜单",x+44,y+431,245,62,false)
 	action("again","下一回合   %d"%ceili(series.wait) if more else "再来一场",x+307,y+431,377,62)
 
@@ -748,7 +748,7 @@ func _game():
 		txt("疾袭护盾   %.1f s"%p.guard_time,43,h-135,15,CYAN)
 		rect(34,h-122,181*p.guard_time/(p.RUSH_GUARD if g.duel else p.WARD_TIME),3,CYAN)
 	if p.anchored and p.respawn<=0.:
-		var armor="金甲 · 免疫击退" if p.fracture<=0. else "金甲   %.1f s"%p.fracture
+		var armor="金甲 · 减速减弱" if p.fracture<=0. else "金甲   %.1f s"%p.fracture
 		cut(25,h-115,201,28,PLATE,6)
 		icon("shield",48,h-100,GOLD,.69)
 		txt(armor,68,h-100,16,GOLD)

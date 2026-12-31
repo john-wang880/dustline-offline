@@ -194,7 +194,7 @@ static func _melee(h,g,right,y,tint):
 		note="剩余   %d / %d"%[p.ray_cells,p.CELL_LIMIT]
 	elif g.weapon==2 and g.blade=="C032":
 		label="左键锯击"
-		note="右键击飞"
+		note="右键重击"
 	if g.weapon!=4 and g.melee>0.:
 		note="重击出手" if g.heavy and g.windup>0. else "攻击中" if g.windup>0. else "收招中"
 	h.txt(label,right-2,y-45,18,WHITE,1.)

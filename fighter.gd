@@ -338,7 +338,7 @@ func mobility(air:bool=false):
 
 func struck():
 	safe_time=0.
-	# Absorption (blue shield) and resistance to knockback (amber shell)
+	# Absorption (blue shield) and resistance to slowdown (amber shell)
 	# are separate. More damage cannot extend the fracture window.
 	if anchored and fracture<=0.: fracture=SHELL_BREAK
 
@@ -357,7 +357,7 @@ func _recover(dt:float):
 			if id==0: game.sfx.play("shield",.52)
 	elif not anchored and safe_time>=SHELL_DELAY-.00001:
 		anchored=true
-		if id==0: game.tell("金甲护身   暂时免疫击退",1.38)
+		if id==0: game.tell("金甲护身   减速效果减弱",1.38)
 
 func tick(dt:float):
 	cooldown=maxf(cooldown-dt,0)
@@ -535,7 +535,7 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 		velocity.y=-.5
 	if (id==0 or _can_tuck or tuck_ratio>0.) and (not grounded or launch):
 		_set_tuck(dt,tuck and _can_tuck,false)
-	# The impact is separate from movement, so holding forward cannot cancel it.
+	# External motion is separate from steering. Combat hits only slow the stride.
 	velocity+=push
 	var descent=-velocity.y
 	move_and_slide()

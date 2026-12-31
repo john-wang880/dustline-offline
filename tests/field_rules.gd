@@ -93,9 +93,11 @@ func field():
 	g.strike(g.player,b,1e5,false,g.blade)
 	g._physics_process(DT)
 	check(g.state=="end" and g.finishing(),"last execution retains seal before result")
-	g.t+=1.65
-	check(g.finishing(),"seal still present at 1.65 seconds")
-	g.t+=.4
+	g.t+=2.6
+	check(g.finishing(),"seal held after the old fade window")
+	g.t+=.46
+	check(g.finishing(),"last cut still visible just before the three-second fade completes")
+	g.t+=.06
 	check(not g.finishing(),"result after seal")
 
 func run():

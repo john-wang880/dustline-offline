@@ -59,6 +59,7 @@ func run():
 		tap_alt()
 		check(g.mag[0]==0 and g.aux.amount(id)==count-1,"empty rifle still uses attachment "+id)
 	for id in ["ak_field","ak_gilt","type56","ak_battle"]:
+		primary.change(true)
 		setup(0,id)
 		reset(primary,1.92)
 		reset(rear,2.33)
@@ -68,7 +69,7 @@ func run():
 		g._camera(.028)
 		check(primary.hp==9000. and g.arms.stab>0. and g.aux.stab>0.,"mounted attack has wind-up "+id)
 		advance(3)
-		check(primary.hp==8409. and rear.hp==9000. and primary.push.length()>7.,"one thrust contacts one body "+id)
+		check(primary.hp==8409. and rear.hp==9000. and primary.push.is_zero_approx() and primary.mobility()<1.,"one thrust contacts one body "+id)
 		advance(25)
 		check(primary.hp==8409. and g.mag[0]==g.stock[0],"thrust cannot double hit "+id)
 		primary.hp=130.
@@ -80,7 +81,8 @@ func run():
 		advance(24)
 		tap_alt()
 		advance(14)
-		check(primary.respawn>0. and g.knife_kills==before,"mounted hit never claims a knife stamp "+id)
+		check(primary.eliminated and g.knife_kills==before+1 and g.feed[0].action=="斩杀","legacy bayonet grants one knife stamp "+id)
+	primary.change(true)
 	for id in ["fal","g18"]:
 		var slot=0 if id=="fal" else 1
 		setup(slot,id)
@@ -118,7 +120,7 @@ func run():
 	check(rear.hp==9000.,"five ordinary rounds")
 	g.kick=0.
 	g.shoot()
-	check(rear.hp<9000. and primary.push.length()>7.,"sixth round penetrates and pushes")
+	check(rear.hp<9000. and primary.push.is_zero_approx() and primary.mobility()<1.,"sixth round penetrates without pushing")
 	setup(0,"m4_ice")
 	g.shoot()
 	check(primary.chill>0.,"cold receiver")
