@@ -16,7 +16,8 @@ DESIGNS={'A069':'storm','A113':'drake','A034':'ice','A120':'halo','A097':'rift',
          'C032':'saw','B003':'nickel','B013':'eclipse','D001':'orbit','D010':'lantern',
          'C002':'monsoon','B036':'viper','A117':'equinox','A125':'selene','A086':'shoal',
          'C021':'pendulum','C025':'prism','A091':'mirage','D016':'winter','D002':'beacon',
-         'B010':'estuary','A040':'glacier','A061':'hound','A001':'bamboo','A051':'dune'}
+         'B010':'estuary','A040':'glacier','A061':'hound','A001':'bamboo','A051':'dune',
+         'A015':'canvas','A089':'cedar','A083':'malachite','B038':'brindle','C038':'comet'}
 
 def draft(uid,animated,attached=False):
     module=import_module('.'+DESIGNS[uid],__name__)
@@ -242,7 +243,7 @@ def dress(book,samples,tools,fx):
     if uid=='A093':
         from .tyrant import lower_cue
         lower_cue(fx,book,samples)
-    if uid=="A051":
+    if uid in ('A051','A083'):
         from .dune import lamp
         lamp(fx,book,samples)
     pairs=models(d,tools)

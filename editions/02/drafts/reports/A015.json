@@ -1,0 +1,185 @@
+{
+  "id": "A015",
+  "name": "M249",
+  "edition": 2,
+  "source": "https://news.4399.com/gonglue/ssjj/wuqi/wq/311380.html",
+  "static": {
+    "meshes": 10,
+    "moving": 0,
+    "effects": 0,
+    "vertices": 17202,
+    "triangles": 32964,
+    "work": "橄榄帆布 · 磷灰钢"
+  },
+  "fx": {
+    "meshes": 10,
+    "moving": 4,
+    "effects": 3,
+    "vertices": 17202,
+    "triangles": 32964,
+    "work": "橄榄帆布 · 磷灰钢"
+  },
+  "held": {
+    "id": "A015",
+    "operator": "P006",
+    "name": "M249",
+    "actor": "高隼",
+    "frames": 184,
+    "preview": 38,
+    "grips": 1,
+    "segments": [
+      {
+        "key": "draw",
+        "title": "切出",
+        "start": 1,
+        "end": 28,
+        "seconds": 1.12
+      },
+      {
+        "key": "aim",
+        "title": "持握",
+        "start": 29,
+        "end": 44,
+        "seconds": 0.625
+      },
+      {
+        "key": "shoot",
+        "title": "射击",
+        "start": 45,
+        "end": 64,
+        "seconds": 0.79
+      },
+      {
+        "key": "reload",
+        "title": "整匣换弹",
+        "start": 65,
+        "end": 167,
+        "seconds": 4.25
+      },
+      {
+        "key": "rest",
+        "title": "复位",
+        "start": 168,
+        "end": 184,
+        "seconds": 0.67
+      }
+    ],
+    "moving_parts": 2,
+    "armature": 55,
+    "cameras": 5,
+    "meshes": 16,
+    "vertices": 28218,
+    "seconds": 3.3,
+    "translation_error": 1.1407e-05,
+    "axis_error": 2.9769e-05,
+    "prop_error": 1.7558e-05,
+    "arm_step": 10.945,
+    "wrist_step": 0.037743,
+    "edition_meshes": 13,
+    "edition_motion": 7,
+    "clips": 6,
+    "nodes": 87,
+    "skin_bones": 55
+  },
+  "foreground": {
+    "camera_samples": 368,
+    "error": 4.909461254778947e-07
+  },
+  "foreglb": {
+    "id": "A015",
+    "name": "M249",
+    "rig": "P006",
+    "frames": 184,
+    "takes": 5,
+    "joints": 55,
+    "meshes": 17,
+    "triangles": 59172,
+    "camera_frames": 368,
+    "camera_error": "4.84543094e-07",
+    "pose_delta": 0,
+    "path": "foreglb/A015.glb",
+    "bytes": 5672752,
+    "sha256": "09d9aded4c05c20867f1c2440f0eed37c3a323030339d52d1fef8b1b36f5b7e4",
+    "source_bytes": 8188148,
+    "source_sha256": "ade7d129b03c865dccccab4f139e67f2be5458e7bbe74c120a280a021d5c30d2",
+    "framing": {
+      "kind": "long",
+      "hip": [
+        0.024,
+        1.552085,
+        0.224,
+        0.162,
+        0.035,
+        66.0
+      ],
+      "aim": [
+        -0.150163,
+        1.521419,
+        0.143,
+        0.044,
+        0.03037,
+        56.0
+      ],
+      "load": [
+        0.018,
+        1.58,
+        0.069,
+        0.675,
+        0.011,
+        70.0
+      ]
+    }
+  },
+  "files": {
+    "studio": {
+      "path": "studio/A015.blend",
+      "bytes": 1228362,
+      "sha256": "566cf22a6de5ad3ffbe6e7a939550b7e362af81477a9f3ba9571f92fa7aa1dd6"
+    },
+    "glb": {
+      "path": "glb/A015.glb",
+      "bytes": 3479856,
+      "sha256": "a57b5d6332e96c2072c89d8bb001d09da0524caad0ef6fb2c7b9a426666d2db3"
+    },
+    "stills": {
+      "path": "stills/A015.png",
+      "bytes": 416721,
+      "sha256": "137df742a9d15264d7a66b8d4dae660a4461e814d78fb83dc88e432fd42d303e"
+    },
+    "action": {
+      "path": "action/A015.blend",
+      "bytes": 1258152,
+      "sha256": "3432c0c5d2e0cada865d63d811af2b32dd7d432d376b280e59ef4a332a4839dc"
+    },
+    "actionglb": {
+      "path": "actionglb/A015.glb",
+      "bytes": 3614672,
+      "sha256": "a62dd38950cc8c8fd56e3d888f03063ad9ec80b9e038d00800973b84c7ea38d5"
+    },
+    "effects": {
+      "path": "effects/A015.png",
+      "bytes": 362930,
+      "sha256": "3bbbad85313c2cfac9081ad12ef4c503e2b3a79148c14599c1d53b2955d65ca6"
+    },
+    "equipped": {
+      "path": "equipped/A015.blend",
+      "bytes": 2543907,
+      "sha256": "b68adbac5bcb9556dfb6b085ddaa2a8a1651e0b82bc8aca44387e0f1fcefd426"
+    },
+    "playback": {
+      "path": "playback/A015.glb",
+      "bytes": 8188148,
+      "sha256": "ade7d129b03c865dccccab4f139e67f2be5458e7bbe74c120a280a021d5c30d2"
+    },
+    "foreground": {
+      "path": "foreground/A015.blend",
+      "bytes": 2531869,
+      "sha256": "0cbf5e8f4740b4d9c4bca00ec3691abb473511f0a6b8b4ba48ce063479146642"
+    },
+    "foreglb": {
+      "path": "foreglb/A015.glb",
+      "bytes": 5672752,
+      "sha256": "09d9aded4c05c20867f1c2440f0eed37c3a323030339d52d1fef8b1b36f5b7e4"
+    }
+  }
+}

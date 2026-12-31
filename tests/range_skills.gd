@@ -190,9 +190,9 @@ func throw_test() -> void:
         var s=p.shot
         var normal:float=s.throw_delay
         var lo:=0.0
-        var hi:=p.volume.HALF_WIDTH-0.01
+        var hi:float=p.volume.HALF_WIDTH-0.01
         for k in 16:
-            var x:=0.5*(lo+hi)
+            var x:float=0.5*(lo+hi)
             if p.volume.gap(Vector3(x,0,0))<0.5*(4.0+expanded):lo=x
             else:hi=x
         var ray:Vector3=Vector3(hi,0,0)-p.camera.global_position
