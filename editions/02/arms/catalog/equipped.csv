@@ -1,19 +1,31 @@
 ﻿道具编号,名称,类别,角色编号,本版代号,角色资料词,动作顺序,总帧数,预览秒,片段数,Blender工程,动画GLB
+A001,95式,步枪,P005,岬角,劳伦,切出 / 持握 / 射击 / 整匣换弹 / 复位,121,5.042,5,editions/02/arms/equipped/A001.blend,editions/02/arms/playback/A001.glb
 A002,AK47,步枪,P001,砾岩,比伯,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,editions/02/arms/equipped/A002.blend,editions/02/arms/playback/A002.glb
 A009,AWM,狙击枪,P006,高隼,泰勒,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,193,8.042,6,editions/02/arms/equipped/A009.blend,editions/02/arms/playback/A009.glb
 A012,M4A1,步枪,P002,沉潮,盖兹,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,editions/02/arms/equipped/A012.blend,editions/02/arms/playback/A012.glb
 A034,M4A1冰锋,步枪,P021,寒汀,艾莎,切出 / 持握 / 射击 / 整匣换弹 / 复位,132,5.5,5,editions/02/arms/equipped/A034.blend,editions/02/arms/playback/A034.glb
+A040,双持蓝魔,冲锋枪,P001,砾岩,比伯,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,125,5.208,5,editions/02/arms/equipped/A040.blend,editions/02/arms/playback/A040.glb
+A051,AUGA3,步枪,P012,弥雾,鬼雾,切出 / 持握 / 射击 / 下挂榴弹 / 整匣换弹 / 复位,159,6.625,6,editions/02/arms/equipped/A051.blend,editions/02/arms/playback/A051.glb
+A061,双持MAUL,霰弹枪,P010,枫影,辛蒂,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,147,6.125,5,editions/02/arms/equipped/A061.blend,editions/02/arms/playback/A061.glb
 A069,雷霆之怒,机枪,P004,砂轮,莱利,切出 / 持握 / 射击 / 整匣换弹 / 复位,117,4.875,5,editions/02/arms/equipped/A069.blend,editions/02/arms/playback/A069.glb
+A086,猎魔双鱼,冲锋枪,P010,枫影,辛蒂,切出 / 持握 / 交替射击 / 右手开火 / 整匣换弹 / 复位,154,6.417,6,editions/02/arms/equipped/A086.blend,editions/02/arms/playback/A086.glb
 A091,M200影袭,狙击枪,P004,砂轮,莱利,切出 / 持握 / 切换瞄准倍率 / 射击 / 整匣换弹 / 复位,188,7.833,6,editions/02/arms/equipped/A091.blend,editions/02/arms/playback/A091.glb
 A093,FN2K暴君,步枪,P031,长夏,云力,切出 / 持握 / 射击 / 下挂霰弹 / 整匣换弹 / 复位,159,6.625,6,editions/02/arms/equipped/A093.blend,editions/02/arms/playback/A093.glb
 A097,末日审判,霰弹枪,P011,赤原,赤魔,切出 / 持握 / 射击 / 刺刀 / 觉醒 / 整匣换弹 / 复位,221,9.208,7,editions/02/arms/equipped/A097.blend,editions/02/arms/playback/A097.glb
 A113,魔龙骑士,步枪,P026,斑鬣,毒眼,切出 / 持握 / 射击 / 刺刀 / 龙威 / 整匣换弹 / 复位,161,6.708,7,editions/02/arms/equipped/A113.blend,editions/02/arms/playback/A113.glb
 A117,M96影刺,狙击枪,P019,泊湾,瑞秋,切出 / 持握 / 开镜蓄力 / 射击 / 整匣换弹 / 复位,204,8.5,6,editions/02/arms/equipped/A117.blend,editions/02/arms/playback/A117.glb
 A120,圣光骑士,步枪,P018,藤花,秦月,切出 / 持握 / 射击 / 能量刃 / 能量风暴 / 整匣换弹 / 复位,178,7.417,7,editions/02/arms/equipped/A120.blend,editions/02/arms/playback/A120.glb
+A125,皓月神弓,弓弩,P013,铜羽,贝拉,切出 / 持握 / 拉满与释放 / 搭箭 / 切换箭头 / 复位,160,6.667,6,editions/02/arms/equipped/A125.blend,editions/02/arms/playback/A125.glb
+B003,沙漠之鹰,副武器,P007,潮汐,爱丽丝,切出 / 持握 / 射击 / 整匣换弹 / 复位,122,5.083,5,editions/02/arms/equipped/B003.blend,editions/02/arms/playback/B003.glb
+B010,双持沙鹰,副武器,P032,北纬,晓明,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,122,5.083,5,editions/02/arms/equipped/B010.blend,editions/02/arms/playback/B010.glb
+B013,黑白双煞,副武器,P025,静音,恶灵,切出 / 持握 / 交替射击 / 整匣换弹 / 复位,122,5.083,5,editions/02/arms/equipped/B013.blend,editions/02/arms/playback/B013.glb
 B036,蝰蛇,副武器,P020,弦音,尤娜,切出 / 持握 / 射击 / 近战刀 / 整匣换弹 / 复位,133,5.542,6,editions/02/arms/equipped/B036.blend,editions/02/arms/playback/B036.glb
 C002,尼泊尔军刀,近战武器,P017,拂晓,洛瑛,切出 / 持握 / 轻击 / 重击 / 复位,87,3.625,5,editions/02/arms/equipped/C002.blend,editions/02/arms/playback/C002.glb
 C021,流星锤,近战武器,P002,沉潮,盖兹,切出 / 持握 / 轻击 / 重击 / 复位,92,3.833,5,editions/02/arms/equipped/C021.blend,editions/02/arms/playback/C021.glb
 C025,彩虹激光剑,近战武器,P017,拂晓,洛瑛,切出 / 持握 / 轻击 / 重击／一闪 / 复位,90,3.75,5,editions/02/arms/equipped/C025.blend,editions/02/arms/playback/C025.glb
+C032,鬼绞,近战武器,P026,斑鬣,毒眼,切出 / 持握 / 轻击 / 重击击飞 / 复位,138,5.75,5,editions/02/arms/equipped/C032.blend,editions/02/arms/playback/C032.glb
 C035,夺命双镰,近战武器,P018,藤花,秦月,切出 / 持握 / 连击 / 组合与拆分 / 重击／烈风 / 复位,159,6.625,6,editions/02/arms/equipped/C035.blend,editions/02/arms/playback/C035.glb
 D001,高爆手雷,投掷武器,P031,长夏,云力,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,editions/02/arms/equipped/D001.blend,editions/02/arms/playback/D001.glb
+D002,闪光弹,投掷武器,P011,赤原,赤魔,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,editions/02/arms/equipped/D002.blend,editions/02/arms/playback/D002.glb
 D010,南瓜高爆,投掷武器,P028,燕尾,珍妮,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,editions/02/arms/equipped/D010.blend,editions/02/arms/playback/D010.glb
+D016,冰霜手雷,投掷武器,P021,寒汀,艾莎,切出 / 持握 / 蓄势与投出 / 收手 / 复位,101,4.208,5,editions/02/arms/equipped/D016.blend,editions/02/arms/playback/D016.glb
