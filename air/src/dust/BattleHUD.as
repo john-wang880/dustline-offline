@@ -1,0 +1,412 @@
+package dust {
+    import flash.display.*;
+    import flash.geom.*;
+
+    public final class BattleHUD extends Ink {
+        private var m:Match,a:Arsenal,me:Fighter,l:Lens;
+        private var mapID:String="",plan:BitmapData,radarScale:Number=4;
+        private var plateFX:WeaponFX,stamp:Bitmap;
+        private const TINT:Array=[GOLD,GOLD,0x8fe9ff,0xffc24a,0xff624b,0xd282ff,0xa982ff,0x68efae,0x999cff,0xff5e81,0xffad35];
+        public function BattleHUD(c:Controls) {
+            super(c);
+            stamp=new Bitmap(Art.seal,"auto",true);
+            stamp.visible=false;addChild(stamp);plateFX=new WeaponFX(this);
+        }
+        public function draw(game:Match,h:Hands):void {
+            begin();
+            m=game;me=m.me;a=m.arms;l=m.cam.world;stamp.visible=false;
+            if (m.map.id!=mapID) buildRadar();
+            if (m.over>0 || mouse.held[9]) {score();end();return;}
+            if (mouse.held[77]) {mapScreen();end();return;}
+            plateFX.draw(m,h);
+            if (a.scoped && a.zoom>.83 && me.active) scope();
+            else if (me.active) aim();
+            radar();
+            timer();
+            feed();
+            vitals();
+            ammo();
+            attack();
+            if (me.active) {
+                awards();
+                if (m.parkour) jumps();
+                if (m.practice) duel();
+            } else watch();
+            if (m.cueTime>0) {
+                var v:Number=Math.min(1,m.cueTime*5);
+                shade(392,576,243,25,BLACK,BLACK,0,.67*v);
+                shade(635,576,253,25,BLACK,BLACK,.67*v,0);
+                label(m.cue,640,579,15,GOLD,"center",460,v,true);
+            }
+            if (m.toast>0 && me.active && m.blade<=0) {
+                v=Math.min(1,m.toast*3);
+                var d:Number=Math.min(1,m.toast*5);
+                shade(375,110,265,72,BLACK,BLACK,0,.53*v);
+                shade(640,110,265,72,BLACK,BLACK,.53*v,0);
+                label(m.message,640,113,26,GOLD,"center",447,d,true,1.2,true);
+                label(m.tagline,640,151,15,WHITE,"center",443,v,true);
+            }
+            end();
+        }
+        private function buildRadar():void {
+            if (plan) plan.dispose();
+            mapID=m.map.id;
+            radarScale=244/Math.max(m.map.extents[0],m.map.extents[1]);
+            var s:Shape=new Shape(),p:Graphics=s.graphics;
+            var w:Number=m.map.extents[0]*radarScale,h:Number=m.map.extents[1]*radarScale;
+            p.beginFill(0x152a39);p.drawRect(256-w,256-h,2*w,2*h);p.endFill();
+            for (var k:int=-10;k<=10;k++) {
+                p.lineStyle(1,0x86c7dd,.10);
+                p.moveTo(256+k*24,256-h);p.lineTo(256+k*24,256+h);
+                p.moveTo(256-w,256+k*24);p.lineTo(256+w,256+k*24);
+            }
+            for each (var q:Array in m.map.boxes) {
+                var top:Number=q[1]+.5*q[4];
+                if (top<=.09 || q[3]*q[5]<.17) continue;
+                p.lineStyle(1,top>2 ? 0x8095a0 : 0x5c7d8a,.87);
+                p.beginFill(top>5?0x435c70:top>2?0x375168:0x2b4453);
+                p.drawRect(256+(q[0]-q[3]*.5)*radarScale,256+(q[2]-q[5]*.5)*radarScale,
+                    q[3]*radarScale,q[5]*radarScale);p.endFill();
+            }
+            plan=new BitmapData(512,512,false,0x081722);plan.draw(s);
+        }
+        private function radar():void {
+            var x:Number=110,y:Number=107,r:Number=79;
+            var p:Motor=m.watched.body;
+            var factor:Number=3.55;
+            disk(x,y,r+4,BLACK,.61);
+            var transform:Matrix=new Matrix();
+            transform.translate(-256-p.x*radarScale,-256-p.z*radarScale);
+            transform.scale(factor/radarScale,factor/radarScale);
+            transform.rotate(l.yaw);transform.translate(x,y);
+            g.beginBitmapFill(plan,transform,false,true);g.drawCircle(x,y,r);g.endFill();
+            poly([x,y,x-41,y-64,x,y-78,x+41,y-64],0x99ebf9,.13);
+            ring(x,y,39,0xb0e4ec,1,.19);ring(x,y,r,0xb7d2dc,1.3,.83);
+            for (var i:int=0;i<36;i++) {
+                var t:Number=i*Math.PI/18;
+                var co:Number=Math.cos(t),si:Number=Math.sin(t);
+                line(x+co*(i%9?76:70),y+si*(i%9?76:70),x+co*79,y+si*79,WHITE,i%9?1:2,i%9?.38:.86);
+            }
+            var nearest:String="",distance:Number=1e9;
+            for each (var marker:Array in m.map.labels) {
+                var d:Number=(marker[1]-p.x)*(marker[1]-p.x)+(marker[2]-p.z)*(marker[2]-p.z);
+                if (d<distance) {distance=d;nearest=marker[0];}
+            }
+            var pt:Point;
+            for each (var drop:Object in m.drops) if (drop.timer<=0 && !me.infected) {
+                pt=transform.transformPoint(new Point(256+drop.p[0]*radarScale,256+drop.p[2]*radarScale));
+                if ((pt.x-x)*(pt.x-x)+(pt.y-y)*(pt.y-y)<4900) {
+                    box(pt.x-2,pt.y-2,4,4,drop.gold?GOLD:GREEN,.94);
+                }
+            }
+            for each (var f:Fighter in m.units) if (f!=m.watched && f.active && f.vanish<=0) {
+                pt=transform.transformPoint(new Point(256+f.body.x*radarScale,256+f.body.z*radarScale));
+                var dx:Number=pt.x-x,dy:Number=pt.y-y;
+                var dist:Number=Math.sqrt(dx*dx+dy*dy);
+                var col:uint=f.infected?RED:AQUA;
+                if (dist>71) {
+                    dx/=dist;dy/=dist;
+                    poly([x+dx*76,y+dy*76,x+dx*69-dy*3,y+dy*69+dx*3,
+                          x+dx*69+dy*3,y+dy*69-dx*3],col,.93);
+                } else if (f.infected) {
+                    poly([pt.x,pt.y-5,pt.x+4,pt.y,pt.x,pt.y+5,pt.x-4,pt.y],RED);
+                    if (f.alpha) ring(pt.x,pt.y,6,ORANGE);
+                } else {disk(pt.x,pt.y,4,BLACK);disk(pt.x,pt.y,3,AQUA);}
+            }
+            poly([x,y-11,x+8,y+8,x,y+4,x-8,y+8],BLACK);
+            poly([x,y-9,x+6,y+6,x,y+3,x-6,y+6],GOLD);
+            plate(53,177,108,23,BLACK,.84,6);
+            label(nearest || m.map.title,110,180,14,WHITE,"center",95);
+            label("M",24,27,11,FROST,"center",20,.84,true);
+            label("N",x+Math.sin(l.yaw)*88,y-8-Math.cos(l.yaw)*88,12,GOLD,"center",26,1,true);
+        }
+        private function timer():void {
+            var left:int=m.humans,right:int=m.mutants;
+            var mutating:Boolean=!m.started && !m.parkour && !m.practice;
+            poly([447,0,833,0,813,43,727,43,710,58,570,58,553,43,467,43],BLACK,.83);
+            poly([451,0,574,0,554,39,469,39],0x20688a,.65);
+            poly([706,0,829,0,811,39,726,39],0x99342a,.72);
+            line(469,40,555,40,AQUA,2);line(725,40,811,40,RED,2);
+            line(571,56,709,56,GOLD,1.6);
+            label("人类",477,12,13,0xb1efff);
+            label(two(left),531,4,25,WHITE,"center",46,1,false,0,true);
+            label(two(right),748,4,25,WHITE,"center",46,1,false,0,true);
+            label("变异",773,12,13,0xffc1b0);
+            label(m.parkour||m.practice?two(int(m.elapsed/60)%100)+":"+two(int(m.elapsed)%60):timeCode(m.remaining),
+                640,3,29,!m.parkour && m.remaining<20?RED:WHITE,"center",115,1,false,1,true);
+            label(m.parkour?"跳箱训练":m.practice?"近战对练":"回合   "+two(m.roundNo)+"  /  "+two(m.cfg.rounds),640,36,12,GOLD,"center",146);
+            if (mutating || m.finale) {
+                var n:int=Math.ceil(15-m.elapsed);
+                plate(552,65,169,24,BLACK,.73);
+                label(mutating?"母体变身     "+two(n)+" s":"终局    /    英雄时刻",640,68,14,mutating && n>5?GOLD:RED,"center",150);
+            }
+        }
+        private function feed():void {
+            var y:Number=26;
+            for each (var entry:Object in m.events) {
+                var fade:Number=Math.min(1,(4.8-(m.clock-entry.time))*3);
+                var tone:uint=entry.infection?RED:entry.cut?GOLD:AQUA;
+                shade(931,y,205,27,NAVY,BLACK,0,.77*fade);
+                box(1136,y,119,27,BLACK,.77*fade);box(1253,y,3,27,tone,fade);
+                label(entry.actor,1030,y+4,15,entry.me?GOLD:entry.infection?RED:AQUA,"right",66,fade,true);
+                label((entry.head?"★ ":"")+entry.weapon,1107,y+5,13,tone,"center",123,fade);
+                label(entry.target,1182,y+4,15,entry.player?GOLD:WHITE,"left",66,fade);
+                if (entry.chain>=2) {
+                    miniMedal(947,y+14,entry.chain,fade);
+                    if (entry.me) box(1035,y+25,135*Math.max(0,me.streak)/4.2,2,GOLD,fade);
+                }
+                y+=31;
+            }
+        }
+        private function miniMedal(x:Number,y:Number,n:int,alpha:Number):void {
+            var col:uint=TINT[Math.min(10,n)];
+            poly([x-19,y-9,x,y-12,x+19,y-9,x+12,y+8,x,y+13,x-12,y+8],col,alpha);
+            poly([x-13,y-7,x,y-9,x+13,y-7,x+9,y+6,x,y+9,x-9,y+6],BLACK,.9*alpha);
+            label("×"+n,x,y-8,13,col,"center",23,alpha);
+        }
+        private function vitals():void {
+            var f:Fighter=m.watched;
+            var col:uint=f.infected?RED:f.hero?GOLD:AQUA;
+            var hp:Number=Math.max(0,f.hp);
+            poly([20,617,280,617,301,648,278,696,20,696],BLACK,.79);
+            box(20,617,4,79,col);box(24,617,241,1,0x88a8ba,.54);
+            var name:String=f.infected?f.alpha?f.ascended?"终极母体":"变异母体":"变异体":f.hero?"人类英雄":"人类守卫";
+            label(name,38,625,14,col);
+            if (f==me && !f.infected && !f.hero) {
+                label(m.serum?"防抓血清   ×1":"血清   ×0",259,625,13,m.serum?GREEN:MUTED,"right",112);
+            } else if (f.protect>0 || f.alpha && f.skill>0) label("保护中",255,625,13,WHITE,"right");
+            box(40,657,18,6,col);box(46,651,6,18,col);
+            label(int(Math.ceil(hp)),69,641,29,hp<f.maxHP*.25?RED:WHITE,"left",111,1,false,0,true);
+            label("/  "+int(f.maxHP),259,653,15,FROST,"right",98);
+            box(38,680,225,6,EDGE);
+            box(38,680,225*hp/f.maxHP,6,hp<=f.maxHP*.25?RED:col);
+            for (var i:int=1;i<10;i++) box(38+22.5*i,680,1,6,BLACK,.52);
+            if (f==me && f.active) {
+                var skill:String=me.infected ? me.alpha?"疾袭护盾":["疾行","潜行","再生","弹跳","硬化","束缚"][m.cfg.strain] :
+                    me.hero?"切换刀剑":a.item.ability || "战斗激励";
+                plate(20,581,148,29,BLACK,.75,6);
+                box(34,585,22,20,me.cool>0?EDGE:col);
+                label(me.hero?"V":"F",45,587,14,BLACK,"center");
+                label(skill,65,586,14,WHITE,"left",75);
+                if (me.cool>0) label(Math.ceil(me.cool),154,586,14,GOLD,"right",25);
+                if (me.skill>0 || a.haste>0) box(26,608,137,2,col);
+                if (!f.infected && !f.hero && a.item.ability) box(27,609,136*a.charge,2,GOLD);
+            }
+        }
+        private function ammo():void {
+            if (!me.active) return;
+            var col:uint=me.infected?RED:a.item.gold?GOLD:a.item.hero?ORANGE:AQUA;
+            var low:Boolean=a.isGun && a.mag[a.slot]<=a.maxima[a.slot]*.22;
+            var load:Boolean=a.action=="reload";
+            poly([984,618,1259,618,1259,696,985,696,966,678],BLACK,.8);
+            box(1255,618,4,78,col);box(992,618,263,1,0x9fb8c8,.45);
+            if (!me.infected && !me.hero) {
+                plate(1028,581,224,29,BLACK,.75,7);
+                label("B    背包 "+two(m.cfg.bag+1),1048,586,14,FROST);
+                label("投掷   ×"+(a.thrown?0:1),1244,586,14,a.thrown?MUTED:GOLD,"right");
+                image(Art.icon(a.code),984,633,116,56);
+            } else {
+                for (var j:int=0;j<3;j++) {
+                    var x:Number=998+j*16;
+                    poly([x,680,x+19,636,x+29,636,x+14,668],col,.87);
+                }
+            }
+            label(a.keyName,1238,624,16,col,"right",171);
+            if (a.isGun || a.beam) {
+                var current:int=a.beam ? int(a.cell) : a.mag[a.slot];
+                var full:int=a.beam ? 20 : a.reserve[a.slot];
+                label(current,1166,641,35,low?RED:WHITE,"right",81,1,false,0,true);
+                label("/",1180,650,23,MUTED,"right");
+                label(full,1238,653,18,FROST,"right",56,1,false,0,true);
+                var w:Number=load?a.u:a.beam?a.cell/20:current/a.maxima[a.slot];
+                box(1091,684,146,4,EDGE);
+                box(1091,684,146*w,4,load?GOLD:low?RED:col);
+                if (load) label("换弹中",1086,623,13,GOLD,"right");
+                else if (!a.beam && a.item.alt) label(a.item.action+(a.item.alt=="launcher"||a.item.alt=="scatter"?"  ×"+a.aux:""),1086,623,12,FROST,"right",93);
+                if (low && !load && a.reserve[a.slot]>0 && !m.parkour) label("R   换弹",640,424,16,RED,"center",154,1,true);
+            } else {
+                var action:String=a.cutting ? a.heavy?"重击":"轻击" :
+                    me.infected||a.knife ? "左键轻击     右键重击" : "松开投掷";
+                label(action,1238,653,15,WHITE,"right",159);
+                box(1091,682,146,4,EDGE);
+                box(1091,682,146*(a.action?a.u:1),4,col);
+            }
+        }
+        private function attack():void {
+            if (!me.active) return;
+            var title:String,value:String;
+            var fill:Number=1,accent:uint=GOLD;
+            if (me.infected) {
+                accent=RED;
+                if (m.injection>0) {title="正在注射";value=m.injection.toFixed(1)+" s";fill=1-m.injection/2;}
+                else if (m.dose>0) {title="E   注射解药";fill=m.dose/15;value=Math.ceil(m.dose)+" s";accent=GREEN;}
+                else if (m.finale && me.alpha) {title=me.ascended?"2 切射线":"E   终极进化";value=me.ascended?"3 切爪":"就绪";}
+                else {title="感染";value=me.clawed+" 人";fill=Math.min(1,me.clawed/3);}
+            } else if (m.parkour) {
+                title="水平速度";value=Math.sqrt(me.body.vx*me.body.vx+me.body.vz*me.body.vz).toFixed(2)+" m/s";
+                fill=Math.min(1,Number(parseFloat(value))/6.28);accent=AQUA;
+            } else if (me.hero) {title="英雄形态";value="刀剑";}
+            else {
+                title=(!m.ultimate && m.strength>=250 || m.finale)?"E  变身英雄":"攻击力";
+                value=m.strength+"%";fill=m.strength/250;
+            }
+            plate(486,646,294,50,BLACK,.82,11);
+            label(title,516,651,16,WHITE,"left",151);
+            label(value,762,647,21,accent,"right",136,1,false,0,true);
+            for (var i:int=0;i<15;i++) {
+                var x:Number=508+i*17;
+                plate(x,678,14,8,EDGE,1,3);
+                plate(x,678,14,8,accent,Math.max(0,Math.min(1,fill*15-i)),3);
+            }
+        }
+private function aim():void {
+            var gap:Number=5+(a.knife||me.infected?2:Math.min(14,a.bloom*12+m.cam.move*3.3+(me.body.grounded?0:4)))*(1-a.zoom);
+            var col:uint=me.infected?0xffc36e:0x68ffad;
+            for (var i:int=0;i<4;i++) {
+                var dx:Number=i==0?1:i==2?-1:0,dy:Number=i==1?1:i==3?-1:0;
+                line(640+dx*(gap-1),360+dy*(gap-1),640+dx*(gap+10),360+dy*(gap+10),BLACK,3.4,.80);
+                line(640+dx*gap,360+dy*gap,640+dx*(gap+9),360+dy*(gap+9),col,1.7);
+            }
+            disk(640,360,1.55,BLACK,.75);disk(640,360,1,WHITE);
+            if (m.impact>0) for (i=0;i<4;i++) {
+                dx=(i&1)?1:-1;dy=(i&2)?1:-1;
+                var size:Number=9+10*m.impact;
+                line(640+dx*size,360+dy*size,640+dx*(size+9),360+dy*(size+9),m.hitKill?RED:m.hitHead?GOLD:WHITE,3.1,Math.min(1,m.impact*16));
+            }
+        }
+        private function scope():void {
+            g.lineStyle();g.beginFill(0x010409,.98);g.drawRect(0,0,1280,720);
+            g.drawCircle(640,360,337);g.endFill();ring(640,360,334,BLACK,10);
+            ring(640,360,325,0x274457,2,.8);
+            line(310,360,970,360,BLACK,1.5);line(640,30,640,690,BLACK,1.5);
+            for (var i:int=-10;i<=10;i++) if (i!=0) {
+                var span:Number=i%5==0 ? 8 : 4;
+                line(640+i*24,360-span,640+i*24,360+span,BLACK,2);
+                line(640-span,360+i*24,640+span,360+i*24,BLACK,2);
+            }
+            line(313,360,481,360,BLACK,5);line(799,360,967,360,BLACK,5);line(640,527,640,686,BLACK,5);
+            disk(640,360,3.6,BLACK);disk(640,360,2.4,m.impact>0?GOLD:0xff3524);
+        }
+        private function awards():void {
+            var slash:Boolean=m.blade>0,combo:int=m.comboCount;
+            if (m.combo<=0 && !slash) return;
+            var t:Number=slash ? 3.16-m.blade-.10 : 2.17-m.combo;
+            if (t<0) return;
+            var fade:Number=Math.min(1,(slash ? m.blade:m.combo)*3.1);
+            var s:Number=.8+.2*CameraRig.smooth(0,.085,t)+.24*CameraRig.impulse(t,.23,.078);
+            var color:uint=TINT[Math.min(10,combo)];
+            var x:Number=640,y:Number=slash?492:509;
+            var spans:int=Math.min(5,1+int(combo*.5));
+            if (slash) {
+                color=GOLD;
+                var w:Number=(t>1 ? 173-38*CameraRig.smooth(1.1,1.7,t):173)*s;
+                stamp.visible=true;stamp.alpha=fade;
+                stamp.width=w;stamp.height=w;
+                stamp.x=x-.5*w;stamp.y=y-.49*w;
+                if (t<.35) {
+                    var lit:Number=1-t/.35;
+                    line(478+60*t,594,773,417,GOLD,11,lit*.6);
+                    line(488,590,793,406,WHITE,3,lit*.97);
+                    for (var j:int=0;j<12;j++) {
+                        var angle:Number=j*2.4;
+                        var len:Number=54+t*(152+j*12);
+                        line(x+Math.cos(angle)*len,y+Math.sin(angle)*len*.64,x+Math.cos(angle)*(len+16),
+                            y+Math.sin(angle)*(len+16)*.64,GOLD,1.8,lit);
+                    }
+                }
+                y=581;
+            }
+            if (combo>=2 || !slash) {
+                if (slash) {s*=.74;color=TINT[Math.min(10,combo)];}
+                for (var side:int=-1;side<=1;side+=2) {
+                    for (var i:int=0;i<spans;i++) {
+                        var d:Number=(84+i*11)*s,k:Number=y+i*7*s;
+                        poly([x+side*d,k-19*s,x+side*(d+17*s),k-24*s,x+side*(d-2*s),k-4*s,
+                              x+side*(d-16*s),k],color,fade*(1-i*.115));
+                    }
+                }
+                poly([x-74*s,y-23*s,x,y-37*s,x+74*s,y-23*s,x+45*s,y+25*s,x,y+42*s,x-45*s,y+25*s],BLACK,.93*fade);
+                poly([x-70*s,y-21*s,x,y-32*s,x+70*s,y-21*s,x+45*s,y+19*s,x,y+35*s,x-45*s,y+19*s],color,fade);
+                poly([x-66*s,y-20*s,x,y-29*s,x+66*s,y-20*s,x+41*s,y+15*s,x,y+29*s,x-41*s,y+15*s],0x14222d,fade);
+                label(combo>=2?String(combo):m.award,x,y-(combo>=2?30:16)*s,int((combo>=2?44:23)*s),
+                    color,"center",99*s,fade,false,0,true);
+                if (combo>=2) label(combo>=10?"GODLIKE":"连杀",x,y+10*s,int(13*s),WHITE,"center",93*s,fade);
+            }
+        }
+        private function jumps():void {
+            var lineData:Object=m.map.drills[m.drill];
+            if (!lineData) return;
+            plate(922,28,328,119,BLACK,.80,14);
+            label(lineData.title,960,42,22,GOLD);
+            label((m.drill+1)+" / "+m.map.drills.length,1233,45,16,FROST,"right");
+            var count:int=lineData.heights.length;
+            for (var i:int=0;i<count;i++) {
+                var x:Number=954+i*281/count;
+                box(x,85,273/count,5,i<m.platform?AQUA:EDGE);
+                label(Number(lineData.heights[i]).toFixed(2)+" m",x,96,14,i<m.platform?AQUA:WHITE);
+            }
+            label("R 重试     N 下一条",954,122,13,FROST);
+            label(m.runTime.toFixed(2)+" s",1230,119,17,WHITE,"right");
+            if (m.toast<=0 && m.platform<count) {
+                var tip:String=me.body.grounded ? "空格起跳     空中再点空格或按 Ctrl 收腿" :
+                    me.body.tuckRatio>.4?"已收腿":"空中    Ctrl / 空格收腿";
+                label(tip,640,96,16,WHITE,"center",520,1,true);
+            }
+        }
+        private function duel():void {
+            var b:Fighter=m.units[1];
+            if (b.active && l.screen(b.body.x,b.body.y+2.04,b.body.z)) {
+                var x:Number=l.x,y:Number=l.y;
+                box(x-66,y,132,5,BLACK,.84);box(x-66,y,132*b.hp/b.maxHP,5,RED);
+                label("练习目标   "+Math.ceil(b.hp),x,y-24,14,WHITE,"center",199,1,true);
+            }
+            label("T    复位目标",38,218,14,FROST,"left",160,1,true);
+        }
+        private function watch():void {
+            shade(405,431,235,74,BLACK,BLACK,0,.81);
+            shade(640,431,235,74,BLACK,BLACK,.81,0);
+            label(me.out?"已被斩杀    本回合出局":"复活倒计时    "+Math.ceil(me.respawn),640,437,23,RED,"center",401,1,true);
+            label("正在观战    "+m.watched.name+"      空格切换",640,475,15,WHITE,"center",358,1,true);
+        }
+        private function score():void {
+            box(0,0,1280,720,BLACK,.63);
+            box(142,40,996,638,NAVY,.96);box(142,40,996,3,GOLD);
+            var result:String=m.over>0 ? m.complete ? "全场结束" : m.won?"人类胜利":"变异体胜利" : "战场排行";
+            label(result,175,62,29,GOLD);
+            label(m.map.title+"     /     "+Settings.MODES[m.cfg.mode],403,73,16,FROST);
+            label("人类  "+two(m.humanWins)+"    :    "+two(m.mutantWins)+"  变异",1105,64,22,WHITE,"right");
+            var titles:Array=["排名","队员","阵营","击杀","感染","阵亡","累计伤害","本轮","总分"];
+            var pos:Array=[192,250,464,598,681,759,917,1008,1093];
+            box(166,112,948,33,0x203546);
+            for (var i:int=0;i<titles.length;i++) label(titles[i],pos[i],119,14,FROST,i==1?"left":i==0?"center":"right");
+            var rows:Array=m.ranking();
+            for (i=0;i<rows.length;i++) {
+                var f:Fighter=rows[i],y:Number=148+i*29,col:uint=f==me?GOLD:f.out?MUTED:WHITE;
+                if (f==me) {box(166,y,948,28,0x4b4331);box(166,y,4,28,GOLD);}
+                else if ((i&1)==0) box(166,y,948,28,0x132535);
+                var row:Array=[i+1,f.name,f.out?"已出局":f.infected?(f.alpha?"母体":"变异体"):f.hero?"英雄":"人类",
+                    f.kills,f.infects,f.down,f.damage,f.roundPoints,f.points];
+                for (var j:int=0;j<row.length;j++)
+                    label(row[j],pos[j],y+4,15,j==2?(f.infected?RED:AQUA):j==8?GOLD:col,j==1?"left":j==0?"center":"right");
+            }
+            line(166,619,1114,619,EDGE);
+            label("回合   "+two(m.roundNo)+" / "+two(m.cfg.rounds),177,637,16,FROST);
+            label(m.over>0 ? m.complete?"Enter   返回大厅":"Enter   下一回合    "+Math.ceil(m.over)+" s" : "松开 Tab 返回战斗",
+                1107,637,16,GOLD,"right");
+        }
+        private function mapScreen():void {
+            box(0,0,1280,720,BLACK,.67);
+            box(232,36,816,648,NAVY,.95);
+            label(m.map.title,270,59,24,GOLD);
+            label("松开 M 返回",1012,63,16,FROST,"right");
+            image(plan,362,100,556,556);
+            var factor:Number=radarScale*556/512;
+            for each (var q:Array in m.map.labels) label(q[0],640+q[1]*factor,362+q[2]*factor,13,FROST,"center",90,1,true);
+            for each (var u:Fighter in m.units) if (u.active && u.vanish<=0) {
+                var x:Number=640+factor*u.body.x,y:Number=378+factor*u.body.z;
+                disk(x,y,5,u==me?GOLD:u.infected?RED:AQUA);
+                if (u==me) {ring(x,y,9,GOLD,1.5);line(x,y,x-Math.sin(l.yaw)*17,y-Math.cos(l.yaw)*17,GOLD,2);}
+            }
+        }
+    }
+}

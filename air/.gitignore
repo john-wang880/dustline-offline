@@ -1,0 +1,8 @@
+/build/
+/out/
+/local/
+*.swf
+*.swc
+*.dmp
+*.swz
+*.obj

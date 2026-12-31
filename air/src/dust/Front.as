@@ -1,0 +1,371 @@
+package dust {
+    /** The lobby, pause screen and armory live on the same stage. Opening any
+     * of them changes neither the desktop window nor the display mode. */
+    public final class Front extends Ink {
+        private var cfg:Settings,bank:Archive;
+        private var audio:AudioBus;
+        private var page:String="lobby",prev:String="",origin:String="",changed:Boolean=true;
+        private var game:Match;
+        private var slot:int=0,section:int=0,pending:int=0,search:String="",typing:Boolean=false;
+        private var edit:Array,choose:String="",lineage:int=0;
+        private var activeMap:int=0;
+        private static const SLOTS:Array=["主武器","副武器","近战","投掷"];
+        private static const HINTS:Array=[
+            "挠中人类获得解药，最后 45 秒开启英雄对决",
+            "守住据点，攻击力达到 250% 时可变身英雄",
+            "练习起跳、空中收腿和连续登箱，自由切换路线",
+            "手持近战武器、枪托或刺刀，反复测试出手节奏"];
+        public var selected:String="",inspectTime:Number=0,inspectClip:int=0,freeze:Boolean=false;
+        public function Front(keys:Controls,prefs:Settings,data:Archive,sound:AudioBus) {
+            super(keys);cfg=prefs;bank=data;audio=sound;activeMap=cfg.map;
+        }
+        public function refresh():void {changed=true;}
+        public function open(p:String,session:Match):void {
+            prev=page;page=p;game=session;changed=true;
+            if (p=="bag" && prev!="inspect") {
+                origin=prev;pending=cfg.bag;edit=[];
+                for each (var kit:Array in cfg.bags) edit.push(kit.concat());
+                slot=game && game.arms.slot<4 ? game.arms.slot : 0;
+                pickSlot(slot);
+            }
+            if (p=="inspect") {inspectClip=0;inspectTime=0;freeze=false;selected=edit[pending][slot];}
+            if (p=="maps") activeMap=cfg.map;
+            if (p=="options") origin=prev;
+        }
+        public function render(dt:Number):String {
+            if (!changed && !mouse.pointer && !mouse.menuKeys.length && !mouse.wheel && !mouse.taps[1] && page!="inspect") return "";
+            changed=false;begin();
+            var result:String="";
+            if (page=="lobby") result=lobby();
+            else if (page=="pause") result=pauseScreen();
+            else if (page=="bag") result=armory();
+            else if (page=="options") result=options();
+            else if (page=="strains") result=strains();
+            else if (page=="maps") result=maps();
+            else if (page=="inspect") result=inspector(dt);
+            end();
+            return result;
+        }
+        private function tick():void {changed=true;audio.play("tick",.35);}
+        private function arrow(x:Number,y:Number,col:uint,back:Boolean=false):void {
+            var d:Number=back?-1:1;
+            line(x-3*d,y-6,x+3*d,y,col,2);line(x+3*d,y,x-3*d,y+6,col,2);
+        }
+        private function keyCap(txt:String,x:Number,y:Number,w:Number=25,accent:uint=0xe0edf5):void {
+            box(x,y,w,22,BLACK,.75);border(x+.5,y+.5,w-1,21,accent,.62);
+            label(txt,x+w*.5,y+4,13,accent,"center",w-4);
+        }
+        private function button(t:String,x:Number,y:Number,w:Number,h:Number,hot:Boolean=false,primary:Boolean=false,size:int=17):Boolean {
+            var over:Boolean=within(x,y,w,h);
+            var color:uint=primary ? over?0xffdb72:GOLD : hot ? 0x324452 : over ? 0x28435a : 0x112434;
+            box(x,y,w,h,color,primary?1:.93);
+            if (primary) {
+                poly([x+w-13,y,x+w,y,x+w,y+13],NAVY);
+                box(x,y+h-3,w,3,0xe38d32);
+            } else {
+                border(x+.5,y+.5,w-1,h-1,hot?GOLD:over?AQUA:EDGE,hot?1:.88);
+                if (hot) {box(x,y+h-3,w,3,GOLD);poly([x+w-12,y,x+w,y,x+w,y+12],GOLD);}
+            }
+            label(t,x+w*.5,y+(h-size)*.5-1,size,primary?BLACK:hot?GOLD:over?WHITE:FROST,"center",w-13);
+            return over && mouse.taps[1];
+        }
+        private function row(t:String,x:Number,y:Number,names:Array,idx:int,w:Number=250,h:Number=34):int {
+            label(t,x,y+(h-16)*.5,16,FROST);
+            var d:Number=(w-(names.length-1)*4)/names.length;
+            for (var i:int=0;i<names.length;i++)
+                if (button(String(names[i]),x+84+i*(d+4),y,d,h,idx==i,false,15)) {tick();idx=i;}
+            return idx;
+        }
+        private function navTitle(title:String,sub:String):void {
+            logo(36,27,.88,GOLD);label(title,90,19,31,WHITE,"left",410,1,false,1);
+            label(sub,90,59,12,MUTED,"left",540,1,false,2);
+            line(36,87,1244,87,EDGE);
+        }
+        private function darkPage():void {
+            box(0,0,1280,720,BLACK);
+            shade(0,0,1280,720,0x173145,0x08101b,1,.55,.72);
+            for (var j:int=0;j<19;j++) line(690+j*66,0,65+j*66,720,0x3e6176,1,.09);
+        }
+        private function lobby():String {
+            var k:Vector.<Boolean>=mouse.taps;
+            image(Art.level(cfg.map),273,0,1115,627);
+            shade(216,0,550,634,0x05101a,0x05101a,1,.02);
+            shade(390,0,890,193,0x05111c,0x05111c,.75,0,Math.PI*.5);
+            shade(305,260,975,350,0x06101a,0x06101a,0,1,Math.PI*.5);
+            box(0,595,1280,125,0x060f19);
+            poly([0,0,462,0,400,720,0,720],0x091622,.97);
+            line(461,0,399,720,0x7999aa,1,.25);
+            poly([457,0,462,0,451,128,446,128],GOLD);
+            logo(35,30,.66,GOLD);label("DUSTLINE",77,26,20,WHITE,"left",168,1,false,3,true);
+            label("09",222,30,14,GOLD,"left",32,1,false,1);
+            label("赤砂防线",34,65,56,WHITE,"left",365,1,false,3,true);
+            label("S U R V I V A L    /    变 异 战",40,140,13,GOLD);
+            var mode:int=cfg.mode;
+            for (var i:int=0;i<4;i++) {
+                var x:Number=37+i%2*188,y:Number=183+int(i/2)*54;
+                if (button(Settings.MODES[i],x,y,179,46,i==mode,false,18) || k[49+i]) {
+                    cfg.mode=i;tick();
+                }
+            }
+            label(HINTS[mode],37,299,14,FROST,"left",360);
+            line(37,337,402,337,EDGE);
+            if (mode<2) {
+                cfg.count=[12,16][row("人数",37,357,["12 人","16 人"],cfg.count==16?1:0,278)];
+                cfg.rounds=Settings.ROUNDS[row("回合",37,401,["5","7","13"],Settings.ROUNDS.indexOf(cfg.rounds),278)];
+                cfg.side=row("阵营",37,445,Settings.SIDES,cfg.side,278);
+                cfg.difficulty=row("队友",37,489,Settings.LEVELS,cfg.difficulty,278);
+                cfg.infect=row("感染",37,533,["常规","一爪感染"],int(cfg.infect),278)==1;
+                cfg.serum=row("防抓血清",37,577,["关闭","仅本人"],int(cfg.serum),278)==1;
+                label("开局 15 秒后变异     /     每回合 03:00",38,641,14,MUTED,"left",350);
+            } else {
+                label(mode==2?"跳跃动作":"近战动作",38,360,22,WHITE);
+                var lines:Array=mode==2 ? [
+                    ["WASD","移动，落地后松开可以急停"],["空格","起跳，长按可以连续起跳"],["Ctrl","空中收腿，也可再按空格"],
+                    ["N","换路线"],["R","重回当前路线的起点"]] : [
+                    ["3","切换近战武器"],["右键","重刀，约 0.3 秒后命中"],["1 / 2","装备枪托或刺刀后按右键"],
+                    ["B","更换装备"],["T","复位练习目标"]];
+                for (i=0;i<lines.length;i++) {
+                    keyCap(lines[i][0],37,412+i*44,65,GOLD);label(lines[i][1],118,412+i*44,16,FROST,"left",280);
+                }
+            }
+            label("本地单人",1057,30,14,WHITE,"right",200,1,true);
+            disk(974,40,4,GREEN);
+            if (button("设置    K",1084,21,111,38,false,false,15)||k[75]) return "options";
+            if (button("×",1205,21,41,38,false,false,24)) return "exit";
+            for (i=0;i<4;i++) {
+                var a:String=cfg.kit[i];x=496+i*118;
+                box(x,91,112,59,BLACK,.72);
+                image(Art.icon(a),x+3,95,106,51);
+                box(x,148,112,2,bank.items[a].gold?GOLD:bank.items[a].hero?RED:AQUA,.7);
+            }
+            keyCap("B",497,55,24);label("背包  "+two(cfg.bag+1),534,56,15,WHITE,"left",210,1,true);
+            if (clicked(491,53,485,100) || k[66]) return "bag";
+            label("作战区域     /     "+two(cfg.map+1),480,376,15,GOLD,"left",470,1,true,1.5);
+            label(Settings.TITLES[cfg.map],475,405,45,WHITE,"left",495,1,true,1.2,true);
+            label(Settings.DESCRIPTIONS[cfg.map],483,467,16,FROST,"left",410,1,true,1.3);
+            if (button("全部地图    N",1102,447,140,39,false,false,15)||k[78]) return "maps";
+            for (i=0;i<6;i++) {
+                x=478+128*i;y=508;
+                image(Art.level(i),x,y,120,68);
+                if (cfg.map!=i) box(x,y,120,68,BLACK,within(x,y,120,68)?.02:.26);
+                shade(x,y+22,120,46,BLACK,BLACK,0,.92,Math.PI*.5);
+                border(x,y,120,68,cfg.map==i?GOLD:within(x,y,120,68)?WHITE:EDGE,1,cfg.map==i?2:1);
+                label(Settings.TITLES[i],x+9,y+41,15,cfg.map==i?GOLD:WHITE,"left",108,1,true);
+                if (clicked(x,y,120,68)) {cfg.map=i;cfg.drill=0;tick();}
+            }
+            if (button("配置背包    B",477,623,177,61,false,false,18)) return "bag";
+            if (button("变异技能    Z",671,623,175,61,false,false,18) || k[90]) return "strains";
+            if (button("进入战场       ENTER",864,623,378,61,false,true,23)||k[13]||k[32]) return "start";
+            arrow(1206,654,BLACK);arrow(1214,654,BLACK);
+            return "";
+        }
+        private function maps():String {
+            darkPage();navTitle("选择作战区域","MAP SELECT     /     06");
+            if (button("返回    ESC",1105,27,139,38) || mouse.taps[27]) return "lobby";
+            for (var i:int=0;i<6;i++) {
+                var x:Number=37+406*(i%3),y:Number=114+244*int(i/3);
+                image(Art.level(i),x,y,392,224);
+                shade(x,y+88,392,136,BLACK,BLACK,0,1,Math.PI*.5);
+                label(two(i+1),x+16,y+14,19,GOLD,"left",72,1,true);
+                label(Settings.TITLES[i],x+17,y+150,24,WHITE);
+                label(Settings.DESCRIPTIONS[i],x+18,y+190,14,FROST);
+                border(x,y,392,224,activeMap==i?GOLD:within(x,y,392,224)?AQUA:EDGE,1,activeMap==i?3:1);
+                if (clicked(x,y,392,224) || mouse.taps[49+i]) {activeMap=i;tick();}
+            }
+            label("数字 1 至 6 选图    ·    Enter 确认",38,645,18,FROST);
+            if (button("确认地图",988,628,256,56,false,true,20) || mouse.taps[13]) {
+                cfg.map=activeMap;cfg.drill=0;return "lobby";
+            }
+            return "";
+        }
+        private function pauseScreen():String {
+            box(0,0,1280,720,BLACK,.67);
+            poly([412,89,878,89,878,608,851,635,412,635],NAVY,.97);
+            box(412,88,466,4,GOLD);
+            label("战斗暂停",460,134,35,WHITE);
+            label(Settings.TITLES[cfg.map]+"     /     "+Settings.MODES[cfg.mode],460,192,16,FROST);
+            if (button("继续战斗    ESC",460,247,370,58,false,true,21) || mouse.taps[27] || mouse.taps[13]) return "play";
+            if (button("游戏设置    K",460,319,370,55)||mouse.taps[75]) return "options";
+            if (!game.me.infected && !game.me.hero && game.me.active) {
+                if (button("调整背包    B",460,389,370,55)||mouse.taps[66]) return "bag";
+            } else label("当前形态无法更换背包",645,407,16,MUTED,"center");
+            if (button("返回大厅",460,459,370,55)) return "lobby";
+            if (button("退出游戏",460,529,370,55)) return "exit";
+            return "";
+        }
+        private function options():String {
+            darkPage();navTitle("游戏设置","SYSTEM    /    键鼠与显示");
+            var values:Array=["鼠标灵敏度","主音量"];
+            for (var i:int=0;i<2;i++) {
+                var y:Number=167+65*i,val:Number=i==0?cfg.sensitivity:cfg.vol;
+                label(values[i],266,y,19,FROST);
+                box(491,y+7,309,9,EDGE);
+                box(491,y+7,309*(i==0?(val-.25)/2.25:val),9,GOLD);
+                label(int(val*100+.5)+"%",881,y,18,WHITE,"right",70);
+                var shift:Number=0;
+                if (button("−",433,y-8,38,38)) shift=-1;
+                if (button("+",904,y-8,38,38)) shift=1;
+                if (shift || clicked(484,y-8,325,38)) {
+                    if (i==0) cfg.sensitivity=Math.max(.25,Math.min(2.5,shift?val+shift*.05:.25+2.25*(mouse.mx-490)/310));
+                    else cfg.vol=Math.max(0,Math.min(1,shift?val+shift*.05:(mouse.mx-490)/310));
+                    tick();
+                }
+            }
+            cfg.effects=row("镜头动效",267,302,["关闭","开启"],int(cfg.effects),590,43)==1;
+            cfg.voice=row("英文播报",267,364,["关闭","开启"],int(cfg.voice),590,43)==1;
+            cfg.highDetail=row("画面",267,426,["流畅","精细"],int(cfg.highDetail),590,43)==1;
+            label("F11 切换全屏    ·    仅保存到这台电脑",267,510,16,MUTED);
+            if (button("确认并返回",721,582,305,58,false,true,21) || mouse.taps[27] || mouse.taps[13] || mouse.taps[75]) {
+                cfg.save();return origin=="pause"?"pause":"lobby";
+            }
+            return "";
+        }
+private function pickSlot(index:int):void {
+            slot=index;typing=false;search="";
+            choose=edit[pending][slot];
+            section=int(bank.ids[slot].indexOf(choose)/12);
+            changed=true;
+        }
+        private function slotFor(id:String):int {return "ABCD".indexOf(id.charAt(0));}
+        private function armory():String {
+            darkPage();
+            navTitle("作战背包","LOADOUT     /     240");
+            var k:Vector.<Boolean>=mouse.taps;
+            var i:int,j:int,x:Number,y:Number,id:String,r:Object,over:Boolean;
+            var wasTyping:Boolean=typing;
+            if (typing) {
+                for each (var key:int in mouse.menuKeys) {
+                    if (key==8) search=search.substr(0,Math.max(0,search.length-1));
+                    else if (key==27 || key==191) {typing=false;search="";}
+                    else if (key==13) {
+                        if (bank.items[search] && slotFor(search)>=0) {
+                            slot=slotFor(search);edit[pending][slot]=search;pickSlot(slot);tick();
+                        }
+                    } else if (key>=65 && key<=68) search=String.fromCharCode(key);
+                    else if (key>=48 && key<=57 && search.length<4) {
+                        if (!search.length) search="ABCD".charAt(slot);
+                        search+=String.fromCharCode(key);
+                    }
+                }
+            }
+            if (clicked(781,28,294,39) || !wasTyping && k[191]) {typing=true;search="";tick();}
+            box(781,28,294,39,BLACK,.77);border(781,28,294,39,typing?GOLD:EDGE);
+            label(typing ? "编号   "+search+"_" : "/    输入装备编号   如 A080",796,39,15,typing?GOLD:FROST);
+            if (button("返回    ESC",1094,28,150,39) || !wasTyping && k[27]) return game?origin=="pause"?"pause":"play":"lobby";
+            for (i=0;i<3;i++) {
+                if (button("背包 "+two(i+1),36+i*104,110,98,40,pending==i,false,15)) {
+                    pending=i;pickSlot(slot);tick();
+                }
+            }
+            for (i=0;i<4;i++) {
+                y=166+110*i;id=edit[pending][i];r=bank.items[id];
+                box(36,y,306,100,i==slot?0x243947:within(36,y,306,100)?PANEL:NAVY);
+                border(36,y,306,100,i==slot?GOLD:EDGE);
+                box(36,y,4,100,i==slot?GOLD:EDGE);
+                label((i+1)+"    "+SLOTS[i],53,y+17,14,i==slot?GOLD:MUTED);
+                label(r.name,53,y+52,17,WHITE,"left",131);
+                image(Art.icon(id),177,y+10,159,76);
+                if (clicked(36,y,306,100) || !wasTyping && k[49+i]) {pickSlot(i);tick();}
+            }
+            var list:Array=bank.ids[slot];
+            var pages:int=Math.ceil(list.length/12);
+            label(SLOTS[slot],371,113,19,WHITE);
+            label(list.length+" 件",478,118,14,FROST);
+            var q:int=0;
+            if (button("‹",1029,106,39,39,false,false,23) || k[37] || mouse.wheel<0) q=-1;
+            if (button("›",1202,106,39,39,false,false,23) || k[39] || mouse.wheel>0) q=1;
+            if (q) {section=(section+pages+q)%pages;tick();}
+            label(two(section+1)+"   /   "+two(pages),1135,116,17,FROST,"center");
+            for (i=0;i<12;i++) {
+                j=section*12+i;
+                if (j>=list.length) break;
+                id=list[j];r=bank.items[id];
+                x=373+(i%4)*220;y=166+int(i/4)*132;
+                over=within(x,y,210,122);
+                var current:Boolean=edit[pending][slot]==id;
+                var accent:uint=r.hero?RED:r.gold?GOLD:AQUA;
+                shade(x,y,210,122,over||current?0x294057:PANEL,0x0c1823,1,1,Math.PI*.5);
+                border(x,y,210,122,current?GOLD:over?AQUA:EDGE,1,current?2:1);
+                box(x+1,y+1,2,25,accent);
+                label(id,x+11,y+7,12,MUTED);
+                if (r.hero || r.gold) label(r.hero?"英雄":"黄金",x+198,y+7,12,accent,"right");
+                image(Art.icon(id),x+22,y+15,166,79);
+                label(r.name,x+11,y+94,15,current?GOLD:WHITE,"left",156);
+                if (current) label("已选",x+199,y+95,12,GOLD,"right");
+                if (over && mouse.taps[1]) {typing=false;edit[pending][slot]=choose=id;tick();}
+            }
+            r=bank.items[edit[pending][slot]];
+            var stats:Object=r.stats;
+            var info:String=r.family+"    /    "+r.action;
+            if (slot<2) info+="      伤害 "+Math.round(stats.damage)+"    弹匣 "+stats.stock+"    换弹 "+Number(stats.reload).toFixed(2)+" s";
+            if (slot==2) info+="      重击 "+stats.strong+"    距离 "+Number(stats.reach).toFixed(2)+" m    命中 "+Number(stats.wind).toFixed(2)+" s";
+            if (slot==3) info+="      伤害 "+stats.damage+"    半径 "+Number(stats.radius).toFixed(1)+" m";
+            label(r.name,373,572,20,GOLD,"left",310);
+            label(info,1243,577,14,FROST,"right",564);
+            label(r.desc,373,610,15,WHITE,"left",839);
+            if (button("动作预览    I",37,630,305,56,false,false,18) || !wasTyping && k[73]) return "inspect";
+            label("滚轮翻页    /    1 – 4 栏位    /    回车装备",373,662,14,MUTED);
+            if (button("确认装备    B",984,641,260,51,false,true,18) || !wasTyping && (k[66] || k[13])) {
+                cfg.bags=edit;cfg.bag=pending;cfg.save();
+                if (game) game.arms.bagChange();
+                return game?origin=="pause"?"pause":"play":"lobby";
+            }
+            return "";
+        }
+        public function get inspection():Array {
+            var out:Array=[];
+            var names:Array=["aim","draw","shoot","alt","reload","power","slash","throw","nock","pull","spin","skill","zoom","link"];
+            for each (var k:String in names) if (bank.items[selected].clips[k]) out.push(k);
+            return out;
+        }
+        public function inspectedFrame():Number {
+            var key:String=inspection[inspectClip];
+            var bounds:Array=bank.items[selected].clips[key];
+            var n:int=bounds[1]-bounds[0]+1;
+            return bounds[0]+Math.min(n-1,(inspectTime*24+n*100)%n);
+        }
+        private function inspector(dt:Number):String {
+            shade(0,0,1280,160,BLACK,BLACK,.96,0,Math.PI*.5);
+            shade(0,570,1280,150,BLACK,BLACK,0,.97,Math.PI*.5);
+            var r:Object=bank.items[selected];
+            var list:Array=inspection;
+            var labels:Object={aim:"持握",draw:"切出",shoot:"射击",alt:"副动作",reload:"装填",power:"重刀",slash:"轻刀","throw":"投掷",
+                nock:"上弦",pull:"蓄力",spin:"预热",skill:"技能",zoom:"瞄准",link:"连接"};
+            label(selected,37,34,18,GOLD);label(r.name,126,23,31,WHITE);
+            if (button("返回背包    ESC",1043,23,197,44)||mouse.taps[27]||mouse.taps[73]) return "bag";
+            if (mouse.taps[32]) freeze=!freeze;
+            if (mouse.taps[37] || mouse.taps[39]) {freeze=true;inspectTime+=(mouse.taps[39]?1:-1)/24;}
+            if (!freeze) inspectTime+=dt;
+            for (var i:int=0;i<list.length;i++)
+                if (button(labels[list[i]],37+113*i,612,105,39,i==inspectClip,false,16) || mouse.taps[49+i]) {
+                    inspectClip=i;inspectTime=0;freeze=false;tick();
+                }
+            if (mouse.wheel) {inspectClip=(inspectClip+list.length+mouse.wheel)%list.length;inspectTime=0;}
+            label("空格 "+(freeze?"继续":"暂停")+"      左右键 逐帧      滚轮 切换动作",37,675,15,FROST);
+            label("FRAME    "+(1+int(inspectedFrame()))+"    /    "+r.frames,1243,675,15,GOLD,"right",361);
+            return "";
+        }
+        private function strains():String {
+            darkPage();navTitle("变异技能","MUTATION    /    普通变异体");
+            var names:Array=["疾行","潜行","再生","弹跳","硬化","束缚"];
+            var info:Array=["快速接近目标","短暂隐身潜行","立即恢复 950 生命","向上跃起","短暂免疫伤害","减速附近人类"];
+            var values:Array=[4000,3700,4300,3850,3600,4100];
+            for (var i:int=0;i<6;i++) {
+                var x:Number=66+392*(i%3),y:Number=146+173*int(i/3);
+                var active:Boolean=cfg.strain==i;
+                box(x,y,361,150,active?0x2b3c48:PANEL);
+                border(x,y,361,150,active?GOLD:EDGE);
+                label(two(i+1),x+25,y+17,16,active?GOLD:MUTED);
+                label(names[i],x+25,y+49,26,WHITE);label(info[i],x+25,y+99,16,FROST);
+                label((values[i]+(cfg.enhance?1000:0))+" HP",x+334,y+49,20,RED,"right");
+                if (clicked(x,y,361,150)||mouse.taps[49+i]) {cfg.strain=i;tick();}
+            }
+            cfg.enhance=row("强化",66,533,["关闭","生命 +1000"],int(cfg.enhance),302,41)==1;
+            label("变异后按 F 使用技能。母体固定拥有疾袭和减伤。",66,615,16,FROST);
+            if (button("确认    ENTER",900,593,310,60,false,true,20)||mouse.taps[13]||mouse.taps[27]||mouse.taps[90]) {
+                cfg.save();return "lobby";
+            }
+            return "";
+        }
+    }
+}
