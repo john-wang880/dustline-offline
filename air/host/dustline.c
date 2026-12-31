@@ -30,7 +30,7 @@
 typedef struct Session {
     DWORD pid;
     HWND hwnd;
-    BOOL wide, framed, clipped, f11;
+    BOOL wide, framed, clipped, f11, ownsToggle, requestedToggle;
     LONG_PTR style;
     RECT normal, lastClip;
     WCHAR ini[PATH_CAP];
@@ -131,35 +131,64 @@ static void mouse(Session *s) {
         LOG(L"Wrap %ld,%ld -> %d,%d\n",p.x,p.y,x,y);
     }
 }
+// Ruffle also uses F11 for its own fullscreen, which ESC exits even on the
+// equipment screen. Claim this single shortcut only while the game has
+// focus. No input hook is installed. Lost focus releases it with the mouse.
+enum { DISPLAY_TOGGLE=0x4453 };
+static void releaseToggle(Session *s) {
+    if (s->ownsToggle) {
+        UnregisterHotKey(NULL,DISPLAY_TOGGLE);
+        MSG pending;
+        while (PeekMessageW(&pending,NULL,WM_HOTKEY,WM_HOTKEY,PM_REMOVE)) {}
+        LOG(L"F11 released\n");
+    }
+    s->ownsToggle=s->requestedToggle=s->f11=FALSE;
+}
+static BOOL togglePressed(Session *s) {
+    MSG message;
+    BOOL pressed=FALSE;
+    if (!s->requestedToggle) {
+        s->requestedToggle=TRUE;
+        s->ownsToggle=RegisterHotKey(NULL,DISPLAY_TOGGLE,MOD_NOREPEAT,VK_F11);
+        LOG(L"F11 ownership %d\n",s->ownsToggle);
+    }
+    while (PeekMessageW(&message,NULL,WM_HOTKEY,WM_HOTKEY,PM_REMOVE)) {
+        if (message.wParam==DISPLAY_TOGGLE && s->ownsToggle) pressed=TRUE;
+    }
+    if (!s->ownsToggle) {
+        BOOL down=(GetAsyncKeyState(VK_F11)&0x8000)!=0;
+        pressed=down && !s->f11;
+        s->f11=down;
+    }
+    return pressed;
+}
 static DWORD watch(Session *s, HANDLE process) {
     DWORD delay=35;
     ULONGLONG started=GetTickCount64();
     while (WaitForSingleObject(process,delay)==WAIT_TIMEOUT) {
         if (!s->hwnd || !IsWindow(s->hwnd)) {
-            releaseMouse(s);
+            releaseMouse(s);releaseToggle(s);
             s->hwnd=NULL;s->framed=FALSE;
             EnumWindows(findMovie,(LPARAM)s);
             if (!s->hwnd) continue;
         }
         HWND w=s->hwnd;
         if (GetForegroundWindow()!=w || IsIconic(w)) {
-            releaseMouse(s);delay=45;s->f11=FALSE;continue;
+            releaseMouse(s);releaseToggle(s);delay=30;continue;
         }
         if (!s->framed) {
             if (GetTickCount64()-started<500) continue;
             SetWindowTextW(w,TITLE);
             frame(s,s->wide);
         }
-        BOOL toggle=(GetAsyncKeyState(VK_F11)&0x8000)!=0;
-        if (toggle && !s->f11) {
+        if (togglePressed(s) && GetForegroundWindow()==w) {
             frame(s,!s->wide);
             WritePrivateProfileStringW(L"Display",L"Borderless",s->wide?L"1":L"0",s->ini);
         }
-        s->f11=toggle;
         mouse(s);
         delay=s->clipped?7:14;
     }
-    releaseMouse(s);
+    releaseMouse(s);releaseToggle(s);
     DWORD result=1;
     GetExitCodeProcess(process,&result);
     return result;

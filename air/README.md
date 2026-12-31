@@ -35,7 +35,7 @@ mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAY
 (cd build && ruffle --no-gui Dustline.swf)
 ```
 
-Windows 启动器源码在 host 目录，供需要窗口和鼠标控制的本地构建使用。运行时启动器、Dustline.swf 和 data 目录并列，播放器路径为 runtime/ruffle.exe。启动器支持 F11，窗口失去焦点时释放鼠标。普通启动直接用桌面播放器即可。
+Windows 启动器源码在 host 目录，供需要窗口和鼠标控制的本地构建使用。运行时启动器、Dustline.swf 和 data 目录并列，播放器路径为 runtime/ruffle.exe。启动器在游戏获得焦点时接管 F11，避免播放器同时切换全屏。离开游戏窗口后释放鼠标和 F11 快捷键。普通启动直接用桌面播放器即可。
 
 用 LLVM MinGW 或兼容的 x86_64-w64-mingw32 工具链生成普通和 OpenGL 启动器。可选的第二个参数指向含 dustline.ico 的目录。准备官方 [Ruffle 0.8.0 Windows x64 桌面包](https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0)，将 RUFFLE_ZIP 指向原始压缩包。打包脚本核对压缩包并附上许可，仅使用独立播放器。
 
