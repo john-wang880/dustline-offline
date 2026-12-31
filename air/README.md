@@ -1,8 +1,14 @@
 # 赤砂防线 · ActionScript 3 / Stage3D
 
-[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.10.0)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
+[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.10.1)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
 
 本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。八张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
+
+## 0.10.1 变异体追击
+
+- 高台附近短暂丢失视野时，变异体会接着往上爬，减少刚上梯子就掉头的情况。它们也会记住刚搜过的空守点，离开掩体后短时间内避开同一处。
+- 困难档冲向一个目标时，远处出现另一个目标，不再轻易掉头。近距离碰到人类英雄，变异体会抓住出剑前的空当往前冲。玩英雄时留意第一只贴身的变异体，别等到它冲到脸上才起手。
+- 八张图各有四个守点，在 776 组单只变异体搜寻固定枪声的测试中，35 秒内找到并感染目标的次数从 740 提升到 772。[场景、局限和复测方法](AI.md#追击与搜点)
 
 ## 0.10.0 守点路线与支援
 
@@ -160,7 +166,7 @@ ACTA 文件内有 5 个身体、941 个姿态采样和 262 个装备表面。240
 测试使用随游戏生成的碰撞和装备数据。保留 trace 输出，检查最后一行的 errors 字段。测试程序会在结束时请求退出。
 
 ```sh
-for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PoseChecks HandlingChecks PayloadChecks SparChecks LogChecks CrossfireChecks SenseChecks BodyChecks GearChecks WristChecks HeroChecks SpectatorChecks SoundChecks CourseChecks PilotChecks RallyChecks CollisionChecks PostChecks MarchChecks GuideChecks MatchChecks
+for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PoseChecks HandlingChecks PayloadChecks SparChecks LogChecks CrossfireChecks SenseChecks BodyChecks GearChecks WristChecks HeroChecks SpectatorChecks SoundChecks CourseChecks PilotChecks RallyChecks CollisionChecks PostChecks MarchChecks GuideChecks DuelChecks AssaultChecks MatchChecks
 do
   mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAYERGLOBAL" -source-path+=src -source-path+=build/sim -default-frame-rate=60 -use-network=false -static-link-runtime-shared-libraries -compiler.omit-trace-statements=false -output "build/$test.swf" "tests/$test.as"
   RUST_LOG=error,avm_trace=info ruffle --no-gui -v 0 "build/$test.swf"

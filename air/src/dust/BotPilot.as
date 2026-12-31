@@ -80,9 +80,18 @@ package dust {
                 enemy = target;
                 rally = friendly;
                 slotX = slotZ = 0;
-                index = path.length = 0;
-                needPath = false;
-                refresh = stuck = avoid = 0;
+                // A rifle peeking over a parapet alternates between a
+                // visible body and its last observed spot. Keep the next
+                // landing for the same patch of ground. Do not read the
+                // old target after losing sight.
+                var retain:Boolean=body.infected && hunter>0 && target && index<path.length &&
+                    Math.abs(goalY-target.y)<.48 &&
+                    (goalX-target.x)*(goalX-target.x)+(goalZ-target.z)*(goalZ-target.z)<3.24;
+                if (!retain) {
+                    index = path.length = 0;
+                    needPath = false;
+                    refresh = stuck = avoid = 0;
+                }
             }
             if (!target || target==body || speed<=0) {
                 visible = false;

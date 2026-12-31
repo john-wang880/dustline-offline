@@ -7,14 +7,16 @@ package dust {
     public final class HunterCover {
         private static const LATERAL:Array=[.32,.58,.78];
         private var body:Motor;
-        private var hold:Number=0,ready:Number=0;
+        private var hold:Number=0,ready:Number=0,revisit:Number=0;
+        private var originX:Number,originZ:Number,originY:Number;
         public var x:Number,z:Number;
         public var picks:int=0;
         public function HunterCover(p:Motor) {body=p;}
-        public function reset():void {hold=ready=0;picks=0;}
+        public function reset():void {hold=ready=revisit=0;picks=0;}
         public function get active():Boolean {return hold>0;}
         public function advance(dt:Number):void {
             ready=Math.max(0,ready-dt);
+            revisit=Math.max(0,revisit-dt);
             hold=Math.max(0,hold-dt);
             var dx:Number=x-body.x,dz:Number=z-body.z;
             if (hold>0 && (!body.grounded || body.blocked || dx*dx+dz*dz<.31)) hold=0;
@@ -23,6 +25,11 @@ package dust {
             if (d<5.2 || !hunter) {hold=0;return false;}
             if (hold>0) return true;
             if (d<7.2 || d>25 || ready>0 || !body.grounded || body.climbing || body.y>target.y+1.2) return false;
+            // Detouring to the same crate on every approach traps the
+            // hunter on the wrong side of the ladder. Wait until the
+            // motor has made progress away from the last turn-in.
+            if (revisit>0 && Math.abs(originY-body.y)<.75 &&
+                (body.x-originX)*(body.x-originX)+(body.z-originZ)*(body.z-originZ)<18.49) return false;
             ready=hunter==2?.78:1.18;
             var w:CollisionWorld=body.world;
             var fx:Number=(target.x-body.x)/d,fz:Number=(target.z-body.z)/d;
@@ -50,6 +57,8 @@ package dust {
             }
             if (!travel) return false;
             hold=Math.min(1.18,.29+travel/5.69);
+            originX=body.x;originY=body.y;originZ=body.z;
+            revisit=hold+4.12;
             ready+=hold;picks++;
             return true;
         }

@@ -205,6 +205,10 @@ package {
             c.consider(h.body,16,cfg.hunter,1);
             check(c.x==x && c.z==z,"avoid following a moving wall target");
             check(!c.consider(h.body,3,cfg.hunter,1),"close pursuit overrides cover");
+            h.body.reset(0,0,-13);c.advance(2.52);
+            check(!c.consider(h.body,13,cfg.hunter,1) && c.picks==1,"avoid circling back to the same cover");
+            c.advance(3.2);
+            check(c.consider(h.body,13,cfg.hunter,1) && c.picks==2,"ready to use that corner again");
             c.reset();h.body.reset(0,0,-13);
             g.world.addBox(1.4,.5,-1.3,2.57,1,.55);
             check(!c.consider(h.body,13,cfg.hunter,1),"no route through a fence");

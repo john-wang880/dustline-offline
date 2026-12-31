@@ -46,6 +46,21 @@ package {
             bot=game.units[1];guard=game.units[2];lone=game.units[3];helper=game.units[4];
             bot.active=guard.active=true;bot.yaw=0;guard.body.reset(0,0,-8);
         }
+        private function momentum(level:int):void {
+            reset(level);
+            lone.active=true;lone.body.reset(0,0,7);lone.yaw=0;
+            bot.body.vz=-4.8;
+            pilot.step(bot,DT);
+            check(bot.enemy==(level==2 ? guard : lone),"turning cost only on hard");
+            lone.body.reset(0,0,1.65);bot.check=0;
+            pilot.step(bot,DT);
+            check(bot.enemy==lone,"nearby target overrides previous pursuit");
+            reset(level);
+            lone.active=true;lone.body.reset(0,0,7);lone.yaw=0;
+            bot.body.vz=-4.8;game.world.addBox(0,1,-4,5,3,.25);
+            pilot.step(bot,DT);
+            check(bot.enemy==lone,"never stick with an unseen target over a closer visible one");
+        }
         private function crowd(level:int,coord:int):void {
             reset(level,coord);
             lone.active=helper.active=true;
@@ -219,6 +234,7 @@ package {
             loadLevel(maps[0]);
             leadTests();slowedClaw();
             for (var h:int=0;h<3;h++) {
+                momentum(h);
                 for (var c:int=0;c<3;c++) crowd(h,c);
                 if (h==0) continue;
                 for each (var hz:int in [30,60,120]) {

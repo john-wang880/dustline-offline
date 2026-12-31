@@ -22,7 +22,15 @@ package dust {
             if (!raised) swing=-1;
             else if (swing<0) swing=now;
             if (now<until) return;
-            if (d<2.48 || d>5.85 || facing<.57) {
+            // Once inside the blade's reach a sideways step just exposes
+            // the shoulder. Commit to closing instead of circling back
+            // each time the defender takes a step away. A facing change
+            // alone must not reveal their next swing.
+            if (d<=3.46) {
+                until=now+.52;start=-1;
+                return;
+            }
+            if (d>5.85 || facing<.57) {
                 start=-1;
                 return;
             }

@@ -47,3 +47,30 @@ python3 tools/learn_claw.py runs/train --save-samples runs/new.csv.gz --evaluate
 | 终极 | 开 | 336 / 2135 | 1786 / 2785 | 42 / 64 |
 
 超距按接触帧的位置采样，出手后被打断的记录不参与这一列。命中按测试程序观察到伤害增加或玩家消耗血清估计，分母包括中断。模型降低了超距率，两组总胜场相同。真人玩家的移动方式、武器和选择会影响结果。
+
+## 追击与搜点
+
+0.10.1 保留原有出爪预测。新的决策涉及守点搜索、记忆和移动方向，未调整血量、爪击距离、技能、速度或穿墙判定。对照版本为 [0.10.0](https://github.com/john-wang880/dustline-offline/tree/ed738946df1461aab02b353971123cbc988e7095/air)。
+
+### 固定场景
+
+- [AssaultChecks](tests/AssaultChecks.as) 让一只困难档变异体从每个出生点出发找一个固定的高台枪手。枪手每 1.3 秒暴露一次开火线索，不扣血也不减速。八张地图、每图四个守点，共 776 组组合。只有找到路、看到人、贴身出爪并感染才算成功。35 秒内完成的从 740 次提高到 772 次。给新版加上 `-Pextended=1` 放宽到 60 秒，余下 4 组也能完成。真人可以移动和反击，守点没有固定失守时间。
+- [DuelChecks](tests/DuelChecks.as) 在空地上让普通变异体面对持剑英雄。改变起始距离、角度和角色出手顺序，测试一至三只变异体、两种难度、有无加速技能以及 30、60 和 120 Hz。在 60 Hz、困难、单只、加速还在冷却的 24 场里，能在倒下前伤到英雄的从 1 场增加到 24 场。两版的英雄都挥了 24 次剑，全部命中。
+
+### 完整对局
+
+按 [构建说明](README.md#验证) 编译 MatchChecks。在两个版本各运行相同参数，输出使用不同目录。每个种子覆盖全部地图，在每张图上进行两场脚本对局。
+
+```sh
+python3 tools/bench.py build/MatchChecks.swf runs/chase --seeds 23473,67343,45497,67843,11311,75277,32261,81199 --hunter 2 --difficulty 1 --players 16 --starters 6 --rounds 2 --jobs 2 --modes 1 --group mode,hunter --metrics --swipes --timeout 820
+python3 tools/bench.py build/MatchChecks.swf runs/check --seeds 43217,121757,15397,10799 --hunter 2,1 --difficulty 1 --players 16 --starters 6 --rounds 2 --jobs 2 --modes 0,1 --group mode,hunter --metrics --swipes --timeout 820
+```
+
+第一批的 128 局为经典变异、16 人、开局 6 只、队友武器标准、变异体困难。前 120 秒交战内，按人机对英雄起爪后造成伤害的统计值估算，命中从 1,086 / 1,566 提升到 1,225 / 1,647。变异体胜场从 56 增至 60。两版使用相同地图与种子，交战不同会改变之后的随机结果。
+
+另外用四个种子检查新版对局。表内为变异体胜场，每格 64 局。它们用于检查难度档位，不代表真人对局胜率。游戏不会根据比分强制一方获胜。
+
+| 模式 | 标准 | 困难 |
+| --- | ---: | ---: |
+| 终极变异 | 32 | 41 |
+| 经典变异 | 28 | 32 |

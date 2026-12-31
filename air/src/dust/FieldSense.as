@@ -106,6 +106,16 @@ package dust {
             }
             return false;
         }
+        // In the absence of a live lead, a visible landing can be
+        // inspected from the ground. Only public map points are queried.
+        private function inspect(m:Match,p:Motor,pt:Array):Boolean {
+            var dx:Number=pt[0]-p.x,dz:Number=pt[2]-p.z;
+            var height:Number=pt[1]+1.10-p.eyeY;
+            var square:Number=dx*dx+dz*dz+height*height;
+            if (square>324) return false;
+            var d:Number=Math.sqrt(square);
+            return m.world.raycast(p.x,p.eyeY,p.z,dx,height,dz,d)>=d-.06;
+        }
         public function trail(m:Match,u:Fighter):Motor {
             var p:Motor=u.body,now:Number=m.clock;
             var arrived:Boolean=reason!="" && Match.distance(p,destination)<1.53;
@@ -141,7 +151,12 @@ package dust {
                 destination.reset(mark.x,mark.y+.014,mark.z);
                 return destination;
             }
-            if (post>=0) return destination;
+            var sweep:Boolean=u.infected && m.cfg.hunter==2;
+            if (post>=0) {
+                if (!sweep || timeout-now>5.4 || !inspect(m,p,m.map.posts[post])) return destination;
+                visited[post]=now;
+                post=-1;
+            }
             // Choose among possible defensive spots without consulting
             // assignments or actual occupation. Recently cleared ones wait.
             var spots:Array=m.map.posts;
@@ -151,7 +166,14 @@ package dust {
                 cost=Math.sqrt(dx*dx+dz*dz+dy*dy);
                 if (cost<2.3) continue;
                 cost+=((i*11+u.id*17+i*u.id*5+m.roundNo*3)%17)*.55;
-                if (visited[i]!==undefined) cost+=Math.max(0,26-(now-visited[i])*1.7);
+                if (sweep) {
+                    // Exploring on foot is faster than climbing a tower
+                    // to check an empty balcony. A real sighting or sound
+                    // takes priority over this search at the next scan.
+                    cost+=Math.max(0,dy)*2.3;
+                    if (inspect(m,p,pt)) visited[i]=now;
+                    if (visited[i]!==undefined) cost+=Math.max(0,45-(now-visited[i])*1.49);
+                } else if (visited[i]!==undefined) cost+=Math.max(0,26-(now-visited[i])*1.7);
                 if (cost<best) {best=cost;index=i;}
             }
             if (index<0) {pursue();return null;}

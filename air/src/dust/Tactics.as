@@ -52,6 +52,17 @@ package dust {
                         // converge on one roof while its flank is undefended.
                         rank+=same*Math.min(3.25,d*.25);
                         rank+=opportunity(u,f,d,level);
+                        if (level==2 && d>3.35 && f!=u.enemy) {
+                            // A sudden U-turn wastes the current stride.
+                            // Preserve the approach to a ladder or a box,
+                            // but let an immediate threat take priority.
+                            var speed2:Number=p.vx*p.vx+p.vz*p.vz;
+                            if (speed2>2.25) {
+                                var dir:Number=(p.vx*(q.x-p.x)+p.vz*(q.z-p.z))/(Math.sqrt(speed2)*d);
+                                rank+=Math.max(0,.8-dir)*1.4;
+                            }
+                            if (u.enemy && (p.climbing || !p.grounded)) rank+=2.15;
+                        }
                         if (d>2.68 && f.protect<=0)
                             rank-=u.senses.preference(f,m.clock,level);
                     }
