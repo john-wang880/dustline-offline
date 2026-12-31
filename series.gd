@@ -67,6 +67,16 @@ func score(f):
 		sum[3]+=f.merit()
 	return sum
 
+func ranking(fighters):
+	var rows=[]
+	for f in fighters: rows.append([f,score(f),f.merit()])
+	rows.sort_custom(func(a,b):
+		if a[1][3]!=b[1][3]: return a[1][3]>b[1][3]
+		if a[2]!=b[2]: return a[2]>b[2]
+		if a[1][2]!=b[1][2]: return a[1][2]>b[1][2]
+		return a[0].id<b[0].id)
+	return rows
+
 func finish(g):
 	if closed: return
 	if g.human_win: humans+=1

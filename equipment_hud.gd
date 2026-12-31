@@ -80,15 +80,63 @@ static func _badge(h,at,label,tint):
 			h.draw_polyline(PackedVector2Array([Vector2(-10,yy),Vector2(0,yy+6),Vector2(10,yy)]),tint,3.,true)
 	h.draw_set_transform(Vector2.ZERO)
 
+# A bevelled, winged rank insignia. Wings open by tier and the central
+# shield follows the actual chain count, including a multi-target volley.
+static func _wings(h,x,y,n,hit):
+	var metal=MINT if n==2 else SUN if n==3 else HEAT if n<=5 else Color("ff4965")
+	var level=clampi(n-1,1,3)
+	h.draw_set_transform(Vector2(x,y),0.,Vector2.ONE*(1.+.15*hit))
+	for side in [-1,1]:
+		for k in level:
+			var at=Vector2(side*18,-14+k*9)
+			var tip=at+Vector2(side*(27-k*4),-9)
+			h.draw_colored_polygon(PackedVector2Array([at,tip,tip+Vector2(-7*side,9),at+Vector2(0,9)]),metal.darkened(k*.13))
+			h.draw_polyline(PackedVector2Array([at,tip]),WHITE,1.4,true)
+	var shape=PackedVector2Array([Vector2(-26,-15),Vector2(0,-23),Vector2(26,-15),Vector2(21,14),Vector2(0,29),Vector2(-21,14)])
+	h.draw_colored_polygon(shape,metal)
+	var inset=PackedVector2Array()
+	for point in shape: inset.append(point*.88)
+	h.draw_colored_polygon(inset,INK)
+	h.draw_polyline(PackedVector2Array([shape[0],shape[1],shape[2]]),WHITE,1.8,true)
+	h.draw_polyline(PackedVector2Array([Vector2(-15,13),Vector2(0,22),Vector2(15,13)]),metal,3.,true)
+	h.draw_set_transform(Vector2.ZERO)
+	_digits(h,n,x,y-3,(31 if n<10 else 23 if n<100 else 18)+floori(hit*5.),WHITE,.5)
+	h.cut(x-21,y+14,42.,16.,metal,4.)
+	h.txt("连击",x,y+21,13,INK,.5)
+
+static func team(h,g):
+	if g.duel or g.practice: return
+	var y=92. if not g.feed.is_empty() and g.clock-g.feed[0].at<g.CHAIN_TIME else 29.
+	for row in g.reports:
+		var age=g.clock-row.at
+		if age<0. or age>=g.CHAIN_TIME: continue
+		var x=h.width-305.+26.*(1.-smoothstep(0.,.12,age))+320.*smoothstep(3.96,g.CHAIN_TIME,age)
+		var c=HEAT if row.infected else MINT
+		var v=MINT if row.infected else HEAT
+		_strip(h,x,y,281.,30.,7.,Color("0a16259e"),Color("071321ed"))
+		h.cut(x+274,y,9,30,SUN if row.mine else Color(v,.8),6.)
+		if row.combo>1:
+			h.cut(x-3,y+3,44,24,Color("783625") if row.combo>=4 else Color("304653"),6.)
+			h.txt("×%d"%row.combo,x+19,y+14,15,SUN,.5)
+		h.txt(row.killer,x+73,y+14,16,c,.5,true)
+		_art(h,row.id,x+136,y+15,64.)
+		if row.action=="击杀":
+			h.line(x+178,y+10,x+184,y+15,ICE,2.)
+			h.line(x+184,y+15,x+178,y+20,ICE,2.)
+		else:
+			h.txt(row.action,x+185,y+14,14,SUN if row.action!="感染" else HEAT,.5)
+		h.txt(row.victim,x+237,y+14,16,SUN if row.mine else v,.5,true)
+		y+=33.
+
 static func streak(h,g):
 	if g.feed.is_empty() or g.duel: return
 	var card=g.feed[0]
 	var age=g.clock-card.at
-	if age<0. or age>=4.2: return
+	if age<0. or age>=g.CHAIN_TIME: return
 	var tier=clampi(card.combo-1,0,3)
 	var tint=HEAT if card.infected else SUN if tier or card.action=="斩杀" else MINT
 	var hit=1.-smoothstep(.035,.24,age)
-	var x=h.width-340.+42.*(1.-smoothstep(0.,.105,age))+358.*smoothstep(3.94,4.2,age)
+	var x=h.width-340.+42.*(1.-smoothstep(0.,.105,age))+358.*smoothstep(3.94,g.CHAIN_TIME,age)
 	var y=24.
 	var tone=Color("451e1cde") if card.infected else Color("49321fde") if tier else Color("164046df")
 	# Reserve the left column only once a chain has actually started.
@@ -99,16 +147,10 @@ static func streak(h,g):
 	h.cut(x+296,y+4,22,55,Color(tint,.18),14)
 	h.cut(x+300,y+4,18,55,tint,14)
 	_strip(h,x+10+inset,y+58,294.-inset,2.,.5,Color(tint,.03),Color(tint,.28))
-	var length=(278.-inset)*(1.-age/4.2)
+	var length=(278.-inset)*(1.-age/g.CHAIN_TIME)
 	h.cut(x+302-length,y+58,length,2.,Color(tint,.94),.25)
 	if tier:
-		for i in tier+1:
-			h.cut(x+12-7*i,y+12+4*i,17.-2*i,39.-8*i,Color(tint,.84-.13*i),12.-2.5*i)
-		# One combo readout, no duplicate kill list. Use the weapon at impact.
-		var num=card.combo
-		var sz=36 if num<10 else 30 if num<100 else 24
-		_digits(h,num,x+47,y+22,sz+floori(hit*6.),WHITE,.5)
-		h.txt("连击",x+44,y+46,13,tint,.5)
+		_wings(h,x+44,y+27,card.combo,hit)
 		h.line(x+85,y+11,x+74,y+51,Color(ICE,.35))
 	_art(h,card.id,x+139,y+31,106.)
 	_badge(h,Vector2(x+214,y+21),card.action,tint)

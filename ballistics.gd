@@ -31,6 +31,7 @@ func reset(g):
 	twins.clear()
 
 func interrupt(g):
+	g.impact_pulse=0.
 	g.aux.interrupt()
 	g.skills.interrupt(g)
 	opening.clear()

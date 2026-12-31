@@ -50,6 +50,7 @@ var _direction=0.
 var _tilt=0.
 var _bend=0.
 var _shot=0.
+var _jab=0.
 var _reload=0.
 var _rest=[]
 var _parents=[]
@@ -150,6 +151,7 @@ func setup(variant:int,round_no:int,weapon:String,hero:bool,override_code:String
 	_air=0.
 	_air_time=0.
 	_shot=0.
+	_jab=0.
 	_reload=0.
 	var patch=PATCHES[variant-1] if not hero and variant in [1,2] else ""
 	if code==identity and item==armament and patch==_satchel_code: return
@@ -218,6 +220,11 @@ func motion(f):
 		_tilt=clampf(asin(target.normalized().y),-.64,.59)
 	else: _tilt=0.
 	_shot=f.attack
+	_jab=0.
+	if f.squad.thrust>0.:
+		var elapsed=f.game.aux.THRUST-f.squad.thrust
+		_jab=smoothstep(.058,f.game.aux.POINT,elapsed)-smoothstep(.209,.422,elapsed)
+		_jab-=sin(PI*smoothstep(0.,.113,elapsed))*.37
 	if not _hero and f.reload_time>0.:
 		_reload=clampf(1.-f.reload_time/Kit.GUNS[armament].reload,.001,1.)
 	else: _reload=0.
@@ -381,6 +388,8 @@ func animate(time:float,move:float,_attack:float,hit:float,_dead:float,is_airbor
 			if i==HIPS: local=root+lower
 			elif i==2:
 				var aim=Quaternion(Vector3.RIGHT,-_bend+hit*.11+landing*.18)
+				if _jab!=0.:
+					aim=aim*Quaternion(Vector3.UP,.27*_jab)*Quaternion(Vector3.RIGHT,.22*_jab)
 				if _hero and _order and _order.action==_order.CUT:
 					# Aim the longer blade at chest level on the physics tick
 					# that deals damage. Rotate the shoulders, not the hilt.

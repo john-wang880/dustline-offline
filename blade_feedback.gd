@@ -35,10 +35,10 @@ func pose(progress: float, now: float, strong: bool, axe: bool = false, clip_len
 	# Let the cutting edge cross the sight first. The catch happens just
 	# beyond it, so the target's reaction is visible during the brief pause.
 	var carry := .023 if strong else .010
-	var hold := (.033 if result == FINISH else .020) if strong else .013
+	var hold := (.052 if result == FINISH else .026) if strong else .013
 	var age := maxf(now - contact,0.)
 	var travel := minf(carry,age) + maxf(0.,age-carry-hold)
-	var resume := smoothstep(carry+hold,carry+hold+(.103 if strong else .075),age)
+	var resume := smoothstep(carry+hold,carry+hold+(.096 if strong else .075),age)
 	return lerpf(mark+travel/duration,progress,resume)
 
 
@@ -53,6 +53,8 @@ func camera(now: float, phase: float, strong: bool, blade: String) -> Vector2:
 	var mark := ARMS.HEAVY_HIT if strong else ARMS.LIGHT_HIT
 	var back := smoothstep(0.,mark*.51,phase)-smoothstep(mark*.66,mark,phase)
 	var drive := smoothstep(mark*.71,mark+.017,phase)-smoothstep(mark+.042,mark+.171,phase)
+	# The wrist may remain caught after the forward camera impulse ends.
+	if result != MISS: drive*=1.-smoothstep(.081,.142,now-contact)
 	if strong and blade=="knife":
 		# Push along the point with less lateral roll than an overhand cut.
 		var pressure := 0.

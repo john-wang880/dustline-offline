@@ -178,6 +178,9 @@ var jumping=false
 var fire=false
 var zoom=false
 var hit_time=0.
+var hit_armor=false
+var impact_pulse=0.
+var impact_weight=0.
 var hit_crit=false
 var hit_fatal=false
 var last_damage=0
@@ -186,6 +189,9 @@ var harm_time=0.
 var announcement=""
 var announce_time=0.
 var feed=[]
+var reports=[]
+var chains={}
+const CHAIN_TIME=4.2
 var FX=[]
 var burst_texture:GradientTexture2D
 var supply=[]
@@ -230,6 +236,7 @@ func _ready():
 	if loaded:
 		sensitivity=options.get_value("aim","speed",1.)
 		volume=options.get_value("audio","effects",.72)
+		sfx.calls_enabled=options.get_value("audio","calls",true)==true
 		quality=options.get_value("display","shadows",true)
 		motion=options.get_value("display","motion",true)
 		field_animation=options.get_value("display","field_animation",true)
@@ -328,6 +335,7 @@ func apply_options():
 	options.set_value("display","field_animation",field_animation)
 	options.set_value("display","fullscreen",fullscreen)
 	options.set_value("audio","effects",volume)
+	options.set_value("audio","calls",sfx.calls_enabled)
 	series.save_rules(options)
 	options.set_value("game","strain",strain.choice)
 	options.set_value("game","strain_boost",strain.enhanced)
@@ -498,6 +506,9 @@ func cleanup():
 	for i in supply: i.node.queue_free()
 	supply.clear()
 	feed.clear()
+	reports.clear()
+	chains.clear()
+	impact_pulse=0.
 
 # Display the equipment actually selected in the locker. No first-person
 # arms overlap the map control while the menu camera is active.
@@ -753,6 +764,7 @@ func on_change():
 	cure_time=0.
 	heavy=false
 	combo=0
+	last_kill=-10.
 	feed.clear()
 	blade_streak=0
 	zoom=false
@@ -847,8 +859,8 @@ func _input(event):
 	if _viewing_route():
 		if event is InputEventMouseMotion or (event is InputEventMouseButton and event.pressed): return
 		if event is InputEventKey and event.physical_keycode==KEY_SPACE: return
-	if event is InputEventKey and event.keycode==KEY_TAB:
-		scores=event.pressed
+	if event is InputEventKey and (event.keycode==KEY_TAB or event.physical_keycode==KEY_TAB):
+		scores=event.pressed and state in ["active","end"] and panel==""
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -1207,6 +1219,16 @@ func _camera(dt:float):
 			cut=edge.camera(clock,phase,heavy,Kit.gesture(blade))
 			sight.origin+=Vector3.FORWARD.rotated(Vector3.RIGHT,pitch).rotated(UP,yaw)*cut.y
 			sight.basis*=Basis(Vector3.BACK,cut.x)
+	if impact_pulse>0. and motion and weapon in [0,1] and not player.infected:
+		# A fast compression and softer return. Roll and axial movement
+		# only, so the aiming ray, sensitivity and shot pattern stay put.
+		var age=.134-impact_pulse
+		var impulse=(1.-smoothstep(.012,.069,age))-.25*sin(PI*smoothstep(.037,.134,age))
+		impulse*=impact_weight*anim
+		sight.origin-=sight.basis.z*.017*impulse
+		sight.basis*=Basis(Vector3.BACK,-.0023*impulse)
+		arms.position.z+=.009*impulse
+		arms.rotation.x+=.012*impulse
 	cam.transform=sight
 	cam.fov=lerpf(67.,ballistics.zoom_fov(weapon_id()),ads)+sprint*4.0*weight+(3.6*weight if player.run_time>0 else 0.)
 	arms.rotary=spin
@@ -1316,6 +1338,7 @@ func _physics_process(dt):
 func _local(dt):
 	announce_time=maxf(0.,announce_time-dt)
 	hit_time=maxf(0.,hit_time-dt)
+	impact_pulse=maxf(0.,impact_pulse-dt)
 	harm_time=maxf(0.,harm_time-dt)
 	serum=after_tick(serum,dt)
 	boost=after_tick(boost,dt)
@@ -1719,7 +1742,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	var is_blade=a==player and source in Kit.EDGES
 	# A mounted finisher earns knife credit without inheriting a drawn
 	# blade's on-hit effects, rush parry, or heavy attack state.
-	var mounted_cut=a==player and source=="mounted" and aux.knife_finish(credit)
+	var mounted_cut=source=="mounted" and (a==player or item_id==a.gun) and aux.knife_finish(credit)
 	var knife_credit=is_blade or mounted_cut or source=="hero_cut"
 	# A drawn weapon's heavy cut can stop the mother's rush. Bayonets,
 	# projectiles and quick cuts do not cancel her charge.
@@ -1759,14 +1782,21 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		var dir=cam.to_local(a.position)
 		harm_angle=atan2(dir.x,-dir.z)
 	if a==player:
+		var fresh=hit_time<.24999
 		hit_time=.25
+		hit_armor=absorbed>0.
 		hit_crit=crit
 		hit_fatal=b.hp<=0
 		last_damage=dealt
-		if volley!=null: volley.record(dealt,hit_fatal,crit)
+		if volley!=null: volley.record(dealt,hit_fatal,crit,hit_armor)
 		if b.infected:
 			skills.landed(self,credit,dealt,crit,b.hp<=0,source!="heat")
-		if not is_blade and not hit_fatal: sfx.play("headshot" if crit else "hit",.61)
+		if source in Kit.GUNS or mounted_cut:
+			var weight=1.48 if mounted_cut else 1.24 if hit_fatal else 1. if crit else .68 if hit_armor else .46
+			impact_weight=weight if fresh else maxf(impact_weight,weight)
+			impact_pulse=.134
+		if fresh and not is_blade and not mounted_cut and not hit_fatal:
+			sfx.play("headshot" if crit else "hit",.72 if crit else .63,0.,1.25 if hit_armor else 1.)
 	if b.hp>0: return
 	if b.infected:
 		if intercept.active: intercept.stop(self,b)
@@ -1788,11 +1818,15 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			serum=0.
 			cure_time=0.
 		a.stats[0]+=1
+		if mounted_cut and a!=player:
+			a.tactics.slays+=1
+			b.react_to_blade(true)
+		_report(a,b,credit,"斩杀" if knife_credit else "爆头" if crit else "击杀")
 		if a==player:
 			if source=="jade": mag[1]=mini(stock[1],mag[1]+5)
 			if knife_credit:
 				knife_kills+=1
-				blade_streak=blade_streak+1 if clock-slash_time<4.2 else 1
+				blade_streak=blade_streak+1 if clock-slash_time<CHAIN_TIME else 1
 				slash_time=clock
 				b.react_to_blade(mounted_cut or heavy)
 				if source=="thunder": player.hp=minf(player.hp+25.,player.max_hp)
@@ -1812,6 +1846,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 				return
 			_lost_post(a)
 			return
+		_report(a,b,"spore" if source=="spore" else "claws","感染")
 		b.change(true)
 		a.hp=a.max_hp
 		a.stats[1]+=1
@@ -1822,6 +1857,26 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			reward("感染",source if source=="spore" else "claws")
 			if ultimate and not finale: serum=SERUM_TIME
 
+# Snapshot both teams at impact. Victims can change sides immediately,
+# and a new weapon or respawn should never rewrite an earlier event.
+func _report(a,b,item,action):
+	if duel or practice: return
+	chains.erase(b.id)
+	if b==player:
+		combo=0
+		last_kill=-10.
+		blade_streak=0
+		feed.clear()
+	if a==player: return
+	var previous=chains.get(a.id)
+	var count=previous.count+1 if previous and clock-previous.at<CHAIN_TIME else 1
+	chains[a.id]={"at":clock,"count":count}
+	if item=="hero_cut": item="claymore"
+	elif item not in ["claws","spore"] and item not in Kit.LABELS: item=a.gun
+	reports.push_front({"at":clock,"killer":a.title,"victim":b.title,"infected":a.infected,
+		"mine":b==player,"id":item,"combo":count,"action":action})
+	if reports.size()>4: reports.pop_back()
+
 func stamp_age() -> float:
 	# Six 60 Hz ticks may undershoot the exact audio cue by a few ulps.
 	var age=clock-slash_time-Blade.STAMP_DELAY
@@ -1829,14 +1884,16 @@ func stamp_age() -> float:
 	return 0. if absf(age)<1.e-8 else age
 
 func finishing():
-	return state=="end" and clock-slash_time<.35 and stamp_age()<preload("res://slash.gd").DURATION
+	if state!="end": return false
+	if clock-slash_time<.35 and stamp_age()<preload("res://slash.gd").DURATION: return true
+	return hud.Medal.active(self) and clock-last_kill<.35 and hud.Medal.age(self)<hud.Medal.SPAN
 
 func reward(action,via,critical=false,blade_finish=false):
-	combo=combo+1 if clock-last_kill<4.2 else 1
+	combo=combo+1 if clock-last_kill<CHAIN_TIME else 1
 	var simultaneous=absf(clock-last_kill)<.05
 	last_kill=clock
-	# Only the player's current chain is shown. Keep the original weapon
-	# snapshot even if a delayed grenade lands after switching slots.
+	if not duel and not practice: sfx.announce(combo,action)
+	# The personal ribbon is independent of the four teammate rows.
 	feed=[{"action":action,"id":via,"at":clock,"combo":combo,"infected":player.infected}]
 	if not blade_finish and not simultaneous: sfx.confirm(combo,critical,player.infected)
 

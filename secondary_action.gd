@@ -91,6 +91,9 @@ func action(g,id):
 
 # The energy blade and off-hand strike share the contact animation but
 # retain their original scoring. Only a stock or bayonet grants a knife kill.
+static func reach(id):
+	return {"butt":2.21,"saber":3.12,"fang":2.68}.get(Kit.ALT.get(id,""),2.54)
+
 static func knife_finish(id):
 	return Kit.ALT.get(id,"") in ["butt","bayonet"]
 
@@ -239,7 +242,7 @@ func _contact(g):
 	var from=g._eye()
 	var aim=Vector3.FORWARD.rotated(Vector3.RIGHT,g.pitch).rotated(UP,g.yaw)
 	var mode=Kit.ALT[last_id]
-	var nearest={"butt":2.21,"saber":3.12,"fang":2.68}.get(mode,2.54)
+	var nearest=reach(last_id)
 	var victim=null
 	for f in g.fighters:
 		if not f.infected or f.respawn>0.: continue

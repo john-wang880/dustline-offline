@@ -18,24 +18,27 @@ class Volley:
 	var damage:=0
 	var fatal:=false
 	var critical:=false
+	var armor:=false
 
 	func _init(g):
 		power=g.attack_multiplier()
 		ash=g.skills.ash>0.
 
-	func record(amount:int,kill:bool,head:bool):
+	func record(amount:int,kill:bool,head:bool,shielded:bool=false):
 		if kill!=fatal:
 			if not kill: return
 		elif amount<damage or (amount==damage and not head): return
 		damage=amount
 		fatal=kill
 		critical=head
+		armor=shielded
 
 	func display(g):
 		if damage<=0: return
 		g.last_damage=damage
 		g.hit_fatal=fatal
 		g.hit_crit=critical
+		g.hit_armor=armor
 
 static func zone(height:float,head:bool):
 	if head: return 1

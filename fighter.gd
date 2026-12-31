@@ -309,6 +309,7 @@ func parry():
 
 func interrupt(seconds:float):
 	if respawn>0. or protection>0.: return
+	squad.cancel_thrust()
 	stunned=maxf(stunned,seconds)
 	_claw_target=null
 	tactics.interrupt()
@@ -624,10 +625,9 @@ func _plan():
 		if other==game.player and infected: rank*=.88
 		if infected and not game.duel and clear and dist>CLAW_RANGE:
 			if other.protection>.26: rank+=3.8
-			elif dist<14.:
-				if not other.hero and other.hp<=claw_damage(false): rank-=minf(1.5,dist*.24)
-				var loading=game.reload_time if other==game.player else other.reload_time
-				if loading>0.: rank-=.75
+			elif dist<15.:
+				rank=squad.quarry(self,other,dist)
+				if other==game.player: rank*=.88
 		# At a fork two visible guards can keep trading places in the
 		# nearest-target ranking. Prefer the current chase unless a target
 		# is clearly closer. Smoke and a new victim in reach take priority.
@@ -657,6 +657,9 @@ func _plan():
 		return
 	think=randf_range(.18,.32) if game.duel else (randf_range(.112,.162) if aim else randf_range(.17,.265))
 	if infected: squad.hunt(self)
+	else:
+		squad.rally(self)
+		squad.cover(self)
 	# Some attackers take a direct ladder shortcut while the rest flank via ramps.
 	if not climbing:
 		approach={}
@@ -722,6 +725,7 @@ func _resolve_claw():
 	game.strike(self,target,hit,false,"claws")
 
 func _bot(dt:float):
+	if squad.thrust>0.: squad.advance_thrust(self,dt)
 	if hero and not escape.state: tactics.tick(self,dt)
 	if hero and game.intercept.active:
 		# Keep the defender on the landing marker during the airborne trial.
@@ -782,13 +786,13 @@ func _bot(dt:float):
 	if path_index<path.size():
 		dir=((path[path_index]-position)*MASK_XZ).normalized()
 	var jump=stuck>.52 and is_on_floor()
-	if game.frontier and has_footing() and path_index<path.size() and pursuit.timer<=0.:
+	if (game.frontier or game.arena=="fort") and has_footing() and path_index<path.size() and pursuit.timer<=0.:
 		# Recast can route across the very first riser from its side. A
 		# capsule walking into the vertical cheek must clear the lip before
 		# it can walk up the slope. Test the real obstacle, not a timer.
 		var step_to=path[path_index]-position
 		if step_to.y>.34 and step_to.y<.88 and step_to.length_squared()<2.28:
-			if test_move(global_transform,dir*.21) and game.clear(upper(),upper()+UP*1.72+dir*.76):
+			if test_move(global_transform,dir*(.47 if game.arena=="fort" else .21)) and game.clear(upper(),upper()+UP*1.72+dir*.76):
 				jump=true
 	var face=dir
 	if aim and foe!=null:
@@ -796,23 +800,23 @@ func _bot(dt:float):
 		var dist=delta.length()
 		face=(delta*MASK_XZ).normalized()
 		if infected:
-			if ((dist<6.2 and not squad.crossing) or (game.duel and dist<10.75)) and _safe_rush(face,delta):
+			if ((dist<8.1 and not squad.crossing) or (game.duel and dist<10.75)) and _safe_rush(face,delta):
 				dir=squad.angle_in(face,dist)
 			if dist<1.05: dir=Vector3.ZERO
 			if delta.y>1. and delta.y<2.45 and (delta*MASK_XZ).length()<2.5:
 				dir=face
 				jump=true
-			if not cresting and dist>5.0 and dist<11.0 and special<=0 and time_alive>1.5:
+			if not cresting and special<=0 and time_alive>1.5 and squad.can_rush(self,dist,delta.y):
 				rush()
-			if cooldown<=0 and dist<CLAW_RANGE and game.clear(position+UP*1.25,foe.upper(1.04)):
+			if cooldown<=0 and dist<CLAW_RANGE and (game.duel or foe.protection<CLAW_HIT) and game.clear(position+UP*1.25,foe.upper(1.04)):
 				attack=CLAW_LENGTH
 				cooldown=.94 if game.duel else (.82 if alpha else .86)
 				_claw_target=foe
 				_claw_form=foe._form
 				_claw_face=face if not face.is_zero_approx() else -basis.z
-				if not game.duel and not squad.predicted.is_zero_approx() and dist>.9:
+				if not game.duel and dist>.9:
 					# Choose an angle now, then commit. No aim correction during wind-up.
-					var ahead=(squad.predicted*CLAW_HIT).limit_length(.45)
+					var ahead=squad.claw_lead(foe,face,CLAW_HIT)
 					_claw_face=(delta*MASK_XZ+ahead).normalized()
 				if foe==game.player:
 					var cue=game.steps.placement(game,self)
@@ -826,7 +830,8 @@ func _bot(dt:float):
 				# footing behind the defender. Never back off an open ledge.
 				var evade=(-face+face.cross(UP)*sin(game.clock*1.35+id)*.72).normalized()
 				dir=evade if position.y<1.2 or _safe_rush(evade,Vector3.ZERO) else Vector3.ZERO
-			elif position.distance_to(guard)<2.1: dir=Vector3.ZERO
+			elif position.distance_to(guard)<2.1:
+				dir=squad.spread(self,face) if not hero and not game.duel and dist<19. else Vector3.ZERO
 			var rifle=not hero
 			if hero: tactics.engage(self,foe,dist)
 			if hero and tactics.mode==tactics.SWORD and absf(delta.y)<2.:
@@ -836,9 +841,9 @@ func _bot(dt:float):
 				if dist>2.87 and (position.y<1.2 or _safe_rush(face,delta)):
 					dir=face*(.74 if dist<4.7 else 1.)
 				elif dist>=1.55: dir=Vector3.ZERO
-			if rifle and snared<=0. and cooldown<=0 and game.sightline(upper(1.44),foe.upper(1.31)):
-				game.bot_shot(self,foe,dist)
-	elif not infected and position.distance_to(guard)<1.6 and absf(position.y-guard.y)<.14:
+			if rifle and (game.duel or foe.protection<=0.) and snared<=0. and cooldown<=0 and game.sightline(upper(1.44),foe.upper(1.31)):
+				if not squad.try_finish(self,foe,dist): game.bot_shot(self,foe,dist)
+	elif not infected and not squad.regrouping and position.distance_to(guard)<1.6 and absf(position.y-guard.y)<.14:
 		dir=Vector3.ZERO
 		face=(-position*MASK_XZ).normalized()
 	if not approach.is_empty():
@@ -862,6 +867,10 @@ func _bot(dt:float):
 		# Keep closing the gap but don't steer the swipe after a sidestep.
 		face=_claw_face
 		dir=face*maxf(0.,dir.dot(face))
+	if squad.intended:
+		face=(squad.strike_dir*MASK_XZ).normalized()
+		dir=Vector3.ZERO
+		jump=false
 	if hero and tactics.hold():
 		face=tactics.face
 		dir=tactics.footwork(self,foe)

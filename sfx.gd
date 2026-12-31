@@ -17,6 +17,26 @@ var _rng := RandomNumberGenerator.new()
 var _voices: Array[AudioStreamPlayer] = []
 const SAW=preload("res://foley/saw_drive.wav")
 var _motor: AudioStreamPlayer
+# Keep the announcer independent of the positional voice pool. Collapse
+# simultaneous kills to the highest tier and never talk over a prior line.
+const CALLS={
+	2:preload("res://foley/call_2.wav"),3:preload("res://foley/call_3.wav"),
+	4:preload("res://foley/call_4.wav"),5:preload("res://foley/call_5.wav"),
+	6:preload("res://foley/call_6.wav"),7:preload("res://foley/call_7.wav"),
+	8:preload("res://foley/call_8.wav"),"爆头":preload("res://foley/call_head.wav"),
+	"斩杀":preload("res://foley/call_blade.wav"),"感染":preload("res://foley/call_infect.wav")
+}
+var _caller:=AudioStreamPlayer.new()
+var _paused=false
+var calls_enabled=true:
+	set(value):
+		calls_enabled=value
+		if not value:
+			pending_call=null
+			_caller.stop()
+			_caller.stream_paused=false
+var pending_call:AudioStream
+var call_delay=0.
 var _cursor := 0
 var _main_bus: StringName
 var _pan_buses: Array[StringName] = []
@@ -68,6 +88,9 @@ func _ready() -> void:
 	_motor.stream=SAW
 	_motor.volume_db=-7.4
 	add_child(_motor)
+	_caller.bus=_main_bus
+	_caller.volume_db=-3.4
+	add_child(_caller)
 	for i in VOICE_COUNT:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
@@ -82,7 +105,21 @@ func _add_bus(bus: StringName, destination: StringName) -> int:
 	return index
 
 
+func announce(chain:int,action:String):
+	if not calls_enabled: return
+	pending_call=CALLS[mini(chain,8)] if chain>1 else CALLS.get(action)
+	call_delay=.275 if action=="斩杀" else .095
+
+func _process(dt:float):
+	if _paused or not pending_call: return
+	call_delay-=dt
+	if call_delay>0. or _caller.playing: return
+	_caller.stream=pending_call
+	pending_call=null
+	if DisplayServer.get_name()!="headless": _caller.play()
+
 func _exit_tree() -> void:
+	_caller.stop()
 	saw_off()
 	for voice in _voices:
 		voice.stop()
@@ -97,6 +134,8 @@ func _exit_tree() -> void:
 # Freeze in-flight samples on the simulation clock. Menu sounds started
 # after the pause can still play, including the resume button click.
 func pause_match(paused:bool) -> void:
+	_paused=paused
+	if _caller.playing or _caller.stream_paused: _caller.stream_paused=paused
 	if paused: saw_off()
 	for voice in _voices:
 		if voice.playing or voice.stream_paused:
@@ -113,6 +152,10 @@ func saw_off(brake:bool=false,pressure:float=1.):
 	if brake: play("saw_brake",.42*clampf(pressure,.25,1.),.074,.82+.18*pressure)
 
 func clear_match() -> void:
+	pending_call=null
+	_paused=false
+	_caller.stop()
+	_caller.stream_paused=false
 	saw_off()
 	for voice in _voices:
 		if voice.stream_paused or voice.playing:
@@ -553,6 +596,8 @@ func _stamp() -> void:
 	# The tonal partials decay at different rates. The top dies first.
 	var at := STAMP_DELAY
 	_layer(STEEL_RING,at,1.05,.943)
+	_ring(at+.009,.142,.54,173.,59.,.004)
+	_ring(at+.003,.034,.31,2650.,720.)
 	_air(at,.095,.49,446.,128.,.62)
 	# The leading edge of the seal has its own metal tick, in sync
 	# with the first visible stroke, ahead of the heavier resonance.
@@ -710,13 +755,17 @@ func _combat() -> void:
 	_noise(0, 0.046, 2.2, 350, 8900)
 	_ring(0, 0.068, 0.65, 1480, 277)
 	_noise(0.012, 0.092, 1.55, 126, 1850)
-	_save("hit", 0.55)
+	_ring(.002,.082,.92,212.,76.,.002)
+	_ring(.002,.018,.54,3800.,1280.)
+	_save("hit", 0.63)
 
 	_clack(0, 0.82, 1020)
 	_ring(0.006, 0.206, 0.53, 2933, 2857)
 	_ring(0.006, 0.14, 0.25, 4791, 4784)
 	_noise(0.02, 0.117, 1.55, 355, 2440, 0.006, 0.37)
-	_save("headshot", 0.54)
+	_ring(.002,.091,.83,290.,82.)
+	_ring(.024,.097,.23,4220.,3690.,.001)
+	_save("headshot", 0.62)
 
 	_noise(0, 0.05, 2.25, 820, 8500)
 	_ring(0.003, 0.145, 1.02, 474, 69)

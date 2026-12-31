@@ -28,8 +28,28 @@ var routes_started=0
 var drift=Vector3.ZERO
 var observation={}
 var predicted=Vector3.ZERO
+var lane=0
+var support=false
+var wing_step=Vector3.ZERO
+var spread_until=0.
+var reloads=0
+var regroup_until=0.
+var rendezvous=Vector3.ZERO
+var regrouping=false
+var thrust=0.
+var intended
+var life=0
+var strike_dir=Vector3.ZERO
 
 func reset():
+	regrouping=false
+	regroup_until=0.
+	cancel_thrust()
+	lane=0
+	support=false
+	wing_step=Vector3.ZERO
+	spread_until=0.
+	reloads=0
 	tag_time=-20.
 	contribution=0
 	evade=Vector3.ZERO
@@ -48,15 +68,103 @@ func reset():
 	observation.clear()
 	predicted=Vector3.ZERO
 
+# Applied only to visible prey. Reserve close contacts, share a second
+# attacker, then send surplus hunters after exposed runners.
+func quarry(f,actor,distance:float):
+	if distance<2.6: return distance
+	var escort=0
+	var chasing=0
+	for mate in f.game.fighters:
+		if mate==f or mate==actor or mate.respawn>0.: continue
+		if mate.infected:
+			if mate.foe==actor and mate.aim and mate.position.distance_squared_to(actor.position)<169.: chasing+=1
+		elif escort<2 and mate.position.distance_squared_to(actor.position)<26. and not mate.hidden_from(f):
+			if f.game.sightline(f.upper(1.42),mate.upper()): escort+=1
+	var loading=f.game.reload_time if actor==f.game.player else actor.reload_time
+	var cost=distance+escort*.87+minf(4.8,maxi(0,chasing-1)*1.84)
+	if actor.hero: cost+=1.45
+	if loading>.18: cost-=1.64
+	if chasing==1 and escort>0: cost-=.87
+	return maxf(2.63,cost)
+
+func rally(f):
+	if f.game.duel or f.hero or not f.game.phased or f.foe or f.climbing or f.escape.state:
+		regrouping=false
+		return
+	if regrouping and (f.position.distance_to(rendezvous)<1.85 or f.stuck>.34): regrouping=false
+	if f.time_alive>=regroup_until:
+		regroup_until=f.time_alive+1.38
+		regrouping=false
+		var best=15.
+		for mate in f.game.fighters:
+			if mate==f or mate.infected or mate.respawn>0.: continue
+			if absf(f.position.y-mate.position.y)>1.12: continue
+			var gap=f.position.distance_to(mate.position)
+			if gap>15. or not f.game.clear(f.upper(),mate.upper()): continue
+			# Hold a nearby crossfire or an elevated post. Only isolated,
+			# idle guards follow a nearby squad, never a hidden attacker.
+			if gap<5.:
+				regrouping=false
+				return
+			if mate.id>f.id and not mate.aim: continue
+			var cost=gap-(3.6 if mate.aim else 0.)
+			if cost>=best: continue
+			best=cost
+			regrouping=true
+			rendezvous=mate.position
+	if regrouping: f.destination=rendezvous
+
+# Do not empty a partial magazine at a wall, or leave a friend reloading
+# alone. Commit to the actual weapon's full reload time.
+func cover(f):
+	if f.game.duel or f.hero or not f.game.phased or f.reload_time>0.: return
+	if f.stuck>.2: wing_step=Vector3.ZERO
+	var spec=f.game.Kit.GUNS[f.gun]
+	if f.ammo>maxi(1,floori(spec.stock*.28)) or f.ammo>=spec.stock or f.attack>0.: return
+	var covering=false
+	for ally in f.game.fighters:
+		if ally==f or ally.respawn>0. or ally.infected or ally.hero: continue
+		if ally.position.distance_squared_to(f.position)>49.: continue
+		var loading=f.game.reload_time if ally==f.game.player else ally.reload_time
+		if loading>0.: return
+		covering=true
+	if f.aim:
+		if not covering or f.foe.position.distance_to(f.position)<maxf(13.,spec.reload*6.5): return
+	f.salvo=0
+	f.reload_time=spec.reload
+	f.cooldown=maxf(f.cooldown,spec.reload)
+	reloads+=1
+
+func spread(f,face:Vector3):
+	if not f.has_footing() or f.time_alive<spread_until: return wing_step
+	spread_until=f.time_alive+.31
+	wing_step=Vector3.ZERO
+	# Open two firing angles when guards arrive at the same post.
+	var tangent=face.cross(UP)
+	for mate in f.game.fighters:
+		if mate==f or mate.infected or mate.respawn>0.: continue
+		var gap=f.position-mate.position
+		if gap.length_squared()>4.84 or absf(gap.y)>.75: continue
+		var sign_x=signf(gap.dot(tangent)) if absf(gap.dot(tangent))>.1 else (1. if f.id>mate.id else -1.)
+		var dir=tangent*sign_x
+		if _room(f,dir,1.45) and f.game.sightline(f.upper()+dir*1.1,f.foe.upper()):
+			wing_step=dir*.79
+			break
+	return wing_step
+
 func motive(actor,distance:float):
 	# Prioritise a threat already charging a nearby teammate, then finish
 	# a wounded runner. Do not target a hidden or protected actor first.
+	if actor.protection>.16: return distance+minf(14.,actor.protection*10.)
 	if distance<=3.3: return distance
 	var weight=distance
-	if actor.protection>.16: weight+=5.
 	if actor.foe and not actor.foe.infected and actor.foe.respawn<=0.:
 		var gap=actor.position.distance_to(actor.foe.position)
-		if gap<6.6: weight-=clampf(6.6-gap,0.,3.8)
+		if gap<6.6:
+			weight-=clampf(6.6-gap,0.,3.8)
+			if actor.run_time>0. or actor._claw_target!=null: weight-=1.9
+			var reloading=actor.game.reload_time if actor.foe==actor.game.player else actor.foe.reload_time
+			if reloading>0.: weight-=1.22
 	if actor.id==facing: weight-=1.35
 	if actor.hp<actor.max_hp*.29: weight-=2.2
 	if actor.guard_time>.3: weight+=.72
@@ -95,14 +203,18 @@ func _choose(f,toward:Vector3,dist:float):
 		if turn>0.: gain+=.19
 		if f.foe._claw_target==f: gain+=absf(dir.cross(f.foe._claw_face).y)*1.17
 		var partner=0.
+		# Preserve separation from a charging pack at the next step, not
+		# only from where its members were when the decision was made.
 		for other in agents:
 			var d=other.position.distance_squared_to(near)
 			if other.infected:
-				gain-=maxf(0.,1.-d/33.)*2.23
+				var intercept=other.position+(other.velocity*FLAT*.34).limit_length(2.2)
+				d=minf(d,intercept.distance_squared_to(near))
+				gain-=maxf(0.,1.-d/33.)*2.65
 				if d<4.: gain-=2.3
 			elif d<1.97: gain-=2.54
 			elif d<32.: partner=maxf(partner,1.-absf(d-9.)/28.)
-		gain+=partner*.69
+		gain+=partner*1.18
 		if gain>score:
 			score=gain
 			choice=dir
@@ -129,6 +241,53 @@ func jump_clear(f,dist:float):
 	hops+=1
 	return true
 
+func cancel_thrust():
+	intended=null
+	thrust=0.
+
+func try_finish(f,target,dist):
+	var g=f.game
+	if g.duel or f.reload_time>0. or f.escape.state or not g.aux.knife_finish(f.gun): return false
+	if dist>g.aux.reach(f.gun) or target.guard_time>0. or target.protection>0.: return false
+	var from=f.upper(1.41)
+	var dir=from.direction_to(target.upper(1.28))
+	if dir.dot(-f.basis.z)<.73: return false
+	var damage=g.Impact.blade(f.gun,from,dir,target,true,true).x*damage_scale
+	if damage<target.hp+target.shield: return false
+	intended=target
+	strike_dir=dir
+	life=target._form
+	thrust=g.aux.THRUST
+	f.cooldown=thrust
+	f.concealed=false
+	return true
+
+func advance_thrust(f,dt):
+	if thrust<=0.: return
+	var g=f.game
+	if f.snared>0. or f.escape.state:
+		cancel_thrust()
+		return
+	thrust=maxf(0.,thrust-dt)
+	if intended==null or thrust>g.aux.THRUST-g.aux.POINT: return
+	# Direction and target life were locked at the start. This is a
+	# physical contact, with the same reach and width as a player's.
+	var target=intended
+	intended=null
+	if not is_instance_valid(target) or target._form!=life or not target.infected: return
+	if target.protection>0. or target.respawn>0.: return
+	var from=f.upper(1.41)
+	var point=target.upper(1.28)
+	var delta=point-from
+	if delta.length()>=g.aux.reach(f.gun) or delta.dot(strike_dir)<=0. or delta.cross(strike_dir).length()>.57: return
+	if not g.clear(from,point): return
+	var profile=g.Impact.blade(f.gun,from,strike_dir,target,true,true)
+	g.strike(f,target,profile.x*damage_scale,profile.y>0.,"mounted",Vector3.ZERO,f.gun)
+	g.sparks(point,Color("ffae48"))
+	if from.distance_squared_to(g.player.position)<100.:
+		var cue=g.steps.placement(g,f)
+		g.sfx.play("hit",.51,cue.y,.76)
+
 func track(target):
 	if target.id!=facing:
 		facing=target.id
@@ -146,7 +305,54 @@ func _stop(f):
 	crossing=false
 	goal=-1
 
+# Assign a central runner and two wings. Quantise the distance so tiny
+# animation changes don't exchange roles. All choices expire on lost LOS.
+func _intercept(f,flat:Vector3,length:float):
+	var face=flat.normalized()
+	var tangent=face.cross(UP)
+	var ahead=0
+	var bucket=floori(length*1.35)
+	for mate in f.game.fighters:
+		if mate==f or not mate.infected or mate.respawn>0. or mate.foe!=f.foe or not mate.aim: continue
+		if mate.squad.crossing or absf(mate.position.y-f.position.y)>1.48: continue
+		var gap=mate.position.distance_to(f.foe.position)
+		if gap>11.: continue
+		support=true
+		var band=floori(gap*1.35)
+		if band<bucket or (band==bucket and mate.id<f.id): ahead+=1
+	if ahead>0: lane=1 if ahead%2 else -1
+	elif not support and f.stagger>0. and length>3.45:
+		lane=1 if (floori(f.time_alive*1.45)+f.id)%2 else -1
+	var lateral=(f.foe.velocity*FLAT).slide(face)
+	if not observation.is_empty(): lateral=lateral.lerp(predicted,.76)
+	var lead=(lateral*clampf(length*.119,.14,.65)).limit_length(2.6)
+	var arc=tangent*lane*smoothstep(1.98,5.7,length)*minf(2.18,length*.4)
+	for offset in [lead+arc,lead]:
+		if offset.length_squared()<.024: continue
+		var course=(flat+offset).normalized()
+		if course.dot(face)>.79 and _room(f,course,1.25):
+			drift=course
+			return
+
+func can_rush(f,dist:float,height:float):
+	if f.game.duel: return dist>5. and dist<11.
+	if absf(height)>1.45 or crossing or f.climbing or f.pursuit.timer>0.: return false
+	if f.foe.protection>.36 or f.stuck>.26: return false
+	var escaping=f.foe.velocity.dot(f.position.direction_to(f.foe.position))>2.
+	var start=14.6 if f.alpha and f.stagger>0. else 12.4 if support or escaping else 10.8
+	return dist> (2.34 if escaping or support or f.stagger>0. else 3.9) and dist<start
+
+func claw_lead(target,face:Vector3,delay:float):
+	var side=(target.velocity*FLAT).slide(face)
+	# A runner can reverse during the interval between two plans. Trust
+	# current motion on a fresh turn, then blend in the learned velocity.
+	if not observation.is_empty() and predicted.dot(side)>0.:
+		side=side.lerp(predicted.slide(face),.65)
+	return (side*delay).limit_length(.49)
+
 func hunt(f):
+	support=false
+	lane=0
 	drift=Vector3.ZERO
 	predicted=Vector3.ZERO
 	var actor=f.foe
@@ -162,16 +368,10 @@ func hunt(f):
 		predicted=g.pursuit_model.lead(actor,flat.normalized().cross(UP),observation,f.time_alive)
 	else:
 		observation.clear()
-	if f.aim and absf(delta.y)<1.5 and length<8. and f.has_footing():
-		# Intercept a moving survivor rather than chasing a stale position.
-		# A wall or a gap invalidates the lead before the turn starts.
-		var side=(actor.velocity*FLAT).slide(flat.normalized())
-		if not observation.is_empty(): side=side.lerp(predicted,.76)
-		var advance_by=(side*clampf(length*.103,.12,.59)).limit_length(2.36)
-		var angle=(flat+advance_by).normalized()
-		drift=angle if side.length()>1.3 and _room(f,angle,1.2) else Vector3.ZERO
+	if f.aim and absf(delta.y)<1.5 and length>1.95 and length<8.1 and f.has_footing():
+		_intercept(f,flat,length)
 	if crossing:
-		if f.time_alive>=route_age or actor.id!=goal or f.stuck>.37 or length<5.35 or flank.distance_squared_to(f.position)<1.44:
+		if (f.aim and length<7.15) or f.time_alive>=route_age or actor.id!=goal or f.stuck>.37 or length<5.35 or flank.distance_squared_to(f.position)<1.44:
 			_stop(f)
 			if actor.id==mark: routes+=1
 		else:

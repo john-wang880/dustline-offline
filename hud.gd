@@ -4,6 +4,7 @@ const EquipmentHud=preload("res://equipment_hud.gd")
 const Combat=preload("res://combat_hud.gd")
 const Front=preload("res://front.gd")
 const Slash=preload("res://slash.gd")
+const Medal=preload("res://streak_medal.gd")
 const Locker=preload("res://locker.gd")
 const Kit=preload("res://loadouts.gd")
 var locker=Locker.new()
@@ -242,6 +243,7 @@ func activate(key):
 			if g.state!="menu": return
 			g.lethal_claws=not g.lethal_claws
 		"sound": g.volume=0. if g.volume>0. else .72
+		"calls": g.sfx.calls_enabled=not g.sfx.calls_enabled
 		"full": g.set_fullscreen(not g.is_fullscreen())
 		"quality": g.quality=not g.quality
 		"motion": g.motion=not g.motion
@@ -249,7 +251,7 @@ func activate(key):
 		"aim": g.reticle=1-g.reticle
 		"vol+","vol-": g.volume=clampf(snappedf(g.volume+(.1 if key=="vol+" else -.1),.1),0.,1.)
 		"sens+","sens-": g.sensitivity=clampf(snappedf(g.sensitivity+(.1 if key=="sens+" else -.1),.1),.2,2.5)
-	if key in ["team","ultimate","classic","claw_rule","sound","full","quality","motion","field_animation","aim","vol+","vol-","sens+","sens-"]: g.apply_options()
+	if key in ["team","ultimate","classic","claw_rule","sound","calls","full","quality","motion","field_animation","aim","vol+","vol-","sens+","sens-"]: g.apply_options()
 
 func action(id,label,x,y,w,h,primary=true):
 	if primary:
@@ -272,6 +274,9 @@ func _draw():
 	if g.state=="menu": _menu()
 	else: _game()
 	if g.state=="active" and g.map_open and not g.scores: chart.draw(self,g)
+	if g.scores and g.state in ["active","end"] and g.panel=="":
+		_scoreboard()
+		return
 	if g.finishing(): return
 	if g.state in ["paused","end"] or g.panel!="":
 		buttons.clear()
@@ -336,9 +341,9 @@ func _options():
 	var x=p.x
 	var y=p.y
 	icon("close",x+692,y+52,RED if button("close",x+670,y+31,44,44) else WHITE)
-	var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["全屏显示    F11","full","开" if g.is_fullscreen() else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["镜头动效","motion","开" if g.motion else "关"],["准星颜色","aim","青色" if g.reticle else "白色"],["第一人称动作","field_animation","精细持握" if g.field_animation else "经典持握"]]
+	var opts=[["鼠标灵敏度","sens","%.1f"%g.sensitivity],["音效音量","vol","%d%%"%roundi(g.volume*100)],["英文击杀播报","calls","开" if g.sfx.calls_enabled else "关"],["全屏显示    F11","full","开" if g.is_fullscreen() else "关"],["动态阴影与抗锯齿","quality","开" if g.quality else "关"],["镜头动效","motion","开" if g.motion else "关"],["准星颜色","aim","青色" if g.reticle else "白色"],["第一人称动作","field_animation","精细持握" if g.field_animation else "经典持握"]]
 	for i in opts.size():
-		var yy=y+135+i*66
+		var yy=y+130+i*59
 		txt(opts[i][0],x+48,yy,21)
 		if i<2:
 			for j in 2:
@@ -350,8 +355,8 @@ func _options():
 			var hover=button(opts[i][1],x+469,yy-19,222,42)
 			rect(x+469,yy-19,222,42,RED if hover else Color("243644"))
 		txt(opts[i][2],x+580,yy,20,WHITE,.5)
-		line(x+45,yy+33,x+697,yy+33,SOFT)
-	txt("设置自动保存在本机",center.x,y+611,16,TEXT,.5)
+		line(x+45,yy+30,x+697,yy+30,SOFT)
+	txt("设置自动保存在本机",center.x,y+618,16,TEXT,.5)
 
 func _paused():
 	var p=pane("游戏暂停",460,502)
@@ -417,36 +422,62 @@ func _radar():
 	radar.paint(self,g,loc)
 
 func _scoreboard():
-	var roster=[]
-	for f in g.fighters: roster.append([f,g.series.score(f)])
-	roster.sort_custom(func(a,b): return a[0].id<b[0].id if a[1][3]==b[1][3] else a[1][3]>b[1][3])
-	var live=g.series.limit>1
+	var roster=g.series.ranking(g.fighters)
 	var step=32 if roster.size()>12 else 38
-	var p=pane("全场战绩" if live else "战绩面板",872,185+roster.size()*step)
-	if live:
-		txt("第 %d / %d 回合"%[g.series.number,g.series.limit],p.x+388,p.y+50,18,TEXT,.5)
-		txt("人类  %d"%g.series.humans,p.x+575,p.y+50,19,CYAN,.5)
-		txt("变异体  %d"%g.series.infected,p.x+743,p.y+50,19,Front.EMBER,.5)
-	var cols=[65,145,268,398,492,601,711,802]
+	var depth=181+roster.size()*step
+	var x=center.x-460
+	var y=center.y-depth*.5
+	var mine=0
+	for i in roster.size():
+		if roster[i][0]==g.player: mine=i
+	if roster.is_empty(): return
+	rect(0,0,width,height,Color("02081177"))
+	Front.panel(self,x,y,920,depth,Color("162c40f9"),Color("071421fa"),Front.EDGE,17.)
+	cut(x+20,y,232,4,CYAN,3)
+	cut(x+256,y,28,4,Front.EMBER,3)
+	cut(x+289,y,10,4,Front.EMBER,3)
+	txt("全场积分榜",x+34,y+39,31,WHITE)
+	txt("第 %d / %d 回合"%[g.series.number,g.series.limit],x+226,y+41,17,Front.COOL)
+	txt("人类  %d 胜"%g.series.humans,x+418,y+40,17,CYAN,.5)
+	txt("变异体  %d 胜"%g.series.infected,x+534,y+40,17,Front.EMBER,.5)
+	cut(x+619,y+12,269,57,Color("f5bd4920"),14.)
+	txt("我的排名",x+661,y+39,15,GOLD,.5)
+	txt("#%02d"%(mine+1),x+729,y+37,29,WHITE,.5)
+	line(x+773,y+22,x+765,y+58,Color(GOLD,.37),1.5)
+	txt("%d 分"%roster[mine][1][3],x+822,y+38,22,GOLD,.5)
+	var cols=[61,161,297,408,495,600,729,841]
+	rect(x+22,y+81,876,36,Color("040e19bb"))
 	for i in 8:
-		txt(["排名","队员","当前身份","击杀","感染","伤害","本局分","总分"][i],p.x+cols[i],p.y+119,16,TEXT,.5)
-	var index=0
-	for row in roster:
+		txt(["名次","队员","当前身份","击杀","感染","伤害","本回合","总分"][i],x+cols[i],y+98,16,GOLD if i==7 else Front.COOL,.5)
+	var end=y+120+roster.size()*step
+	rect(x+787,y+117,111,end-y-117,Color("ffcf740b"))
+	for index in roster.size():
+		var row=roster[index]
 		var f=row[0]
 		var stats=row[1]
-		var yy=p.y+155+index*step
-		if f==g.player:
-			rect(p.x+32,yy-step*.5,808,step-1,Color("53ffe428"))
-			rect(p.x+32,yy-step*.5,3,step-1,CYAN)
-		elif index%2==1: rect(p.x+32,yy-step*.5,808,step-1,Color("99deff0b"))
+		var yy=y+120+index*step+step*.5
+		var top=yy-step*.5
 		var c=Front.EMBER if f.infected else CYAN
-		txt("%02d"%(index+1),p.x+cols[0],yy,16,GOLD if index<3 else Front.COOL,.5)
-		txt(f.title,p.x+cols[1],yy,17,WHITE,.5)
-		txt(f.role(),p.x+cols[2],yy,17,GOLD if f.hero else c,.5)
-		for k in 3: txt(stats[k],p.x+cols[k+3],yy,17,WHITE,.5)
-		txt(f.merit(),p.x+cols[6],yy,17,Front.COOL,.5)
-		txt(stats[3],p.x+cols[7],yy,18,GOLD,.5)
-		index+=1
+		if f==g.player:
+			rect(x+22,top,876,step-1,Color("43eadc32"))
+			rect(x+22,top,4,step-1,CYAN)
+			cut(x+199,yy-9,8,18,CYAN,5)
+		elif index%2==1: rect(x+22,top,876,step-1,Color("b5dffa0a"))
+		var rank=x+cols[0]
+		if index<3:
+			var medal=[GOLD,Color("d3e9f5"),Color("e89a71")][index]
+			poly([Vector2(rank-16,yy-12),Vector2(rank+16,yy-12),Vector2(rank+13,yy+6),Vector2(rank,yy+14),Vector2(rank-13,yy+6)],medal)
+			txt(index+1,rank,yy-2,17,INK,.5)
+		else: txt("%02d"%(index+1),rank,yy-1,16,Front.COOL,.5)
+		txt(f.title,x+cols[1],yy-1,18,WHITE,.5)
+		var state="复活  %.1f"%f.respawn if f.respawn>0. and not f.eliminated else f.role()
+		txt(state,x+cols[2],yy-1,16,Front.COOL if f.eliminated else GOLD if f.hero else c,.5)
+		for k in 3: txt(stats[k],x+cols[k+3],yy-1,17,WHITE,.5)
+		txt(row[2],x+cols[6],yy-1,17,Front.COOL,.5)
+		txt(stats[3],x+cols[7],yy-1,20,GOLD,.5)
+	line(x+22,end+4,x+898,end+4,Front.EDGE)
+	txt("击杀 +10     感染 +15     刀杀额外 +30     每 200 伤害 +1",x+35,end+30,16,Front.COOL)
+	txt("松开 TAB 返回",x+882,end+30,16,CYAN,1.)
 
 func _drill_hud():
 	var data=g.courses()[g.drill]
@@ -639,7 +670,7 @@ func _game():
 			label="观战    %s      %d / %d" % [ally.title,ceili(ally.hp),ceili(ally.max_hp)]
 		txt(label,cx,height-79,19,WHITE,.5)
 		txt("空格 / 鼠标左右键   切换队友",cx,height-52,15,TEXT,.5)
-		if g.scores and g.state=="active": _scoreboard()
+		EquipmentHud.team(self,g)
 		return
 	var col=RED if p.infected else (GOLD if p.hero else CYAN)
 	var low=p.hp<=p.max_hp*.33
@@ -650,7 +681,7 @@ func _game():
 		if g.weapon_id()=="A106": Optics.wide(self,g,opacity)
 		else: _scope(opacity)
 	var stamp_age=g.stamp_age()
-	Slash.draw(self,center,stamp_age,g.blade_streak,g.sfx.personal.picture(stamp_age,Slash.DURATION))
+	Medal.stamp(self,g,center,stamp_age,g.sfx.personal.picture(stamp_age,Slash.DURATION))
 	if g.harm_time>0 and p.respawn<=0:
 		var a=g.harm_angle-PI*.5
 		draw_arc(center,111,a-.42,a+.42,24,Color(1.,.16,.05,g.harm_time*1.65),7,true)
@@ -724,6 +755,7 @@ func _game():
 			txt("C   返回跳箱",width-137,widget+78,16,TEXT,.5)
 	else:
 		Front.clock(self,g,cx)
+	EquipmentHud.team(self,g)
 	EquipmentHud.streak(self,g)
 	if g.countdown>0:
 		cut(cx-173,135,346,51,PLATE)
@@ -779,7 +811,6 @@ func _game():
 			rect(cx-124,h-53,248,5,SOFT)
 			rect(cx-124,h-53,248.*p.protection/p.RETURN_COVER,5,CYAN)
 	EquipmentHud.draw(self,g,h)
-	if g.scores and g.state=="active": _scoreboard()
 
 func _crosshair():
 	var gap=6+g.kick*5+g.sprint*4
@@ -796,20 +827,28 @@ func _crosshair():
 		draw_circle(center,2.35,INK,true,-1,true)
 		draw_circle(center,1.5,color,true,-1,true)
 	if g.hit_time>0:
-		var c=RED if g.hit_fatal else (GOLD if g.hit_crit else WHITE)
+		var age=.25-g.hit_time
+		var push=1.-smoothstep(.012,.108,age)
+		var fade=1.-smoothstep(.156,.25,age)
+		var blade=g.hit_fatal and g.clock-g.slash_time<.25
+		var tone=Color("ff5038") if g.hit_fatal else GOLD if g.hit_crit else CYAN if g.hit_armor else WHITE
+		var inner=7.+push*(8. if g.hit_fatal else 4.)
+		var extent=inner+(15. if g.hit_fatal else 10.)+push*5.
 		for n in 4:
 			var d=Vector2.from_angle(n*PI*.5+PI*.25)
-			draw_line(center+d*10,center+d*21,c,3,true)
-		if g.hit_fatal and g.clock-g.slash_time<.25:
-			# Slide clear of the head and the green contact flash, without
-			# moving the crosshair. Draw just one number for an axe sweep.
-			var rise=smoothstep(0.,.25,.25-g.hit_time)
-			var x=center.x+56+21*rise
-			var y=center.y-28-38*rise
-			var size_px=24+roundi(4.*sin(PI*rise))
-			txt("%d"%g.last_damage,x,y,size_px,Color("ffdf83"),0,true)
-		else:
-			txt("%d"%g.last_damage,center.x+27,center.y-49+g.hit_time*70,20,c,0,true)
+			var side=d.orthogonal()*(2.62 if g.hit_fatal else 1.84)
+			var a=center+d*inner
+			var b=center+d*extent
+			draw_line(a-d,b,Color(INK,.87*fade),5.4,true)
+			poly([a-side,a+side,b+d*2],Color(tone,fade))
+			draw_line(a,a+d*4.,Color(WHITE,fade),1.4,true)
+			if (g.hit_crit or blade) and push>.01:
+				draw_line(b+d*5.,b+d*(5.2+push*10.),Color(GOLD,push),2.6,true)
+		var rise=smoothstep(0.,.25,age)
+		var px=center.x+(53 if blade else 32)+18.*rise
+		var py=center.y-33.-(39. if blade else 27.)*rise
+		var size_px=(25 if g.hit_fatal else 21)+roundi(5.*push)
+		txt(g.last_damage,px,py,size_px,Color(GOLD if blade or g.hit_crit else tone,fade),0,true)
 
 func _scope(opacity:float):
 	var radius=height*.446
