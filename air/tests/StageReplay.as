@@ -28,6 +28,9 @@ package {
             cfg.mode=clip=="outbreak" || clip=="pulse" || clip=="evade"?0:1;
             if (clip=="spar" || clip=="strafe") cfg.mode=3;
             if (clip=="score" || clip=="crossfire" || clip=="footwork" || clip=="chase" || clip=="watch") cfg.mode=0;
+            if (clip=="course") {
+                cfg.mode=2;cfg.drill=int(options.route);cfg.guide=1;cfg.times={};
+            }
             if (options.hunter!=null) cfg.hunter=int(options.hunter);
             cfg.starters=clip=="watch"?6:clip=="score" || clip=="chase"?int(options.starters||8):clip=="outbreak"?6:1;
             cfg.bags[0]=["A033","B006","C003","D009"];
@@ -71,6 +74,7 @@ package {
             m.autoTest=clip!="outbreak" && clip!="score" && clip!="chase" && clip!="watch";
             var warm:int=clip=="outbreak"?777:(clip=="cast" || clip=="scythe")?1525:904;
             if (clip=="chase" || clip=="watch") warm=int(options.warm || 925);
+            if (clip=="survey") warm=0;
             if (clip=="score") warm=options.warm ? int(options.warm) : 3600;
             if (m.practice) {warm=156;rival=m.units[1];}
             for (var k:int=0;k<warm && !m.over;k++) m.step(dt);
@@ -82,7 +86,7 @@ package {
             } else if (clip=="mountside" || clip=="rack") mountside();
             else if (clip=="crossfire") crossfire();
             else if (clip=="footwork") footwork();
-            else if (m.autoTest && !m.practice) {
+            else if (m.autoTest && !m.practice && !m.parkour && clip!="survey") {
                 var a:Array=level.gallery.length?level.gallery[0]:level.start[0];
                 if (clip=="pulse" || clip=="evade") {
                     m.remaining=45;m.elapsed=135;m.step(dt);
@@ -196,7 +200,13 @@ package {
             ctl.held[k]=down;
         }
         private function operate(t:int):void {
-            if (clip=="watch") {
+            if (clip=="course") {
+                var tick:int=t%174;
+                button(82,t==174);button(71,t==180);
+                button(87,tick>=12 && (!m.coach.finished && tick<141));
+                button(32,tick>=36 && !m.coach.finished && tick<128);
+                button(17,tick>=42 && tick<125 && options.fail!="1" && !m.coach.finished);
+            } else if (clip=="watch") {
                 button(1,t==82);button(2,t==162);button(86,t==206 || t==255);
             } else if (clip=="score") {
                 button(9,true);button(39,t==16 || t==32);
@@ -291,8 +301,21 @@ package {
                 ctl.endFrame();elapsed++;
             }
             var cam:Lens=m.cam.view();
+            if (clip=="survey") {
+                var start:Array=String(options.eye).split(",");
+                var end:Array=String(options.end || options.eye).split(",");
+                var ease:Number=num/Math.max(1,total-1);
+                ease=ease*ease*(3-2*ease);
+                for (var index:int=0;index<7;index++)
+                    start[index]=Number(start[index])+(Number(end[index])-Number(start[index]))*ease;
+                var dx:Number=start[0]-start[3],dz:Number=start[2]-start[5];
+                cam.perspective(start[6]);
+                cam.place(start[0],start[1],start[2],Math.atan2(dx,dz),
+                    Math.atan2(start[4]-start[1],Math.sqrt(dx*dx+dz*dz)),0);
+            }
             c.clear(.38,.49,.56);
             level.draw(cam.vp,cam.eye,m.clock,cfg.highDetail);
+            if (clip=="survey") {c.present();painted=true;return;}
             var items:Array=m.drawItems();
             if (clip=="rack") rackTest(items);
             actors.draw(cam.vp,m.clock,items,cfg.highDetail,cfg.effects);

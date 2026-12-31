@@ -22,9 +22,10 @@ from level_data import ROOT, TARGET, SPECS, LEGACY, metadata
 from level_extract import Mesh, read_procedural
 from level_trim import details
 from level_light import Sun
+import field_sites
 
-SKY, WATER = 15, 16
-MOTION = ('Beacon', 'Pilot', 'Hoist_L', 'Hoist_R', 'Pennants')
+SKY, WATER, SNOW = 15, 16, 17
+MOTION = ('Beacon', 'Pilot', 'Hoist_L', 'Hoist_R', 'Pennants', 'Orrery', 'Fan')
 FINISHES = ['flat', 'seaworn_stone_tiles', 'plaster_stone_wall_01',
             'sandstone_blocks_05', 'weathered_brown_planks', 'wood_planks_dirt',
             'concrete_wall_007', 'cliff_side', 'metal_plate_02', 'worn_corrugated_iron',
@@ -33,8 +34,8 @@ FINISHES = ['flat', 'seaworn_stone_tiles', 'plaster_stone_wall_01',
 STRIDE = np.dtype([('pos', '<f4', 3), ('uv', '<f4', 2), ('colour', 'u1', 4)])
 
 
-def read_scene(name):
-    raw = (ROOT / 'arenas' / (name + '.glb')).read_bytes()
+def read_scene(name, folder=ROOT / 'arenas'):
+    raw = (folder / (name + '.glb')).read_bytes()
     tag, version, size, n, tag1 = struct.unpack_from('<4sIII4s', raw)
     assert (tag, version, size, tag1) == (b'glTF', 2, len(raw), b'JSON')
     glb = json.loads(raw[20:20+n])
@@ -79,6 +80,40 @@ def noise(u, v, seed=347, layers=5):
     return signal
 
 
+def polar_sky(azimuth, elevation, east, up, south, moon):
+    """Curtains of light and a cold lunar halo. All fields wrap at north."""
+    # Place the low twilight layer behind the snow line. Keep the darkest
+    # strip just above it, so the curtains read at normal player pitch.
+    dawn = np.exp(-np.maximum(elevation+.055, 0.)*5.9)
+    sky = (np.array([5., 14., 46.]) + dawn[..., None]*[128., 159., 175.]
+           + up[..., None]*[4., 7., 7.])
+    storm = noise(east*5.72, south*5.72, 83, 4)
+    sky += ((.75+storm*.54)*np.exp(-((elevation-.085)/.178)**2))[..., None]*[19., 28., 44.]
+    rng = np.random.default_rng(324155)
+    stars = rng.random(up.shape)
+    light = np.clip((stars-.996)/.004, 0., 1.)**2*.84
+    sky += (light*np.clip(2.9*(up-.133), 0., 1.)*np.cos(elevation))[..., None]*[192., 197., 210.]
+    for i in (0, 1):
+        # The draped lower boundary and the vertical striations travel
+        # together on a spherical field, including across the UV seam.
+        phase = azimuth-.15*elevation+i*.7
+        x, z = np.sin(phase), np.cos(phase)
+        fold = noise(x*3.15, z*3.15, 933+i, 4)
+        low = .252+.094*np.cos(phase*3.-.69*np.sin(phase*2))+.048*fold
+        v = elevation - low - i*.27
+        shafts = noise(26.*x, 26.*z, 152+i, 4)
+        gain = np.clip(.71+.225*shafts+.138*fold, .1, 1.26)
+        wave = .61+.39*np.sin(phase*2.-.63+i)
+        mask = (gain*wave*np.exp(-np.maximum(v, 0.)*6.25)
+                *np.clip((v+.018)*26., 0., 1.)*np.clip(2.4*(1.-up), 0., 1.))
+        sky += mask[..., None]*([34., 207., 138.] if not i else [57., 91., 139.])
+        sky += (mask*np.maximum(v, 0.)*4.)[..., None]*[60., 14., 106.]
+    cosine = np.clip(east*moon[0]+np.sin(elevation)*moon[1]+south*moon[2], 0., 1.)
+    halo = .2*cosine**15+.31*cosine**208+.5*cosine**1970+np.clip((cosine-.9991)*4200.,0.,1.)
+    sky += halo[..., None]*[183., 218., 253.]
+    return Image.fromarray(np.uint8(np.clip(sky, 0., 255.)))
+
+
 def atmosphere(name, sun):
     """Periodic horizontal cloud field sampled on an inward-facing dome."""
     size = 512
@@ -88,13 +123,15 @@ def atmosphere(name, sun):
     up = np.maximum(.001, np.sin(e))
     east = np.sin(a)*np.cos(e)
     south = np.cos(a)*np.cos(e)
-    palette = {'city': 'pass', 'depot': 'harbor', 'fort': 'pass'}.get(name, name)
+    if name == 'aurora':
+        return polar_sky(a, e, east, up, south, sun)
+    palette = {'city': 'pass', 'depot': 'harbor', 'fort': 'pass', 'astrolabe': 'pass'}.get(name, name)
     day = {'harbor': [36, 125, 210], 'pass': [48, 132, 198], 'quarry': [37, 93, 162]}[palette]
     air = {'harbor': [232, 225, 205], 'pass': [255, 225, 185], 'quarry': [194, 207, 213]}[palette]
     zenith = np.clip(.08+up**.635*1.17, 0., 1.)[..., None]
     sky = np.array(air)*(1.-zenith) + np.array(day)*zenith
     depth = 1.45/(up+.092)
-    layer = noise(east*depth, south*depth, 743 if name == 'pass' else {'city': 117, 'fort': 414, 'depot': 208}.get(name, 84), 6)
+    layer = noise(east*depth, south*depth, 743 if name == 'pass' else {'city': 117, 'fort': 414, 'astrolabe': 4775, 'depot': 208}.get(name, 84), 6)
     wisps = noise(east*depth*3, south*depth*1.5, 228, 3)
     cloud = np.clip((layer-.24)*.66 + .137*wisps, 0., 1.)
     cloud = cloud * cloud*(3.-2.*cloud)
@@ -104,6 +141,26 @@ def atmosphere(name, sun):
     shine = np.clip(east*sun[0]+up*sun[1]+south*sun[2], 0., 1.)
     sky += (shine**14*.27 + shine**180*.63 + shine**3300*1.1)[..., None]*[255, 233, 173]
     return Image.fromarray(np.uint8(np.clip(sky, 0., 255.)))
+
+
+def snow():
+    """Tiled refrozen snow: wind ripples, dry crust and grains of grit."""
+    # Horizontal / vertical sampling wraps over each octave. Keep some
+    # contrast at quarter resolution on the lighter graphics preset.
+    v, u = (np.mgrid[:512, :512]+.5)/512
+    grain = np.random.default_rng(8683)
+    relief = noise(u*128/16., v*128/32., 1011, 3)
+    ridge = noise(v*128/8.+relief*.35, u*128/2., 6362, 3)
+    fleck = noise(v*128, u*128, 5620, 2)
+    # The wind pulls the crest gradually along the first lattice axis.
+    wave = np.sin((v*17+u*5)*2*np.pi+2.52*relief+.74*ridge)
+    drift = np.clip((relief+.54)*1.82, 0., 1.)
+    crushed = np.clip((fleck-1.47)*1.21, 0., 1.)
+    ice = 172.+drift*22.+relief*4.+ridge*3.58+wave*4.59+fleck*4.
+    ice -= (crushed*.61+grain.uniform(size=u.shape)**29)*39.*(1.-drift*.7)
+    ice += grain.normal(size=u.shape)*7.
+    finish = ice[...,None]*[1., .987, .942] + (1.-drift)[...,None]*[-11., -7., 0.]
+    return Image.fromarray(np.uint8(np.clip(finish, 0., 255.)))
 
 
 def waves():
@@ -214,6 +271,10 @@ def prepare(parts, sun, info, plaques):
         tri = part.tri
         mat = 0 if part.mat == 14 else part.mat
         uv = part.uv if mat else np.zeros_like(part.uv)
+        if part.label == 'Ground' and info['id'] == 'aurora':
+            mat = SNOW
+            uv = part.pos[:, (0, 2)]/[7.93, 7.17]
+            color *= np.array([.687, .684, .641])
         v = vertices(part.pos, uv, color)
         if part.label != 'Ground':
             p = part.pos[tri]
@@ -299,7 +360,7 @@ def meshes(groups):
             span = np.maximum(np.linalg.norm(ab, axis=1), np.linalg.norm(ac, axis=1))
             detail = np.where((area >= .036) | (span > .63), 0,
                               np.where((area >= .007) | (span > .31), 1, 2))
-            if code in (SKY, WATER, 7):
+            if code in (SKY, WATER, SNOW, 7):
                 detail[:] = 0
             elif code in (1, 13):
                 # Never decimate the continuous, irregular shadow mesh.
@@ -325,9 +386,14 @@ def meshes(groups):
             yield code, v, idx, medium, far
 
 
-def bake(name, destination):
+def bake(name, destination, generated=None):
     t = time.monotonic()
-    if name in LEGACY:
+    if name in field_sites.SCENES:
+        if generated:
+            info, parts, plaques = field_sites.load(name, generated, read_scene)
+        else:
+            info, parts, plaques = field_sites.generate(name, read_scene)
+    elif name in LEGACY:
         info, parts, plaques = read_procedural(name)
     else:
         info, parts, plaques = metadata(name), read_scene(name), []
@@ -341,10 +407,12 @@ def bake(name, destination):
     with tmp.open('wb') as out:
         out.write(struct.pack('<4sI', b'DLV1', len(data)))
         out.write(data)
-        out.write(struct.pack('<I', 2 if WATER in groups else 1))
+        out.write(struct.pack('<I', 1+(WATER in groups)+(SNOW in groups)))
         write_finish(out, SKY, atmosphere(name, sun.unit))
         if WATER in groups:
             write_finish(out, WATER, waves())
+        if SNOW in groups:
+            write_finish(out, SNOW, snow())
         out.write(struct.pack('<I', len(chunks)))
         for code, v, idx, medium, far in chunks:
             out.write(struct.pack('<HHIHH6f', code, len(v), len(idx), medium, far, *v['pos'].min(axis=0),
@@ -361,10 +429,10 @@ def bake(name, destination):
 
 if __name__ == '__main__':
     cli = ArgumentParser(description=__doc__)
-    cli.add_argument('maps', nargs='*', help='harbor pass quarry city depot fort (all by default)')
+    cli.add_argument('maps', nargs='*', help='harbor pass quarry city depot fort astrolabe aurora (all by default)')
     cli.add_argument('--out', type=Path, default=TARGET)
     args = cli.parse_args()
-    available = [*SPECS, *LEGACY]
+    available = [*SPECS, *LEGACY, *field_sites.SCENES]
     for key in args.maps:
         if key not in available:
             cli.error(f'Unknown map: {key}')

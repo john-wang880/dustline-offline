@@ -51,6 +51,8 @@ package dust {
                         // converge on one roof while its flank is undefended.
                         rank+=same*Math.min(3.25,d*.25);
                         rank+=opportunity(u,f,d,level);
+                        if (d>2.68 && f.protect<=0)
+                            rank-=u.senses.preference(f,m.clock,level);
                     }
                 } else {
                     // A shield in arm's reach needs immediate attention.
@@ -185,6 +187,7 @@ package dust {
                 u.aim.reset();
                 return;
             }
+            if (u.infected && !u.locked) u.senses.focus(target,m.clock);
             if (!able && !u.locked) {u.senses.pursue(target);u.senses.sight(m,u,target);}
             var e:Motor=target.body;
             var d:Number=Match.distance(b,e);

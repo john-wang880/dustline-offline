@@ -99,6 +99,12 @@ package dust {
             var mat:Matrix=new Matrix(w/bmp.width,0,0,h/bmp.height,x,y);
             g.lineStyle();g.beginBitmapFill(bmp,mat,false,true);g.drawRect(x,y,w,h);g.endFill();
         }
+        public function crop(bmp:BitmapData,x:Number,y:Number,w:Number,h:Number):void {
+            if (!bmp || w<=0 || h<=0) return;
+            var k:Number=Math.max(w/bmp.width,h/bmp.height);
+            var m:Matrix=new Matrix(k,0,0,k,x+(w-k*bmp.width)*.5,y+(h-k*bmp.height)*.5);
+            g.lineStyle();g.beginBitmapFill(bmp,m,false,true);g.drawRect(x,y,w,h);g.endFill();
+        }
         public function within(x:Number,y:Number,w:Number,h:Number):Boolean {
             return mouse.mx>=x && mouse.my>=y && mouse.mx<x+w && mouse.my<y+h;
         }

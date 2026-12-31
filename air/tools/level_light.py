@@ -18,6 +18,8 @@ class Sun:
         self.boxes = info['boxes']
         self.light = np.array({'city': (.576, 1., .511),
                                'fort': (-.488, 1., .596),
+                               'astrolabe': (-.762, 1., .635),
+                               'aurora': (.844, 1., -.742),
                                'depot': (.671, 1., .623),
                                'harbor': (-.63, 1., .48),
                                'pass': (.72, 1., .43),
@@ -26,7 +28,7 @@ class Sun:
         self.center = np.ceil(np.array(info['extents'])+10).astype(int)*self.SCALE
         self.depth = np.zeros(tuple(2*self.center[::-1]), np.float32)
         for part in chunks:
-            if part.label in ('Ground', 'Ocean') or part.mat == 14:
+            if part.label in ('Ground', 'Ocean', 'Orrery', 'Fan') or part.mat == 14:
                 continue
             self.raster(part.pos, part.tri)
 
@@ -96,7 +98,7 @@ class Sun:
             visible = self.visibility(pos, normal, dot)
         ambience = np.array((.649, .725, .828))
         beam = np.array((.794, .702, .561))
-        if self.name in ('pass', 'city', 'fort'):
+        if self.name in ('pass', 'city', 'fort', 'astrolabe'):
             ambience += np.array((.045, .01, -.019))
         if self.name == 'quarry':
             beam += np.array((.012, .03, .055))
@@ -104,14 +106,25 @@ class Sun:
                 # The granite and the red sandstone share a source texture.
                 # Shift only the mine's distant cliffs toward blue slate.
                 tint *= np.array((.844, 1.23, 1.86))
+        if self.name == 'aurora':
+            ambience = np.array((.498, .627, .801))
+            beam = np.array((.675, .809, .948))
+            if mat == 7:
+                tint *= np.array((.711, 1.03, 1.59))
         light = ambience*(.965+.077*normal[:, 1:2]) + beam*(dot*visible)[:, None]
         lamps = np.array(((1., .52, .18), (.18, .57, 1.)))
-        light += (part.lux @ lamps)*(.52 if self.name == 'quarry' else .22)
+        if self.name == 'aurora':
+            lamps = np.array(((1., .43, .108), (.13, .88, 1.)))
+        light += (part.lux @ lamps)*{'quarry': .52, 'aurora': .85}.get(self.name, .22)
         if mat == 0:
             # Painted type, beams and hand rails keep their authored hue.
             light = light*.79 + .21
         gain = {1: 1.02, 4: 1.47, 5: 1.41, 6: 1.09, 7: 1.16, 8: 1.56,
                 9: 1.49 if self.name == 'quarry' else 1.27, 11: 1.16, 13: 1.11}
+        if self.name == 'astrolabe':
+            gain.update({2: 1.083, 11: 1.45, 13: 1.13})
+        if self.name == 'aurora':
+            gain.update({6: 1.13, 8: 1.59, 9: 1.53, 11: 1.39})
         return np.maximum(.04, (tint*.955+.045)*light*gain.get(mat, 1.))
 
     def floor_samples(self, light, lo):

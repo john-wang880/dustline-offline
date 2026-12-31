@@ -8,6 +8,12 @@ root=Path(__file__).resolve().parents[1]
 texts=''.join(f.read_text(encoding='utf-8') for f in (root/'src').rglob('*.as') if 'com/adobe' not in str(f))
 texts+=''.join(f.read_text(encoding='utf-8') for f in [root.parent/'armory/tables.gd',root/'tools/levels.py'])
 texts+=''.join(chr(c) for c in range(32,127))+'·×▲◇◆▼◀▶→▸⋆★☆／：|＋—－«»…！％–‹›【】'
+for level in sorted((root/'assets/levels').glob('*.bin')):
+    if level.stem=='common':
+        continue
+    with level.open('rb') as f:
+        if f.read(4)==b'DLV1':
+            texts+=f.read(int.from_bytes(f.read(4),'little')).decode('utf-8')
 font=TTFont(sys.argv[1])
 sub=subset.Subsetter()
 sub.populate(text=texts)

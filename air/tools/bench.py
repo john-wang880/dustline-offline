@@ -22,7 +22,10 @@ from collections import defaultdict
 def series(value: str):
     return [int(x) for x in value.split(",")]
 
-def parse(text, rounds):
+from fixtures import LEVELS
+
+
+def parse(text, rounds, maps=LEVELS):
     out = []
     for line in text.splitlines():
         if "avm_trace: RESULT " not in line:
@@ -46,7 +49,7 @@ def parse(text, rounds):
                         returns=int(fields[fields.index("remedies")+1]) if "remedies" in fields else 0))
         if "probe" in fields and fields[-1]!="-":
             out[-1]["stats"]=json.loads(fields[fields.index("probe")+1])
-    if (len(out) != rounds*6 or len(set(row["arena"] for row in out)) != 6 or
+    if (len(out) != rounds*len(maps) or set(row["arena"] for row in out) != set(maps) or
         "avm_trace: FAIL" in text or "ERROR avm2" in text or
         not re.search(r"avm_trace: MATCHES .* errors 0 ms ",text)):
         raise ValueError("Invalid or incomplete run. Last lines:\n"+"\n".join(text.splitlines()[-5:]))
@@ -115,7 +118,11 @@ def main():
     args.add_argument("--lethal", action="store_true")
     args.add_argument("--report-only", action="store_true")
     args.add_argument("--group", default="hunter,mode")
+    args.add_argument("--arena", help="Comma-separated map ids. Defaults to all packaged arenas")
     a=args.parse_args()
+    maps = a.arena.split(",") if a.arena else LEVELS
+    if len(set(maps))!=len(maps) or set(maps)-set(LEVELS):
+        args.error("Select one or more unique arena ids from "+", ".join(LEVELS))
     if a.report_only:
         rows=[r for f in sorted(a.folder.glob("*.json")) for r in json.loads(f.read_text())]
         summary(rows,a.group.split(","))
@@ -129,6 +136,8 @@ def main():
         options=dict(zip(("seed","count","difficulty","first","mode","hunter","starters","coordination","squad"),case))
         if not 1<=options["squad"]<=4:
             args.error("squad size must be 1..4")
+        if a.arena:
+            options["arena"]=a.arena
         options["rounds"]=a.rounds
         options["hz"]=60
         if a.metrics:
@@ -156,7 +165,7 @@ def main():
         if proc.returncode:
             raise RuntimeError(f"{tag} failed, see {log}")
         try:
-            rows=parse(log.read_text(),a.rounds)
+            rows=parse(log.read_text(),a.rounds,maps)
         except (AssertionError,ValueError) as err:
             raise RuntimeError(f"{tag} failed, see {log}") from err
         for row in rows:

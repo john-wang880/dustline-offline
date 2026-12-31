@@ -391,7 +391,7 @@ class Site:
         scene=bpy.context.scene
         scene.name=self.name.upper()
         scene.unit_settings.system='METRIC'
-        night=self.name=='quarry'
+        night=self.name in ('quarry','aurora')
         scene.world=bpy.data.worlds.new('Moonrise' if night else 'High desert')
         scene.world.use_nodes=True
         world=scene.world.node_tree.nodes['Background']

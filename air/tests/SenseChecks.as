@@ -169,6 +169,22 @@ package {
             other.body.reset(.5,0,.91);runner.check=0;think();
             check(runner.enemy==other,"immediate threat can displace stale trail");
         }
+        private function priorities():void {
+            init(false);think();
+            var s:FieldSense=runner.senses,at:Number=g.clock;
+            var w:Number=s.preference(h,at,cfg.hunter);
+            check(cfg.hunter==0 ? w==0 : w>0,"brief bias on visible contact");
+            check(s.preference(helper,at,cfg.hunter)==0,"no spill to an unrelated fighter");
+            s.focus(h,at+.48);
+            check(Math.abs(s.preference(h,at+.54,cfg.hunter)-w*.60)<.001,"sustained pursuit decays");
+            check(s.preference(h,at+1.24,cfg.hunter)==0,"sight did not refresh");
+            s.focus(h,at+1.33);
+            check(s.preference(h,at+1.33,cfg.hunter)==w,"can reacquire after a break");
+            h.form(false);
+            check(s.preference(h,at+1.34,cfg.hunter)==0,"same ID, new life");
+            s.focus(h,at+1.36);runner.form(true);
+            check(s.preference(h,at+1.37,cfg.hunter)==0,"hunter reset");
+        }
         private function diagonal():void {
             init(false);
             var c:HunterCover=runner.pilot.cover;
@@ -201,7 +217,7 @@ package {
                 fresh(meta);
                 for (var level:int=0;level<=2;level++) {
                     cfg.hunter=level;
-                    hidden();sector();relay();commitment();diagonal();
+                    hidden();sector();relay();commitment();priorities();diagonal();
                     for each (var hz:int in [30,60,120]) {
                         flat(hz);
                         crossing(hz,false,false);

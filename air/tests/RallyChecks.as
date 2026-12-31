@@ -126,7 +126,19 @@ package {
             left.reset(-.42,0,10);
             right.reset(.42,0,10);
             var team:Array = [enemy,left,right], widest:Number = 0;
+            // The default setting deliberately disables organised flanks.
+            // Test both modes with the same start, speed and target.
             for (var i:int=0; i<150; i++) {
+                a.step(DT,enemy,5.6,team);
+                b.step(DT,enemy,5.6,team);
+                widest = Math.max(widest,right.x-left.x);
+            }
+            check(widest<1.45 && left.z<1.35 && right.z<1.35,"independent pursuit "+widest);
+            left.reset(-.42,0,10);
+            right.reset(.42,0,10);
+            a.reset();b.reset();a.coordination=b.coordination=1;
+            widest=0;
+            for (i=0; i<150; i++) {
                 a.step(DT,enemy,5.6,team);
                 b.step(DT,enemy,5.6,team);
                 widest = Math.max(widest,right.x-left.x);

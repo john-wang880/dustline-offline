@@ -5,7 +5,7 @@ from pathlib import Path
 import struct
 import zlib
 
-LEVELS = ("harbor", "pass", "quarry", "city", "fort", "depot")
+LEVELS = ("harbor", "pass", "quarry", "city", "fort", "depot", "astrolabe", "aurora")
 
 
 def level(source: Path, name: str):

@@ -1,12 +1,22 @@
 package dust {
     import flash.net.SharedObject;
     public final class Settings {
-        public static const VERSION:String="0.9.6";
-        public static const MAPS:Array=["harbor","pass","quarry","city","depot","fort"];
-        public static const TITLES:Array=["赤湾船坞","白砾关城","雾岭矿场","星井古城","沙港货场","日灼要塞"];
+        public static const VERSION:String="0.9.7";
+        public static const MAPS:Array=["harbor","pass","quarry","city","depot","fort","astrolabe","aurora"];
+        public static const TITLES:Array=["赤湾船坞","白砾关城","雾岭矿场","星井古城","沙港货场","日灼要塞","风蚀星台","极光隔离站"];
         public static const DESCRIPTIONS:Array=[
             "岸桥 · 货柜 · 三段登舰","瞭望塔 · 城墙 · 侧门","矿道 · 栈桥 · 落差",
-            "井口 · 环廊 · 石拱","货台 · 长廊 · 跳台","外墙 · 斜坡 · 中庭"];
+            "井口 · 环廊 · 石拱","货台 · 长廊 · 跳台","外墙 · 斜坡 · 中庭","星仪 · 孤塔 · 双门桥",
+            "雪岭 · 风机 · 观测廊桥"];
+        public static const TIPS:Array=[
+            "从海关木箱上屋顶，或在船尾收腿跳上甲板。",
+            "先用三连跳上关栈，再从西侧跳到检货廊。",
+            "排水房的窄箱要对准中线，起重机的高箱要空中收腿。",
+            "织坊货梯适合起步，换走钟楼要学会收腿。",
+            "沿墙跳过踏板，落稳再转向，前方的高箱需要收腿。",
+            "从南广场起跳，踩过双箱后提防东街的转角。",
+            "南望台守箱口，孤塔守北梯。东藏馆可以跳到彩棚。",
+            "看守北廊的西侧楼梯，或者收腿跳上东实验楼。"];
         // Saved strain indices remain stable across older trial builds.
         public static const STRAINS:Array=["加速","潜行","再生","加速","突围","束缚"];
         public static const STRAIN_SLOTS:Array=[0,1,2,4,5];
@@ -41,8 +51,9 @@ package dust {
         private static const DEFAULTS:Array=[["A080","B006","C002","D009"],["A113","B036","C012","D016"],["A009","B003","C032","D010"]];
         public var lowFootball:Boolean=false;
         public var bags:Array=[DEFAULTS[0].concat(),DEFAULTS[1].concat(),DEFAULTS[2].concat()];
+        public var times:Object={},guide:int=1;
         private var so:SharedObject;
-        private static const SAVED:Array=["map","mode","count","rounds","side","difficulty","hunter","scope","bag","serum","infect","voice","effects","vol","sensitivity","bags","strain","enhance","highDetail","ward","interval","bonus","coordination","starters","squad","lowFootball"];
+        private static const SAVED:Array=["map","mode","count","rounds","side","difficulty","hunter","scope","bag","serum","infect","voice","effects","vol","sensitivity","bags","strain","enhance","highDetail","ward","interval","bonus","coordination","starters","squad","lowFootball","times","guide"];
         public function Settings(persist:Boolean=true) {
             if (!persist) return;
             try {
@@ -56,6 +67,8 @@ package dust {
             return Math.min(4,Math.max(.1,Math.round(x*100)*.01));
         }
         public function validate(bank:Archive):void {
+            if (!times || times is Array || times is String || times is Number || times is Boolean) times={};
+            if (guide<0 || guide>2) guide=1;
             map=Math.min(MAPS.length-1,Math.max(map,0));mode=Math.min(3,Math.max(mode,0));
             if (count!=12) count=16;
             if (ROUNDS.indexOf(rounds)<0) rounds=7;

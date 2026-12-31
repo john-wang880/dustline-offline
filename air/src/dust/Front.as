@@ -134,7 +134,7 @@ package dust {
                 label(mode==2?"跳跃动作":"近战动作",38,360,22,WHITE);
                 var lines:Array=mode==2 ? [
                     ["WASD","移动，落地后松开可以急停"],["空格","起跳，长按可以连续起跳"],["Ctrl","空中收腿，也可再按空格"],
-                    ["N","换路线"],["R","重回当前路线的起点"]] : [
+                    ["N","换路线"],["R","回到起点"],["G","切换提示和个人最佳轨迹"]] : [
                     ["G","固定靶、横移、爪击三种训练"],["H","切换 360 和 3000 血量"],["T","复位并补满弹药"],
                     ["右键","重刀，或长按使用刺刀、枪托"],["B","选 C025 等武器练迎击"]];
                 for (i=0;i<lines.length;i++) {
@@ -156,14 +156,16 @@ package dust {
             label(Settings.TITLES[cfg.map],475,405,45,WHITE,"left",495,1,true,1.2,true);
             label(Settings.DESCRIPTIONS[cfg.map],483,467,16,FROST,"left",410,1,true,1.3);
             if (button("全部地图    N",1102,447,140,39,false,false,15)||k[78]) return "maps";
-            for (i=0;i<6;i++) {
-                x=478+128*i;y=508;
-                image(Art.level(i),x,y,120,68);
-                if (cfg.map!=i) box(x,y,120,68,BLACK,within(x,y,120,68)?.02:.26);
-                shade(x,y+22,120,46,BLACK,BLACK,0,.92,Math.PI*.5);
-                border(x,y,120,68,cfg.map==i?GOLD:within(x,y,120,68)?WHITE:EDGE,1,cfg.map==i?2:1);
-                label(Settings.TITLES[i],x+9,y+41,15,cfg.map==i?GOLD:WHITE,"left",108,1,true);
-                if (clicked(x,y,120,68)) {cfg.map=i;cfg.drill=0;tick();}
+            var countMaps:int=Settings.MAPS.length;
+            var card:Number=Math.floor((764-6*(countMaps-1))/countMaps);
+            for (i=0;i<countMaps;i++) {
+                x=478+(card+6)*i;y=508;
+                crop(Art.level(i),x,y,card,68);
+                if (cfg.map!=i) box(x,y,card,68,BLACK,within(x,y,card,68)?.02:.26);
+                shade(x,y+22,card,46,BLACK,BLACK,0,1,Math.PI*.5);
+                border(x,y,card,68,cfg.map==i?GOLD:within(x,y,card,68)?WHITE:EDGE,1,cfg.map==i?2:1);
+                label(Settings.TITLES[i],x+card*.5,y+41,15,cfg.map==i?GOLD:WHITE,"center",card-8,1,true);
+                if (clicked(x,y,card,68)) {cfg.map=i;cfg.drill=0;tick();}
             }
             if (button("配置背包    B",477,623,177,61,false,false,18)) return "bag";
             if (button("变异技能    Z",671,623,175,61,false,false,18) || k[90]) return "strains";
@@ -171,20 +173,49 @@ package dust {
             arrow(1206,654,BLACK);arrow(1214,654,BLACK);
             return "";
         }
-        private function maps():String {
-            darkPage();navTitle("选择作战区域","MAP SELECT     /     06");
-            if (button("返回    ESC",1105,27,139,38) || mouse.taps[27]) return "lobby";
-            for (var i:int=0;i<6;i++) {
-                var x:Number=37+406*(i%3),y:Number=114+244*int(i/3);
-                image(Art.level(i),x,y,392,224);
-                shade(x,y+88,392,136,BLACK,BLACK,0,1,Math.PI*.5);
-                label(two(i+1),x+16,y+14,19,GOLD,"left",72,1,true);
-                label(Settings.TITLES[i],x+17,y+150,24,WHITE);
-                label(Settings.DESCRIPTIONS[i],x+18,y+190,14,FROST);
-                border(x,y,392,224,activeMap==i?GOLD:within(x,y,392,224)?AQUA:EDGE,1,activeMap==i?3:1);
-                if (clicked(x,y,392,224) || mouse.taps[49+i]) {activeMap=i;tick();}
+        private function mapKeys(k:Vector.<Boolean>,vertical:Boolean=true):void {
+            var total:int=Settings.MAPS.length;
+            for (var i:int=0;i<total;i++) if (k[49+i] || k[97+i]) {activeMap=i;tick();}
+            if (k[37] || k[39]) {activeMap=(activeMap+(k[37]?total-1:1))%total;tick();}
+            if (vertical && (k[38] || k[40])) {
+                activeMap=activeMap<4?Math.min(activeMap+4,total-1):activeMap-4;tick();
             }
-            label("数字 1 至 6 选图    ·    Enter 确认",38,645,18,FROST);
+        }
+
+        // Four columns fit a 16:9 photograph plus name and landmark strip.
+        // Keep the numbers stable when maps are added to an existing save.
+        private function maps():String {
+            var total:int=Settings.MAPS.length;
+            darkPage();navTitle("选择作战区域","MAP SELECT     /     "+two(total));
+            if (button("返回    ESC",1105,27,139,38) || mouse.taps[27]) return "lobby";
+            mapKeys(mouse.taps);
+            for (var i:int=0;i<total;i++) {
+                var x:Number=37+305*(i%4),y:Number=112+244*int(i/4);
+                var over:Boolean=within(x,y,291,222);
+                if (clicked(x,y,291,222)) {activeMap=i;tick();}
+                var pick:Boolean=i==activeMap;
+                var accent:uint=pick?GOLD:over?AQUA:EDGE;
+                box(x,y,291,222,pick?0x20394c:over?0x1a3042:NAVY);
+                image(Art.level(i),x,y,291,164);
+                shade(x,y,291,55,BLACK,BLACK,.46,0,Math.PI*.5);
+                shade(x,y+96,291,68,BLACK,BLACK,0,.85,Math.PI*.5);
+                keyCap(String(i+1),x+13,y+13,25,pick?GOLD:WHITE);
+                if (i==cfg.map) {
+                    box(x+222,y+12,56,24,BLACK,.85);
+                    label("当前",x+250,y+14,14,AQUA,"center");
+                }
+                label(Settings.TITLES[i],x+15,y+129,23,pick?GOLD:WHITE,"left",246,1,true);
+                label(Settings.DESCRIPTIONS[i],x+15,y+181,15,pick?WHITE:FROST);
+                border(x,y,291,222,accent,1,pick?2:1);
+                if (pick) {
+                    box(x,y+219,291,3,GOLD);
+                    poly([x+274,y+222,x+291,y+205,x+291,y+222],GOLD);
+                }
+            }
+            line(37,606,1244,606,EDGE);
+            label(Settings.TITLES[activeMap],38,628,24,GOLD);
+            label(Settings.TIPS[activeMap],170,633,17,WHITE,"left",765);
+            label("方向键或数字 1 至 "+total+" 选图    ·    Enter 确认",38,666,15,MUTED);
             if (button("确认地图",988,628,256,56,false,true,20) || mouse.taps[13]) {
                 cfg.map=activeMap;cfg.drill=0;return "lobby";
             }
@@ -274,8 +305,7 @@ package dust {
             var k:Vector.<Boolean>=mouse.taps;
             var i:int,x:Number,y:Number;
             if (mouse.focusLost) drag=-1;
-            for (i=0;i<6;i++) if (k[49+i] || k[97+i]) {activeMap=i;tick();}
-            if (k[37] || k[39]) {activeMap=(activeMap+(k[37]?5:1))%6;tick();}
+            mapKeys(k,false);
             if (k[38] || k[40]) {cfg.hunter=(cfg.hunter+(k[38]?1:2))%3;tick();}
             if (k[189] || k[187] || k[109] || k[107]) {
                 cfg.sensitivity=Settings.speed(cfg.sensitivity+(k[189] || k[109] ? -.05 : .05));tick();
@@ -301,22 +331,22 @@ package dust {
             cfg.highDetail=row("画面细节",62,519,["流畅","精细"],int(cfg.highDetail),447,39)==1;
 
             label("作战区域",667,128,21,WHITE);
-            label("数字键 1 – 6    /    点击预览",1217,133,14,MUTED,"right");
-            for (i=0;i<6;i++) {
-                x=668+187*(i%3);y=170+113*int(i/3);
-                var hover:Boolean=within(x,y,176,100);
-                if (clicked(x,y,176,100)) {activeMap=i;tick();}
+            label("数字键 1 – "+Settings.MAPS.length+"    /    点击预览",1217,133,14,MUTED,"right");
+            for (i=0;i<Settings.MAPS.length;i++) {
+                x=668+139*(i%4);y=170+113*int(i/4);
+                var hover:Boolean=within(x,y,131,100);
+                if (clicked(x,y,131,100)) {activeMap=i;tick();}
                 var current:Boolean=i==activeMap;
-                image(Art.level(i),x,y,176,100);
-                if (!current && !hover) box(x,y,176,100,BLACK,.23);
-                shade(x,y+30,176,70,BLACK,BLACK,.04,.94,Math.PI*.5);
-                label(Settings.TITLES[i],x+11,y+69,17,current?GOLD:WHITE,"left",148,1,true);
-                keyCap(String(i+1),x+9,y+8,22,current?GOLD:WHITE);
+                crop(Art.level(i),x,y,131,100);
+                if (!current && !hover) box(x,y,131,100,BLACK,.23);
+                shade(x,y+37,131,63,BLACK,BLACK,.04,.98,Math.PI*.5);
+                label(Settings.TITLES[i],x+10,y+70,16,current?GOLD:WHITE,"left",114,1,true);
+                keyCap(String(i+1),x+8,y+8,22,current?GOLD:WHITE);
                 if (cfg.map==i) {
-                    box(x+124,y+8,45,21,BLACK,.88);
-                    label("当前",x+146,y+10,13,AQUA,"center");
+                    box(x+80,y+8,43,21,BLACK,.88);
+                    label("当前",x+101,y+10,13,AQUA,"center");
                 }
-                border(x,y,176,100,current?GOLD:hover?WHITE:EDGE,1,current?2:1);
+                border(x,y,131,100,current?GOLD:hover?WHITE:EDGE,1,current?2:1);
             }
             line(667,405,1217,405,EDGE);
             cfg.hunter=row("变异体 AI",667,421,Settings.HUNTERS,cfg.hunter,466,39);
@@ -559,7 +589,7 @@ package dust {
         }
         private function strains():String {
             darkPage();navTitle("变异技能","MUTATION    /    普通变异体");
-            var info:Array=["持续 3 秒，冷却 30 秒","短暂隐身潜行","立即恢复 950 生命","解除减速，快速脱身","减速附近人类"];
+            var info:Array=["持续 3 秒，冷却 30 秒","潜行 1.4 秒，加速 3 秒","立即恢复 950 生命","解除减速，快速脱身","减速附近人类"];
             for (var i:int=0;i<Settings.STRAIN_SLOTS.length;i++) {
                 var x:Number=66+392*(i%3)+(i<3?0:196),y:Number=146+173*int(i/3);
                 var id:int=Settings.STRAIN_SLOTS[i];
@@ -572,7 +602,7 @@ package dust {
                 if (clicked(x,y,361,150)||mouse.taps[49+i]) {cfg.strain=id;tick();}
             }
             cfg.enhance=row("强化",66,533,["关闭","生命 +1000"],int(cfg.enhance),302,41)==1;
-            label("变异后按 F 使用技能。母体开盾仅减伤 50%，不加速。",66,615,16,FROST);
+            label("普通变异体按 F 加速 3 秒并触发所选技能，冷却 30 秒。母体开盾仅减伤 50%。",66,615,16,FROST);
             if (button("确认    ENTER",900,593,310,60,false,true,20)||mouse.taps[13]||mouse.taps[27]||mouse.taps[90]) {
                 cfg.save();return "lobby";
             }

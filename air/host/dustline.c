@@ -66,6 +66,33 @@ static void releaseMouse(Session *s) {
     s->clipped=FALSE;
     LOG(L"Cursor released\n");
 }
+// Some projectors clamp the client to the desktop before creating
+// the caption and frame. Use the real non-client insets at this DPI.
+static void fitWindow(HWND w) {
+    RECT r,c;
+    MONITORINFO m={0};
+    m.cbSize=sizeof(m);
+    if (IsZoomed(w) || !GetWindowRect(w,&r) || !GetClientRect(w,&c) ||
+        !GetMonitorInfoW(MonitorFromWindow(w,MONITOR_DEFAULTTONEAREST),&m)) return;
+    RECT a=m.rcWork;
+    LONG dw=r.right-r.left, dh=r.bottom-r.top;
+    LONG mx=dw-c.right, my=dh-c.bottom;
+    LONG width=a.right-a.left, height=a.bottom-a.top;
+    if (width<480+mx || height<270+my) return;
+    if (dw>width || dh>height) {
+        LONG scale=min(min(width-mx,c.right)/16,min(height-my,c.bottom)/9);
+        dw=scale*16+mx;
+        dh=scale*9+my;
+        r.left=a.left+(width-dw)/2;
+        r.top=a.top+(height-dh)/2;
+    } else if (r.left>=a.left && r.top>=a.top && r.right<=a.right && r.bottom<=a.bottom) {
+        return;
+    }
+    LONG x=max(a.left,min(r.left,a.right-dw));
+    LONG y=max(a.top,min(r.top,a.bottom-dh));
+    SetWindowPos(w,0,x,y,dw,dh,SWP_NOZORDER|SWP_NOACTIVATE);
+    LOG(L"Fitted window %ld,%ld  %ld x %ld\n",x,y,dw,dh);
+}
 static void frame(Session *s,BOOL wide) {
     HWND w=s->hwnd;
     releaseMouse(s);
@@ -87,6 +114,7 @@ static void frame(Session *s,BOOL wide) {
                      SWP_FRAMECHANGED|SWP_NOZORDER|SWP_NOACTIVATE);
         LOG(L"Windowed %ld x %ld\n",r.right-r.left,r.bottom-r.top);
     }
+    if (!wide) fitWindow(w);
     s->wide=wide;
     s->framed=TRUE;
 }

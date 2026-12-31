@@ -113,8 +113,9 @@ package {
         private function run(e:Event):void {
             if (cursor>=maps.length) {
                 removeEventListener(Event.ENTER_FRAME,run);
-                check(arrivals>=16,"at least 16 of 18 escorts arrive before outbreak");
-                trace("DEFENSE checks",count,"arrivals",arrivals,"/ 18 errors",errors);
+                var expected:int=maps.length*3;
+                check(arrivals>=expected-2,"escorts arrive before outbreak on all but two runs");
+                trace("DEFENSE checks",count,"arrivals",arrivals,"/",expected,"errors",errors);
                 fscommand("quit");return;
             }
             loadLevel(maps[cursor++]);

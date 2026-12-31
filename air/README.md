@@ -1,8 +1,17 @@
 # 赤砂防线 · ActionScript 3 / Stage3D
 
-[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.6)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
+[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.7)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
 
-本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。六张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
+本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。八张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
+
+## 0.9.7 两张新图和跳箱计时
+
+- 大厅按 **N**，方向键或数字选图，回车确认。对局中按 **F2** 切换并重开。前六张的编号不变。较小屏幕上窗口会给标题栏和任务栏留出位置。
+- **7 风蚀星台**。88 × 72 米的砂岩观测场，南望台和西眺台从双箱上，孤塔只有北梯。沿东藏馆的高箱上屋顶，再从东侧借跑速跳到彩棚。
+- **8 极光隔离站**。76 × 64 米，北廊守西梯，观测塔守南梯。站在停机坪能看到北侧风机，拿步枪走实验楼到洗消台需要靠近边沿再起跳。
+- 大厅选跳箱训练。每张图有三条独立路线，**R** 重来，**N** 换线，**G** 切换提示与轨迹。金色是本次，蓝绿色是最佳。左上角看走位，右上角对比分段和高度。每条路线在本地保存最佳时间和分段，最多记录 20 秒的轨迹。控制台开启过的尝试不覆盖最佳成绩。
+- 人机能走直线穿过平地，爬梯、转角和跳箱仍走各自的落脚点。标准、困难档对刚发现的可见目标有短暂偏好，近在爪下的目标仍可优先。普通变异体的潜行保留 1.4 秒隐身，受击减速和加速不会再叠加回人后的速度奖励。
+- 解压整个压缩包到一个新目录。运行 `Dustline.exe`，显卡兼容问题可试 `Dustline-GL.exe`。两个启动器都使用本地 Ruffle，不需要浏览器。
 
 ## 0.9.6 近战与跟肩观战
 
@@ -81,6 +90,7 @@ WASD 移动镜头，空格上升，Ctrl 下降，滚轮调速，R 回身后，V 
 ```sh
 mkdir -p build/data build/sim
 python3 tools/actors_check.py assets/actors.bin
+python3 tests/level_checks.py
 python3 tools/package_data.py build/data
 python3 tools/arms.py build/data
 python3 tools/fixtures.py build/data build/sim
@@ -103,6 +113,19 @@ python3 tools/package_win.py out/Windows --check out/Dustline.zip
 
 tools/strike.py 在构建时调整 16 件上举挥砍类武器的手腕和手肘位置。每个关键帧分别解算两段手臂，整只手与刀柄一起移动，不改变命中、伤害或下一击的时间。tests/strike_checks.py 按打包后的镜头视角检查刀刃投影、握柄比例和运动轨迹。
 
+### 关卡生成
+
+仓库已包含可用的二进制地图。要改建风蚀星台或极光隔离站，使用 Blender 4.3.2 和 Python 的 NumPy、SciPy、Pillow。地图模型和碰撞取自同一个场景，路标、出生点和训练点位在 `tools/field_sites.py`。重新生成天空、灯光和网格后，还要重新打包本地数据。下面的命令从 `air` 目录运行。
+
+```sh
+python3 tools/levels.py astrolabe aurora
+python3 tools/package_data.py build/data
+python3 tools/fixtures.py build/data build/sim
+python3 tools/entrances.py build/data
+```
+
+想保留可编辑的模型，另用 `blender -b --factory-startup --python-exit-code 1 -P ../tools/levels/make.py -- astrolabe aurora --out build/sites --blends build/sites`。游戏里的程序天空、光晕、细分阴影和动画由地图烘焙器与 Stage3D 播放器负责。Blender 场景用于建模和材质修改。
+
 ### 第三人称姿态
 
 通过校验的 `assets/actors.bin` 可直接参与打包。重新采样需要 Python 3.11、NumPy、zstandard、meshoptimizer 0.2.30a0 和 Godot 4.7 命令行工具。首次执行前在仓库根目录运行 `godot --headless --import`，再进入 air 目录执行 `python3 tools/actors.py`。本地运行游戏不需要这些工具。
@@ -114,17 +137,19 @@ ACTA 文件内有 5 个身体、941 个姿态采样和 262 个装备表面。240
 测试使用随游戏生成的碰撞和装备数据。保留 trace 输出，检查最后一行的 errors 字段。测试程序会在结束时请求退出。
 
 ```sh
-for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PayloadChecks SparChecks LogChecks CrossfireChecks SenseChecks BodyChecks GearChecks WristChecks HeroChecks SpectatorChecks SoundChecks MatchChecks
+for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PayloadChecks SparChecks LogChecks CrossfireChecks SenseChecks BodyChecks GearChecks WristChecks HeroChecks SpectatorChecks SoundChecks CourseChecks PilotChecks RallyChecks CollisionChecks MatchChecks
 do
   mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAYERGLOBAL" -source-path+=src -source-path+=build/sim -default-frame-rate=60 -use-network=false -static-link-runtime-shared-libraries -compiler.omit-trace-statements=false -output "build/$test.swf" "tests/$test.as"
   RUST_LOG=error,avm_trace=info ruffle --no-gui -v 0 "build/$test.swf"
 done
 ```
 
+CourseChecks 在 30、60、120 帧下使用实际输入测试所有跳箱线路，检查分段时间、收腿、重试与辅助模式。PilotChecks 和 RallyChecks 从各处起点前往守点。CollisionChecks 检测地图边界和重叠。entrances.py 用放宽的极限跳距估算从其他掩体绕过指定入口的可能性。StageReplay 支持 `-Pclip=course -Pmap=7 -Proute=2` 和 `-Pclip=survey -Pmap=7 -Peye=-3,2,27,2,5,-10,62`。回放参数里的地图和路线编号从 0 开始。
+
 SoundChecks 对照 181 件主副武器的声音和观战、飞行、遮挡、脚步、换弹的声源处理。GearChecks 逐件验证换弹中的近战副动作、拔刀、射程、遮挡和目标变身。WristChecks 检查手腕插值、武器姿态和轨迹清理。HeroChecks 覆盖人机英雄选择、玩家变身与近战接敌。SpectatorChecks 检查视角、切人、遮挡和复活。StageReplay 的 `-Pclip=mountside -Pprimary=A033` 使用单发余弹和低血量固定目标，`-Pclip=rack -Pframes=240` 按装备编号逐帧查看，`-Pclip=watch` 模拟本人出局后跟随人机。
 
 LogChecks 逐条核对感染、注射、出局、攻击力与跨回合翻页。CrossfireChecks 检查射线、弹丸顺序、跟枪延迟和遮挡。SenseChecks 检查视野、位置记忆与掩体路线。BodyChecks 按不同帧率检查步幅、转向与动作切换。StageReplay 可使用 `-Pclip=score`、`-Pclip=crossfire` 和 `-Pclip=footwork`，后两项支持 `-Pclean=1`。这些是脚本控制的镜头。对局模拟可加 `--metrics` 查看近身率和减速等信息。
 
-BladeChecks 检查迎击、锯击、双镰和武器进阶。ViewerChecks 遍历所有外观和动作。PayloadChecks 检查 19 种投掷物的脱手帧、引信、反弹和遮挡。SparChecks 在六张地图轮流执行对练和真实迎击。StageReplay 支持 `-Pclip=spar -Pblade=C029`、`-Pclip=lob -Pthrowable=D011` 和 `-Pclip=scythe -Pblade=C035`。按键操作由脚本送入游戏，对练使用真实人机出爪。
+BladeChecks 检查迎击、锯击、双镰和武器进阶。ViewerChecks 遍历所有外观和动作。PayloadChecks 检查 19 种投掷物的脱手帧、引信、反弹和遮挡。SparChecks 在八张地图轮流执行对练和真实迎击。StageReplay 支持 `-Pclip=spar -Pblade=C029`、`-Pclip=lob -Pthrowable=D011` 和 `-Pclip=scythe -Pblade=C035`。按键操作由脚本送入游戏，对练使用真实人机出爪。
 
 ActionChecks 检查双枪和副动作。BallisticChecks 检查弹道、蓄力、遮挡、射程和重复命中。SkillChecks 检查专属技能和充能。FeedChecks 检查特殊副武器、瞄具和套装备弹。ConsoleChecks 检查本机保护、弹药消耗、指令和自由镜头。PulseChecks 检查双束命中、遮挡、侧移和画面边缘裁剪。HuntChecks 检查起手与命中分离、换弹近战与武器切换。RuleChecks 包含人数边界、护盾、解药、开局阵营和近身撤退。MountedChecks 包含蓄力、镜倍率、黄金备弹、换弹中近战和攻击时序。MatchChecks 默认每张地图跑两回合，使用脚本操作和正常的伤害判定。也可以用 tools/bench.py 汇总多次模拟。TransitionChecks 逐地图比较站立、蹲伏、跳跃、手动收腿和二次空格收腿时的变身轨迹，同时检查倒地、复活与最后一击。StageReplay 是独立的画面回归程序。用与 Main 相同的参数编译并放在 data 旁，传入 -Pclip=outbreak、-Pclip=knife 或 -Pclip=mount。按 F7 逐帧前进，或传入 -Pauto=1 自动播放。前者使用真实人机对局，两个武器用例固定靶位并停用人机移动，沿用原伤害、血量和出刀时序。

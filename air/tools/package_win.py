@@ -12,7 +12,7 @@ from pose_pages import restore, PALETTE, PAGE
 ROOT = Path(__file__).resolve().parents[1]
 # Official Ruffle desktop Windows x64 v0.8.0 release. No installer needed.
 RUFFLE = "7833834077b76700dd69e01c0dbd8e7fce735235da555a59f9e83f27793bcf82"
-LEVELS = ("harbor", "pass", "quarry", "city", "depot", "fort")
+LEVELS = ("harbor", "pass", "quarry", "city", "depot", "fort", "astrolabe", "aurora")
 RUNTIME = ("LICENSE.md", "README.md", "ruffle.exe")
 DATA = ("actors.dat", "common.dat", "finish.dat", "kit.json",
         *(f"kit{i}.bin" for i in range(4)), *(n+".dat" for n in LEVELS))
@@ -54,6 +54,8 @@ def validate(root):
     payload = zlib.decompress(movie[8:]) if movie[:3] == b"CWS" else movie[8:]
     require(len(payload)+8 == int.from_bytes(movie[4:8], "little"), "truncated SWF")
     require(b"StageReplay" not in payload and b"MatchChecks" not in payload, "test movie")
+    require(b"JumpGuide" in payload and all(n.encode("ascii") in payload for n in LEVELS),
+            "client lacks training or arena references")
     require(b"ACTA" in payload and b"CarryRack" in payload and b"Spectator" in payload,
             "client lacks carried weapons or spectator support")
     data = root/"data"
@@ -68,7 +70,13 @@ def validate(root):
                 require(sha(payload) == sha((ROOT/"assets"/"actors.bin").read_bytes()),
                         "carried weapons do not match this build")
             if name[:-4] in LEVELS:
-                require(payload[:4]==b"DLV1", name)
+                tag, size = struct.unpack_from("<4sI", payload)
+                require(tag==b"DLV1" and 0<size<len(payload)-8, name)
+                meta = json.loads(payload[8:8+size])
+                require(meta["id"]==name[:-4] and len(meta["drills"])==3 and len(meta["spawns"])>=16, name)
+            if name[:-4] in LEVELS or name=="common.dat":
+                require(payload==(ROOT/"assets"/"levels"/(name[:-4]+".bin")).read_bytes(),
+                        "map archive out of date: "+name)
     book = json.loads((data/"kit.json").read_text(encoding="utf-8"))
     require(book["banks"] == [f"kit{i}.bin" for i in range(4)], "kit files")
     banks = [(data/n).read_bytes() for n in book["banks"]]
@@ -106,7 +114,7 @@ def validate(root):
         require(at==len(buf), key)
     counts = [sum(k.startswith(letter) for k in book["weapons"]) for letter in "ABCDE"]
     require(counts == [142,39,40,19,8], str(counts))
-    print("Verified 6 levels, weapon groups", counts, "and", len(book["rigs"]), "hand rigs,", len(appearances), "appearances")
+    print("Verified", len(LEVELS), "levels, weapon groups", counts, "and", len(book["rigs"]), "hand rigs,", len(appearances), "appearances")
 
 
 def assemble(build, runtime, root):

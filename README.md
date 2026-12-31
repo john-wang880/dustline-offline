@@ -1,10 +1,15 @@
 # 赤砂防线 · Dustline
 
-**本分支为 ActionScript 3 / Stage3D 本地版。** [Windows 完整包 0.9.6](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.6)　·　[功能、构建与测试](air/README.md)　·　[键位](air/PLAY.txt)　·　[Godot 试玩 8.4.6 整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)　·　[Godot 源码](https://github.com/john-wang880/dustline-offline/tree/main)
+**本分支为 ActionScript 3 / Stage3D 本地版。** [Windows 完整包 0.9.7](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.7)　·　[功能、构建与测试](air/README.md)　·　[键位](air/PLAY.txt)　·　[Godot 试玩 8.4.6 整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)　·　[Godot 源码](https://github.com/john-wang880/dustline-offline/tree/main)
 
-解压后双击 `Dustline.exe`，打开背包请按 B，变异规则和灵敏度按 F2。0.9.6 加入跟肩观战、独立的武器手部动作、经典变异人机英雄和困难档近身侧移。出局后按 V 切视角，空格或左键切下一位，右键回上一位。
+解压到新文件夹，双击 `Dustline.exe`。大厅按 **N** 换地图，用 **7** 选风蚀星台、**8** 选极光隔离站，按 **Enter** 确认。背包按 **B**，变异规则和灵敏度按 **F2**。跳箱训练里按 **G** 看本次和个人最佳的高度、路线对比。
 
-下面保留本分支建立时的 Godot 版本记录。
+| 风蚀星台 | 极光隔离站 |
+| --- | --- |
+| ![风蚀星台的星仪与双门桥](arenas/astrolabe.jpg) | ![极光隔离站的停机坪与风机](arenas/aurora.jpg) |
+| 南望台守双箱，北边孤塔守梯口。 | 守北廊要盯西梯，东边能从实验楼跳到洗消台。 |
+
+下方为历史 Godot 版本记录。当前 AS3 版每成功感染一名人类，攻击力默认加 25 个百分点，枪杀和刀杀均不加攻击力。
 
 **3.0.3 试玩 8.3**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.3)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
 

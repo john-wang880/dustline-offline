@@ -38,9 +38,13 @@ package dust {
                 leap(b,a);
             }
             if (drills) for each (var run:Object in drills) {
-                var front:NavSpot = anchor(run.start[0],0,run.centers[0]+2.66);
+                // On a long roof the centre may be farther than a loaded
+                // rifleman can jump. The landing is on the actual walkable
+                // lip, so the rest of the way is an ordinary walk.
+                var landings:Array=run.landings || run.centers;
+                var front:NavSpot = anchor(run.start[0],0,landings[0]+2.66);
                 for (var i:int=0; i<run.heights.length; i++) {
-                    var next:NavSpot = anchor(run.start[0],run.heights[i],run.centers[i]);
+                    var next:NavSpot = anchor(run.start[0],run.heights[i],landings[i]);
                     leap(front,next);
                     front = next;
                 }
@@ -199,6 +203,40 @@ package dust {
             }
         }
 
+        // A long diagonal should not feel like climbing a staircase.
+        // Pull the ground route taut, keeping the original departure and
+        // approach to every ramp, drop, low opening, leap and ladder.
+        private function straighten(path:Vector.<NavSpot>):void {
+            var count:int=path.length, write:int=1, index:int=1;
+            while (index<count) {
+                var a:NavSpot=path[index];
+                path[write++]=a;
+                var far:int=index+1;
+                if (a.y==0 && !a.slope && !a.low && !a.leap && !a.climb) {
+                    var limit:int=Math.min(index+6,count-2);
+                    while (far<=limit) {
+                        var b:NavSpot=path[far];
+                        if (b.y!=0 || b.slope || b.low || b.leap || b.climb) break;
+                        far++;
+                    }
+                    if (far>index+1) far--;
+                    while (far>index+1 && !clearLine(a,path[far])) far--;
+                }
+                index=far;
+            }
+            path.length=write;
+        }
+        private function clearLine(a:NavSpot,b:NavSpot):Boolean {
+            var dx:Number=b.x-a.x,dz:Number=b.z-a.z;
+            var n:int=Math.ceil(Math.sqrt(dx*dx+dz*dz)/.317);
+            for (var i:int=1;i<n;i++) {
+                var x:Number=a.x+dx*i/n,z:Number=a.z+dz*i/n;
+                if (!world.canStand(x,0,z,Motor.HEIGHT,.447) ||
+                    world.support(x,.02,z,.08)!=0) return false;
+            }
+            return true;
+        }
+
         private function queue(b:NavSpot, index:int):void {
             while (index>0) {
                 var parent:int = (index-1)>>1;
@@ -285,6 +323,7 @@ package dust {
             }
             for (var point:NavSpot=best; point; point=point.parent) path.push(point);
             path.reverse();
+            if (path.length>5) straighten(path);
             return best == end;
         }
     }

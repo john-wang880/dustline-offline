@@ -14,8 +14,24 @@ package dust {
             destination=new Motor(world);
         }
         public function reset():void {
+            focusID=-1;
             memory.length=visited.length=0;
             reason="";post=tag=last=-1;refresh=timeout=0;
+        }
+        // A brief preference for the last runner the bot actually saw.
+        // The weighted distance can be beaten by a closer or vulnerable
+        // rival. A new incarnation never inherits somebody else's focus.
+        private var focusID:int=-1,focusLife:uint;
+        private var focusStart:Number,focusSeen:Number;
+        public function focus(f:Fighter,now:Number):void {
+            if (f.id!=focusID || focusLife!=f.incarnation || now-focusSeen>.7) {
+                focusID=f.id;focusLife=f.incarnation;focusStart=now;
+            }
+            focusSeen=now;
+        }
+        public function preference(f:Fighter,now:Number,hunter:int):Number {
+            if (hunter<=0 || focusID!=f.id || focusLife!=f.incarnation || now-focusSeen>.7) return 0;
+            return (hunter==2?3.4:2.4)*Math.max(0,1-(now-focusStart)/1.35);
         }
         private function note(m:Match,f:Fighter,x:Number,y:Number,z:Number,how:String,life:Number):void {
             var mark:Object=memory[f.id];

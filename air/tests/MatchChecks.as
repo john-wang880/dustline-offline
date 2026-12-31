@@ -56,6 +56,13 @@ package {
             cfg.sensitivity = 1;
             cfg.strain = cfg.bag = 0;
             cfg.bags = [["A080","B006","C002","D009"],["A113","B036","C012","D016"],["A009","B003","C032","D010"]];
+            if (options.arena) {
+                var selected:Array=[];
+                for each (var arena:Object in levels) {
+                    if (String(options.arena).split(",").indexOf(arena.id)>=0) selected.push(arena);
+                }
+                levels=selected;
+            }
             bank.items = MotionKit.items();
             input = new Controls(stage);
             clock = getTimer();

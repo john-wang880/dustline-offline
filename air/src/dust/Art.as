@@ -15,8 +15,10 @@ package dust {
         [Embed(source="../../../arenas/city.jpg")] private static const City:Class;
         [Embed(source="../../../arenas/depot.jpg")] private static const Depot:Class;
         [Embed(source="../../../arenas/fort.jpg")] private static const Fort:Class;
+        [Embed(source="../../../arenas/astrolabe.jpg")] private static const Astrolabe:Class;
 
-        private static var maps:Array=[Harbor,Pass,Quarry,City,Depot,Fort];
+        [Embed(source="../../../arenas/aurora.jpg")] private static const Aurora:Class;
+        private static var maps:Array=[Harbor,Pass,Quarry,City,Depot,Fort,Astrolabe,Aurora];
         private static var sheets:Array=[],imageCache:Object={};
         private static var atlas:BitmapData,medal:BitmapData;
         public static function fonts():void {Font.registerFont(Type);}

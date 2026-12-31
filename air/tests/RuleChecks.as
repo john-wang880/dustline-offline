@@ -248,12 +248,32 @@ package {
             }
             cfg.hunter=1;
         }
+        private function surge():void {
+            start();
+            game.world.load([[0,-.5,0,180,1,180]]);
+            me.body.reset(0,0,0);game.cam.reset(0);
+            me.form(true);game.arms.reset(false);
+            cfg.strain=1;input.held[87]=true;input.taps[70]=true;
+            advance(1);input.endFrame();advance(31);
+            check(me.skill>0 && me.vanish>0 && me.cool>29 && Math.abs(me.body.vz+5.56*1.55)<.001,
+                  "camouflage and acceleration share the same top speed");
+            me.slow=.65;me.slowFactor=.20;
+            advance(21);
+            check(me.vanish>0 && Math.abs(me.body.vz+5.56*.2)<.001,
+                  "stealth cannot override hit slowdown");
+            advance(128);
+            check(me.skill==0 && me.vanish<=0 && me.cool>26,"boost ends after three seconds");
+            me.form(false);game.arms.reset(false);
+            me.vanish=1;advance(24);
+            check(Math.abs(me.body.vz+4.92*1.25)<.001,"human keeps the post-cure escape");
+            input.clear();cfg.strain=0;
+        }
         private function run(e:Event):void {
             removeEventListener(Event.ENTER_FRAME,run);
             start(0,2,12);start(1,2,12);
             start(0,0,12,11);start(1,1,16,15);start(0,0,16,1);start(1,0,16,8);
             shield(1);shield(0);meter(0);meter(1);
-            serum(1);serum(0);injection();finalScore();retreat();
+            serum(1);serum(0);injection();finalScore();retreat();surge();
             trace("RULES checks",count,"errors",errors);
             fscommand("quit");
         }

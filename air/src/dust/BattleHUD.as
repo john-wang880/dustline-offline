@@ -132,7 +132,9 @@ package dust {
         private function radar():void {
             var x:Number=110,y:Number=107,r:Number=79;
             var p:Motor=m.watched.body;
-            var factor:Number=3.55;
+            var racing:Boolean=m.parkour && m.coach && m.coach.mode==2 &&
+                m.coach.timed && !m.console.flying;
+            var factor:Number=racing ? 7.26 : 3.55;
             disk(x,y,r+4,BLACK,.61);
             var transform:Matrix=new Matrix();
             transform.translate(-256-p.x*radarScale,-256-p.z*radarScale);
@@ -172,6 +174,10 @@ package dust {
                     if (f.alpha) ring(pt.x,pt.y,6,ORANGE);
                 } else {disk(pt.x,pt.y,4,BLACK);disk(pt.x,pt.y,3,AQUA);}
             }
+            if (racing) {
+                coursePath(transform,m.coach.previous,AQUA,x,y,true);
+                coursePath(transform,m.coach.points,GOLD,x,y,false);
+            }
             poly([x,y-11,x+8,y+8,x,y+4,x-8,y+8],BLACK);
             poly([x,y-9,x+6,y+6,x,y+3,x-6,y+6],GOLD);
             // The bearing stays inside the rim, clear of the place name
@@ -185,7 +191,27 @@ package dust {
             label("M",62,181,12,AQUA,"center",17);
             label(nearest || m.map.title,124,180,14,WHITE,"center",86);
         }
+        // Keep the reference run on the overhead view, off the sights.
+        // The small moving ring and the plot share a single clock.
+        private function coursePath(t:Matrix,v:Vector.<Number>,color:uint,
+                                    x:Number,y:Number,ghost:Boolean):void {
+            if (v.length<6) return;
+            var last:Boolean=false,px:Number=0,py:Number=0;
+            var index:int=3*Math.min(v.length/3-1,int(m.runTime*JumpGuide.HZ+.5));
+            for (var i:int=0;i<v.length;i+=3) {
+                var u:Number=256+v[i]*radarScale,w:Number=256+v[i+2]*radarScale;
+                var a:Number=t.a*u+t.c*w+t.tx,b:Number=t.b*u+t.d*w+t.ty;
+                var inside:Boolean=(a-x)*(a-x)+(b-y)*(b-y)<69*69;
+                if (inside && last) line(px,py,a,b,color,ghost?3.4:1.8,ghost?.82:.98);
+                if (inside && ghost && i==index) {
+                    ring(a,b,6,BLACK,3);
+                    ring(a,b,6,AQUA,1.8);
+                }
+                px=a;py=b;last=inside;
+            }
+        }
         private function timer():void {
+            if (m.parkour && m.coach && !m.console.flying) {jumpClock();return;}
             var left:int=m.humans,right:int=m.mutants;
             var mutating:Boolean=!m.started && !m.parkour && !m.practice;
             poly([447,0,833,0,813,43,727,43,710,58,570,58,553,43,467,43],BLACK,.83);
@@ -598,24 +624,96 @@ package dust {
                 if (combo>=2) label(combo>=10?"GODLIKE":"连杀",x,y+10*s,int(13*s),WHITE,"center",93*s,fade);
             }
         }
-        private function jumps():void {
-            var lineData:Object=m.map.drills[m.drill];
-            if (!lineData) return;
-            plate(922,28,328,119,BLACK,.80,14);
-            label(lineData.title,960,42,22,GOLD);
-            label((m.drill+1)+" / "+m.map.drills.length,1233,45,16,FROST,"right");
-            var count:int=lineData.heights.length;
-            for (var i:int=0;i<count;i++) {
-                var x:Number=954+i*281/count;
-                box(x,85,273/count,5,i<m.platform?AQUA:EDGE);
-                label(Number(lineData.heights[i]).toFixed(2)+" m",x,96,14,i<m.platform?AQUA:WHITE);
+        private function jumpClock():void {
+            var guide:JumpGuide=m.coach;
+            plate(536,0,208,64,BLACK,.85,13);
+            var time:Number=m.runTime;
+            label(time.toFixed(2)+" s",640,3,26,guide.finished?AQUA:WHITE,"center",184,1,false,1,true);
+            label(!guide.timed?"自由练习":m.record>0?"最佳    "+m.record.toFixed(2)+" s":"跳箱训练",
+                 640,37,14,guide.timed?GOLD:ORANGE,"center",182,1);
+        }
+        // A shared time axis lets the runner compare the height of each
+        // jump and see late takeoffs. Keep the centre of the screen clear.
+        private function racingLine(guide:JumpGuide):void {
+            if (guide.mode!=2 || !guide.timed) return;
+            if (guide.previous.length<6 && guide.points.length<6) return;
+            var time:Number=Math.max(1.7,guide.oldTime,m.runTime);
+            var h:Number=2;
+            for (var i:int=1;i<guide.ledges.length;i+=3) h=Math.max(h,guide.ledges[i]+.94);
+            plate(916,218,334,122,BLACK,.73,12);
+            label("本次",963,229,13,WHITE);
+            disk(950,238,4,GOLD);
+            if (guide.previous.length>=6) {
+                label("最佳",1040,229,13,WHITE);
+                disk(1027,238,4,AQUA);
             }
-            label("R 重试     N 下一条",954,122,13,FROST);
-            label(m.runTime.toFixed(2)+" s",1230,119,17,WHITE,"right");
-            if (m.toast<=0 && m.platform<count) {
-                var tip:String=me.body.grounded ? "空格起跳     空中再点空格或按 Ctrl 收腿" :
-                    me.body.tuckRatio>.4?"已收腿":"空中    Ctrl / 空格收腿";
-                label(tip,640,96,16,WHITE,"center",520,1,true);
+            label("起跳高度",1228,229,13,MUTED,"right");
+            line(944,319,1229,319,EDGE,1);
+            for (i=1;i<guide.ledges.length;i+=3) {
+                var y:Number=319-Math.max(0,guide.ledges[i])*62/h;
+                line(944,y,1229,y,EDGE,1,.7);
+            }
+            jumpTrace(guide.previous,time,h,AQUA,false);
+            jumpTrace(guide.points,time,h,GOLD,true);
+        }
+        private function jumpTrace(v:Vector.<Number>,duration:Number,h:Number,color:uint,live:Boolean):void {
+            if (v.length<6) return;
+            var px:Number=944,py:Number=319,step:Number=285/(duration*JumpGuide.HZ);
+            for (var i:int=1;i<v.length;i+=3) {
+                var x:Number=944+int(i/3)*step;
+                var y:Number=319-62*Math.min(h,Math.max(0,v[i]))/h;
+                if (i>1) line(px,py,x,y,color,live?2:3,live?.98:.88);
+                px=x;py=y;
+            }
+            if (live) {disk(px,py,4,BLACK);disk(px,py,3,GOLD);}
+        }
+        private function jumps():void {
+            var route:Object=m.map.drills[m.drill],guide:JumpGuide=m.coach;
+            if (!route || !guide) return;
+            var show:Boolean=guide.mode>0;
+            var total:int=route.heights.length;
+            var accent:uint=guide.finished?AQUA:GOLD;
+            plate(916,24,334,show?155:109,BLACK,.82,13);
+            label(route.title,945,35,21,accent,"left",218);
+            label(two(m.drill+1)+" / "+two(m.map.drills.length),1231,39,15,FROST,"right");
+            var i:int,x:Number;
+            for (i=0;i<total;i++) {
+                x=944+i*291/total;
+                var color:uint=i<m.platform?AQUA:i==m.platform?GOLD:MUTED;
+                box(x,72,291/total-6,4,i>m.platform?EDGE:color);
+                label(Number(route.heights[i]).toFixed(2)+" m",x,81,14,color);
+                if (show) label(i<m.platform?Number(guide.splits[i]).toFixed(2)+" s":i==m.platform?"下一跳":"—",
+                                x,103,13,color);
+            }
+            if (show) {
+                line(944,131,1229,131,EDGE);
+                label("起跳 "+m.attempts+" 次",945,141,14,FROST);
+                var detail:String=guide.lift>0?"上升 "+guide.lift.toFixed(2)+" m":"等待起跳";
+                var tint:uint=WHITE;
+                if (guide.split>0 && guide.oldSplit.length && guide.timed) {
+                    detail=(guide.delta<=0?"快 ":"慢 ")+Math.abs(guide.delta).toFixed(2)+" 秒";
+                    tint=guide.delta<=0?AQUA:ORANGE;
+                }
+                label(detail,1229,141,15,tint,"right");
+            }
+            var base:int=show?185:139;
+            label("R 重试    N 换路线    G "+(!show?"提示关":guide.mode==1?"提示开":
+                guide.previous.length?"最佳轨迹":"起跳曲线"),1233,base,14,WHITE,"right",307,1,true);
+            if (!show) return;
+            racingLine(guide);
+            if (guide.finished) return;
+            if (m.toast<=0) {
+                var warn:Boolean=guide.hold>0 && guide.notice.length>0;
+                plate(455,82,370,34,BLACK,.69,9);
+                label(guide.hint(me.body),640,88,16,warn?ORANGE:guide.high?GOLD:WHITE,"center",337,1,true);
+            }
+            if (!a.scoped && l.screen(guide.targetX,guide.targetY+.32,guide.targetZ) &&
+                    l.z>1.38 && l.x>120 && l.x<1160 && l.y>181 && l.y<578 &&
+                    Math.abs(l.x-640)+Math.abs(l.y-360)>34) {
+                var sx:Number=l.x,sy:Number=l.y;
+                poly([sx-12,sy-3,sx,sy+6,sx+12,sy-3,sx+12,sy+4,sx,sy+14,sx-12,sy+4],BLACK,.78);
+                line(sx-9,sy,sx,sy+7,accent,3);
+                line(sx,sy+7,sx+9,sy,accent,3);
             }
         }
         private function duel():void {

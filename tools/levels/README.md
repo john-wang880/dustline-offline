@@ -1,4 +1,16 @@
-# 在 Blender 中编辑白砾关城和雾岭矿场
+# 在 Blender 中编辑关卡
+
+## 风蚀星台和极光隔离站
+
+这两张关卡用于 AS3 桌面版。项目根目录下执行以下命令，可同时得到可编辑的 Blender 场景、GLB 和碰撞文件。
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P tools/levels/make.py -- astrolabe aurora --out air/build/sites --blends air/build/sites
+```
+
+模型在 `astrolabe.py` 和 `aurora.py`，可用点位在 `air/tools/field_sites.py`。改完之后请按 [关卡生成说明](../../air/README.md#关卡生成) 重新烘焙，保持碰撞和模型一致。
+
+## 白砾关城和雾岭矿场
 
 [下载两份可编辑场景](https://raw.githubusercontent.com/john-wang880/dustline-offline/downloads/v2.6.1/Dustline-2.6.1-Blender.zip) 后解压。使用 Blender 4.3 打开 `Dustline-pass.blend` 或 `Dustline-quarry.blend`。工程已打包地图所需的 CC0 贴图。运行游戏只需要桌面版。
 

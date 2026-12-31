@@ -22,6 +22,7 @@ package dust {
         public var lastBonus:Number=-9;
         public function get dose():Number {return me.dose;}
         public function get injection():Number {return me.injection;}
+        public var coach:JumpGuide;
         public var drill:int=0,platform:int=0,best:int=0,attempts:int=0,runTime:Number=0,record:Number=0;
         public var cue:String="",cueTime:Number=0,quiet:Boolean=false,autoTest:Boolean=false;
         public var lastClaw:Number=-5,lastDeath:Number=-5,enemyDir:Number=0;
@@ -181,6 +182,10 @@ package dust {
             if (index!=drill) {record=0;best=0;}
             drill=(index+map.drills.length)%map.drills.length;
             var line:Object=map.drills[drill];
+            cfg.drill=drill;
+            if (!coach) coach=new JumpGuide();
+            coach.reset(map,world,cfg,drill);
+            record=coach.best;
             var s:Array=line.start;
             me.body.reset(s[0],s[1],s[2]);cam.reset(0);
             me.yaw=0;platform=0;runTime=0;attempts=0;
@@ -335,6 +340,7 @@ package dust {
                 }
                 if (u.active) team.push(u.body);
             }
+            if (parkour && console.enabled) coach.timed=false;
             if (console.flying) {
                 // The world keeps running. No keys from the detached camera
                 // should fire, move the pawn, use a dose or cycle a weapon.
@@ -366,14 +372,23 @@ package dust {
             var speed:Number=me.infected ? (me.alpha ? 5.73 : 5.56) : me.hero ? 6.64 : arms.slot==2 ? 6.28 : arms.slot==1 ? 5.58 : arms.slot==3 ? 5.5 : 4.92;
             if (me.slow>0) speed*=me.stride;
             if (me.infected && !me.alpha && me.skill>0 && me.slow<=0) speed*=1.55;
-            if (me.vanish>0) speed*=1.25;
+            // The human cure grants a short escape. Camouflage uses the
+            // same visibility timer, but must not stack that bonus on top
+            // of the mutant's sprint or override a bullet slowdown.
+            if (!me.infected && me.vanish>0) speed*=1.25;
             if (arms.zoom>0) speed*=1-.27*arms.zoom;
             if (arms.rush>0) speed*=1.4;
             if (arms.braced && (!p.grounded || p.climbing)) arms.braced=false;
             if (arms.braced) {speed=0;f=s=0;}
             var sn:Number=Math.sin(cam.yaw),cs:Number=Math.cos(cam.yaw);
             p.step(dt,cs*s-sn*f,-sn*s-cs*f,speed,!arms.braced && (key[32]||controls.taps[32]),key[17]||key[67]);
-            if (p.launched) {audio.play("jump",.48);if (parkour) attempts++;}
+            if (p.launched) {
+                audio.play("jump",.48);
+                if (parkour && !coach.finished) {
+                    if (!attempts && coach.mode>0) toast=0;
+                    attempts++;
+                }
+            }
             if (p.landed && p.landSpeed>2.1) {
                 audio.play(p.footfall,.35+.3*Math.min(1,p.landSpeed/9));stepLength=0;
             }
@@ -386,18 +401,23 @@ package dust {
                 }
             }
             if (parkour) {
-                if (controls.taps[82] || p.y< -6) training(drill);
-                else if (controls.taps[78]) training(drill+1);
+                if (controls.taps[82] || p.y< -6) {training(drill);return;}
+                if (controls.taps[78]) {training(drill+1);return;}
+                if (controls.taps[71]) {coach.cycle();audio.play("tick",.58);}
                 var line:Object=map.drills[drill];
                 if (line && platform<line.heights.length) {
+                    var landing:Number=(line.landings || line.centers)[platform];
                     if (runTime>0 || s!=0 || f!=0 || p.launched) runTime+=dt;
-                    if ((p.landed || p.grounded) && Math.abs((p.landed?p.landY:p.y)-line.heights[platform])<.1 &&
-                        Math.abs((p.landed?p.landZ:p.z)-line.centers[platform])<2.5 && Math.abs((p.landed?p.landX:p.x)-line.start[0])<2.2) {
+                    var hit:Boolean=(p.landed || p.grounded) && Math.abs((p.landed?p.landY:p.y)-line.heights[platform])<.1 &&
+                        Math.abs((p.landed?p.landZ:p.z)-landing)<2.5 && Math.abs((p.landed?p.landX:p.x)-line.start[0])<2.2;
+                    coach.frame(p,dt,runTime,hit);
+                    if (hit) {
                         platform++;best=Math.max(best,platform);
                         audio.play("tick",.79);
                         if (platform==line.heights.length) {
-                            if (record<=0 || runTime<record) record=runTime;
-                            say("登顶    "+runTime.toFixed(2)+" 秒","R 重来    ·    N 下一条路线",4);
+                            record=coach.best;
+                            say("登顶    "+runTime.toFixed(2)+" 秒",!coach.timed?"控制台已开启    不记录成绩":
+                                coach.improved?"刷新个人最佳    R 再来一次":"R 重来    ·    N 下一条路线",3);
                             audio.play("win",.6);
                         }
                     }

@@ -19,8 +19,8 @@ package dust {
         private static const SKY:int = 15, WATER:int = 16;
         private var ctx:Context3D;
         private var land:Program3D, simple:Program3D, dome:Program3D, animated:Program3D;
-        private var textures:Vector.<Texture> = new Vector.<Texture>(17);
-        private var filtered:Vector.<Texture> = new Vector.<Texture>(17);
+        private var textures:Vector.<Texture> = new Vector.<Texture>(18);
+        private var filtered:Vector.<Texture> = new Vector.<Texture>(18);
         private var chunks:Vector.<LevelChunk> = new Vector.<LevelChunk>();
         private var moving:Vector.<LevelChunk> = new Vector.<LevelChunk>();
         private var pose:Matrix3D = new Matrix3D();
@@ -152,6 +152,9 @@ package dust {
             if (id == "pass") {
                 haze = Vector.<Number>([.925,.82,.72,1]);
                 shade[4] = .0053;
+            } else if (id == "aurora") {
+                haze = Vector.<Number>([.41,.63,.79,1]);
+                shade[4] = .00575;
             } else if (id == "quarry") {
                 haze = Vector.<Number>([.67,.771,.85,1]);
                 shade[4] = .0055;
@@ -217,9 +220,9 @@ package dust {
                     ctx.setTextureAt(0,reduced ? filtered[b.mat] : textures[b.mat]);
                     if (highDetail) ctx.setTextureAt(1,filtered[b.mat] || textures[b.mat]);
                     previous = key;
-                    if (b.mat == WATER) {
-                        offset[0] = .012*time;
-                        offset[1] = -.049*time;
+                    if (b.mat == WATER || offset[0] || offset[1]) {
+                        offset[0] = b.mat==WATER ? .012*time : 0;
+                        offset[1] = b.mat==WATER ? -.049*time : 0;
                         ctx.setProgramConstantsFromVector("vertex",6,offset,1);
                     }
                 }
@@ -316,7 +319,7 @@ internal final class LevelChunk {
     public function movement(row:Object):void {
         kind = row.kind;
         pivot = new Vector3D(row.pivot[0],row.pivot[1],row.pivot[2]);
-        var margin:Number = kind == "Beacon" ? 2.12 : .48;
+        var margin:Number = kind == "Orrery" ? 3.12 : kind == "Beacon" ? 2.12 : .48;
         x -= margin; y -= margin; z -= margin;
         w += 2*margin; h += 2*margin; d += 2*margin;
     }
@@ -331,6 +334,10 @@ internal final class LevelChunk {
             bob = .058*Math.sin(2.32*t) + .038*Math.sin(1.19*t);
             out.appendRotation(.026*DEG*Math.sin(1.3*t),Vector3D.X_AXIS);
             out.appendRotation(.018*DEG*Math.sin(1.91*t+.87),Vector3D.Z_AXIS);
+        } else if (kind == "Fan") {
+            out.appendRotation(-1.18*DEG*t,Vector3D.Z_AXIS);
+        } else if (kind == "Orrery") {
+            out.appendRotation(.119*DEG*t,Vector3D.Y_AXIS);
         } else if (kind == "Beacon") {
             out.appendRotation(.564*DEG*t,Vector3D.Y_AXIS);
         } else {

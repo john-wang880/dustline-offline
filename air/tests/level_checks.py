@@ -9,6 +9,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+from field_sites import BUILDERS
 from level_data import LEGACY, SPECS, TARGET, free_spawn, metadata
 
 
@@ -30,7 +31,7 @@ def textures(stream, common=False):
     if common:
         assert result == set(range(14))
     else:
-        assert result in ({15}, {15, 16})
+        assert result in ({15}, {15, 16}, {15, 17})
     return result
 
 
@@ -38,6 +39,11 @@ def validate_routes(name, level):
     assert level['id'] == name and len(level['spawns']) >= 16
     if name in SPECS:
         assert metadata(name) == {key: value for key, value in level.items() if key != 'motions'}
+    if name in BUILDERS:
+        assert all(level[key] == value for key, value in BUILDERS[name]().items())
+        for key in ('start', 'reserves', 'posts', 'gallery', 'cache', 'ammo'):
+            for point in level[key]:
+                assert free_spawn(point,level), (name,key,point)
     for s in level['spawns']:
         assert free_spawn([s['x'], s['y'], s['z']], level), (name, s)
     first = level['spawns'][0]
@@ -46,11 +52,15 @@ def validate_routes(name, level):
     targets = []
     for lane in level['drills']:
         x = lane['start'][0]
-        assert len(lane['centers']) == len(lane['heights'])
-        for z, y in zip(lane['centers'], lane['heights']):
-            assert any(abs(cx-x) <= w*.5 and abs(cz-z) <= d*.5 and abs(cy+h*.5-y) < .02
-                       for cx, cy, cz, w, h, d, _ in level['boxes']), (name, lane, y)
-            targets.append((x, y, z))
+        assert lane['heights'] and lane['centers']
+        for field in ('centers', 'landings'):
+            if field not in lane:
+                continue
+            assert len(lane[field]) == len(lane['heights'])
+            for y,z in zip(lane['heights'],lane[field]):
+                assert any(abs(cx-x) <= w*.5 and abs(cz-z) <= d*.5 and abs(cy+h*.5-y) < .02
+                           for cx,cy,cz,w,h,d,_ in level['boxes']), (name, lane, y, z)
+                targets.append((x,y,z))
     return set(targets)
 
 
@@ -77,7 +87,8 @@ def check(folder, name, library):
         count, = read(stream, 'I')
         moving = {row['chunk']: row['kind'] for row in level.get('motions', [])}
         expected = {'harbor': {'Beacon', 'Pilot', 'Pennants'}, 'pass': {'Pennants'},
-                    'quarry': {'Hoist_L', 'Hoist_R'}}
+                    'quarry': {'Hoist_L', 'Hoist_R'},
+                    'astrolabe': {'Orrery', 'Pennants'}, 'aurora': {'Fan'}}
         assert set(moving.values()) == expected.get(name, set()) and all(0 <= k < count for k in moving)
         for chunk in range(count):
             code, verts, n, medium, far, *extent = read(stream, 'HHIHH6f')
@@ -101,7 +112,7 @@ def check(folder, name, library):
             if code in (15, 16):
                 continue
             pts = xyz[indices[:3*far].reshape(-1, 3)]
-            if code in (1, 13):
+            if code in (1, 13, 17):
                 ground.extend(pts[(np.abs(pts[:, :, 1]) < .0001).all(axis=1)])
             for target in list(missing):
                 if visible_top(pts, target):
@@ -124,5 +135,5 @@ if __name__ == '__main__':
         assert library.read(4) == b'DLM1'
         available = textures(library, True)
         assert not library.read(1)
-    for key in [*SPECS, *LEGACY]:
+    for key in [*SPECS, *LEGACY, *BUILDERS]:
         check(args.folder, key, available)
