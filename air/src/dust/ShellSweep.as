@@ -24,7 +24,7 @@ package dust {
             return enter<=leave;
         }
         public function cast(w:CollisionWorld,x:Number,y:Number,z:Number,
-                             dx:Number,dy:Number,dz:Number):Boolean {
+                             dx:Number,dy:Number,dz:Number,radius:Number=R):Boolean {
             // A short sweep fits inside the padded lookup used by the motor.
             // For a larger scripted step check every candidate instead.
             var list:Vector.<Solid>=(Math.abs(dx)<=.36 && Math.abs(dz)<=.36)?w.near(x,z):w.solids;
@@ -33,11 +33,11 @@ package dust {
                 var s:Solid=list[i];
                 enter=-.00001;leave=t;
                 ax=ay=az=0;
-                if (!slab(s.left-R,s.right+R,x,dx,0) || !slab(s.front-R,s.back+R,z,dz,2) ||
-                    !slab(s.bottom-R,s.top+R,y,dy,1)) continue;
+                if (!slab(s.left-radius,s.right+radius,x,dx,0) || !slab(s.front-radius,s.back+radius,z,dz,2) ||
+                    !slab(s.bottom-radius,s.top+radius,y,dy,1)) continue;
                 if (s.ramp) {
                     var normal:Number=Math.sqrt(1+s.sx*s.sx+s.sz*s.sz);
-                    var gap:Number=y-s.offset-s.sx*x-s.sz*z-R*normal;
+                    var gap:Number=y-s.offset-s.sx*x-s.sz*z-radius*normal;
                     var along:Number=dy-s.sx*dx-s.sz*dz;
                     if (gap+along*enter>.00000001) {
                         if (along>=0 || gap+along*leave>.00000001) continue;

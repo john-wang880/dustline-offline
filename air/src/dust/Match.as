@@ -7,6 +7,7 @@ package dust {
         public var units:Vector.<Fighter>=new Vector.<Fighter>(),me:Fighter,watched:Fighter;
         public var team:Array=[],poses:Array=[],drops:Array=[],events:Array=[],popups:Array=[],bursts:Array=[];
         public var traces:Array=[];
+        public var brass:BrassTray=new BrassTray();
         public var arms:Arsenal,cam:CameraRig,console:LocalConsole;
         public var spectator:Spectator;
         public var fieldAudio:BattleSound;
@@ -127,7 +128,7 @@ package dust {
             }
         }
         public function start():void {
-            audio.clearVoice();
+            audio.clearVoice();brass.clear();
             roundNo++;elapsed=0;remaining=180;nextDrop=17;stand.reset();
             started=practice||parkour;finale=complete=won=waiting=false;over=0;
             strength=100;serum=cfg.serum?5:0;
@@ -298,7 +299,7 @@ package dust {
         }
         public function step(dt:Number):void {
             var u:Fighter;
-            clock+=dt;audio.step(dt);
+            clock+=dt;audio.step(dt);brass.step(this,dt);
             history.input(this);
             if (over>0) {
                 // No damage or input after the outcome. Let the finisher,

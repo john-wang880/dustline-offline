@@ -4,6 +4,29 @@ package dust {
      * muzzle / impact / pickup. No viewport-wide lurch on a missed strike. */
     public final class WeaponFX {
         private var ink:Ink;
+        private var edges:Vector.<BladeRibbon>=Vector.<BladeRibbon>([new BladeRibbon(),new BladeRibbon()]);
+        private function bladeMotion(m:Match,h:Hands):void {
+            var a:Arsenal=m.arms;
+            if (!a.cutting || a.contact<=0 || m.me.infected || !m.me.active || !m.cfg.effects ||
+                m.watched!=m.me || !h.active || h.active.record.id!=a.code) {
+                edges[0].clear();edges[1].clear();return;
+            }
+            var mount:Boolean=a.action=="alt";
+            var blunt:Boolean=mount && a.item.alt=="butt";
+            var phase:Number=(a.poseAge-a.contact)/(a.poseAge<a.contact?a.contact:a.duration-a.contact);
+            var intensity:Number=CameraRig.smooth(mount?-.43:-.56,-.06,phase)*
+                (1-CameraRig.smooth(.025,mount?.33:.49,phase));
+            var id:String=String(h.active.record.look || a.code)+"/"+a.action+"/"+m.me.incarnation;
+            var light:uint=a.item.gold?GOLD:blunt?0xcad7ea:mount?0xffc37b:AQUA;
+            var single:Boolean=a.action=="slash" && a.s.style=="pair" && !a.bladeDrive.joined;
+            for (var i:int=0;i<2;i++) {
+                var edge:BladeRibbon=edges[i];
+                if (!intensity || single && (a.side<0)!=(i==1)) {edge.clear();continue;}
+                edge.record(h.contactPoint(i),id,m.clock,a.age);
+                edge.paint(ink,light,intensity*(blunt?.45:a.heavy?.9:.61),blunt?.065:mount?.08:.103,
+                    blunt?5.4:a.heavy?10.7:6.5,a.landed && phase<.063 && phase>=0);
+            }
+        }
         public function WeaponFX(canvas:Ink) {ink=canvas;}
         private static const GOLD:uint=0xffcc62,WHITE:uint=0xfff6d3,RED:uint=0xf4543c,AQUA:uint=0x75edff;
         private static function lane(u:Number,side:int):Number {return 640+side*(274-59*u);}
@@ -387,21 +410,7 @@ package dust {
                     flare(a,h.rightTip,Math.max(0,1-18*a.rightAge),1);
                 } else flare(a,h.muzzle,a.flash,1);
             }
-            if (a.cutting && !m.me.infected && m.cfg.effects && a.contact>0 && a.action!="alt") {
-                var s:Number=(a.age-a.contact)/.128;
-                if (s>-.81 && s<1.1) {
-                    var turn:Number=a.side;
-                    for (i=0;i<11;i++) {
-                        var t1:Number=s-.043*i,t2:Number=t1-.05;
-                        if (t1<-.85 || t1>.95) continue;
-                        px=674-t1*315*turn;py=358+102*t1+97*t1*t1;
-                        x=674-t2*315*turn;y=358+102*t2+97*t2*t2;
-                        fade=(1-i/12)*(1-Math.abs(t1))*(a.heavy?.66:.33);
-                        ink.line(px,py,x,y,a.item.gold?GOLD:AQUA,5*(1-i/12),fade);
-                        ink.line(px,py-1,x,y-1,WHITE,1.8,fade);
-                    }
-                }
-            }
+            bladeMotion(m,h);
             damageNotes(m,lens);
             if (m.hurt>0) {
                 fade=m.hurt/.42;

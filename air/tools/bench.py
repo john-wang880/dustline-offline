@@ -110,6 +110,7 @@ def main():
     args.add_argument("--players", type=series, default=[16])
     args.add_argument("--first", type=series, default=[0])
     args.add_argument("--metrics", action="store_true")
+    args.add_argument("--swipes", action="store_true", help="Log per-claw inputs and outcomes for local analysis")
     args.add_argument("--starters", type=series, default=[6])
     args.add_argument("--coordination", type=series, default=[0])
     args.add_argument("--squad", type=series, default=[2], help="Human squad sizes, from 1 to 4")
@@ -142,6 +143,8 @@ def main():
         options["hz"]=60
         if a.metrics:
             options["metrics"]=1
+        if a.swipes:
+            options['swipes']=1
         if a.no_serum:
             options["serum"]=0
         if a.idle:

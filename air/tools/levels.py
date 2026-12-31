@@ -114,12 +114,17 @@ def polar_sky(azimuth, elevation, east, up, south, moon):
     return Image.fromarray(np.uint8(np.clip(sky, 0., 255.)))
 
 
-def atmosphere(name, sun):
-    """Periodic horizontal cloud field sampled on an inward-facing dome."""
-    size = 512
-    v, u = (np.mgrid[:size, :size]+.5)/size
-    a = u*2*np.pi
-    e = (1.-v*1.30)*np.pi/2
+def atmosphere(name, sun, panorama=0):
+    """Stage3D dome or Z-up Blender equirectangular image of the same sky."""
+    if panorama:
+        v, u = (np.mgrid[:panorama, :2*panorama]+.5)/panorama
+        a = (.75-.5*u)*2*np.pi
+        e = (.5-v)*np.pi
+    else:
+        size = 512
+        v, u = (np.mgrid[:size, :size]+.5)/size
+        a = u*2*np.pi
+        e = (1.-v*1.30)*np.pi/2
     up = np.maximum(.001, np.sin(e))
     east = np.sin(a)*np.cos(e)
     south = np.cos(a)*np.cos(e)

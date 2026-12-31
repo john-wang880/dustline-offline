@@ -2,10 +2,13 @@
 
 ## 风蚀星台和极光隔离站
 
+[下载两张地图的 Blender 工程和示例画面](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/stage3d-scenes-v0.9.7)。打开 `.blend` 后按空格，星环与风机在各自的轴心上转动。工程已打包贴图。
+
 这两张关卡用于 AS3 桌面版。项目根目录下执行以下命令，可同时得到可编辑的 Blender 场景、GLB 和碰撞文件。
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P tools/levels/make.py -- astrolabe aurora --out air/build/sites --blends air/build/sites
+python3 air/tools/blender_stage.py air/build/sites air/build/preview astrolabe aurora
 ```
 
 模型在 `astrolabe.py` 和 `aurora.py`，可用点位在 `air/tools/field_sites.py`。改完之后请按 [关卡生成说明](../../air/README.md#关卡生成) 重新烘焙，保持碰撞和模型一致。

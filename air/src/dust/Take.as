@@ -105,7 +105,8 @@ package dust {
                 return;
             }
             for (i=0;i<20;i++) v[i]+=(anchor[i]-v[i])*w;
-            for (i=20;i<stride;i+=12) RigidBlend.mix(v,anchor,i,w);
+            for (i=20;i<476;i+=12) RigidBlend.mix(v,anchor,i,w,arm.centers,(i-20)>>2);
+            for (i=476;i<stride;i+=12) RigidBlend.mix(v,anchor,i,w,parts[int((i-476)/12)].centers);
         }
         public function dispose():void {
             arm=null;

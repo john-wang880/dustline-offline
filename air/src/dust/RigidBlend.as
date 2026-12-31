@@ -37,7 +37,10 @@ package dust {
             }
             return true;
         }
-        public static function mix(m:Vector.<Number>,ref:Vector.<Number>,i:int,t:Number):void {
+        /** Keep the chosen local point on the segment between its two fully
+         * transformed positions. This is also valid for reflected meshes. */
+        public static function mix(m:Vector.<Number>,ref:Vector.<Number>,i:int,t:Number,
+                                   centers:Vector.<Number>=null,base:int=0):void {
             if (t<=0) return;
             if (t>=1 || !unpack(m,i,A) || !unpack(ref,i,B) || A[6]*B[6]<0) {
                 // A loose magazine can be hidden in one clip. Switch its
@@ -46,6 +49,13 @@ package dust {
                 return;
             }
             var s:Number=1-t;
+            var px:Number,py:Number,pz:Number,tx:Number,ty:Number,tz:Number;
+            if (centers) {
+                px=centers[base];py=centers[base+1];pz=centers[base+2];
+                tx=(s*m[i]+t*ref[i])*px+(s*m[i+1]+t*ref[i+1])*py+(s*m[i+2]+t*ref[i+2])*pz;
+                ty=(s*m[i+4]+t*ref[i+4])*px+(s*m[i+5]+t*ref[i+5])*py+(s*m[i+6]+t*ref[i+6])*pz;
+                tz=(s*m[i+8]+t*ref[i+8])*px+(s*m[i+9]+t*ref[i+9])*py+(s*m[i+10]+t*ref[i+10])*pz;
+            }
             var b:Number=(A[0]*B[0]+A[1]*B[1]+A[2]*B[2]+A[3]*B[3]<0) ? -t : t;
             var x:Number=A[0]*s+B[0]*b,y:Number=A[1]*s+B[1]*b;
             var z:Number=A[2]*s+B[2]*b,w:Number=A[3]*s+B[3]*b;
@@ -63,6 +73,11 @@ package dust {
             m[i+3]=m[i+3]*s+ref[i+3]*t;
             m[i+7]=m[i+7]*s+ref[i+7]*t;
             m[i+11]=m[i+11]*s+ref[i+11]*t;
+            if (centers) {
+                m[i+3]+=tx-m[i]*px-m[i+1]*py-m[i+2]*pz;
+                m[i+7]+=ty-m[i+4]*px-m[i+5]*py-m[i+6]*pz;
+                m[i+11]+=tz-m[i+8]*px-m[i+9]*py-m[i+10]*pz;
+            }
         }
     }
 }

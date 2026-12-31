@@ -691,8 +691,9 @@ package dust {
                 var detail:String=guide.lift>0?"上升 "+guide.lift.toFixed(2)+" m":"等待起跳";
                 var tint:uint=WHITE;
                 if (guide.split>0 && guide.oldSplit.length && guide.timed) {
-                    detail=(guide.delta<=0?"快 ":"慢 ")+Math.abs(guide.delta).toFixed(2)+" 秒";
-                    tint=guide.delta<=0?AQUA:ORANGE;
+                    var tied:Boolean=Math.abs(guide.delta)<.005;
+                    detail=tied?"与纪录持平":(guide.delta<0?"快 ":"慢 ")+Math.abs(guide.delta).toFixed(2)+" 秒";
+                    tint=tied?WHITE:guide.delta<0?AQUA:ORANGE;
                 }
                 label(detail,1229,141,15,tint,"right");
             }

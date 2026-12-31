@@ -1,7 +1,7 @@
 package dust {
     import flash.net.SharedObject;
     public final class Settings {
-        public static const VERSION:String="0.9.7";
+        public static const VERSION:String="0.9.8";
         public static const MAPS:Array=["harbor","pass","quarry","city","depot","fort","astrolabe","aurora"];
         public static const TITLES:Array=["赤湾船坞","白砾关城","雾岭矿场","星井古城","沙港货场","日灼要塞","风蚀星台","极光隔离站"];
         public static const DESCRIPTIONS:Array=[

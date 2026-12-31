@@ -43,6 +43,12 @@ package {
             check(near(v.time,v.contact),"hit toggle returns to origin");
             if (!v.motor) {
                 var boundary:Number=v.pair ? .5*(v.item.cut[0]+v.item.cut[2]) : 1;
+                if (!v.item.clips[v.action]) {
+                    // A077 rotates the whole resting pose around the stock.
+                    // PoseChecks verifies the full 3D path and its endpoints.
+                    check(v.item.id=="A077" && v.action=="alt","only synthetic motion");
+                    boundary=.5;
+                }
                 v.time=v.period-.00000001;
                 check(near(v.frame,span[0]+(span[1]-span[0])*boundary),"ending boundary");
             }
@@ -53,13 +59,17 @@ package {
             check(v.form==id && v.action=="aim" && v.clips.length<=8,"first frame");
             var n:int=0;
             for (var k:String in v.item.clips) n++;
+            if (v.item.alt=="butt" && !v.item.clips.alt) {
+                check(id=="A077" && v.clips.indexOf("alt")>=0,"procedural weapon stock");
+                n++;
+            }
             check(v.clips.length==n,"every authored clip available");
             for (var i:int=0;i<v.looks.length;i++) {
                 if (i) looks++;
                 check(v.lookName.length>0 && v.model==i && bank.visual(v.form).id==id,"form lookup");
                 for (var j:int=0;j<v.clips.length;j++) {
                     clips++;v.select(j);
-                    var span:Array=v.item.clips[v.action];
+                    var span:Array=v.item.clips[v.action] || v.item.clips.aim;
                     check(!v.paused && v.time==0 && v.period>0 && isFinite(v.period),"select");
                     var all:Boolean=frameOK(span);
                     for each (var offset:Number in [-1/60,.17,.054,1.03,3.4,-7.17]) {

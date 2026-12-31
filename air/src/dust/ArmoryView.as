@@ -10,7 +10,7 @@ package dust {
         public var item:Object;
         public function ArmoryView(bank:Archive,id:String) {
             item=bank.items[id];
-            for each (var k:String in ORDER) if (item.clips[k]) clips.push(k);
+            for each (var k:String in ORDER) if (item.clips[k] || k=="alt" && item.alt=="butt") clips.push(k);
             for (var key:String in bank.forms) if (bank.forms[key].id==id) looks.push(key);
             looks.sort();looks.unshift(id);
         }
@@ -87,6 +87,7 @@ package dust {
         }
         public function get frame():Number {
             var span:Array=item.clips[action];
+            if (!span) return .5*(item.clips.aim[0]+item.clips.aim[1]);
             var f:Number=time/period;
             if (motor) {
                 f=CameraRig.smooth(.02,.97,Math.min(1,time/contact))*
@@ -100,8 +101,13 @@ package dust {
         public function draw(h:Hands):void {
             h.equip(visual);
             h.x=h.y=h.z=h.rx=h.ry=h.rz=0;
-            h.aim=h.flash=h.horizontal=h.vertical=0;
+            h.aim=h.flash=h.horizontal=h.vertical=h.elbows=0;
             h.scale=.94;
+            if (action=="draw") h.drawIn(item.t,age/period);
+            if (attack && !motor) {
+                h.swing(item,action,Math.min(1,age/contact),Math.max(0,(age-contact)/(period-contact)),
+                    action!="slash",second?-1:1);
+            }
             var span:Array=item.clips.aim;
             var mix:Number=pair?SwingClock.guard(second,age,contact,period):0;
             h.draw(frame,-1,(span[0]+span[1])*.5,mix);

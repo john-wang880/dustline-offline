@@ -14,7 +14,7 @@ for level in sorted((root/'assets/levels').glob('*.bin')):
     with level.open('rb') as f:
         if f.read(4)==b'DLV1':
             texts+=f.read(int.from_bytes(f.read(4),'little')).decode('utf-8')
-font=TTFont(sys.argv[1])
+font=TTFont(sys.argv[1], recalcTimestamp=False)
 sub=subset.Subsetter()
 sub.populate(text=texts)
 sub.subset(font)

@@ -171,6 +171,7 @@ package {
             actors.draw(l.vp,game.clock,game.drawItems(),cfg.highDetail,cfg.effects);
             if (game.arms.projectiles.length) hands.flights(l.vp,game.arms.projectiles);
             actors.traces(game,l);
+            hands.ejections(l,game.brass);
             if (!local.flying) rig.draw(game);
             context.present();
         }

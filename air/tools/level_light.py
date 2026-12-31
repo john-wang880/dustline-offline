@@ -13,17 +13,21 @@ from scipy.spatial import Delaunay
 class Sun:
     SCALE = 32  # projected pixels per metre
 
-    def __init__(self, info, chunks):
-        self.name = info['id']
-        self.boxes = info['boxes']
-        self.light = np.array({'city': (.576, 1., .511),
+    @staticmethod
+    def direction(name):
+        return np.array({'city': (.576, 1., .511),
                                'fort': (-.488, 1., .596),
                                'astrolabe': (-.762, 1., .635),
                                'aurora': (.844, 1., -.742),
                                'depot': (.671, 1., .623),
                                'harbor': (-.63, 1., .48),
                                'pass': (.72, 1., .43),
-                               'quarry': (-.74, 1., .63)}[self.name], np.float32)
+                               'quarry': (-.74, 1., .63)}[name], np.float32)
+
+    def __init__(self, info, chunks):
+        self.name = info['id']
+        self.boxes = info['boxes']
+        self.light = self.direction(self.name)
         self.unit = self.light / np.linalg.norm(self.light)
         self.center = np.ceil(np.array(info['extents'])+10).astype(int)*self.SCALE
         self.depth = np.zeros(tuple(2*self.center[::-1]), np.float32)

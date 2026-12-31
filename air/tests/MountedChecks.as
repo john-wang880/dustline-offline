@@ -12,7 +12,7 @@ package {
     public final class MountedChecks extends Sprite {
         private const STEP:Number=1/60;
         private var bank:Archive=new Archive();
-        private var cfg:Settings=new Settings();
+        private var cfg:Settings=new Settings(false);
         private var input:Controls;
         private var game:Match;
         private var target:Fighter;

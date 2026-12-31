@@ -11,14 +11,15 @@ package dust {
         private var m:Match;
         private var kickX:Number=0,kickY:Number=0,velocityX:Number=0,velocityY:Number=0;
         private var targetMove:Number=0,age:Number=4,intensity:Number=0,landAge:Number=5;
-        private var lean:Number=0,recover:Number=0,air:Number=0,punch:Number=0;
+        private var lean:Number=0,recover:Number=0,air:Number=0;
         public function CameraRig(game:Match) {m=game;}
         public function get aimPitch():Number {return pitch+kickY;}
         public function get aimYaw():Number {return yaw+kickX;}
         public function reset(az:Number):void {
             yaw=az;pitch=-.068;
             kickX=kickY=velocityX=velocityY=lean=move=swayX=swayY=land=hop=drop=0;
-            landAge=age=4;hurt=0;
+            lift=phase=strafe=air=recover=targetMove=pulse=intensity=hurt=0;
+            landAge=age=4;direction=1;
         }
         public function look(dx:Number,dy:Number,ads:Number):void {
             var scoped:Number=(m.arms.scoped ? .256/(1+m.arms.scopeBlend) : .60)*m.cfg.scope;
@@ -37,7 +38,10 @@ package dust {
             recover=Math.min(.3,recover+.026);
         }
         public function strike(heavy:Boolean,side:int,kill:Boolean,blade:Boolean):void {
-            age=0;intensity=(heavy?1:.65)*(kill?1.28:.85)*(blade?1:.73);direction=side;
+            // advance() often ran before collision. Make the contact frame
+            // visible immediately, even when this is the round's last cut.
+            age=0;intensity=(heavy?1:.65)*(kill?1.28:.85)*(blade?1:.79);
+            direction=side;pulse=intensity;
         }
         public function advance(dt:Number):void {
             var p:Motor=m.me.body;
@@ -54,7 +58,7 @@ package dust {
             hop*=Math.exp(-dt*7.5);
             air+=((p.grounded ? 0 : Math.min(1,Math.max(-1,p.vy*.118)))-air)*(1-Math.exp(-dt*15));
             lift=(-.021*land+.009*hop-.016*air+.0028*move*Math.sin(phase*2));
-            pulse=age<.24 ? intensity*(Math.exp(-age*17)*Math.cos(age*32)) : 0;
+            pulse=age<.24 ? intensity*(Math.exp(-age*15)*Math.cos(age*31))*(1-smooth(.18,.24,age)) : 0;
             swayX*=Math.exp(-dt*14.9);swayY*=Math.exp(-dt*17.1);lean*=Math.exp(-dt*14);
             recover=Math.max(0,recover-dt);
             var k:Number=m.arms.scoped ? 18 : recover>0?14.2:18;
@@ -76,18 +80,36 @@ package dust {
             // Magnification is a ratio of focal lengths, not degrees.
             var lens:Number=a.scoped ? 2*Lens.DEG*Math.atan(Math.tan(65.3/(2*Lens.DEG))/(4+4*a.scopeBlend)) : a.isGun && a.s.sight=="optic" ? 43.1 : 51.4;
             var fov:Number=65.3+zoom*(lens-65.3);
-            var torque:Number=0;
-            if (a.cutting && a.contact>0) {
-                var wind:Number=a.age/a.contact;
-                torque=wind<1 ? Math.sin(Math.PI*wind)*.0068 : -.0052*impulse(a.age-a.contact,.29,.083);
-                if (!a.heavy) torque*=.48;
-                if (a.action=="alt" && a.item.alt!="butt") torque*=.44;
+            var twist:Number=0,raise:Number=0,turn:Number=0,press:Number=0;
+            if (head>0 && a.cutting && a.contact>0) {
+                var ageOfPose:Number=a.poseAge;
+                var wind:Number=Math.min(1,ageOfPose/a.contact);
+                var rest:Number=Math.max(0,(ageOfPose-a.contact)/(a.duration-a.contact));
+                var energy:Number=(a.heavy?1:.47)*(1-a.reloadBlend);
+                var draw:Number=energy*impulse(wind,1,.58);
+                var strike:Number=energy*ViewPose.drive(wind,rest);
+                var trail:Number=energy*impulse(rest,.78,.29);
+                if (a.action=="alt" && a.item.alt=="butt") {
+                    twist=.014*draw-.013*strike-.009*trail;
+                    turn=-.006*draw+.008*strike+.004*trail;
+                    raise=.004*draw-.008*strike+.003*trail;
+                } else if (a.action=="alt" && a.item.alt=="bayonet") {
+                    // A straight thrust pushes along the sight line, with a
+                    // narrower horizontal swing than the stock or blade.
+                    press=.32*draw-.88*strike+.17*trail;
+                    twist=.003*draw-.004*strike;
+                    raise=.0025*draw-.0035*strike;
+                } else {
+                    twist=a.side*(.012*draw-.012*strike-.009*trail);
+                    turn=a.side*(-.005*draw+.005*strike+.004*trail);
+                    raise=.0068*draw-.004*strike-.0052*trail;
+                }
             }
-            world.perspective(fov+head*(land*.42-.32*hop-pulse*1.38),.048,420);
+            world.perspective(fov+head*(land*.42-.32*hop-pulse*1.38+press),.048,420);
             var vertical:Number=.0039*stride*Math.sin(phase*2)-.034*head*land;
-            var tilt:Number=head*(lean-.0037*strafe+.016*direction*pulse+torque*1.03);
-            var az:Number=self ? aimYaw+head*(pulse*.009*direction+torque*.45) : m.watched.yaw;
-            var el:Number=self ? aimPitch+head*(-.0042*land-.010*pulse+torque+hurt*.083) : -.11;
+            var tilt:Number=head*(lean-.0037*strafe+.016*direction*pulse+twist);
+            var az:Number=self ? aimYaw+head*(pulse*.009*direction+turn) : m.watched.yaw;
+            var el:Number=self ? aimPitch+head*(-.0042*land-.010*pulse+raise+hurt*.083) : -.11;
             world.place(p.x,p.eyeY+vertical,p.z,az,el,tilt);
             return world;
         }

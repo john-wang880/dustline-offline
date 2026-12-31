@@ -3,12 +3,14 @@ package dust {
     import flash.utils.ByteArray;
     public final class Piece {
         private var v:VertexBuffer3D,i:IndexBuffer3D,skinned:Boolean;
+        public var centers:Vector.<Number>;
         private static var indices:Vector.<uint>=new Vector.<uint>();
 
         public function Piece(c:Context3D,b:ByteArray,arms:Boolean) {
             var nv:int=b.readUnsignedInt(),ni:int=b.readUnsignedInt();
             skinned=arms;
             var stride:int=arms ? 13 : 8;
+            centers=GripCenters.read(b,nv,arms);
             v=c.createVertexBuffer(nv,stride);
             v.uploadFromByteArray(b,b.position,0,nv);
             b.position+=nv*stride*4;

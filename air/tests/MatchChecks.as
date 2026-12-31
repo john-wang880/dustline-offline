@@ -15,6 +15,7 @@ package {
     public final class MatchChecks extends Sprite {
         private var options:Object;
         private var probe:MatchTelemetry;
+        private var swipe:ClawSamples;
         private var levels:Array = MotionMaps.all();
         private var bank:Archive = new Archive();
         private var cfg:Settings = new Settings(false);
@@ -102,6 +103,7 @@ package {
             entered = false;
             me = game.me;
             if (options.metrics=="1") probe=new MatchTelemetry(game,hz);
+            if (options.swipes=="1") swipe=new ClawSamples(game);
             initial = me.marked;
             initialKills = me.kills;
             initialDown = me.down;
@@ -184,6 +186,7 @@ package {
                 game.step(1/hz);
                 tick++;
                 if (probe) probe.step(tick);
+                if (swipe) swipe.step(tick);
                 if (!game.started && me.body.landed) landings++;
                 if (!entered && game.started) {
                     check(game.elapsed>=15-.000001 && game.elapsed<=15+1.1/hz && game.mutants==cfg.starters,"incubation");

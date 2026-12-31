@@ -275,6 +275,17 @@ package {
             } else if (clip=="knife") {
                 button(51,t==16);
                 button(2,t>=56 && t<234);
+            } else if (clip=="cartridge") {
+                if (options.secondary) button(50,t==1);
+                button(1,t>=29 && t<85 || t==104);
+                button(2,t==54 && options.both=="1");
+                button(82,t==146);
+            } else if (clip=="exchange") {
+                button(51,t==10 || t==133);
+                button(50,t==47 || t==166);
+                button(49,t==77 || t==144 || t==186);
+                button(1,t>=113 && t<121);button(82,t==126);
+                button(2,t>=217 && t<282);
             } else if (clip=="mount") {
                 var extra:int=options.secondary?40:0;
                 if (options.secondary) button(50,t==1);
@@ -282,6 +293,34 @@ package {
                 button(82,t==33+extra);
                 button(2,t>=61+extra && t<185+extra);
             }
+        }
+        // One diagnostic frame per item. Drive the same selected slot,
+        // trigger and 60 Hz simulation through its first contact. No
+        // direct assignment to damage, pose, frame or camera feedback.
+        private function examine():void {
+            var blades:Boolean=options.knives=="1";
+            if (!rack.length) {
+                for (var id:String in bank.items) {
+                    var r:Object=bank.items[id];
+                    if (blades?id.charAt(0)=="C":Arsenal.hasBladeOrStock(r.alt)) rack.push(id);
+                }
+                rack.sort();
+                if (total!=rack.length) throw new Error("Expected "+rack.length+" contact frames");
+            }
+            ctl.clear();bus.record=false;
+            var key:String=rack[num];
+            var slot:int="ABC".indexOf(key.charAt(0));
+            cfg.bags[0][slot]=key;
+            m.arms.reset(true);m.arms.select(slot,true);
+            m.cam.reset(0);m.cam.pitch=-.031;
+            rival.hp=999999;
+            var w:Arsenal=m.arms;
+            for (var i:int=0;i<=90;i++) {
+                button(2,i==0);m.step(dt);ctl.endFrame();elapsed++;
+                if (w.confirmed && w.cutting) break;
+            }
+            if (!w.confirmed || !w.cutting || w.code!=key) throw new Error("Missing contact "+key);
+            trace("CHECKPOINT",num,key,w.action,w.age,w.poseAge,w.contact,w.landed,w.side);
         }
         private function update(e:Event):void {
             if (painted) {
@@ -293,7 +332,8 @@ package {
             }
             if (waiting) return;
             if (num>=total) {trace("END_REPLAY",clip,num);fscommand("quit");return;}
-            for (var i:int=0;i<step;i++) {
+            if (clip=="contacts") examine();
+            else for (var i:int=0;i<step;i++) {
                 bus.frame=elapsed;
                 operate(elapsed);m.step(dt);
                 if ((clip=="crossfire" || clip=="mountside") && rifleman.active && !m.over) marks.step(rifleman,dt);
@@ -321,8 +361,18 @@ package {
             actors.draw(cam.vp,m.clock,items,cfg.highDetail,cfg.effects);
             if (m.arms.projectiles.length) hands.flights(cam.vp,m.arms.projectiles);
             actors.traces(m,cam);
+            hands.ejections(cam,m.brass);
             if (!m.console.flying) rig.draw(m);
             c.present();
+            if (clip=="cartridge") {
+                var on:int=0;
+                for each (var casing:SpentCase in m.brass.items)
+                    if (casing.age>=0 && cam.screen(casing.x,casing.y,casing.z)) on++;
+                trace("CASES",num,m.arms.shotAge,m.brass.items.length,on,m.arms.mag[m.arms.slot]);
+            }
+            if (clip=="contacts" || options.motion=="1") trace("RIG",num,m.arms.code,rig.clip,
+                rig.frame,hands.rx,hands.ry,hands.rz,hands.x,hands.y,hands.z,hands.horizontal,hands.vertical,
+                hands.muzzle.x,hands.muzzle.y,cam.yaw,cam.pitch,cam.roll,cam.fov,m.cam.pulse);
             if (options.blade) trace("BLADE",elapsed,m.arms.code,rig.clip,rig.frame,hands.active.record.look || m.arms.code,m.arms.heat,
                 m.arms.bladeDrive.teeth,m.arms.bladeDrive.whirl,m.arms.battery);
             if (clip=="skill" || clip=="cast") trace("POWER",elapsed,m.arms.code,rig.clip,rig.frame,m.arms.charge,

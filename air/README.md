@@ -1,8 +1,15 @@
 # 赤砂防线 · ActionScript 3 / Stage3D
 
-[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.7)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
+[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.8)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
 
 本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。八张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
+
+## 0.9.8 第一人称动作和抛壳
+
+- 换弹中按住鼠标右键，手臂从当下姿势过渡到刺刀或枪托。松开后接着装弹。每次攻击各自经历出手、命中判定和收回，仍按装备原本的间隔重复。
+- 刀、剑和近战副动作根据实际握点带动手肘。挥动轨迹跟随武器接触端，双持时分左右。刺刀前送，枪托侧砸，命中时的镜头反应也跟着动作变化。
+- 手枪和冲锋枪、步枪、狙击枪、霰弹枪使用四种弹壳。射击后可看到弹壳旋转弹出、碰撞和落地。手动上膛有延迟，双枪按开火侧分别抛壳。可在 F2 关闭战斗特效。
+- [两张新地图的 Blender 工程和 0.9.7 试玩](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/stage3d-scenes-v0.9.7) 包含打包的天空图和已设好转轴的星环、风机。
 
 ## 0.9.7 两张新图和跳箱计时
 
@@ -105,6 +112,7 @@ Windows 启动器源码在 host 目录，供需要窗口和鼠标控制的本地
 ```sh
 bash host/build-win64.sh build
 python3 tests/strike_checks.py build/data
+python3 tools/edge_marks.py build/data --check
 python3 tests/form_checks.py build/data
 python3 tests/shell_checks.py build/data
 python3 tools/package_win.py out/Windows --build build --runtime "$RUFFLE_ZIP" --zip out/Dustline.zip
@@ -124,7 +132,7 @@ python3 tools/fixtures.py build/data build/sim
 python3 tools/entrances.py build/data
 ```
 
-想保留可编辑的模型，另用 `blender -b --factory-startup --python-exit-code 1 -P ../tools/levels/make.py -- astrolabe aurora --out build/sites --blends build/sites`。游戏里的程序天空、光晕、细分阴影和动画由地图烘焙器与 Stage3D 播放器负责。Blender 场景用于建模和材质修改。
+想保留可编辑的模型，另用 `blender -b --factory-startup --python-exit-code 1 -P ../tools/levels/make.py -- astrolabe aurora --out build/sites --blends build/sites`。游戏里的程序天空、光晕、细分阴影和动画由地图烘焙器与 Stage3D 播放器负责。用 `python3 tools/blender_stage.py build/sites build/preview astrolabe aurora` 单独制作可播放的 Blender 场景，脚本将检查模型的初始角度、四秒后的朝向、相机与贴图。输出目录不应含有同名工程。
 
 ### 第三人称姿态
 
@@ -137,7 +145,7 @@ ACTA 文件内有 5 个身体、941 个姿态采样和 262 个装备表面。240
 测试使用随游戏生成的碰撞和装备数据。保留 trace 输出，检查最后一行的 errors 字段。测试程序会在结束时请求退出。
 
 ```sh
-for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PayloadChecks SparChecks LogChecks CrossfireChecks SenseChecks BodyChecks GearChecks WristChecks HeroChecks SpectatorChecks SoundChecks CourseChecks PilotChecks RallyChecks CollisionChecks MatchChecks
+for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PoseChecks HandlingChecks PayloadChecks SparChecks LogChecks CrossfireChecks SenseChecks BodyChecks GearChecks WristChecks HeroChecks SpectatorChecks SoundChecks CourseChecks PilotChecks RallyChecks CollisionChecks MatchChecks
 do
   mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAYERGLOBAL" -source-path+=src -source-path+=build/sim -default-frame-rate=60 -use-network=false -static-link-runtime-shared-libraries -compiler.omit-trace-statements=false -output "build/$test.swf" "tests/$test.as"
   RUST_LOG=error,avm_trace=info ruffle --no-gui -v 0 "build/$test.swf"
@@ -149,6 +157,8 @@ CourseChecks 在 30、60、120 帧下使用实际输入测试所有跳箱线路�
 SoundChecks 对照 181 件主副武器的声音和观战、飞行、遮挡、脚步、换弹的声源处理。GearChecks 逐件验证换弹中的近战副动作、拔刀、射程、遮挡和目标变身。WristChecks 检查手腕插值、武器姿态和轨迹清理。HeroChecks 覆盖人机英雄选择、玩家变身与近战接敌。SpectatorChecks 检查视角、切人、遮挡和复活。StageReplay 的 `-Pclip=mountside -Pprimary=A033` 使用单发余弹和低血量固定目标，`-Pclip=rack -Pframes=240` 按装备编号逐帧查看，`-Pclip=watch` 模拟本人出局后跟随人机。
 
 LogChecks 逐条核对感染、注射、出局、攻击力与跨回合翻页。CrossfireChecks 检查射线、弹丸顺序、跟枪延迟和遮挡。SenseChecks 检查视野、位置记忆与掩体路线。BodyChecks 按不同帧率检查步幅、转向与动作切换。StageReplay 可使用 `-Pclip=score`、`-Pclip=crossfire` 和 `-Pclip=footwork`，后两项支持 `-Pclean=1`。这些是脚本控制的镜头。对局模拟可加 `--metrics` 查看近身率和减速等信息。
+
+PoseChecks 对照刀尖、枪托位置和双手握点检查动作衔接。HandlingChecks 比较相同操作下开关特效的弹药、命中、伤害和随机数，复测抛壳、切枪和轨迹回收。StageReplay 支持 `-Pclip=contacts`、`-Pclip=exchange`、`-Pclip=cartridge -Pprimary=A033 -Prange=9`。修改武器模型后，用 `python3 tools/edge_marks.py build/data` 更新接触位置，再运行 `--check`。
 
 BladeChecks 检查迎击、锯击、双镰和武器进阶。ViewerChecks 遍历所有外观和动作。PayloadChecks 检查 19 种投掷物的脱手帧、引信、反弹和遮挡。SparChecks 在八张地图轮流执行对练和真实迎击。StageReplay 支持 `-Pclip=spar -Pblade=C029`、`-Pclip=lob -Pthrowable=D011` 和 `-Pclip=scythe -Pblade=C035`。按键操作由脚本送入游戏，对练使用真实人机出爪。
 

@@ -7,8 +7,9 @@ package dust {
     /** Independent foreground lens. No world camera movement changes hit tests.
      * fc0 is the key light, fc1 the lacquer highlight, fc2 the skylight,
      * fc3 the bronze fill, fc4 the light response, fc5 the exposure/flash. */
-    public final class Hands {
+    public final class Hands extends ViewPose {
         private var ctx:Context3D,archive:Archive,gun:Program3D,arm:Program3D,finish:Texture;
+        private var shells:BrassView;
         private var cache:Object={},lru:Array=[];
         // Skins are shared by several takes. Own each one for this GPU context.
         private var skins:Object={};
@@ -24,10 +25,7 @@ package dust {
         private var uv:Vector.<Number>=Vector.<Number>([.57,.83,5.26,1]);
         public var muzzle:Vector3D=new Vector3D(),leftTip:Vector3D=new Vector3D(),rightTip:Vector3D=new Vector3D();
         public var active:Take;
-        public var x:Number=0,y:Number=0,z:Number=0;
-        public var rx:Number=0,ry:Number=0,rz:Number=0;
-        public var flash:Number=0,aim:Number=0,side:int=1,scale:Number=1;
-        public var horizontal:Number=0,vertical:Number=0;
+        public var serial:uint=0;
 
         private static const JOINT:String=
             "m34 vt0.xyz, va0, vc[va4.x+4]\n"+
@@ -115,11 +113,14 @@ package dust {
             "mov oc, ft2";
 
         public function Hands(c:Context3D,bank:Archive) {
-            ctx=c;archive=bank;
+            ctx=c;archive=bank;shells=new BrassView(c);
             gun=GPU.program(c,SOLID+COMMON,SHADE);
             arm=GPU.program(c,JOINT+COMMON,SHADE);
             finish=c.createTexture(512,512,"bgra",false);
             finish.uploadFromByteArray(bank.unpack("finish.dat"),0);
+        }
+        public function ejections(l:Lens,tray:BrassTray):void {
+            if (tray.items.length) shells.draw(l,tray);
         }
         public function warm(key:String):Take {
             if (!cache[key]) {
@@ -188,6 +189,10 @@ package dust {
                 active.wrist(true,kickLeft);
                 active.wrist(false,kickRight);
             }
+            serial++;
+            present(thrown);
+        }
+        public function present(thrown:Boolean=false):void {
             var v:Vector.<Number>=active.v;
             var i:int,j:int,k:int,offset:int;
             var fov:Number=v[0]+(v[1]-v[0])*aim;
@@ -201,6 +206,8 @@ package dust {
             if (ry) model.appendRotation(ry*Lens.DEG,Vector3D.Y_AXIS);
             if (rz) model.appendRotation(rz*Lens.DEG,Vector3D.Z_AXIS);
             model.appendTranslation(x,y,z);
+            for (i=0;i<456;i++) constants[i]=v[i+20];
+            if (elbows>0) ArmReach.apply(constants,model,active.record.rig,elbows);
             if (scale!=1) model.appendScale(scale,scale,1);
             model.append(view.projection);
             if (horizontal || vertical) {
@@ -221,7 +228,6 @@ package dust {
             lit[22]=flash*.13;
             ctx.setProgramConstantsFromVector("fragment",0,lit,8);
             ctx.setTextureAt(0,finish);
-            for (i=0;i<456;i++) constants[i]=v[i+20];
             ctx.setProgramConstantsFromVector("vertex",4,constants,114);
             active.arm.draw(ctx);
             ctx.setVertexBufferAt(4,null);ctx.setVertexBufferAt(5,null);
@@ -246,6 +252,26 @@ package dust {
             if (active.record.dual) leftTip=projectTip(v,5);
             muzzle=side<0 && active.record.dual ? leftTip : rightTip;
         }
+        /** Project the contact vertex through exactly the same 3x4 part
+         * transform and model-view-projection as its GPU draw. */
+        public function contactPoint(hand:int):Vector3D {
+            if (!active) return null;
+            var r:Object=active.record,marks:Array=EdgeMarks.TABLE[r.look || r.id];
+            if (!marks || hand>=marks.length) return null;
+            var mark:Array=marks[hand];
+            var i:int=476+int(mark[0])*12;
+            var v:Vector.<Number>=active.v;
+            if (i+11>=v.length || Math.abs(v[i])+Math.abs(v[i+1])+Math.abs(v[i+2])<.0001)
+                return null;
+            var px:Number=mark[1],py:Number=mark[2],pz:Number=mark[3];
+            var p:Vector3D=model.transformVector(new Vector3D(
+                px*v[i]+py*v[i+1]+pz*v[i+2]+v[i+3],
+                px*v[i+4]+py*v[i+5]+pz*v[i+6]+v[i+7],
+                px*v[i+8]+py*v[i+9]+pz*v[i+10]+v[i+11]));
+            if (p.w<.065) return null;
+            p.x=640+640*p.x/p.w;p.y=360-360*p.y/p.w;
+            return p;
+        }
         private function projectTip(v:Vector.<Number>,offset:int):Vector3D {
             var tip:Vector3D=model.transformVector(new Vector3D(v[offset],v[offset+1],v[offset+2]));
             if (tip.w>.01) {
@@ -258,7 +284,7 @@ package dust {
             for each (var h:Take in cache) h.dispose();
             for each (var skin:Piece in skins) skin.dispose();
             cache={};skins={};lru=[];active=null;
-            gun.dispose();arm.dispose();finish.dispose();
+            shells.dispose();gun.dispose();arm.dispose();finish.dispose();
         }
     }
 }

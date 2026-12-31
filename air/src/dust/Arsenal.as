@@ -239,6 +239,8 @@ package dust {
             }
         }
         private function ageEffects(dt:Number):void {
+            if (shotAge<.78 && isGun && !action && me.active)
+                CycleClock.sound(item,audio,shotAge,shotAge+dt);
             shotAge+=dt;rightAge+=dt;leftAge+=dt;
             if (report>0) report=Fighter.afterTick(report,dt);
             if (tipCue>0) tipCue=Fighter.afterTick(tipCue,dt);
@@ -665,6 +667,7 @@ package dust {
                 } else audio.play("buck",.827,.07);
                 return;
             }
+            m.brass.fire(this);
             var soundKey:String=BattleSound.report(item,slot==1);
             if (hands==3) {
                 audio.play(soundKey,.51,-.31,0);

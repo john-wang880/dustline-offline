@@ -5,6 +5,21 @@ package dust {
      * is emitted. Branches align magazine latches and edge crossings exactly. */
     public final class FirstPerson {
         private var ctx:Context3D,h:Hands,actors:Actors;
+        private var prior:ViewPose=new ViewPose(),owner:Arsenal;
+        private var equipped:String="",lowering:String="";
+        private var stamp:uint=0,round:int=-1;
+        // On a real slot change reuse the last complete 3D pose for the
+        // lowering part of the existing draw interval. No extra input lock.
+        private function holstering(a:Arsenal,turn:int):Boolean {
+            if (a.action!="draw" || a.age>=ViewPose.holster(a.duration) ||
+                owner!=a || round!=turn || equipped==a.code || h.serial!=stamp ||
+                !h.active || !h.active.arm) return false;
+            if (!lowering) prior.copyPose(h);
+            lowering=a.code;
+            h.copyPose(prior);h.lower(a.age,a.duration);h.present();
+            clip="holster";progress=a.age/ViewPose.holster(a.duration);
+            return true;
+        }
         public var frame:Number=0,left:Number=-1,clip:String="",progress:Number=0;
         public function FirstPerson(c:Context3D,hands:Hands,cast:Actors) {
             ctx=c;h=hands;actors=cast;
@@ -20,8 +35,9 @@ package dust {
             var start:int=r.clips[clipName][0],end:int=r.clips[clipName][1];
             var hit:int=table.length ? int(table[0]) : 1;
             var next:int=table.length>1 ? Math.max(hit+1,table[1]-1) : Math.min(end-start,hit+Math.round(r.stats.period*19));
-            var span:Number=Math.min(.91,Math.max(.1,r.stats.period));
+            var span:Number=CycleClock.span(r);
             if (age>=span) return frameOf(r,"aim",.5);
+            if (CycleClock.manual(r)) return CycleClock.sample(r,age);
             // The first pulse is the authored muzzle-open pose. Avoid playing
             // the second demonstration shot on a single trigger pull.
             var f:Number=start+hit+(next-hit)*Math.min(1,age/span);
@@ -53,10 +69,13 @@ package dust {
         }
         public function draw(m:Match):void {
             var a:Arsenal=m.arms,c:CameraRig=m.cam,u:Fighter=m.me;
-            if (!u.active || m.watched!=u || a.scoped && a.zoom>.83) return;
+            if (!u.active || m.watched!=u || a.scoped && a.zoom>.83) {
+                owner=null;return;
+            }
             ctx.clear(0,0,0,0,1,0,Context3DClearMask.DEPTH);
             var effect:Number=m.cfg.effects?1:0;
             if (u.infected) {
+                owner=null;
                 c.near.perspective(65,.02,9);
                 actors.drawClaws(c.near.projection,m.clock,{alpha:u.alpha,heavy:a.heavy,side:a.side,
                     beam:a.beam,charge:u.pulse.progress,recoil:a.beam?CameraRig.impulse(a.shotAge,.24,.044):0,
@@ -65,6 +84,8 @@ package dust {
                     lift:c.lift*effect,airborne:!u.body.grounded});
                 return;
             }
+            if (holstering(a,m.roundNo)) return;
+            lowering="";
             h.equip(a.powers.appearance(a));
             var r:Object=a.item,t:Array=r.t;
             var age:Number=a.poseAge,q:Number=a.u,aim:Number=a.zoom;
@@ -128,6 +149,10 @@ package dust {
             if (clip=="shoot" && !a.s.charge) {
                 frame=shot(r,r.dual?a.rightAge:a.shotAge,1);
                 if (r.dual) left=shot(r,a.leftAge,-1);
+                if (CycleClock.manual(r)) {
+                    releaseMix=CameraRig.smooth(.79,1,a.shotAge/CycleClock.span(r));
+                    releaseOrigin=frameOf(r,"aim",.5+.29*Math.sin(m.clock*2.04));
+                }
             } else frame=frameOf(r,clip,progress);
             // Only the hands carry turn lag. Their own lens compensates the
             // changing world FOV and leaves the reticle stable in mid-air.
@@ -140,7 +165,7 @@ package dust {
             h.rx=sway*(.52*c.swayY-.018*c.hop+.021*c.land);
             h.rz=sway*(.014*c.strafe-.16*c.swayX+.0038*Math.sin(c.phase)*c.move);
             h.aim=aim;h.flash=a.flash;h.side=a.side;
-            h.scale=1.0;
+            h.scale=1.0;h.elbows=0;
             h.horizontal=(a.slot==1 && !r.dual && !u.hero ? .067 : a.isGun ? .014 : .0)*(1-aim);
             h.vertical=(a.isGun ? a.slot==1 ? -.124 : -.064 : -.009)*(1-aim);
             // Cant complete hand rigs around the eye. The world camera and
@@ -174,41 +199,11 @@ package dust {
                 h.rz-=(storm ? .105 : .032)*sweep;
             }
             if (clip=="draw") {
-                var out:Number=1-CameraRig.smooth(0,.67,q);
-                var lock:Number=Math.sin(Math.PI*CameraRig.smooth(.46,1,q));
-                h.x+=.016*out;h.y+=-.034*out+.006*lock;h.z-=.016*lock;
-                h.rx+=-.16*out+.032*lock;h.ry+=.048*out;
-                h.rz+=Number(t[1])/Lens.DEG*(out-.27*lock);
+                h.drawIn(t,q);
             } else if (a.cutting) {
-                var load:Number=Math.sin(Math.PI*pull);
-                var power:Number=Math.sin(Math.PI*CameraRig.smooth(.59,1.34,age/a.contact));
-                var release:Number=Math.sin(Math.PI*CameraRig.smooth(0,.79,follow));
-                var cut:Number=a.heavy?1:.61;
-                if (a.action=="alt") {
-                    if (r.alt=="butt") {
-                        h.rx+=.31*load+.19*release;
-                        h.ry+=-.28*load+.19*power+.12*release;
-                        h.rz+=.32*load-.24*power-.22*release;
-                        h.x+=.022*load-.024*power;h.z-=.041*power;
-                        if (a.code=="A077" || a.code=="A108") {h.ry+=.93*power;h.rz-=.37*power;}
-                    } else if (a.code=="A113" || a.code=="A064") {
-                        h.rx+=.35*load-.14*power;h.rz-=.17*load;h.ry-=.11*load;
-                        h.y+=.021*load-.017*power;h.z-=.022*power;
-                    } else {
-                        h.rx+=.073*load-.031*power;
-                        h.ry+=.08*power-.051*load;
-                        h.x-=.017*power;h.z+=.033*load-.055*power;
-                        h.rz+=.09*(load-release);
-                    }
-                } else {
-                    h.rz+=(-.117*load+.11*release)*a.side*cut;
-                    h.rx+=.047*(load-release)*cut;
-                    h.y+=.006*load*cut-.016*release*cut;
-                    h.x+=.014*a.side*(load-release)*cut;
-                    h.z+=.001*Number(t[2])*cut*(load-1.3*release);
-                }
-                h.z+=.017*c.pulse;h.rx+=.032*c.pulse;
-                h.ry-=.02*c.direction*c.pulse;
+                h.swing(r,a.action,pull,follow,a.heavy,a.side,1-a.reloadBlend);
+                h.z+=.017*c.pulse*effect;h.rx+=.032*c.pulse*effect;
+                h.ry-=.02*c.direction*c.pulse*effect;
             } else if (a.report>0) {
                 var pulse:Number=CameraRig.impulse(.38-a.report,.36,.064);
                 h.rx+=.069*pulse;h.z+=.027*pulse;h.rz+=.014*pulse;
@@ -216,6 +211,7 @@ package dust {
                 var tap:Number=CameraRig.impulse(age-a.reloadAt,.138,.026);
                 h.y+=.0043*tap;h.rz+=.025*tap;h.rx-=.046*tap;
             } else if (a.isGun) {
+                if (clip=="shoot" && CycleClock.manual(r)) CycleClock.move(h,r,a.shotAge);
                 var settle:Number=Math.max(.09,Number(t[4]));
                 var kick:Number=CameraRig.impulse(a.shotAge,settle,Math.min(.04,settle*.22))*(1-.73*aim);
                 if (left>=0) {
@@ -233,6 +229,8 @@ package dust {
             if (releaseMix>0) {mix=releaseMix;frozen=releaseOrigin;}
             h.draw(frame,left,frozen,mix,left>=0?kickLeft:0,left>=0?kickRight:0,
                    a.action=="throw" && a.confirmed);
+            owner=a.action=="throw" && a.confirmed?null:a;
+            equipped=a.code;round=m.roundNo;stamp=h.serial;
         }
     }
 }
