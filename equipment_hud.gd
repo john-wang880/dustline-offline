@@ -231,7 +231,7 @@ static func _ammo(h,g,right,y,id):
 		if g.aux.stab>0.: return
 		var hint="换弹中"
 		if g.aux.reload_melee(id):
-			hint+="   ·   右键"+("枪托" if Kit.ALT[id]=="butt" else "刺刀")
+			hint+="   ·   按住右键"+("连续枪托攻击" if Kit.ALT[id]=="butt" else "连续突刺")
 		h.txt(hint,h.center.x,h.center.y+72,16,WHITE,.5,true)
 		h.rect(h.center.x-72,h.center.y+92,144,6,h.PLATE)
 		h.rect(h.center.x-72,h.center.y+92,144.*fraction,6,MINT)

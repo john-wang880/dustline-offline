@@ -16,6 +16,9 @@ var counts={}
 var ready_at={}
 var last_id=""
 var pending=0.
+# A held button is permission to repeat at recovery, never an extra
+# buffered click. Bind it to this gun so it cannot cross a loadout change.
+var held_melee=""
 var trigger=false
 var warm=false
 var braced=false
@@ -42,6 +45,7 @@ func interrupt():
 	connected=false
 
 func wipe_input():
+	held_melee=""
 	warm=false
 	cocked=false
 	trigger=false
@@ -164,6 +168,7 @@ func support(g,dt):
 	return braced
 
 func pointer(g,down):
+	if not down: held_melee=""
 	if g.weapon>=2: return false
 	var id=g.weapon_id()
 	if id not in Kit.ALT: return false
@@ -178,6 +183,9 @@ func pointer(g,down):
 			released=true
 		return true
 	if g.player.respawn>0. or g.cure_time>0. or (g.reload_time>0. and not reload_melee(id)): return true
+	if knife_finish(id):
+		if held_melee==id: return true
+		held_melee=id
 	# Only a late press can queue another swing. An early double-click
 	# must not force a second attack after a long recovery.
 	if stab>.12: return true
@@ -233,9 +241,10 @@ func tick(g,dt):
 		if not connected and elapsed+1e-6>=wind:
 			connected=true
 			_contact(g)
-		if stab>0. or pending<=0.: return true
+		if stab>0. or (pending<=0. and held_melee==""): return true
 	if g.weapon>=2: return false
 	var id=g.weapon_id()
+	if held_melee!="" and held_melee!=id: held_melee=""
 	if g.reload_time>0. and not reload_melee(id): return false
 	var mode=action(g,id)
 	if mode=="warm":
@@ -251,7 +260,9 @@ func tick(g,dt):
 				g.ballistics.shoot(g,tension)
 				wipe_input()
 		return true
-	if pending<=0.: return false
+	# The exact same wind-up, contact and cooldown apply to a tap and a
+	# hold. Recheck the crosshair and the nearest target for every thrust.
+	if pending<=0. and held_melee=="": return false
 	if g.shoot_time>0.:
 		pending=maxf(0.,pending-dt)
 		return false

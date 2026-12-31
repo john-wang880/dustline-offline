@@ -16,7 +16,7 @@ static func draw(h,g):
 	var x=p.x
 	var y=p.y
 	h.icon("close",x+956,y+52,h.RED if h.button("close",x+934,y+31,44,44) else h.WHITE)
-	h.txt("F2 对局设置    - / + 灵敏度    右键开关狙击镜",x+900,y+51,16,Paint.GOLD,1.)
+	h.txt("F2 对局设置    - / + 灵敏度    按住右键连续使用刺刀或枪托",x+900,y+51,16,Paint.GOLD,1.)
 	h.line(x+494,y+116,x+494,y+380,Paint.EDGE)
 	for i in ROWS.size():
 		for side in 2:

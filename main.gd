@@ -806,6 +806,10 @@ func _notification(what):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST: sfx.clear_match()
 
 func _input(event):
+	# Always disarm repeat on release, even if a practice overlay, a
+	# countdown, or a status effect consumes this event below.
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and not event.pressed:
+		aux.held_melee=""
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F11:
 		set_fullscreen(not is_fullscreen())
 		apply_options()
@@ -1079,7 +1083,12 @@ func reload_gun():
 	if skills.link(self): return
 	if weapon>1 or aux.stab>0. or reload_time>0 or mag[weapon]>=stock[weapon] or reserve[weapon]==0: return
 	if ballistics.feed(self): return
+	# R can arrive in the same physics tick as a mounted attack press.
+	var held=aux.held_melee
+	var queued=aux.pending if aux.reload_melee(weapon_id()) else 0.
 	ballistics.interrupt(self)
+	if held==weapon_id(): aux.held_melee=held
+	if queued>0.: aux.pending=clampf(shoot_time+.02,.20,.45)
 	var spec=Kit.GUNS[weapon_id()]
 	reload_max=2. if weapon_id()=="B032" and aux.selected.get("B032",false) else spec.reload
 	if classic_rotary and spec.has("rotary"): reload_max=spec.rotary.reload

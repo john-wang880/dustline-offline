@@ -1,8 +1,18 @@
 # 赤砂防线 · Dustline
 
-**3.0.2 试玩 8.2**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.2)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
+**3.0.3 试玩 8.3**　[下载 Windows 64 位游戏](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.3)　·　[操作说明](PLAY.txt)　·　[装备手册](docs/equipment.md)　·　[下载源码](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/main)
 
 离线第一人称变异战。把 ZIP **完整解压**，双击 `Dustline.exe`，按 **Enter** 开战。无需登录或安装 Godot。程序未签名，需支持 OpenGL 3.3。按 **F11** 切换全屏。
+
+## 试玩 8.3　按住右键连续近战
+
+用 1 号背包的 **A033 炎煌** 靠近目标，按住鼠标右键连续突刺。每一下都沿用该武器的前摇、命中时刻和收招间隔，重新判断准星下的目标。松开后打完当前这一击就停。单击依然只打一下。
+
+- 15 把带刺刀的枪和 5 把可用枪托攻击的枪支持长按。按 **B** 搜索 **A080 军魂** 试枪托，或在副武器栏搜 **B006 黄金沙鹰** 试手枪刺刀。
+- 换弹时也能长按。收招后接着装刚才的弹匣或那一发霰弹。暂停、切枪、感染或离开窗口会取消持续攻击，回来后重新按住即可。
+- 开镜、射击模式切换、下挂榴弹和特殊技能保留各自的按键方式。
+
+[下载 8.2](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.2)
 
 ## 试玩 8.2　按 F2 打开对局设置
 
