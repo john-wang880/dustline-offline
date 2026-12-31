@@ -93,6 +93,7 @@ package {
             if (page=="exit") {ctl.capture(false);fscommand("quit");return;}
             if (page=="lobby") {bus.clear();game=null;cfg.save();}
             if (page=="bag" && game && (game.me.hero || game.me.infected || !game.me.active)) return;
+            if (game && page!="play") game.arms.disarm();
             state=page;
             ctl.capture(page=="play");ctl.clear();sim=0;
             background.visible=false;

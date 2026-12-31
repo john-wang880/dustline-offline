@@ -22,7 +22,14 @@ package dust {
         public var antic:Number=0,gap:Number=0,wingAt:Number=0,firstShell:Boolean=false;
         private var bufferKey:int=0,after:Number=0,swish:Boolean,mechanism:Boolean;
         private var spin:Number=0,freeAmmo:Number=0,pause:Number=0,arming:Boolean=false;
-        private var meleeHand:int=1,lastShot:Number=-10,gateTime:Number=0;
+        private var meleeHand:int=1,lastShot:Number=-10;
+        private var mountedHeld:Boolean=false,suppressRight:Boolean=false;
+        private var pausedLoad:Object;
+        private var fromReload:Boolean=false;
+        private var shotGate:Object={};
+        private function get lastCycle():Number {
+            return Math.max(Number(shotGate[code] || 0),Number(locks[code] || 0));
+        }
         private var wounded:Array=[];
         public function Arsenal(game:Match) {m=game;me=m.me;audio=m.audio;ctl=m.controls;}
         public function get isGun():Boolean {return !me.infected && !me.hero && slot<2;}
@@ -30,9 +37,37 @@ package dust {
         public function get scoped():Boolean {return isGun && s.sight=="scope";}
         public function get u():Number {return Math.min(1,age/Math.max(.001,duration));}
         public function get cutting():Boolean {return action=="power" || action=="slash" || action=="alt" || action=="claw";}
+        public function get mounted():Boolean {
+            return isGun && (item.alt=="bayonet" || item.alt=="butt");
+        }
+        public function get loadPaused():Boolean {return pausedLoad!=null;}
+        public function get loadProgress():Number {
+            return pausedLoad ? pausedLoad.age/pausedLoad.duration : action=="reload" ? u : 0;
+        }
+        public function get repeatHeld():Boolean {return mountedHeld && ctl.held[2];}
+        // A contact hold belongs to the drawing clock. A confirmed hit and a
+        // miss always reach the next legal strike on exactly the same tick.
+        public function get poseAge():Number {
+            if (!cutting || !landed || age<contact || pause<=0) return age;
+            var tail:Number=duration-contact;
+            return contact+Math.max(0,age-contact-pause)*tail/Math.max(.01,tail-pause);
+        }
+        public function get reloadBlend():Number {
+            if (!pausedLoad || action!="alt") return 0;
+            var x:Number=fromReload ? 1-CameraRig.smooth(0,Math.min(.105,contact*.46),age) : 0;
+            if (!repeatHeld && !(attackBuffer>0 && bufferKey==2))
+                x=Math.max(x,1-CameraRig.smooth(0,Math.min(.12,(duration-contact)*.49),duration-age));
+            return x;
+        }
+        public function disarm():void {
+            // A held mount must never turn into a free heavy knife hit or claw after a switch.
+            suppressRight=ctl.held[2] && !ctl.taps[2];
+            mountedHeld=false;
+            bufferKey=0;attackBuffer=0;
+        }
         public function get keyName():String {return me.infected ? (beam ? "终极射线" : me.alpha ? "母体利爪" : "变异利爪") : item.name;}
         public function reset(newRound:Boolean):void {
-            if (newRound) {saved={};locks={};thrown=false;projectiles.length=0;stamp=0;battery=16;}
+            if (newRound) {saved={};locks={};shotGate={};thrown=false;projectiles.length=0;stamp=0;battery=16;}
             charge=haste=freeAmmo=rush=0;beam=false;cell=20;beamWarm=0;spin=0;
             prev=1;slot=0;kit=me.hero ? ["E004","E007"] : m.cfg.kit.concat();
             if (me.infected) {code="";item=s={};slot=2;cancel();return;}
@@ -67,15 +102,18 @@ package dust {
             select(active==3 && thrown ? 0 : active,false);
         }
         public function needAmmo():Boolean {
-            return mag[0]<maxima[0] || mag[1]<maxima[1] || reserve[0]<full[0] || reserve[1]<full[1];
+            return mag[0]<maxima[0] || mag[1]<maxima[1] || reserve[0]<full[0] || reserve[1]<full[1] ||
+                aux<(m.bank.items[kit[0]].alt=="scatter" ? 4 : 5);
         }
         public function refill():void {
             if (me.infected || me.hero) return;
+            pausedLoad=null;
             for (var i:int=0;i<2;i++) {mag[i]=maxima[i];reserve[i]=full[i];}
             aux=m.bank.items[kit[0]].alt=="scatter" ? 4 : 5;
             if (action=="reload") {action="";attackWait=0;}
         }
         public function cancel():void {
+            disarm();pausedLoad=null;fromReload=false;
             action="";age=zoom=flash=pause=attackWait=attackBuffer=heat=antic=0;
             shotAge=rightAge=leftAge=10;aimed=braced=landed=confirmed=arming=rage=false;
             selector=false;burst=0;bufferKey=0;chain=0;contact=0;stun=0;
@@ -122,18 +160,35 @@ package dust {
             attackWait=Math.max(-.022,attackWait-dt);
             attackBuffer-=dt;
             if (m.injection>0) return;
+            if (!ctl.held[2] || ctl.taps[2]) suppressRight=false;
             switchKeys();
             if (ctl.taps[70]) skill();
             if (ctl.taps[82] && isGun && !m.parkour) reload();
+            if (!ctl.held[2] || !mounted) mountedHeld=false;
+            if (ctl.taps[2] && mounted) mountedHeld=ctl.held[2];
             if (ctl.taps[1] || ctl.taps[2]) {
                 bufferKey=ctl.taps[2] ? 2 : 1;
                 attackBuffer=action=="draw" ? Math.min(.295,Math.max(.145,duration-age+.03)) : .133;
+                if (mounted && ctl.taps[2]) {
+                    if (action=="alt" && duration-age>.12) attackBuffer=0;
+                    if (action=="reload") attackBuffer=Math.max(.20,Math.min(.45,lastCycle-m.clock+.02));
+                }
                 if (me.vanish>0) {me.vanish=0;me.protect=0;}
             }
             zoom+=(Number(aimed)-zoom)*(1-Math.exp(-dt*(aimed ? 23 : 19)));
             if (zoom<.001) zoom=0;
+            // Take priority over a reload's final round transfer, even when
+            // the magazine is empty. Leave a shotgun's current shell intact.
+            if (action=="reload" && wantsMount() && lastCycle<=m.clock+.000001) {
+                holdReload();
+                return;
+            }
             updateAction(dt);
-            var left:Boolean=ctl.held[1],right:Boolean=ctl.held[2];
+            if (pausedLoad && !action && !wantsMount()) {
+                resumeReload();
+                return;
+            }
+            var left:Boolean=ctl.held[1],right:Boolean=ctl.held[2] && !suppressRight;
             var pressed:int=attackBuffer>0 ? bufferKey : 0;
             if (isGun && s.charge) {
                 if (left && action=="") {arming=true;heat=Math.min(1,heat+dt*1.43);}
@@ -155,8 +210,8 @@ package dust {
             if (action=="pull" && !ctl.held[grenadeMode] && age>=.22) {
                 action="throw";age=0;duration=.43;contact=.108;confirmed=false;
             }
-            if (action || attackWait>0 || !me.active) return;
-            if (code && locks[code]>m.clock) return;
+            if (action || attackWait>.000001 || !me.active) return;
+            if (code && locks[code]>m.clock+.000001) return;
             if (beam) {
                 if (left || pressed==1) {
                     beamWarm+=dt;
@@ -181,7 +236,7 @@ package dust {
             } else if (slot==3 && pressed) {
                 grenadeMode=pressed;action="pull";age=0;duration=.32;audio.play("prime",.64);
             } else if (isGun) {
-                if (pressed==2) secondary();
+                if (pressed==2 || wantsMount()) secondary();
                 else if (pressed==1 || burst>0 || left && (!s.single || item.alt=="warm")) {
                     if (item.alt=="warm" && heat<.99) return;
                     if (mag[slot]>0 || freeAmmo>0) shoot(false);
@@ -190,9 +245,22 @@ package dust {
             }
             if (pressed) attackBuffer=0;
         }
+        private function wantsMount():Boolean {
+            return mounted && me.active && (repeatHeld || (attackBuffer>0 && bufferKey==2));
+        }
+        private function holdReload():void {
+            pausedLoad={age:age,duration:duration,seated:mechanism,racked:swish};
+            attackBuffer=0;
+            swing(true);
+            fromReload=true;
+        }
+        private function resumeReload():void {
+            action="reload";age=pausedLoad.age;duration=pausedLoad.duration;
+            mechanism=pausedLoad.seated;swish=pausedLoad.racked;
+            attackWait=duration-age;pausedLoad=null;fromReload=false;
+        }
         private function updateAction(dt:Number):void {
             if (!action) return;
-            if (pause>0) {pause-=dt;if (pause>0) return;dt=-pause;pause=0;}
             age+=dt;
             if (action=="draw" && !mechanism && age>=drawAt) {
                 mechanism=true;audio.play(knife ? "steel_ring" : slot==1 ? "bolt_close" : "clink",knife ? .25 : .4);
@@ -203,13 +271,11 @@ package dust {
                     audio.play(me.infected ? "claw" : action=="alt" ? item.alt=="butt" ? "bash" : "lunge" :
                         heavy ? "steel_swish" : "swing",heavy ? .82 : .58);
                 }
-                if (!confirmed && age>=contact) {
+                if (!confirmed && age+.000001>=contact) {
                     confirmed=true;
                     hitMelee();
                     if (landed) {
-                        age=contact;
-                        pause=me.infected ? .019 : heavy ? .044 : .024;
-                        attackWait+=pause;
+                        pause=me.infected ? .019 : mounted ? (m.hitKill ? .062 : .037) : heavy ? .044 : .024;
                     }
                 }
             } else if (action=="reload") {
@@ -220,7 +286,7 @@ package dust {
             } else if (action=="throw" && !confirmed && age>=contact) {
                 confirmed=true;thrown=true;launch(false);
             }
-            if (age<duration || action=="pull") return;
+            if (age+.000001<duration || action=="pull") return;
             var last:String=action;
             action="";age=0;
             if (last=="reload") {
@@ -244,6 +310,7 @@ package dust {
             if (!nextShell) audio.play("unlatch",.68);
         }
         private function swing(strong:Boolean):void {
+            fromReload=false;
             heavy=strong;landed=confirmed=swish=false;pause=0;age=0;
             aimed=false;shotAge=rightAge=leftAge=10;
             if (me.infected) {
@@ -260,7 +327,7 @@ package dust {
                 audio.play(item.alt=="butt" ? "strap" : "flick",.42);
             }
             attackWait=duration;
-            if (code && !m.practice && !m.parkour) locks[code]=m.clock+duration;
+            if (code && !m.parkour) locks[code]=m.clock+duration;
             wingAt=Math.max(.001,contact-(heavy ? .103 : .061));
             me.attack=me.span=duration;me.heavy=strong;
         }
@@ -342,6 +409,7 @@ package dust {
             if (selector && item.alt=="selector") rest=burst>0?.069:.268;
             if (m.clock-lastShot>.28) attackWait=0;
             attackWait+=rest*(haste>0?.86:1);
+            if (mounted) shotGate[code]=m.clock+attackWait;
             lastShot=m.clock;
             var soundKey:String=high ? "sniper" : item.family=="霰弹" || secondaryShot ? "buck" :
                 item.family=="机枪" ? "belt" : slot==1 ? "pistol" : item.family=="冲锋" ? "smg" :

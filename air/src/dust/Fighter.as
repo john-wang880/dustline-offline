@@ -9,7 +9,7 @@ package dust {
         public var check:Number=0,ammo:int=30,botCode:String,cool:Number=0,skill:Number=0;
         public var toxin:Number=0,vanish:Number=0,posture:Number=0;
         public var kills:int=0,down:int=0,infects:int=0,points:int=0,roundPoints:int=0;
-        public var damage:int=0,roundDamage:int=0,chain:int=0,streak:Number=0;
+        public var damage:int=0,roundDamage:int=0,chain:int=0;
         public var credited:Number=0,creditTime:Number=-50;
         public var attackYaw:Number=0,melee:Boolean=false,heavy:Boolean=false,clawed:int=0;
         public var view:Object;
@@ -33,7 +33,6 @@ package dust {
             rest=.36;slowFactor=1;check=0;enemy=null;
             credited=0;creditTime=-50;melee=false;
             if (pilot) pilot.reset();
-            if (mutant) chain=0;
         }
         public function tick(dt:Number):void {
             if (protect>0) protect-=dt;
@@ -43,7 +42,6 @@ package dust {
             if (toxin>0) toxin-=dt;
             if (skill>0) skill-=dt;
             if (cool>0) cool-=dt;
-            if (streak>0) {streak-=dt;if (streak<=0) chain=0;}
             if (attack>0) attack=Math.max(0,attack-dt);
             if (rest>0) rest-=dt;
             if (!active) fall=Math.min(1,fall+dt*1.48);

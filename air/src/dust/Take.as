@@ -10,6 +10,7 @@ package dust {
         private var a:Vector.<Number>,b:Vector.<Number>;
         private var mask:Vector.<int>=new Vector.<int>();
         private var first:int=-1,second:int=-1;
+        private var anchor:Vector.<Number>,anchorAt:Number=-1;
         public function Take(ctx:Context3D,bank:Archive,key:String) {
             record=bank.items[key];
             var count:int=record.sections.length;
@@ -54,6 +55,24 @@ package dust {
                 for (i=0;i<stride;++i) if (mask[i]) v[i]=a[i]*other+b[i]*t;
                 first=second=-1;
             }
+        }
+        // Interpolate a frozen reload pose against the mounted move. Deformers
+        // and rigid pieces share the same time sample, so neither palm lets go.
+        public function blendReload(at:Number,w:Number):void {
+            if (anchorAt!=at) {
+                if (!anchor) anchor=new Vector.<Number>(stride,true);
+                var i:int=int(at),t:Number=at-i;
+                read(i,a);read(Math.min(record.frames-1,i+1),b);
+                for (i=0;i<stride;i++) anchor[i]=a[i]+(b[i]-a[i])*t;
+                first=second=-1;anchorAt=at;
+            }
+            last=-1;
+            if (w>=.99999) {
+                for (i=0;i<stride;i++) v[i]=anchor[i];
+                return;
+            }
+            for (i=0;i<20;i++) v[i]+=(anchor[i]-v[i])*w;
+            for (i=20;i<stride;i+=12) RigidBlend.mix(v,anchor,i,w);
         }
         public function dispose():void {
             arm.dispose();

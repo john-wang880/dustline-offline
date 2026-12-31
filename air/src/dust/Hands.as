@@ -135,9 +135,10 @@ package dust {
             if (active && active.record.id==key) return;
             active=warm(key);
         }
-        public function draw(at:Number,left:Number=-1):void {
+        public function draw(at:Number,left:Number=-1,frozen:Number=-1,mix:Number=0):void {
             if (!active) return;
             active.sample(at,left);
+            if (mix>0 && frozen>=0) active.blendReload(frozen,mix);
             var v:Vector.<Number>=active.v;
             var i:int,j:int,k:int,offset:int;
             var fov:Number=v[0]+(v[1]-v[0])*aim;

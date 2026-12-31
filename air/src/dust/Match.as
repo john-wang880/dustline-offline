@@ -125,7 +125,7 @@ package dust {
             var list:Array=racks[cfg.difficulty];
             for each (var u:Fighter in units) {
                 u.form(false);u.marked=false;u.clawed=0;u.roundPoints=0;u.roundDamage=0;
-                u.chain=0;u.streak=0;u.botCode=list[(u.id*5+roundNo*3)%list.length];
+                u.chain=0;u.botCode=list[(u.id*5+roundNo*3)%list.length];
                 u.ammo=bank.items[u.botCode].stats.stock;
                 place(u,map.spawns[u.id==0 ? 0 : order[u.id-1]]);
             }
@@ -549,7 +549,8 @@ private function chooseEnemy(u:Fighter):Fighter {
             return true;
         }
         private function recordEvent(a:Fighter,b:Fighter,label:String,cut:Boolean,head:Boolean,infection:Boolean):void {
-            a.chain=a.streak>0 ? a.chain+1 : 1;a.streak=4.2;
+            // One chain per player and round. Changing teams or respawning preserves it.
+            a.chain++;
             events.unshift({actor:a.name,target:b.name,weapon:label,time:clock,me:a==me,player:b==me,
                 chain:a.chain,head:head,cut:cut,infection:infection});
             if (events.length>5) events.pop();

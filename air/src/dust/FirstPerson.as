@@ -42,6 +42,15 @@ package dust {
             v=(u-x)/(1-x);
             return y+(1-y)*v+(d-r)*(1-x)*v*(1-v)*(1-v);
         }
+        private function reloadProgress(a:Arsenal,t:Array,q:Number):Number {
+            if (!a.s.shell) return latch(t,q);
+            var k:Number=a.mag[a.slot]/a.maxima[a.slot];
+            var last:Boolean=a.mag[a.slot]+1>=a.maxima[a.slot] || a.reserve[a.slot]<=1;
+            var b:Number=a.firstShell?.26:0,e:Number=last?.79:1;
+            if (q<b) return .105*q/b;
+            if (q>e) return .906+.094*(q-e)/(1-e);
+            return .105+.801*(k+(q-b)/(e-b)/a.maxima[a.slot]);
+        }
         public function draw(m:Match):void {
             var a:Arsenal=m.arms,c:CameraRig=m.cam,u:Fighter=m.me;
             if (!u.active || m.watched!=u || a.scoped && a.zoom>.83) return;
@@ -57,7 +66,7 @@ package dust {
             }
             h.equip(a.code);
             var r:Object=a.item,t:Array=r.t;
-            var age:Number=a.age,q:Number=a.u,aim:Number=a.zoom;
+            var age:Number=a.poseAge,q:Number=a.u,aim:Number=a.zoom;
             var offset:Number=0;
             clip=a.action;progress=q;
             left=-1;
@@ -79,14 +88,7 @@ package dust {
                 progress=q+.68*q*(1-q)*(.98-q);
             } else if (clip=="reload") {
                 clip=r.clips.reload?"reload":"nock";
-                progress=latch(t,q);
-                if (a.s.shell) {
-                    var k:Number=a.mag[a.slot]/a.maxima[a.slot],last:Boolean=a.mag[a.slot]+1>=a.maxima[a.slot] || a.reserve[a.slot]<=1;
-                    var b:Number=a.firstShell?.26:0,e:Number=last?.79:1;
-                    if (q<b) progress=.105*q/b;
-                    else if (q>e) progress=.906+.094*(q-e)/(1-e);
-                    else progress=.105+.801*(k+(q-b)/(e-b)/a.maxima[a.slot]);
-                }
+                progress=reloadProgress(a,t,q);
             } else if (clip=="pull") {clip="throw";progress=Math.min(.37,q*.44);}
             else if (clip=="throw") progress=q<.25?.37+.225*q/.25:.595+.405*(q-.25)/.75;
             else if (a.heat>0 && r.clips.spin) {clip="spin";progress=a.heat;}
@@ -158,7 +160,9 @@ package dust {
                 h.rz+=Number(t[3])/Lens.DEG*.35*kick*a.side;
                 h.z+=Number(t[2])*.0016*kick;
             }
-            h.draw(frame,left);
+            var mix:Number=a.reloadBlend;
+            var frozen:Number=mix>0 ? frameOf(r,r.clips.reload?"reload":"nock",reloadProgress(a,t,a.loadProgress)) : -1;
+            h.draw(frame,left,frozen,mix);
         }
     }
 }

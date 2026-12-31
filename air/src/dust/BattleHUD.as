@@ -143,6 +143,14 @@ package dust {
         }
         private function feed():void {
             var y:Number=26;
+            if (me.chain>0) {
+                var accent:uint=TINT[Math.min(10,me.chain)];
+                shade(1091,y,164,27,NAVY,BLACK,0,.8);
+                miniMedal(1110,y+14,me.chain,1);
+                label("本回合连杀",1239,y+4,14,accent,"right");
+                box(1253,y,3,27,accent);
+                y+=32;
+            }
             for each (var entry:Object in m.events) {
                 var fade:Number=Math.min(1,(4.8-(m.clock-entry.time))*3);
                 var tone:uint=entry.infection?RED:entry.cut?GOLD:AQUA;
@@ -153,7 +161,6 @@ package dust {
                 label(entry.target,1182,y+4,15,entry.player?GOLD:WHITE,"left",66,fade);
                 if (entry.chain>=2) {
                     miniMedal(947,y+14,entry.chain,fade);
-                    if (entry.me) box(1035,y+25,135*Math.max(0,me.streak)/4.2,2,GOLD,fade);
                 }
                 y+=31;
             }
@@ -197,7 +204,7 @@ package dust {
             if (!me.active) return;
             var col:uint=me.infected?RED:a.item.gold?GOLD:a.item.hero?ORANGE:AQUA;
             var low:Boolean=a.isGun && a.mag[a.slot]<=a.maxima[a.slot]*.22;
-            var load:Boolean=a.action=="reload";
+            var load:Boolean=a.action=="reload" || a.loadPaused;
             poly([984,618,1259,618,1259,696,985,696,966,678],BLACK,.8);
             box(1255,618,4,78,col);box(992,618,263,1,0x9fb8c8,.45);
             if (!me.infected && !me.hero) {
@@ -218,10 +225,11 @@ package dust {
                 label(current,1166,641,35,low?RED:WHITE,"right",81,1,false,0,true);
                 label("/",1180,650,23,MUTED,"right");
                 label(full,1238,653,18,FROST,"right",56,1,false,0,true);
-                var w:Number=load?a.u:a.beam?a.cell/20:current/a.maxima[a.slot];
+                var w:Number=load?a.loadProgress:a.beam?a.cell/20:current/a.maxima[a.slot];
                 box(1091,684,146,4,EDGE);
                 box(1091,684,146*w,4,load?GOLD:low?RED:col);
-                if (load) label("换弹中",1086,623,13,GOLD,"right");
+                if (load) label(a.loadPaused ? "换弹暂停" : "换弹中",1086,623,13,GOLD,"right");
+                else if (a.mounted) label(a.repeatHeld?"连续"+a.item.action:"长按右键 · "+a.item.action,1086,623,12,a.repeatHeld?GOLD:FROST,"right",100);
                 else if (!a.beam && a.item.alt) label(a.item.action+(a.item.alt=="launcher"||a.item.alt=="scatter"?"  ×"+a.aux:""),1086,623,12,FROST,"right",93);
                 if (low && !load && a.reserve[a.slot]>0 && !m.parkour) label("R   换弹",640,424,16,RED,"center",154,1,true);
             } else {
@@ -375,8 +383,8 @@ private function aim():void {
             label(result,175,62,29,GOLD);
             label(m.map.title+"     /     "+Settings.MODES[m.cfg.mode],403,73,16,FROST);
             label("人类  "+two(m.humanWins)+"    :    "+two(m.mutantWins)+"  变异",1105,64,22,WHITE,"right");
-            var titles:Array=["排名","队员","阵营","击杀","感染","阵亡","累计伤害","本轮","总分"];
-            var pos:Array=[192,250,464,598,681,759,917,1008,1093];
+            var titles:Array=["排名","队员","阵营","击杀","感染","连杀","阵亡","累计伤害","本轮","总分"];
+            var pos:Array=[192,250,422,504,586,668,750,914,1008,1093];
             box(166,112,948,33,0x203546);
             for (var i:int=0;i<titles.length;i++) label(titles[i],pos[i],119,14,FROST,i==1?"left":i==0?"center":"right");
             var rows:Array=m.ranking();
@@ -385,9 +393,9 @@ private function aim():void {
                 if (f==me) {box(166,y,948,28,0x4b4331);box(166,y,4,28,GOLD);}
                 else if ((i&1)==0) box(166,y,948,28,0x132535);
                 var row:Array=[i+1,f.name,f.out?"已出局":f.infected?(f.alpha?"母体":"变异体"):f.hero?"英雄":"人类",
-                    f.kills,f.infects,f.down,f.damage,f.roundPoints,f.points];
+                    f.kills,f.infects,f.chain,f.down,f.damage,f.roundPoints,f.points];
                 for (var j:int=0;j<row.length;j++)
-                    label(row[j],pos[j],y+4,15,j==2?(f.infected?RED:AQUA):j==8?GOLD:col,j==1?"left":j==0?"center":"right");
+                    label(row[j],pos[j],y+4,15,j==2?(f.infected?RED:AQUA):j==9?GOLD:j==5&&f.chain>1?TINT[Math.min(10,f.chain)]:col,j==1?"left":j==0?"center":"right");
             }
             line(166,619,1114,619,EDGE);
             label("回合   "+two(m.roundNo)+" / "+two(m.cfg.rounds),177,637,16,FROST);
