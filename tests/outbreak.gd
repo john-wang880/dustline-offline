@@ -25,8 +25,8 @@ func openings():
 	check(true,"prefers a safe gap for a forced human start")
 	g.countdown=.01
 	g._physics_process(DT)
-	check(g.phased and g.mutants==1 and g.outbreak.previous.size()==1,"actual seeded outbreak")
-	for i in g.outbreak.previous: check(g.fighters[i].alpha,"listed origin is a mother %d"%i)
+	check(g.phased and g.mutants==6 and g.outbreak.previous.size()==6,"actual seeded outbreak")
+	for i in g.outbreak.previous: check(g.fighters[i].infected and g.fighters[i].alpha==(i==g.outbreak.previous[0]),"initial role %d"%i)
 
 func revivals():
 	var h=g.player

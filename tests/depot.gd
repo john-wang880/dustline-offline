@@ -35,7 +35,7 @@ func run():
 		check(path.size()>=2 and path[-1].distance_to(goal)<.45,"path to "+str(goal))
 	g.countdown=.001
 	g._physics_process(1./60.)
-	check(g.phased and g.mutants==1,"outbreak on new map")
+	check(g.phased and g.mutants==6,"outbreak on new map")
 	var everyone=g.fighters
 	var enemy=everyone[2]
 	g.fighters=[g.player,enemy]

@@ -1,6 +1,7 @@
 extends RefCounted
 
-# Reserve one carrier. A forced human start favours some breathing room.
+# Slot zero is the only mother. The other starters are regular mutants.
+const STARTERS=6
 var booked=[]
 var previous=[]
 var recent=[]
@@ -26,17 +27,39 @@ func reserve(g):
 	recent.clear()
 	booked.clear()
 	if g.practice or g.duel or g.final_start.active: return
-	for f in choose(g): booked.append(f.id)
+	var mother=choose(g)[0]
+	booked.append(mother.id)
+	var candidates=[]
+	for actor in g.fighters:
+		if actor==mother or (actor==g.player and g.initial_team==0): continue
+		candidates.append(actor.id)
+	candidates.shuffle()
+	# Leave at least one survivor in reduced test rosters.
+	var extra=mini(STARTERS-1,mini(candidates.size(),maxi(0,g.fighters.size()-2)))
+	booked.append_array(candidates.slice(0,extra))
 
-func begin(g):
-	previous=booked.duplicate()
+func begin(g,skill_trial=false):
+	if booked.is_empty(): return
+	previous=booked.slice(0,1) if skill_trial else booked.duplicate()
 	booked.clear()
+	# Apply all roles before spacing out the five newcomers. A starting
+	# conversion must never score a claw, grant serum or raise attack power.
 	for actor in g.fighters:
 		if actor.id in previous:
-			actor.change(true,true)
-			g.skill_stage.evolve(g,actor)
+			actor.change(true,actor.id==previous[0])
+	for actor in g.fighters:
+		if not actor.id in previous: continue
+		if actor!=g.player and not actor.alpha:
+			for other in g.fighters:
+				if not other.infected and actor.position.distance_squared_to(other.position)<3.8*3.8:
+					actor.position=g.spawn_for(actor)
+					break
+		g.skill_stage.evolve(g,actor)
 	g.sfx.play("roar")
-	g.tell("你是母体   按 F 开盾减伤 50%" if g.player.alpha else "变异爆发   守住阵地",2.1)
+	var line="变异爆发   1 名母体 + 5 名变异体"
+	if g.player.alpha: line="你是母体   按 F 开盾减伤 50%"
+	elif g.player.infected: line="你是变异体   按 F 发动技能"
+	g.tell(line,2.1)
 
 var region=RID()
 var pads=[]

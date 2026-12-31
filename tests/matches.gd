@@ -156,7 +156,7 @@ func inspect_tick(step:int,chosen:Array):
 		invalid("round time or outbreak boundary")
 	if step==898 and (g.outbreak.booked!=chosen or g.mutants!=0):
 		invalid("carrier assignments before 15 seconds")
-	if step==899 and (g.outbreak.previous!=chosen or g.mutants!=1):
+	if step==899 and (g.outbreak.previous!=chosen or g.mutants!=6):
 		invalid("wrong carriers at 15 seconds")
 	if g.finale!=(g.ultimate and step>=8099): invalid("final window")
 	var p=g.player
@@ -209,8 +209,8 @@ func play_round():
 	previous_dead.resize(g.series.size)
 	previous_dead.fill(false)
 	var chosen=g.outbreak.booked.duplicate()
-	if chosen.size()!=1 or g.phased or g.mutants!=0:
-		invalid("choose exactly one carrier at round start")
+	if chosen.size()!=6 or g.phased or g.mutants!=0:
+		invalid("choose six starters at round start")
 	if g.initial_team!=2 and (0 in chosen)!=(g.initial_team==1): invalid("starting side")
 	var survived=0.
 	var p=g.player

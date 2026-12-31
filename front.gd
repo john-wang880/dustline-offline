@@ -128,7 +128,7 @@ static func room(h,g):
 			h.rect(xx+1,by+61,half-10,3,EMBER)
 			h.line(xx+197,by+32,xx+202,by+37,GOLD,2.4)
 			h.line(xx+202,by+37,xx+213,by+24,GOLD,2.4)
-	var hint="每局 3 分钟，最后 45 秒按 E 变身，变异体自动强化。" if g.ultimate else "每局 3 分钟，攻击力满 250% 后按 E 变身英雄。"
+	var hint="15 秒后 1 母体 + 5 变异体，最后 45 秒按 E 变身。" if g.ultimate else "每局 3 分钟，攻击力满 250% 后按 E 变身英雄。"
 	if short_game: hint="4 人防守，%d 人进攻，按 E 变身。"%[g.series.size-4]
 	var serum_hover=option(h,"block",x,by+315,half,"个人防抓血清",g.block_enabled,FROST)
 	var learning=option(h,"learn",mid,by+315,half,"人机本地学习",g.pursuit_model.enabled,GOLD)
@@ -142,7 +142,7 @@ static func room(h,g):
 	if g.ultimate: value(h,"period",x,by+209,half,"时段","最后 45 秒" if short_game else "完整回合")
 	else:
 		panel(h,x,by+209,half,46,PANEL,DIM)
-		h.txt("母体将在 15 秒后变身",x+16,by+231,16,COOL)
+		h.txt("15 秒后 1 母体 + 5 变异体",x+16,by+231,16,COOL)
 	value(h,"locker",mid,by+209,half,"背包 %d"%(g.bag+1),Kit.LABELS[g.primary])
 	switch(h,"队友武器","bot_",g.series.TIERS,g.series.TIERS[g.series.arsenal],x,by+261,w)
 	var main_width=231 if g.has_drills else 316

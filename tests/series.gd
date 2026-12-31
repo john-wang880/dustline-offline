@@ -73,7 +73,7 @@ func starts():
 				guards.append(f.guard)
 			g.countdown=DT
 			step()
-			check(g.mutants==1 and g.humans==size-1,arena+" outbreak")
+			check(g.mutants==6 and g.humans==size-6,arena+" outbreak")
 			g.go_menu()
 			if size!=16: continue
 			g.final_start.selected=true

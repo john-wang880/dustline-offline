@@ -97,7 +97,7 @@ func try_now(g):
 	g.countdown=0.
 	g.remain=g.DURATION-g.WARMUP
 	g.phased=true
-	g.outbreak.begin(g)
+	g.outbreak.begin(g,true)
 	g.player.change(true)
 	g.mutants=2
 	g.humans=g.fighters.size()-g.mutants

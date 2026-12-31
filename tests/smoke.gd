@@ -53,7 +53,7 @@ func run():
 	await frames(36)
 	g.countdown=.01
 	await frames(3)
-	check(g.humans==11 and g.mutants==1 and g.phased,"infection begins with one alpha")
+	check(g.humans==6 and g.mutants==6 and g.phased,"infection begins with one alpha and five runners")
 	for h in [.17,1.4]:
 		var hit=g.torso_hit(Vector3(-3,h,0),Vector3(3,h,0),Vector3.ZERO,1.)
 		check(not hit.is_empty() and is_equal_approx(hit[0].y,h),"upright hit volume at height "+str(h))
@@ -100,13 +100,9 @@ func run():
 	g.select_weapon(2)
 	target.position=g.player.position+Vector3.FORWARD*1.35
 	target.protection=0
-	# Retain a runner after the sole mother is eliminated. Otherwise the
-	# victory screen correctly stops the subsequent pickup exercise.
-	for bot in g.fighters:
-		if bot!=g.player and bot!=target:
-			bot.change(true)
-			bot.respawn=3.
-			break
+	# Test a clean, unguarded last hit. The mother may already have raised
+	# her ward during the reload against five additional live runners.
+	target.guard_time=0.
 	target.hp=800.
 	g.swipe(true)
 	check(target.hp==800. and g.windup>0.,"heavy hit waits for downswing")
@@ -166,7 +162,7 @@ func run():
 	g.start()
 	g.countdown=.001
 	await frames(3)
-	check(g.player.alpha and g.weapon==3 and g.mutants==1,"start on infected side")
+	check(g.player.alpha and g.weapon==3 and g.mutants==6,"start on infected side")
 	g.remain=44.9
 	await frames(3)
 	g.use_action()

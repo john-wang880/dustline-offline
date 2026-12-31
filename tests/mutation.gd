@@ -8,7 +8,7 @@ func timer():
 			g.start()
 			await _sync_navigation()
 			var original=g.outbreak.booked.duplicate()
-			check(original.size()==1,"reserve one carrier immediately")
+			check(original.size()==6,"book one mother and five regular mutants immediately")
 			check(team==2 or (0 in original)==(team==1),"team settings active before move")
 			# Move the initially selected actors and change the next match
 			# preference. The late draw must not use any of those changes.
@@ -16,11 +16,13 @@ func timer():
 			for k in 899: g._physics_process(DT)
 			check(g.mutants==0 and not g.phased and g.countdown>0. and g.outbreak.booked==original,"human on tick 899")
 			g._physics_process(DT)
-			check(g.outbreak.previous==original and g.phased and g.mutants==1 and g.outbreak.booked.is_empty(),"turn on tick 900")
+			check(g.outbreak.previous==original and g.phased and g.mutants==6 and g.humans==total-6 and g.outbreak.booked.is_empty(),"turn on tick 900")
 			for ix in original:
-				var mother=g.fighters[ix]
-				check(mother.alpha and mother.max_hp==11000. and mother.hp<=mother.max_hp and mother.protection==0.,
-					"mother starts with 11000 max HP and can take damage on tick 900")
+				var actor=g.fighters[ix]
+				var is_mother=ix==original[0]
+				check(actor.infected and actor.alpha==is_mother and actor.max_hp==(11000. if is_mother else 3000.) and actor.protection==0.,
+					"booked role, health and no immunity at tick 900, actor %d"%ix)
+			check(g.attack_percent==100 and g.fighters.filter(func(f): return f.alpha).size()==1,"one mother and no artificial infection bonus")
 			g.go_menu()
 	g.initial_team=0
 
