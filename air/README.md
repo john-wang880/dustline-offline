@@ -1,6 +1,6 @@
 # 赤砂防线 · ActionScript 3 / Stage3D
 
-[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
+[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.1)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
 
 本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。六张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
 
@@ -36,6 +36,17 @@ mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAY
 ```
 
 Windows 启动器源码在 host 目录，供需要窗口和鼠标控制的本地构建使用。运行时启动器、Dustline.swf 和 data 目录并列，播放器路径为 runtime/ruffle.exe。启动器支持 F11，窗口失去焦点时释放鼠标。普通启动直接用桌面播放器即可。
+
+用 LLVM MinGW 或兼容的 x86_64-w64-mingw32 工具链生成普通和 OpenGL 启动器。可选的第二个参数指向含 dustline.ico 的目录。准备官方 [Ruffle 0.8.0 Windows x64 桌面包](https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0)，将 RUFFLE_ZIP 指向原始压缩包。打包脚本核对压缩包并附上许可，仅使用独立播放器。
+
+```sh
+bash host/build-win64.sh build
+python3 tests/strike_checks.py build/data
+python3 tools/package_win.py out/Windows --build build --runtime "$RUFFLE_ZIP" --zip out/Dustline.zip
+python3 tools/package_win.py out/Windows --check out/Dustline.zip
+```
+
+tools/strike.py 在构建时调整 16 件上举挥砍类武器的手腕和手肘位置。每个关键帧分别解算两段手臂，整只手与刀柄一起移动，不改变命中、伤害或下一击的时间。tests/strike_checks.py 按打包后的镜头视角检查刀刃投影、握柄比例和运动轨迹。
 
 ## 验证
 

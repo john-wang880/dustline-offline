@@ -4,6 +4,7 @@ python air/tools/arms.py path/to/data
 """
 from pathlib import Path
 from PIL import Image
+from strike import overhead
 import argparse, json, struct, sys, re, zlib
 import numpy as np
 
@@ -259,6 +260,7 @@ def device(key,bind,record,graph,tracks,meta):
     record["sections"]=sections
     record["frames"]=n
     clearance(key,n,record,mats)
+    overhead(key,record,mats,bind)
     record['dual']=record['stats'].get('sight')=='dual'
     lights=[e for e in graph["extras"] if e[2]==1]
     fps=np.zeros((n,8))
