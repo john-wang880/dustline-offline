@@ -124,7 +124,7 @@ func _counter_on_run():
 			g._input(event)
 		step()
 		if a.respawn>0. or g.circuit.stopped: break
-	check(t>=0 and p.hp==100. and g.knife_kills==1 and g.cuts_stopped==1 and g.progress==2 and g.attack_percent==120,"melee intercept on the hangar plank")
+	check(t>=0 and p.hp==100. and g.knife_kills==1 and g.cuts_stopped==1 and g.progress==2 and g.attack_percent==100,"melee intercept on the hangar plank")
 	var key=g.trial.key
 	check(a.respawn==4. and g.stamp_age()<0.,"delayed seal and revival")
 	step(9)
@@ -134,7 +134,7 @@ func _counter_on_run():
 	step(3)
 	check(a.respawn==0. and a.protection==0. and p.position.distance_to(a.position)>=8. and g.trial.key==key,"returns away from defender without changing category")
 	tap(KEY_T)
-	check(g.knife_kills==1 and g.cuts_stopped==1 and g.attack_percent==120 and g.rush_drill,"T retains duel score")
+	check(g.knife_kills==1 and g.cuts_stopped==1 and g.attack_percent==100 and g.rush_drill,"T retains duel score")
 	_check_spawns()
 
 func run():

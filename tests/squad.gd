@@ -116,12 +116,26 @@ func serum():
 	floor_actor(f,Vector3(1.,.01,1.),true)
 	victim.change(false)
 	victim.protection=0.
+	g.lethal_claws=false
+	g.strike(f,victim,11.,false,"claws")
+	check(f.antidote>0. and not victim.infected,"glancing hit grants a dose but no team change")
+	for i in 240: f._bot_remedy(DT)
+	check(f.infected and not f.secured_infection and f.injection==0. and f.conversions==0,"AI will not switch teams for a scratch")
+	var next=g.fighters[4]
+	next.change(true)
+	g.strike(next,victim,200.,false,"claws")
+	for i in 180: f._bot_remedy(DT)
+	check(victim.infected and f.infected and f.conversions==0 and next.secured_infection,"an ally's infection cannot pay for this bot's dose")
+	victim.change(false)
+	victim.protection=0.
 	f.hp=1.
 	g.strike(f,victim,200.,false,"claws")
 	check(f.hp==f.max_hp and victim.infected and f.stats[1]>0,"bot infection restores health")
 	check(g.serum==0. and g.block_ready,"AI cannot take or consume personal serum")
-	for i in 360: f.tick(DT)
-	check(not f.infected and f.conversions==1 and g.block_left==5,"bot spends its own cure, player shield intact")
+	for i in 360:
+		if not f.infected: break
+		f._bot_remedy(DT)
+	check(not f.infected and f.conversions==1 and g.block_left==5,"bot spends its own cure, player shield intact (returns %d, dose %.2f, injection %.2f, shield %d)"%[f.conversions,f.antidote,f.injection,g.block_left])
 	g.ultimate=false
 
 func run():

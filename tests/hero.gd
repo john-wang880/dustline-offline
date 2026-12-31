@@ -25,6 +25,13 @@ func run():
 		target.protection=0.
 		g.strike(g.player,target,5000.,false,g.primary)
 		key(KEY_E)
+		expect(g.attack_percent==240 and not g.player.hero,"kill cannot unlock a hero")
+		target.change(true,true)
+		var victim=g.fighters[2]
+		victim.change(false)
+		victim.protection=0.
+		g.strike(target,victim,200.,false,"claws")
+		key(KEY_E)
 		expect(g.attack_percent==250 and g.player.hero!=ultimate,"full bar only works before finale in classic")
 		if ultimate:
 			g.finale=true

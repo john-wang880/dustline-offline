@@ -2,29 +2,31 @@ extends RefCounted
 
 # Ultimate, ordinary infected only. This is an ability selection, independent
 # of the creature mesh. Mothers retain their own ward, rush and beam kit.
-enum { WIND, HOWL, SNARE, FADE, LEAP, GATE }
-const NAMES=["疾袭","咆哮","缠绕弹","隐身","猛跃","相位传送"]
-const TAGS=["疾风","咆哮","缠绕","魅影","猛跃","相位"]
-# Archive16, edition 02. All six ordinary strains share the optional
+enum { WIND, HOWL, SNARE, FADE, GATE }
+const NAMES=["加速","咆哮","缠绕弹","隐身","相位传送"]
+const TAGS=["疾风","咆哮","缠绕","魅影","相位"]
+# All ordinary strains share the optional
 # 1,000-point health item. It is separate from the cure earned by infection.
-const HP=[3000.,3000.,3000.,3000.,3000.,3000.]
+const HP=[3000.,3000.,3000.,3000.,3000.]
 const BONUS=1000.
-const COOLDOWN=[12.,12.,12.,16.,12.,12.]
-const COLOR=[Color("6ee9cd"),Color("ff935e"),Color("b5eb69"),Color("73d2ff"),Color("ffcf76"),Color("c8a0ff")]
+const COOLDOWN=[30.,12.,12.,16.,12.]
+const ACCELERATION_TIME=3.
+# Keep the save IDs stable. Old skill 4 becomes acceleration, while
+# an existing phase teleport still round-trips as 5 in old profiles.
+const SAVE_ID=[0,1,2,3,5]
+const COLOR=[Color("6ee9cd"),Color("ff935e"),Color("b5eb69"),Color("73d2ff"),Color("c8a0ff")]
 const DURATION=6.
 const REVEAL=2.7
 const REACH=38.
 const SPEED=24.
 const GATE_CAST=.41
 const PHASE=3.
-const LIFT=13.1
 const UP=Vector3.UP
 const FLAT=Vector3(1.,0.,1.)
 var choice=0
 var enhanced=false
 var active=-1
 var trial=false
-var leap=0.
 var cast=0.
 var partner=null
 var form=-1
@@ -47,7 +49,7 @@ static func maximum(kind:int,boosted:bool,_late:bool=false) -> float:
 
 func load_choice(cfg:ConfigFile):
 	var saved=cfg.get_value("game","strain",0)
-	choice=saved if saved is int and saved>=0 and saved<NAMES.size() else WIND
+	choice=SAVE_ID.find(saved) if saved is int and saved in SAVE_ID else WIND
 	# Older builds auto-equipped this for Wind and wrote true even if the
 	# player hadn't touched the item. Only an explicit new choice opts in.
 	enhanced=cfg.get_value("mutation","extra_life",false)==true
@@ -58,7 +60,6 @@ func cancel(g):
 	partner=null
 	form=-1
 	cast=0.
-	leap=0.
 	pulse=0.
 	event_timer=0.
 	if g.player:
@@ -147,16 +148,6 @@ func activate(g):
 			g.arms.veil(true)
 			g.sfx.play("vanish",.92)
 			_note(COLOR[FADE],"隐身   挥爪或受伤时解除",1.72)
-		LEAP:
-			if not p.has_footing() or p.climbing:
-				_note(COLOR[LEAP],"落地后按 F 猛跃",.76)
-				return true
-			# Queue one takeoff in the regular movement solver. The same
-			# ceilings and gravity apply, including on a low indoor roof.
-			leap=.12
-			p.jump_buffer=.12
-			g.skill_stage.rush(g,p)
-			_note(COLOR[LEAP],"猛跃   空中可调整方向",.94)
 		GATE:
 			partner=acquire(g)
 			if not partner:
@@ -178,7 +169,6 @@ func tick(g,dt:float):
 	var p=g.player
 	pulse=g.after_tick(pulse,dt)
 	event_timer=g.after_tick(event_timer,dt)
-	leap=g.after_tick(leap,dt)
 	if active==GATE:
 		if cast>0.:
 			cast=g.after_tick(cast,dt)

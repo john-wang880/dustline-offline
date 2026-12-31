@@ -103,7 +103,7 @@ static func attack(h,g,y):
 	var tip="上限 250%"
 	if full:
 		tip="E  变身" if g.can_evolve() and not g.ultimate else "已满"
-	elif g.attack_added>0 and sec<1.5: tip=("感染 +" if g.attack_infection else "助攻 +" if g.assist else "+")+"%d%%"%g.attack_added
+	elif g.attack_added>0 and sec<1.5: tip="感染 +%d%%"%g.attack_added
 	elif g.attack_percent>100: tip="还差 %d%%"%(250-g.attack_percent)
 	h.txt(tip,289,y-98,15,hue if full or sec<1.5 else DIM,1.)
 	h.line(38,y-80,291,y-80,Color("010611"),2.)
@@ -118,12 +118,9 @@ static func attack(h,g,y):
 		ramp(h,x,y-78,12.,15.,4.1,glow.lerp(WHITE,.46) if lit else Color("4c5b68"),glow if lit else Color("243140"))
 		if j==n:
 			# A 25-point grant fills exactly two and a half segments.
-			# Show partial points separately from the damage-to-next-award line.
 			if portion>0.:
 				var height=portion*15.
 				ramp(h,x,y-63-height,7.9+.273*height,height,.273*height,SUN,GOLD)
-			if not g.ultimate and not g.duel and g.player.squad.pressure>0:
-				h.rect(x,y-61,8.*g.player.squad.pressure/g.Valor.STEP,2.,FROST)
 		if lit: h.line(x+.5,y-63,x+7,y-63,Color(glow,.39),2.)
 		if j==n-1 and bloom>.01: flash(h,x+7,y-78,15.*bloom,Color(WHITE,bloom))
 	if full: h.line(35,y-119,305,y-119,Color(hue,.9),1.6)
@@ -132,7 +129,7 @@ static func ability(h,g,y):
 	var p=g.player
 	var a=g.skills
 	var id=g.weapon_id()
-	var label="母体护盾" if p.alpha else "疾袭" if p.infected else "无限弹药" if g.free_fire() else "战斗强化"
+	var label="母体护盾" if p.alpha else "加速" if p.infected else "无限弹药" if g.free_fire() else "战斗强化"
 	var tint=FROST if p.infected else SUN
 	var on=p.guard_time if p.alpha else p.run_time if p.infected else g.boost
 	var wait=p.special

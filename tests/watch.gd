@@ -26,13 +26,16 @@ func _measure(tag:String):
 	var spots=[]
 	var sound=true
 	for b in g.fireteam.posts:
-		if b.members.size()<5 or 0 in b.members: sound=false
+		if b.members.is_empty() or b.members.size()+int(b.escort)>g.rules.squad_size or 0 in b.members: sound=false
+		for prior in g.fireteam.posts:
+			if prior==b: break
+			if prior.center.distance_squared_to(b.center)<4.4: sound=false
 		for id in b.members:
 			if g.fighters[id].infected: sound=false
 			var r=g.fireteam.assignments[id].point
 			if r in spots: sound=false
 			spots.append(r)
-	check(sound and spots.size()==g.fighters.size()-1,tag+" reserve all defenders in groups of five or more AI")
+	check(sound and spots.size()==g.fighters.size()-1,tag+" reserve unique guard posts with the player counting as a slot")
 	for f in g.fighters:
 		if not f.id: continue
 		observed+=1
@@ -49,7 +52,7 @@ func _measure(tag:String):
 		if beside-int(_near(f,g.player))>=4: units_of_five+=1
 		if close: crowded+=1
 	print("WATCH ",tag," friends ",count,"/",g.fighters.size()-1," posts ",g.fireteam.posts.size()," paths ",g.fireteam.routes)
-	check(count*2>=g.fighters.size()-1,tag+" majority close to visible allies")
+	check(g.fireteam.posts.size()>=ceili((g.fighters.size()-1)/float(g.rules.squad_size)),tag+" enough separate firing lanes")
 
 func _move_post(index:int):
 	var p=g.player
@@ -63,7 +66,7 @@ func _move_post(index:int):
 	check(g.fireteam.posts.is_empty() or g.fireteam.posts[0].center.distance_to(p.position)>3.1,"no convoy after moving for less than a second")
 	_walk(162)
 	var team=g.fireteam.posts[0] if not g.fireteam.posts.is_empty() else {}
-	var assigned=not team.is_empty() and team.escort and team.center.distance_to(p.position)<1. and team.members.size()>=5
+	var assigned=not team.is_empty() and team.escort and team.center.distance_to(p.position)<1. and team.members.size()==1
 	check(assigned,"recruit on "+deck.title)
 	if not assigned: return
 	for id in team.members:
@@ -90,25 +93,24 @@ func _move_post(index:int):
 		elif f.id and f.id in team.members:
 			print("OFF ROUTE ",deck.title," ",f.id," at ",f.position," toward ",f.destination," stuck ",f.stuck)
 	print("DECK ",deck.title," ",arrived," / ",team.members.size()," time ",elapsed)
-	check(arrived>=5,"physical five-bot escort arrives at "+deck.title)
+	check(arrived==1,"single escort arrives through the actual approach at "+deck.title)
 
 func _loss():
 	var member
 	var home
 	for b in g.fireteam.posts:
-		if b.members.size()>=6:
+		if b.members.size()==2 and not b.escort:
 			member=g.fighters[b.members[-1]]
 			home=b
 			break
-	check(member!=null,"one team has enough reserves to maintain five")
+	check(member!=null,"a pair is on guard away from the player")
 	if not member: return
 	var a=g.fighters[home.members[0]]
-	var previous=home.center
 	member.change(true)
 	g.fireteam.next_refresh=0.
 	g.fireteam.step(g,DT)
 	check(not member.squad.formation and not g.fireteam.assignments.has(member.id),"infection releases watch")
-	check(a.id in g.fireteam.assignments and g.fireteam.assignments[a.id].post.center==previous,"surviving group keeps firing position")
+	check(a.id in g.fireteam.assignments and g.fireteam.assignments[a.id].post.members.size()<=2,"surviving guard retains a valid position")
 	var reduced=0
 	for f in g.fighters:
 		if not f.id or f.infected: continue
@@ -118,13 +120,15 @@ func _loss():
 		g.fireteam.step(g,DT)
 		var n=10-reduced
 		var teams=g.fireteam.posts
-		check(teams.size()==1 and teams[0].members.size()==n and g.fireteam.assignments.size()==n,"merge or stay together at "+str(n))
+		check(teams.size()>=ceili(n/2.) and g.fireteam.assignments.size()==n,"do not merge survivors into a firing blob at "+str(n))
+		for b in teams: check(b.members.size()+int(b.escort)<=2,"at most two at a post after infection")
 		if n<=3: break
 	for f in g.fighters:
 		if f.id and f.infected: f.change(false)
 	g.fireteam.next_refresh=0.
 	g.fireteam.step(g,DT)
 	check(member.squad.formation and member.id in g.fireteam.assignments,"cured defender rejoins the team")
+	_resize()
 	member.squad.formation=true
 	member.reload_time=0.
 	member.ammo=1
@@ -142,6 +146,23 @@ func _loss():
 	member.squad.cover(member)
 	check(member.reload_time>0.,"take turns loading")
 	g.phased=false
+
+func _resize():
+	for cap in [1,4,3,2]:
+		g.rules.squad_size=cap
+		g.fireteam.next_refresh=0.
+		g.fireteam.step(g,DT)
+		var ids={}
+		var escorts=0
+		var valid=true
+		for post in g.fireteam.posts:
+			if post.escort: escorts+=1
+			if post.members.size()+int(post.escort)>cap: valid=false
+			for id in post.members:
+				if id in ids or not g.fighters[id].squad.formation: valid=false
+				ids[id]=true
+		check(valid and ids.size()==g.fighters.size()-1 and escorts<=(0 if cap==1 else 1),
+			"live switch to "+str(cap)+" per defensive post; every guard accounted for")
 
 func run():
 	g.set_process(false)
@@ -167,6 +188,7 @@ func run():
 			check(start.distance_to(p.position)<.15,tag+" local control preserved")
 			_measure(tag)
 			if key=="city" and size==12: _loss()
+			else: _resize()
 			if size==16:
 				for index in 3:
 					if index:
@@ -179,10 +201,10 @@ func run():
 			check(g.fireteam.posts.is_empty() and g.fireteam.assignments.is_empty(),tag+" round state cleared")
 			await physics_frame
 	check(maximum_step<.34,"ordinary locomotion without warps "+str(maximum_step))
-	check(grouped*100>=observed*74,"at least 74% within support distance")
-	check(units_of_five*100>=observed*38,"already in position with four visible AI partners before the draw")
+	check(grouped*100>=observed*40,"guards can still cover one partner")
+	check(units_of_five*100<=observed*10,"five defenders in sight of each other is unusual even before the draw")
 	check(crowded*100<observed*7,"fewer than 7% shoulder-to-shoulder")
-	check(covered>=12,"allied support near local player")
+	check(covered<=16,"player is no longer followed by an entire group")
 	print("WATCH TOTAL ",grouped," of ",observed,", 5 nearby ",units_of_five,", close ",crowded,", player ",covered,", arrivals ",arrivals," / ",slots)
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

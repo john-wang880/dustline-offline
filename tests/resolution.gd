@@ -140,7 +140,7 @@ func simultaneous_hits():
 			if guard:
 				check(primary.hp==340. and rear.hp==1340. and primary.guard_time>0. and rear.guard_time>0.,"cyclone obeys mother guard")
 			else:
-				check(primary.hp==0. and rear.hp==680. and g.attack_percent==110,"cyclone starts at one power level")
+				check(primary.hp==0. and rear.hp==680. and g.attack_percent==100,"cyclone starts at one power level")
 				check(g.skills.level("C035")==1 and g.feed[0].action=="烈风","cyclone retains scythe credit")
 				check(g.hit_fatal and g.last_damage==1000,"fatal marker takes priority")
 	g.fighters=[g.player,primary,rear]

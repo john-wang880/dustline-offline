@@ -54,6 +54,8 @@ var tactics=preload("res://hero_tactics.gd").new()
 # The unused antidote and the committed injection are separate timers.
 # A dead injecting fighter is still due to return, regardless of kill type.
 var antidote:=0.
+var secured_infection:=false
+var followup_time:=0.
 var injection:=0.
 var decide_at:=0.
 var conversions:=0
@@ -79,6 +81,7 @@ var chill := 0.0
 var stagger := 0.
 var claw_recovery := 0.
 const CLAW_BRAKE=.58
+const STRAIN=preload("res://strain.gd")
 var slow := 0.
 const DRAG_END := .16
 const HIT_SLOW := .50
@@ -196,7 +199,8 @@ func reset_motion(keep_jump:bool=false):
 func change(mut:bool,leader:bool=false,final_form:bool=false):
 	# Changing form or respawning ends the effect but never buys a
 	# second use. A new mother starts with no inherited human cooldown.
-	var ward_cooldown=special if mut and leader and alpha and not game.duel else 0.
+	var keep_cooldown=mut and infected and (leader==alpha) and not game.duel
+	var ability_cooldown=special if keep_cooldown and (leader or id!=0 or game.strain.active<=STRAIN.WIND) else 0.
 	if eliminated and model:
 		model.quaternion=Quaternion.IDENTITY
 		if id==0 and not game.console.flying:
@@ -209,6 +213,8 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	injection=0.
 	decide_at=0.
 	collision_layer=2
+	secured_infection=false
+	followup_time=0.
 	_form+=1
 	_claw_target=null
 	squad.reset()
@@ -269,7 +275,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	attack=0
 	run_time=0
 	guard_time=0.
-	special=ward_cooldown
+	special=ability_cooldown
 	think=0
 	foe=null
 	time_alive=0
@@ -314,6 +320,7 @@ func earn_antidote():
 	if not game.ultimate or game.finale or game.duel or game.practice: return
 	if not infected or alpha or respawn>0. or injection>0.: return
 	if id!=0 and antidote<=0.:
+		secured_infection=false
 		# Allow the contact animation to finish. Shorten the reaction when
 		# wounded or when the round is about to enter its final phase.
 		var delay=.26+float((id*7+stats[1])%9)*.058
@@ -321,10 +328,18 @@ func earn_antidote():
 		decide_at=minf(delay,maxf(0.,game.remain-game.FINAL_WINDOW-.05))
 	antidote=game.SERUM_TIME
 
+func confirm_infection():
+	# Only a genuine conversion can pay for an automatic return. Repeated
+	# scratches refresh the dose but must not restart this decision forever.
+	if id==0 or alpha or antidote<=0. or secured_infection: return
+	secured_infection=true
+	followup_time=0. if hp<=max_hp*.32 else 2.25
+
 func begin_injection()->bool:
 	if not game.ultimate or game.finale or not infected or alpha or respawn>0.: return false
 	if injection>0. or antidote<=0.: return false
 	injection=game.INJECTION_TIME
+	secured_infection=false
 	antidote=0.
 	decide_at=0.
 	run_time=0.
@@ -354,11 +369,21 @@ func _bot_remedy(dt:float)->bool:
 		antidote=0.
 		return false
 	antidote=game.after_tick(antidote,dt)
+	# A scratch earns a dose for everyone. An AI waits until converting a
+	# defender with this life before it volunteers to switch sides. A human
+	# player can still use E immediately, however many times they earn it.
+	if not secured_infection: return false
+	followup_time=game.after_tick(followup_time,dt)
 	decide_at=game.after_tick(decide_at,dt)
 	# A confirmed swipe can go straight into the injection if waiting for
 	# its recovery would lose the dose as the final wave starts.
 	var urgent=game.remain<=game.FINAL_WINDOW+attack+2.*dt
-	if decide_at<=0. and (attack<=0. or urgent) and stunned<=0. and begin_injection():
+	if decide_at>0. or (attack>0. and not urgent) or stunned>0.: return false
+	# Don't stop to inject in the middle of a second viable attack.
+	if not urgent and hp>max_hp*.38 and followup_time>0. and is_instance_valid(foe) and not foe.infected and foe.respawn<=0. and aim and position.distance_squared_to(foe.position)<36.:
+		decide_at=.21
+		return false
+	if begin_injection():
 		simulate(dt,Vector3.ZERO,0.,false)
 		return true
 	return false
@@ -385,8 +410,8 @@ func rush():
 		run_time=0.
 		special=game.rules.cooldown
 	else:
-		run_time=6.
-		special=12.
+		run_time=STRAIN.ACCELERATION_TIME
+		special=STRAIN.COOLDOWN[STRAIN.WIND]
 	game.skill_stage.rush(game,self)
 
 func claw_damage(heavy:bool):
@@ -496,7 +521,7 @@ func tick(dt:float):
 		reload_time=maxf(0.,reload_time-dt)
 		if reload_time<=0.: ammo=game.Kit.GUNS[gun].stock
 	if not infected and id==0: game.survival+=dt
-	if id!=0 and not game.ultimate and not game.duel and not infected and not hero and squad.damage_scale>=2.5:
+	if id!=0 and not game.ultimate and not game.duel and not infected and not hero and game.attack_percent>=game.Valor.CEILING:
 		evolve()
 	if game.finale and infected and not ascended and (not alpha or (id!=0 and pounce.state==pounce.SET and time_alive>=.2)):
 		# A mother already committed to a roof should transform before
@@ -636,9 +661,6 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 		_can_tuck=(id==0 or aimed_jump) and not infected
 		# Integrate the first step at mid-tick velocity for a consistent apex.
 		var lift=jump_speed()
-		if id==0 and infected and game.strain.leap>0.:
-			lift=game.strain.LIFT
-			game.strain.leap=0.
 		velocity.y=lift-.5*GRAVITY*dt
 		if id==0: game.sfx.play("jump",.35)
 	elif not grounded:
@@ -918,7 +940,7 @@ func _bot(dt:float):
 				jump=true
 	# When a defender disappears over a parapet, use a runner's dash for
 	# the long approach to a known ladder. Mothers keep their guard for contact.
-	if infected and not alpha and not game.duel and game.series.mutant_ai>=1 and foe and not aim and special<=0. and antidote<=0.:
+	if infected and not alpha and not game.duel and game.series.mutant_ai>=1 and foe and not aim and special<=0.:
 		if _contact==foe.id and time_alive-_seen_time<.95 and time_alive>.31 and _seen_at.y-position.y>2.7:
 			if has_footing() and pursuit.index>0 and pursuit.timer<=0. and pursuit.kind=="ladder" and position.distance_squared_to(pursuit.entry)>30.25:
 				rush()
@@ -936,9 +958,9 @@ func _bot(dt:float):
 			if delta.y>1. and delta.y<2.45 and (delta*MASK_XZ).length()<2.5:
 				dir=face
 				jump=true
-			if antidote<=0. and not cresting and special<=0 and time_alive>1.5 and squad.can_rush(self,dist,delta.y):
+			if not cresting and special<=0 and time_alive>(1.5 if game.duel or game.series.mutant_ai==0 else .48) and squad.can_rush(self,dist,delta.y):
 				rush()
-			if antidote<=0. and cooldown<=0 and dist<CLAW_RANGE and (game.duel or foe.protection<CLAW_HIT) and game.clear(position+UP*1.25,foe.upper(1.04)):
+			if cooldown<=0 and dist<CLAW_RANGE and (game.duel or foe.protection<CLAW_HIT) and game.clear(position+UP*1.25,foe.upper(1.04)):
 				attack=CLAW_LENGTH
 				cooldown=.94 if game.duel else game.series.CLAW_RECOVERY[game.series.mutant_ai]-(.04 if alpha else 0.)
 				_claw_target=foe
@@ -971,7 +993,9 @@ func _bot(dt:float):
 				if dist>2.87 and (position.y<1.2 or _safe_rush(face,delta)):
 					dir=face*(.74 if dist<4.7 else 1.)
 				elif dist>=1.55: dir=Vector3.ZERO
-			if rifle and (game.duel or foe.protection<=0.) and snared<=0. and cooldown<=0 and game.sightline(upper(1.44),foe.upper(1.31)):
+			# A rifle needs to turn and identify the target even when its
+			# internal fire timer has elapsed. Never carry aim between lives.
+			if rifle and (game.duel or (squad.sighted(self,foe,face,dist) and foe.protection<=0.)) and snared<=0. and cooldown<=0 and game.sightline(upper(1.44),foe.upper(1.31)):
 				if not squad.try_finish(self,foe,dist): game.bot_shot(self,foe,dist)
 	elif not infected and not squad.regrouping and position.distance_to(station)<hold_radius and absf(position.y-station.y)<.14:
 		dir=Vector3.ZERO

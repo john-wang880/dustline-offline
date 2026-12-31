@@ -3,11 +3,10 @@ extends RefCounted
 const Trim=preload("res://front.gd")
 const Kit=preload("res://strain.gd")
 const ROWS=[
-	["冲刺追击","6 秒内高速移动，生命越低越快。","跳跃时可减轻中弹减速。"],
+	["快速追击","按 F 加速 3 秒，冷却 30 秒。","只加移速。中弹减速仍然有效。"],
 	["范围牵制","让 8 米内看得见的人类减速 6 秒。","每命中一人加 2 分。"],
 	["封锁射击","命中后封枪 6 秒，加 3 分。","击中英雄改为造成 1000 点伤害。"],
 	["潜入绕后","隐身 6 秒，贴近敌人仍会被发现。","挥爪或受伤会提前现身。"],
-	["高跳突入","在地面按 F 猛跃，越过较高的障碍。","空中调整方向，落地后留意火力。"],
 	["支援转移","瞄准队友传送，双方各回最多 300 生命。","到达后加速 3 秒，可穿过人群。"]
 ]
 var pending=0
@@ -26,7 +25,7 @@ func command(g,key:String):
 	elif key=="boost_strain":
 		bonus=not bonus
 	elif key.begins_with("strain_"):
-		pending=clampi(int(key.substr(7)),0,5)
+		pending=clampi(int(key.substr(7)),0,Kit.NAMES.size()-1)
 	elif key=="equip_strain" or key=="trial":
 		g.strain.select(pending)
 		g.strain.enhanced=bonus
@@ -36,13 +35,13 @@ func command(g,key:String):
 
 func shortcut(h,event):
 	var key=event.physical_keycode if event.physical_keycode else event.keycode
-	if key>=KEY_1 and key<=KEY_6:
+	if key>=KEY_1 and key<=KEY_5:
 		h.activate("strain_"+str(key-KEY_1))
 		return
 	match key:
-		KEY_LEFT,KEY_A: h.activate("strain_"+str((pending+5)%6))
-		KEY_RIGHT,KEY_D: h.activate("strain_"+str((pending+1)%6))
-		KEY_UP,KEY_DOWN,KEY_W,KEY_S: h.activate("strain_"+str((pending+3)%6))
+		KEY_LEFT,KEY_A: h.activate("strain_"+str((pending+4)%5))
+		KEY_RIGHT,KEY_D: h.activate("strain_"+str((pending+1)%5))
+		KEY_UP,KEY_DOWN,KEY_W,KEY_S: h.activate("strain_"+str([3,4,4,0,1][pending]))
 		KEY_V: h.activate("boost_strain")
 		KEY_T: h.activate("trial")
 		KEY_ENTER,KEY_KP_ENTER: h.activate("equip_strain")
@@ -89,10 +88,6 @@ static func seal(h,c:Vector2,r:float,i:int,color:Color):
 			var a=Vector2(16,-19)*u
 			h.draw_line(c-a,c+a,ink,5.2*u,true)
 			h.draw_line(c-a,c+a,color,2.65*u,true)
-		Kit.LEAP:
-			for j in [-12.,4.]:
-				h.poly([c+Vector2(-17,j+6)*u,c+Vector2(0,j-8)*u,c+Vector2(17,j+6)*u,c+Vector2(17,j+14)*u,c+Vector2(0,j)*u,c+Vector2(-17,j+14)*u],color)
-			h.draw_line(c+Vector2(-13,22)*u,c+Vector2(13,22)*u,color,thin*1.2)
 		Kit.GATE:
 			for j in [-1.,1.]:
 				for k in 33:
@@ -163,14 +158,15 @@ func draw(h,g):
 	var closing=h.button("close",x+973,y+24,116,43)
 	Trim.panel(h,x+973,y+24,116,43,Trim.HOT if closing else Trim.PANEL,Trim.DIM)
 	h.txt("Esc   返回",x+1031,y+45,16,Trim.LITE,.5)
-	for i in 6:
-		_tile(h,i,x+32+(i%3)*358,y+91+floori(i/3.)*201)
+	for i in Kit.NAMES.size():
+		var inset=0 if i<3 else 179
+		_tile(h,i,x+32+inset+(i%3)*358,y+91+floori(i/3.)*201)
 	var tone=Kit.COLOR[pending]
 	var cooldown=int(Kit.COOLDOWN[pending])
 	var hint="按 F 释放    冷却 %d 秒"%cooldown
 	h.txt(Kit.NAMES[pending],x+35,y+522,24,tone)
 	h.txt(hint,x+165,y+522,17,Trim.LITE)
-	h.txt("按 1 至 6 选择。试用会开始一场独立对局，不计入赛程。",x+35,y+558,16,Trim.COOL)
+	h.txt("按 1 至 5 选择。试用会开始一场独立对局，不计入赛程。",x+35,y+558,16,Trim.COOL)
 	h.line(x+34,y+587,x+1089,y+587,Trim.EDGE)
 	h.txt("基础生命  %d"%int(Kit.HP[pending]),x+35,y+619,16,Trim.LITE)
 	h.txt("+ 1000" if bonus else "+ 0",x+173,y+619,16,perk)

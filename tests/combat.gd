@@ -78,7 +78,7 @@ func run():
 	expect(z.hp==690. and g.slash_time<0,"blade cannot hit before the downswing")
 	g._local(.08)
 	expect(z.respawn==4. and g.knife_kills==1 and g.slash_time==g.clock,"blade finish triggers slash and four second respawn")
-	expect(g.player.hp==62. and g.attack_percent==120,"blade heals and adds twenty attack points")
+	expect(g.player.hp==62. and g.attack_percent==100,"blade heals without adding power")
 	z.tick(3.9)
 	expect(z.respawn>0,"no early respawn")
 	z.tick(.101)
@@ -116,7 +116,7 @@ func run():
 	z.hp=1.
 	g.mag[1]=16
 	g.shoot()
-	expect(g.mag[1]==20 and g.attack_percent==110 and g.knife_kills==0,"jade kill refunds ammo and credits firearm damage")
+	expect(g.mag[1]==20 and g.attack_percent==100 and g.knife_kills==0,"jade kill refunds ammo and credits firearm damage")
 	g.select_weapon(2)
 	target(z,2.4)
 	z.change(true,true)
@@ -178,12 +178,12 @@ func run():
 	g.weapon=2
 	g.ordnance.detonate(g,Vector3(0,.32,19.3))
 	expect(z.hp==690. and second.respawn>0.,"solid box occludes blast")
-	expect(g.knife_kills==knife_score and g.attack_percent==120,"delayed blast does not count as a knife kill")
+	expect(g.knife_kills==knife_score and g.attack_percent==100,"delayed blast does not count as a knife kill")
 	for i in 10:
 		z.change(true)
 		z.protection=0.
 		g.strike(g.player,z,z.max_hp,false,"knife")
-	expect(g.attack_percent==250,"attack growth capped at 250 percent")
+	expect(g.attack_percent==100,"a kill streak grants no attack increase")
 	g.ordnance.launch(g,true)
 	var fuse=g.ordnance.live[0].time
 	g.pause()

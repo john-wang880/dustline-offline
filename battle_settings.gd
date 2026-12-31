@@ -3,14 +3,14 @@ extends RefCounted
 # All settings except the arena apply in place. Map preview cannot tear
 # down a match. Only the explicit switch button starts another round.
 const Front=preload("res://front.gd")
-const LEVELS=["反应较慢，出爪间隔长","预判走位，抓住时机疾袭","反应快，疾袭更早，出爪间隔短"]
+const LEVELS=["反应较慢，出爪间隔长","预判走位，抓住时机加速","反应快，加速更早，出爪间隔短"]
 const Rules=preload("res://battle_rules.gd")
 var battle_page=false
 var post_index=0
 const MIN_SPEED=.10
 const MAX_SPEED=4.
-const SLIDERS=["sens","scope","vol","duration","cooldown","infection_bonus","starters"]
-const LABELS=["鼠标灵敏度","开镜灵敏度","音效音量","护盾持续","开启间隔","每次感染","开局变异体"]
+const SLIDERS=["sens","scope","vol","duration","cooldown","infection_bonus","starters","squad_size"]
+const LABELS=["鼠标灵敏度","开镜灵敏度","音效音量","护盾持续","开启间隔","每次感染","开局变异体","人类小队"]
 var preview=""
 var quick=false
 var drag=""
@@ -208,7 +208,7 @@ func _bar(h,g,i,x,y):
 		h.txt(sign,sx+17,y-2,23,Front.GOLD if lit else h.WHITE,.5)
 	var text="%d%%"%roundi(v*100.) if id=="vol" else "%.2f"%v
 	if id in Rules.KEYS: text="+%d%%"%v if id=="infection_bonus" else "%d 秒"%v
-	if id=="starters": text="%d 人"%v
+	if id in ["starters","squad_size"]: text="%d 人"%v
 	h.txt(text,x+567.,y-1,19,color,1.)
 
 func _toggle(h,key,x,y,label,value,enabled):
@@ -292,7 +292,7 @@ func draw(h,g):
 		_toggle(h,"aim",right,y+553,"准星颜色","青色" if g.reticle else "白色",g.reticle==1)
 		_toggle(h,"field_animation",right+290,y+553,"第一人称动作","精细持握" if g.field_animation else "经典持握",g.field_animation)
 	h.line(x,y+613,x+1060,y+613,h.SOFT)
-	var hint="护盾仅减伤 50%，不加速    ·    开启时开始冷却" if battle_page else "Tab  切换规则页    ·    点击左侧守点名称查看路线"
+	var hint="人类小队含你本人，1 人各自守点    ·    母体护盾只减伤 50%" if battle_page else "Tab  切换规则页    ·    点击左侧守点名称查看路线"
 	if map_change and live:
 		hint="确认换图将重新开始比赛，本场积分清零"
 		if (g.duel or g.practice) and preview=="fort": hint="日灼要塞没有练习路线，确认后开启变异战"
@@ -317,8 +317,7 @@ func _rule_panel(h,g,x,y):
 	h.txt("开局阵容与战斗规则",x,y+401,19)
 	var hover=h.button("rule_reset",x+427,y+382,140,36)
 	h.txt("恢复规则默认值",x+566,y+401,16,Front.GOLD if hover else Front.FROST,1.)
-	_bar(h,g,6,x,y+437)
-	for i in 3: _bar(h,g,i+3,x,y+478+i*41)
+	for i in 5: _bar(h,g,[6,7,3,4,5][i],x,y+432+i*35)
 	var n=rules.opening(g.series.size)
 	var when="下个完整回合" if g.state=="paused" or (g.ultimate and g.final_start.selected) else "第 15 秒"
 	h.txt("%s    ·    %d 名人类 对 %d 名变异体（含 1 名母体）"%[when,g.series.size-n,n],x,y+593,16,Front.GOLD)

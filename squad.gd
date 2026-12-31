@@ -10,15 +10,14 @@ var flank=Vector3.ZERO
 var next_step=0.
 var mark=-1
 var urgency=0.
-var damage_scale=1.
-var tag_time=-20.
-var contribution=0
-var pressure=0
 var sidestep=0.
 var hops=0
 var dodges=0
 var focus=0.
 var facing=-1
+var observed_form=-1
+var seen_at=-1.
+var ready_at=0.
 var crossing=false
 var route_age=0.
 var last_route=0.
@@ -55,8 +54,6 @@ func reset():
 	wing_step=Vector3.ZERO
 	spread_until=0.
 	reloads=0
-	tag_time=-20.
-	contribution=0
 	evade=Vector3.ZERO
 	flank=Vector3.ZERO
 	next_step=0.
@@ -65,6 +62,9 @@ func reset():
 	sidestep=0.
 	focus=0.
 	facing=-1
+	observed_form=-1
+	seen_at=-1.
+	ready_at=0.
 	crossing=false
 	route_age=0.
 	last_route=0.
@@ -270,7 +270,7 @@ func try_finish(f,target,dist):
 	var from=f.upper(1.41)
 	var dir=from.direction_to(target.upper(1.47 if focus>=.7 else 1.16))
 	if dir.dot(-f.basis.z)<.73: return false
-	var damage=g.Impact.blade(f.gun,from,dir,target,true,true).x*damage_scale
+	var damage=g.Impact.blade(f.gun,from,dir,target,true,true).x*g.attack_multiplier()
 	if damage<target.hp+target.shield: return false
 	intended=target
 	strike_dir=dir
@@ -306,11 +306,26 @@ func advance_thrust(f,dt):
 	if not g.clear(from,point): return
 	var profile=g.Impact.blade(f.gun,from,strike_dir,target,true,true)
 	struck=true
-	g.strike(f,target,profile.x*damage_scale,profile.y>0.,"mounted",Vector3.ZERO,f.gun)
+	g.strike(f,target,profile.x*g.attack_multiplier(),profile.y>0.,"mounted",Vector3.ZERO,f.gun)
 	g.sparks(point,Color("ffae48"))
 	if from.distance_squared_to(g.player.position)<100.:
 		var cue=g.steps.placement(g,f)
 		g.sfx.play("bash" if g.Kit.ALT.get(f.gun)=="butt" else "pierce",.51,cue.y,.89)
+
+# A group with a view down a street used to fire in perfect synchrony
+# at any new target, even behind them. Each defender must turn, settle
+# and reacquire after a sustained loss of sight. Keep short occlusions.
+func sighted(f,target,face:Vector3,dist:float)->bool:
+	var forward=-f.basis.z.dot(face)
+	if facing!=target.id or observed_form!=target._form or f.time_alive-seen_at>.19:
+		facing=target.id
+		observed_form=target._form
+		focus=0.
+		f.salvo=0
+		var reaction=.18+.016*float((f.id*7+target.id*3)%9)+minf(.15,dist*.006)
+		ready_at=f.time_alive+reaction+(.14 if forward<0. else 0.)
+	seen_at=f.time_alive
+	return f.time_alive>=ready_at and forward>(.88 if dist<3.2 else .974)
 
 func track(target):
 	if target.id!=facing:

@@ -1,6 +1,6 @@
 extends "res://tests/astral.gd"
 
-func award_case(amount,wait,expected):
+func award_case(amount,wait):
 	g.start()
 	g.phased=true
 	g.clock=20.
@@ -13,12 +13,12 @@ func award_case(amount,wait,expected):
 	g.strike(p,f,amount*.5,false,"B009")
 	g.clock+=wait
 	g.strike(a,f,8000.,false,a.gun)
-	check(g.attack_percent==expected and is_equal_approx(a.squad.damage_scale,1.1),"assist %d after %.2f seconds"%[amount,wait])
-	check(p.stats[0]==0 and g.feed.is_empty() and g.combo==0,"no extra kill or combo for assisting")
+	check(g.attack_percent==100 and a.stats[0]==1,"assist %d after %.2f seconds"%[amount,wait])
+	check(p.stats[0]==0 and g.combo==0 and g.feed.is_empty() and g.reports.size()==1 and g.reports[0].killer==a.title,"no extra kill or combo for assisting")
 	f.change(true)
 	f.protection=0.
 	g.strike(a,f,5000.,false,a.gun)
-	check(g.attack_percent==expected,"new life clears contribution")
+	check(g.attack_percent==100,"bot kills never change team attack")
 	g.go_menu()
 
 func run():
@@ -27,9 +27,9 @@ func run():
 	g.ultimate=false
 	await physics_frame
 	# Exactly 25% of the default runner's 3000 hit points.
-	award_case(750.,7.99,110)
-	award_case(748.,1.,100)
-	award_case(750.,8.01,100)
+	award_case(750.,7.99)
+	award_case(748.,1.)
+	award_case(750.,8.01)
 	g.start()
 	g.phased=true
 	g.clock=21.
@@ -37,17 +37,22 @@ func run():
 	var f=g.fighters[2]
 	f.change(true)
 	f.protection=0.
-	g.strike(p,f,g.Valor.STEP-1,false,"A033")
-	check(g.attack_percent==100 and p.squad.pressure==g.Valor.STEP-1,"partial notch")
+	g.strike(p,f,2249.,false,"A033")
 	g.strike(p,f,1.,false,"A033")
-	check(g.attack_percent==110 and p.squad.pressure==0,"one full notch")
+	check(g.attack_percent==100,"2250 damage no longer awards power")
 	g.strike(p,f,50000.,false,g.blade)
-	check(g.attack_percent==130 and p.squad.pressure==int(f.max_hp)-g.Valor.STEP,"no overkill credit or self assist")
-	g.attack_percent=240
+	check(g.attack_percent==100 and g.knife_kills==1,"knife grants points only")
 	f.change(true,true)
 	f.protection=0.
-	g.strike(p,f,g.Valor.STEP*2,false,"A033")
-	check(g.attack_percent==250 and g.can_evolve(),"full by damage without a last hit")
+	g.strike(p,f,4500.,false,"A033")
+	check(g.attack_percent==100 and not g.can_evolve(),"no hidden damage awards")
+	for idx in [1,3,4,5,6,7]:
+		var victim=g.fighters[idx]
+		victim.change(false)
+		victim.protection=0.
+		g.strike(f,victim,300.,false,"claws")
+		check(victim.infected and g.attack_percent==100+25*f.stats[1],"one conversion per step "+str(f.stats[1]))
+	check(g.attack_percent==250 and g.can_evolve(),"six infections fill the meter")
 	g.use_action()
 	p.hp=1500.
 	var start=p.hp
@@ -61,7 +66,7 @@ func run():
 	check(p.hp==start+g.Valor.DRAIN+g.Valor.HERO_FINISH and g.attack_percent==250,"execution restores health and gauge is capped")
 	g.go_menu()
 	g.ultimate=true
-	award_case(1000.,2.,100)
+	award_case(1000.,2.)
 	g.start()
 	p=g.player
 	f=g.fighters[1]
@@ -69,7 +74,7 @@ func run():
 	f.protection=0.
 	g.phased=true
 	g.strike(p,f,5500.,false,"A033")
-	check(g.attack_percent==100 and not g.can_evolve() and p.squad.pressure==0,"ultimate preserves the final-phase rule")
+	check(g.attack_percent==100 and not g.can_evolve(),"ultimate preserves the final-phase rule")
 	g.go_menu()
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

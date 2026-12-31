@@ -5,7 +5,7 @@ extends RefCounted
 # All references to fighters are IDs so a map change cannot retain actors.
 const UP=Vector3.UP
 const OPENING=7.
-const MIN_BOTS=5
+const SPACING=12.0
 const MIN_SEPARATION=1.62
 const SEARCH=[Vector3.RIGHT,Vector3.LEFT,Vector3.BACK,Vector3.FORWARD,
 	Vector3(.707,0,.707),Vector3(-.707,0,-.707),Vector3(-.707,0,.707),Vector3(.707,0,-.707)]
@@ -19,6 +19,7 @@ var roster=0
 var next_escort=0.
 var routes=0
 var regrouped=0
+var active_size=0
 
 func clear():
 	posts.clear()
@@ -31,9 +32,10 @@ func clear():
 	next_escort=0.
 	routes=0
 	regrouped=0
+	active_size=0
 
 func _available(f)->bool:
-	return not f.infected and not f.eliminated and f.respawn<=0.
+	return not f.infected and not f.eliminated and not f.hero and f.respawn<=0.
 
 func _standing(g,pos:Vector3)->Vector3:
 	var nav=g.get_world_3d().navigation_map
@@ -56,7 +58,7 @@ func _deck(g,pos):
 	return null
 
 # The rear row enters first. The entrance and the middle of the ramp
-# stay clear even if six defenders are looking at the same doorway.
+# stay clear even when several defenders cover the same doorway.
 func _deck_seats(g,platform,center:Vector3,cap:int,local:bool)->Array:
 	var best=[]
 	var w=platform.width*.5-.72
@@ -86,6 +88,7 @@ func _seats(g,middle:Vector3,cap:int,local:bool)->Array:
 	var platform=_deck(g,middle)
 	if platform: return _deck_seats(g,platform,middle,cap,local)
 	var seats=[] if local else [middle]
+	if seats.size()>=cap: return seats
 	# Sample the floor, body clearance and sight to the centre. Keep
 	# more space in courtyards than inside a fortified room.
 	for radius in [2.04,3.66,4.82]:
@@ -129,12 +132,9 @@ func _rank(f,bots:Array)->float:
 		score+=maxf(0.,1.-d/19.)*3.3
 	return score
 
-func _find(g,bots:Array,count:int,built:Array,prefer):
-	# Retain occupied ground, including a post whose captain was infected.
-	# A role change should move only the defenders required for a full team.
-	if prefer.is_finite():
-		var escort=_camp(g,prefer,count,true)
-		if not escort.is_empty(): return escort
+func _find(g,bots:Array,count:int,built:Array):
+	# Retain occupied ground when possible. Limit each post independently
+	# rather than merging all survivors after a single infection.
 	var ranked=[]
 	for old in posts:
 		var keep=0
@@ -151,13 +151,30 @@ func _find(g,bots:Array,count:int,built:Array,prefer):
 	var starts=g.frontier.START if g.frontier else g.Astral.START if g.city else g.Depot.START if g.depot else g.START
 	for pos in starts: ranked.append([-6.,pos])
 	ranked.sort_custom(func(a,b): return a[0]>b[0])
+	# Compare against every earlier camp, including the player's current
+	# lane. Prefer a different raised deck or a separate street. If there
+	# is no full-width gap, use the widest valid perimeter still available.
+	var alternative={}
+	var widest=2.1
 	for candidate in ranked:
 		var center=_standing(g,candidate[1])
 		if not center.is_finite(): continue
-		if not built.is_empty() and center.distance_squared_to(built[0].center)<85.: continue
+		var gap=INF
+		if _available(g.player) and not g.player.concealed:
+			gap=center.distance_to(g.player.position)
+		var platform=_deck(g,center)
+		for other in built:
+			gap=minf(gap,center.distance_to(other.center))
+			if platform and other.deck and platform==_deck(g,other.center):
+				gap=0.
+				break
+		if gap<=widest: continue
 		var b=_camp(g,center,count,false)
-		if not b.is_empty(): return b
-	return {}
+		if b.is_empty(): continue
+		if gap>=SPACING: return b
+		widest=gap
+		alternative=b
+	return alternative
 
 func _fill(g,b,bots:Array,amount:int,next:Dictionary):
 	var costs=[]
@@ -190,19 +207,28 @@ func _fill(g,b,bots:Array,amount:int,next:Dictionary):
 func _assemble(g,bots:Array,local:Vector3):
 	var groups=[]
 	var next={}
-	var n=bots.size()
-	# Local player never fills one of the five AI slots. A 5+4 split
-	# therefore becomes one group, even when a player is standing nearby.
-	if n>0:
-		var count=n if n<MIN_BOTS*2 else floori(n*.5)
-		if n>=MIN_BOTS*2 and local.is_finite() and _deck(g,local): count=MIN_BOTS
-		var left=bots.duplicate()
-		while left.size()>0:
-			var b=_find(g,left,count,groups,local if groups.is_empty() else Vector3.INF)
-			if b.is_empty(): return false
-			groups.append(b)
-			_fill(g,b,left,count,next)
-			count=left.size()
+	var limit=g.rules.squad_size
+	var left=bots.duplicate()
+	# A stationary player counts as one slot. A cap of one means there
+	# is no escort. Keep the last odd defender on a separate firing line.
+	if limit>1 and local.is_finite() and not left.is_empty():
+		var escorts=mini(limit-1,left.size())
+		var escort=_camp(g,local,escorts,true)
+		if not escort.is_empty():
+			groups.append(escort)
+			_fill(g,escort,left,escorts,next)
+	while not left.is_empty():
+		var count=mini(limit,left.size())
+		if count>=3 and left.size()==count+1: count-=1
+		var b=_find(g,left,count,groups)
+		# A small rooftop may have room for just one guard. Never solve
+		# a navigation failure by assigning a fifth gun to a nearby group.
+		while b.is_empty() and count>1:
+			count-=1
+			b=_find(g,left,count,groups)
+		if b.is_empty(): return false
+		groups.append(b)
+		_fill(g,b,left,count,next)
 	for f in g.fighters:
 		if not f.id: continue
 		if not next.has(f.id):
@@ -217,6 +243,7 @@ func _assemble(g,bots:Array,local:Vector3):
 		if g.phased: regrouped+=1
 	assignments=next
 	posts=groups
+	active_size=limit
 	return true
 
 func step(g,dt:float):
@@ -238,13 +265,13 @@ func step(g,dt:float):
 		mask|=1<<f.id
 		if not f.squad.formation: lost=true
 	var local=Vector3.INF
-	if _available(player) and not player.concealed and stopped>=1.28:
+	if g.rules.squad_size>1 and _available(player) and not player.concealed and stopped>=1.28:
 		local=_standing(g,player.position)
 	var move_camp=false
-	if opened and mask==roster and not lost:
+	if opened and mask==roster and not lost and active_size==g.rules.squad_size:
 		if not local.is_finite() or g.clock<next_escort or not bots: return
 		for b in posts:
-			if b.center.distance_squared_to(local)<22. and g.clear(b.center+UP,local+UP): return
+			if b.escort and b.center.distance_squared_to(local)<22. and g.clear(b.center+UP,local+UP): return
 		if _on_entry(g,local): return
 		# Do not send a whole squad after every two steps.
 		move_camp=true

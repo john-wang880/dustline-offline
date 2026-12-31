@@ -19,6 +19,7 @@ func reset(kind):
 	stage.clear()
 	g.strain.select(kind)
 	p.change(true)
+	p.special=0.
 	p.protection=0.
 	p.position=g.DUEL_POS[0]
 	p.velocity=Vector3.ZERO
@@ -60,14 +61,14 @@ func ward():
 	advance(DT)
 	check(stage.tracks.is_empty(),"defeat clears attached lights")
 
-func leap():
-	reset(g.strain.LEAP)
+func acceleration():
+	reset(g.strain.WIND)
 	for i in 12: p.simulate(DT,Vector3.ZERO,0.,false)
-	g.strain.activate(g)
+	g.power()
 	advance(.08)
-	check(track("whirl")!=null and not track("block") and not track("ward"),"fifth slot shows a leap trail, never a shield")
+	check(track("whirl")!=null and not track("block") and not track("ward"),"speed trail, never a shield")
 	advance(1.)
-	check(not track("whirl"),"jump effect expires")
+	check(not track("whirl"),"initial speed trail expires")
 
 func utility():
 	reset(g.strain.HOWL)
@@ -146,7 +147,7 @@ func run():
 	g.countdown=0.
 	g.clock=25.
 	ward()
-	leap()
+	acceleration()
 	utility()
 	await beam()
 	g.go_menu()

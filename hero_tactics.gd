@@ -106,7 +106,7 @@ func _sweep(f):
 		if not g.clear(from,center): continue
 		# A cone fixed on wind-up allows a sidestep. No retargeting or
 		# invisible hits through a stair, parapet or crate.
-		var force=g.Valor.hero_damage(f.squad.damage_scale,true,true)
+		var force=g.Valor.hero_damage(g.attack_multiplier(),true,true)
 		g.strike(f,victim,profile.damage*1.44 if g.duel else force,false,"hero_cut")
 		hit=true
 		connects+=1

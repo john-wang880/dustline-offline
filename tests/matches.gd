@@ -143,6 +143,32 @@ var jumps=0
 var previous_human=[]
 var previous_dead=[]
 var reached=0
+var field_samples=0
+var in_large_pack=0
+var escort_samples=0
+var escort_total=0
+var assigned_max=0
+var min_after_draw=0
+var maximum_recoveries=0
+
+func observe_defense():
+	# Count actual visible defenders, not only reserved slots. A corridor
+	# crossing can temporarily bring several small units within six metres.
+	for post in g.fireteam.posts:
+		assigned_max=maxi(assigned_max,post.members.size()+int(post.escort))
+	for f in g.fighters:
+		if f.infected or f.respawn>0. or f.eliminated or f.hero: continue
+		var nearby=0
+		for mate in g.fighters:
+			if mate==f or mate.infected or mate.respawn>0. or mate.eliminated or mate.hero: continue
+			if absf(f.position.y-mate.position.y)>1.72 or f.position.distance_squared_to(mate.position)>36.: continue
+			if g.clear(f.upper(),mate.upper()): nearby+=1
+		if f.id:
+			field_samples+=1
+			if nearby>=4: in_large_pack+=1
+		else:
+			escort_samples+=1
+			escort_total+=nearby
 
 func invalid(detail:String):
 	if first_fault.is_empty():
@@ -186,9 +212,35 @@ func inspect_tick(step:int,chosen:Array):
 		previous_human[f.id]=not f.infected
 		previous_dead[f.id]=f.respawn>0.
 	if people!=g.humans: invalid("HUD team count")
+	if g.phased:
+		var attacks=0
+		var bots_used=0
+		for f in g.fighters:
+			attacks+=f.stats[1]
+			if f.id:
+				bots_used+=f.conversions
+				if f.conversions>f.stats[1]: invalid("bot returned without a personal infection "+str(f.id))
+		if g.attack_percent!=mini(250,100+attacks*g.rules.infection_bonus): invalid("meter must only track infections")
+		if bots_used>attacks: invalid("AI used more doses than successful infections")
+		if g.team_cures!=bots_used+p.conversions: invalid("HUD cure tally")
+		if g.mutants!=chosen.size()+attacks-g.team_cures-g.out_count:
+			invalid("mutant roster does not balance")
+		# The number may shrink only by a deliberate player cure or a
+		# permanent melee elimination, never a waiting gun respawn.
+		var accounted=g.mutants+g.out_count+p.conversions
+		if accounted<chosen.size(): invalid("lost an opening mutant without a player cure or melee kill")
+		min_after_draw=mini(min_after_draw,accounted)
+		maximum_recoveries=maxi(maximum_recoveries,bots_used)
 
 func play_round():
 	last_focus=-1
+	field_samples=0
+	in_large_pack=0
+	escort_samples=0
+	escort_total=0
+	assigned_max=0
+	min_after_draw=g.series.size
+	maximum_recoveries=0
 	guided=0
 	hero_at=0
 	remedies=0
@@ -221,6 +273,7 @@ func play_round():
 		var count=g.mag[0]+g.reserve[0]
 		g._physics_process(DT)
 		inspect_tick(step,chosen)
+		if step>=959 and step<8100 and step%90==59: observe_defense()
 		if not first_fault.is_empty(): break
 		if g.mag[0]+g.reserve[0]>count: stocked+=1
 		if p.infected and survived==0.: survived=g.clock
@@ -241,7 +294,8 @@ func play_round():
 		"survived":int(survived),"at135":at_final,"humans":g.humans,"kills":total,"mine":p.stats[0],
 		"infected":p.stats[1],"damage":p.stats[2],"hero":hero_at,"injects":remedies,"gains":stocked,
 		"aimed":aimed/15.,"walk":int(walked),"shots":firings,"power":g.attack_percent,"jumps":jumps,
-		"returns":recoveries,"mutations":forms,"revivals":revivals,"slowSamples":slow_ticks}))
+		"field":field_samples,"packed":in_large_pack,"escort":escort_total,"player_samples":escort_samples,
+		"max_group":assigned_max,"bot_cures":maximum_recoveries,"minimum_accounted":min_after_draw,"cuts":g.out_count,"returns":recoveries,"mutations":forms,"revivals":revivals,"slowSamples":slow_ticks}))
 
 func run():
 	g.set_process(false)

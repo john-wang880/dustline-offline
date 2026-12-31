@@ -66,8 +66,6 @@ var spin=0.
 var ember_shots=0
 var attack_flash=-10.
 var attack_added=0
-var assist=false
-var attack_infection=false
 var attack_percent=100
 var knife_kills=0
 var slash_time=-10.
@@ -87,6 +85,7 @@ var block_ready:bool:
 	get: return block_left>0
 var blocked_at=-20.
 var cures_this_round=0
+var team_cures=0
 var out_count=0
 var watching=-1
 var end_at=-20.
@@ -369,7 +368,7 @@ func apply_options():
 	options.set_value("audio","effects",volume)
 	options.set_value("audio","calls",sfx.calls_enabled)
 	series.save_rules(options)
-	options.set_value("game","strain",strain.choice)
+	options.set_value("game","strain",strain.SAVE_ID[strain.choice])
 	options.set_value("mutation","extra_life",strain.enhanced)
 	options.set_value("game","ultimate",ultimate)
 	options.set_value("game","lethal_claws",lethal_claws)
@@ -658,6 +657,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	block_left=PERSONAL_CHARGES if block_enabled and not training and not sparring else 0
 	blocked_at=-20.
 	cures_this_round=0
+	team_cures=0
 	intercept.active=aerial and duel and high_routes and ultimate
 	outpost.begin(self,holding,retry)
 	circuit.begin(self)
@@ -673,8 +673,6 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	last_kill=-10.
 	attack_flash=-10.
 	attack_added=0
-	assist=false
-	attack_infection=false
 	state="active"
 	panel=""
 	serum=0.
@@ -1152,7 +1150,7 @@ func power():
 		if strain.activate(self) or player.special>0.: return
 		player.rush()
 		sfx.play("dash")
-		if not intercept.active: tell("母体护盾   减伤 50%" if player.alpha else "疾袭   移速提升",1.25)
+		if not intercept.active: tell("母体护盾   减伤 50%" if player.alpha else "加速   持续 3 秒    冷却 30 秒",1.25)
 	else:
 		if player.special>0.: return
 		player.special=22
@@ -1391,7 +1389,9 @@ func _physics_process(dt):
 	humans=0
 	out_count=0
 	var committed_return=false
+	team_cures=0
 	for f in fighters:
+		team_cures+=f.conversions
 		if f.injection>0.: committed_return=true
 		if f.eliminated: out_count+=1
 		elif not f.infected: humans+=1
@@ -1870,7 +1870,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	a.stats[2]+=dealt
 	b.hp=maxf(0.,Impact.snapped_damage(b.hp-amount))
 	b.hurt=1.
-	Valor.award(self,a,b,dealt,knife_credit,(heavy and is_blade) or source=="hero_cut",source=="hero_knife")
+	Valor.hero_contact(self,a,b,dealt,(heavy and is_blade) or source=="hero_cut",source=="hero_knife")
 	if b==player:
 		if duel and rush_drill: last_claw=clock
 		sfx.play("hurt")
@@ -1947,12 +1947,14 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			return
 		_report(a,b,"spore" if source=="spore" else "claws","感染")
 		b.change(true)
+		# Commit the AI decision against the health at contact, before the infection heal.
+		if source!="claws": a.earn_antidote()
+		a.confirm_infection()
 		if not a.alpha: a.hp=a.max_hp
 		a.stats[1]+=1
 		Valor.infection(self)
 		if a==player:
 			reward("感染",source if source=="spore" else "claws")
-		if source!="claws": a.earn_antidote()
 
 # Snapshot both teams at impact. Victims can change sides immediately,
 # and a new weapon or respawn should never rewrite an earlier event.

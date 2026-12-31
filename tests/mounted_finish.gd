@@ -31,7 +31,7 @@ func finish_with(id):
 	advance(1)
 	check(primary.hp==0. and primary.eliminated==hit_with_knife,"contact and elimination "+tag)
 	check(g.feed[0].id==id and (g.feed[0].action=="斩杀")==hit_with_knife,"correct icon and kill type "+tag)
-	check(g.attack_percent==(120 if hit_with_knife else 110),"attack gain "+tag)
+	check(g.attack_percent==100,"no attack gain "+tag)
 	check(g.player.merit()-score==(40 if hit_with_knife else 10),"base points and finish bonus "+tag)
 	check(g.knife_kills==cuts+int(hit_with_knife),"exactly one credit "+tag)
 	if hit_with_knife:
@@ -48,7 +48,7 @@ func finish_with(id):
 	primary.hp=1.
 	g.shoot()
 	check(primary.hp==0. and not primary.eliminated and g.knife_kills==cuts+int(hit_with_knife),"normal bullet kill "+tag)
-	check(g.slash_time==last and g.attack_percent==110,"ordinary bullet credit "+tag)
+	check(g.slash_time==last and g.attack_percent==100,"ordinary bullet credit "+tag)
 	primary.tick(5.)
 	check(primary.hp>0. and primary.respawn==0.,"revival after gunfire "+tag)
 

@@ -32,8 +32,16 @@ static func shot(g,a,b,dist:float):
 	var direction=start.direction_to(target)
 	var lateral=absf(b.velocity.dot(direction.cross(Vector3.UP)))
 	a.squad.track(b)
-	var pressure=0. if g.duel else (.043+.024*g.series.arsenal)*clampf(1.36-dist*.025,.38,1.)
-	var success=randf()<minf(.93,chance(id,dist,lateral)+.103*a.squad.focus+pressure)
+	var rate=chance(id,dist,lateral)+.103*a.squad.focus
+	if not g.duel:
+		# Fire through the actual weapon's sights. Running, jumping and
+		# sustained automatic fire make distant crossfire less reliable.
+		rate-=minf(.122,Vector2(a.velocity.x,a.velocity.z).length()*.026)
+		rate-=minf(.173,a.salvo*(.016 if kind=="机枪" else .031))
+		rate-=clampf((dist-9.)*.008,0.,.156) if kind!="狙击" else .07
+		if not a.has_footing(): rate-=.16
+		if not b.has_footing(): rate-=.115
+	var success=randf()<clampf(rate,.055,.90)
 	var hits=1
 	var head=false
 	var pellet=spec.pellets>1
@@ -47,7 +55,7 @@ static func shot(g,a,b,dist:float):
 		var mult=1.
 		var base=Kit.ENTRIES[id].impact.get("base",[])
 		if head: mult=float(base[1])/base[0] if base.size() and base[0]>0 else 2.
-		var amount=spec.damage*(hits-1.+mult)*a.squad.damage_scale
+		var amount=spec.damage*(hits-1.+mult)*g.attack_multiplier()
 		g.strike(a,b,amount,head,id)
 	else:
 		target+=Vector3(randf_range(-.9,.9),randf_range(-.73,.93),randf_range(-.5,.5))
@@ -59,10 +67,11 @@ static func shot(g,a,b,dist:float):
 	a.salvo+=1
 	var length=18 if kind=="机枪" else 10 if kind=="冲锋" else 8
 	if dist<7.25: length+=5
+	elif not g.duel and dist>12.: length=maxi(4,length-3)
 	a.cooldown=spec.period
 	if spec.period<.22 and a.salvo>=length:
 		a.salvo=0
-		a.cooldown+=randf_range(.093,.202)
+		a.cooldown+=randf_range(.093,.202) if g.duel or dist<6. else randf_range(.19,.33)
 	if a.ammo<=0:
 		a.salvo=0
 		a.reload_time=spec.reload

@@ -99,13 +99,13 @@ func run() -> void:
 	g._local(.30)
 	check(g.fighters.size()==12 and not g.duel,"uses full mutation match")
 	check(near.respawn==4. and rear.hp==690. and side.hp==690.,"thrust stops at the first body")
-	check(g.knife_kills==1 and g.blade_streak==1 and g.attack_percent==120,"one stab one award")
+	check(g.knife_kills==1 and g.blade_streak==1 and g.attack_percent==100,"one stab one award")
 	g.clock+=.92
 	g.blade="axe"
 	g.swipe(true)
 	g._local(.20)
 	check(rear.respawn==4. and side.respawn==4.,"wide cut defeats both remaining opponents")
-	check(g.knife_kills==3 and g.blade_streak==3 and g.attack_percent==160,"all three blade kills counted")
+	check(g.knife_kills==3 and g.blade_streak==3 and g.attack_percent==100,"all three blade kills counted")
 	check(g.edge.result==g.Blade.FINISH and g.edge.contact==g.clock,"one seal time for a double finish")
 	for f in opponents:
 		f.tick(4.)

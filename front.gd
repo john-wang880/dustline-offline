@@ -205,6 +205,9 @@ static func clock(h,g,cx):
 			if f.respawn<=0.: h.rect(sx-2,sy,4,7,GOLD if f==g.player else tone)
 			else: h.draw_rect(Rect2(sx-2,sy,4,7),Color(tone,.49),false,1.)
 			order+=1
+	if g.team_cures>0 and g.ultimate:
+		panel(h,cx-201,57,123,26,Color("10364ae6"),DIM,Color(FROST,.28),5.)
+		h.txt("解药回人   %02d"%g.team_cures,cx-139,69,14,FROST,.5)
 	if g.out_count>0:
 		panel(h,cx+78,57,123,26,Color("331f24e6"),DIM,Color(EMBER,.28),5.)
 		h.txt("刀杀出局   %02d"%g.out_count,cx+139,69,14,GOLD,.5)

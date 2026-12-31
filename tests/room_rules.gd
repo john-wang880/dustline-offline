@@ -2,13 +2,19 @@ extends "res://tests/settings_round.gd"
 
 func panel():
 	var r=g.rules
-	check(r.cooldown==30 and r.duration==3 and r.infection_bonus==25 and r.teamwork==0,"fresh room defaults")
+	check(r.cooldown==30 and r.duration==3 and r.infection_bonus==25 and r.teamwork==0 and r.squad_size==2,"fresh room defaults")
 	press(KEY_F2)
 	press(KEY_TAB)
 	check(g.panel=="settings" and g.tuning.battle_page,"F2 and Tab open rules")
 	g.hud.activate("hunter_困难")
 	g.hud.activate("cooperate_就近配合")
 	check(r.teamwork==1 and g.series.mutant_ai==2,"separate skill and teamwork")
+	drag_speed("squad_size",190,0)
+	check(r.squad_size==1,"single patrol")
+	drag_speed("squad_size",182,830)
+	check(r.squad_size==4,"team ceiling")
+	g.hud.activate("squad_size-")
+	check(r.squad_size==3 and g.options.get_value("mutation","squad_size")==3,"save room team limit")
 	drag_speed("duration",120,800)
 	drag_speed("cooldown",350,-50)
 	drag_speed("infection_bonus",156,453)
@@ -20,18 +26,18 @@ func panel():
 	for key in ["duration+","duration+","cooldown-","infection_bonus+"]: g.hud.activate(key)
 	var reloaded=g.rules.get_script().new()
 	reloaded.read(g.options)
-	check(reloaded.duration==3 and reloaded.cooldown==89 and reloaded.infection_bonus==1 and reloaded.teamwork==1,"serialized room matches steppers")
+	check(reloaded.duration==3 and reloaded.cooldown==89 and reloaded.infection_bonus==1 and reloaded.teamwork==1 and reloaded.squad_size==3,"serialized room matches steppers")
 	var malformed=ConfigFile.new()
-	for k in ["duration","teamwork","cooldown","infection_bonus"]: malformed.set_value("mutation",k,"bad")
+	for k in ["duration","teamwork","cooldown","infection_bonus","squad_size"]: malformed.set_value("mutation",k,"bad")
 	reloaded.read(malformed)
-	check(reloaded.duration==3 and reloaded.cooldown==30 and reloaded.infection_bonus==25 and reloaded.teamwork==0,"reject malformed room preferences")
+	check(reloaded.duration==3 and reloaded.cooldown==30 and reloaded.infection_bonus==25 and reloaded.teamwork==0 and reloaded.squad_size==2,"reject malformed room preferences")
 	malformed.set_value("mutation","duration",999)
 	reloaded.read(malformed)
 	check(reloaded.duration==5,"an edited profile cannot extend duration past five seconds")
 	g.hud.activate("rule_reset")
 	g.hud.activate("hunter_标准")
 	press(KEY_ESCAPE)
-	check(g.panel=="" and r.cooldown==30 and r.duration==3 and r.infection_bonus==25 and r.teamwork==0,"reset and dismiss")
+	check(g.panel=="" and r.cooldown==30 and r.duration==3 and r.infection_bonus==25 and r.teamwork==0 and r.squad_size==2,"reset and dismiss")
 
 func guards():
 	var p=g.player
@@ -122,8 +128,8 @@ func bonus(mode):
 	g.strike(m,target,20.,false,"claws")
 	check(g.attack_percent==100 and not target.infected and target.hp==80.,"nonlethal scratch gives no bonus")
 	g.strike(m,target,120.,false,"claws")
-	check(target.infected and g.attack_percent==125 and g.attack_added==25 and g.attack_infection and g.attack_multiplier()==1.25,"confirmed infection grants 25 points")
-	check(m.hp==71. and m.antidote==0. and target.squad.damage_scale==1. and buddy.squad.damage_scale==1.25,"only survivors have the bonus")
+	check(target.infected and g.attack_percent==125 and g.attack_added==25 and g.attack_multiplier()==1.25,"confirmed infection grants 25 points")
+	check(m.hp==71. and m.antidote==0. and target.infected and not buddy.infected and g.attack_multiplier()==1.25,"only survivors have the bonus")
 	g.strike(m,target,2000.,false,"claws")
 	check(g.attack_percent==125,"second contact cannot duplicate infection")
 	g.rules.infection_bonus=0
@@ -137,7 +143,7 @@ func bonus(mode):
 		victim.protection=0.
 		g.strike(m,victim,500.,false,"claws")
 		var amount=mini(250,125+37*(i-4))
-		check(g.attack_percent==amount and is_equal_approx(buddy.squad.damage_scale,amount*.01),"additive custom grant "+str(amount))
+		check(g.attack_percent==amount and is_equal_approx(g.attack_multiplier(),amount*.01),"additive custom grant "+str(amount))
 	check(g.can_evolve()!=mode,"full meter grants normal-mode hero only")
 	g.rules.reset(g)
 	g.go_menu()
@@ -157,15 +163,25 @@ func returns():
 	floor_actor(p,Vector3(1.,.01,5.),false)
 	floor_actor(runner,Vector3(1.,.01,2.),true)
 	floor_actor(ally,Vector3(1.,.01,1.),false)
+	g.lethal_claws=false
 	g.strike(runner,ally,1.,false,"claws")
+	runner.cooldown=2.
+	for i in 55: runner.tick(DT)
+	check(ally.hp==99. and runner.infected and runner.antidote>0. and not runner.secured_infection and runner.injection==0.,"a scratch earns a dose without deleting a runner")
+	g.strike(runner,ally,120.,false,"claws")
+	check(ally.infected and runner.secured_infection,"infecting someone permits autonomous use")
+	# A wounded runner uses the earned dose even if it still sees a rival.
+	g.strike(p,runner,2200.,false,"bot_round")
 	for i in 55:
 		runner.tick(DT)
 		if runner.injection>0.: break
-	check(runner.injection>0. and runner.antidote==0. and g.block_left==5,"AI initiates its own dose after a nonlethal scratch")
+	check(runner.injection>0. and runner.antidote==0. and g.block_left==5,"AI initiates its own dose after converting a defender")
 	g.strike(p,runner,1e5,false,"C002")
 	check(not runner.eliminated and runner.respawn>0. and runner.injection>0.,"AI injection survives execution")
 	for i in 120: runner.tick(DT)
 	check(not runner.infected and runner.returning and runner.conversions==1 and runner.respawn==0.,"AI returns human on schedule")
+	ally.change(false)
+	ally.protection=0.
 	p.change(true)
 	p.earn_antidote()
 	g.use_action()
