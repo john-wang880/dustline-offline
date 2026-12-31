@@ -138,7 +138,7 @@ func simultaneous_hits():
 			advance(21)
 			check(g.knife_kills==0,"cyclone is not a drawn blade contact")
 			if guard:
-				check(primary.hp==868. and rear.hp==1868. and primary.guard_time>0. and rear.guard_time>0.,"cyclone obeys mother guard")
+				check(primary.hp==340. and rear.hp==1340. and primary.guard_time>0. and rear.guard_time>0.,"cyclone obeys mother guard")
 			else:
 				check(primary.hp==0. and rear.hp==680. and g.attack_percent==110,"cyclone starts at one power level")
 				check(g.skills.level("C035")==1 and g.feed[0].action=="烈风","cyclone retains scythe credit")
