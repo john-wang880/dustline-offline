@@ -118,8 +118,8 @@ var run_time := 0.0
 # The practice course has its own short, fixed guard window.
 const RUSH_GUARD := 1.4
 var ward_length := 3.
-const WARD_RATIO := .10
-const RUSH_FACTOR := .68
+const WARD_RATIO := .50
+const RUSH_FACTOR := WARD_RATIO
 const MOTHER := 7000.
 const CARRIER := 11000.
 const MATRIARCH := 40000.
@@ -381,7 +381,6 @@ func rush():
 		guard_time=ward_length
 		run_time=ward_length
 		special=game.rules.cooldown
-		if game.ultimate and ascended: shield=180.
 	else:
 		run_time=6.
 		special=12.

@@ -30,13 +30,13 @@ func run():
 	a.rush()
 	var hp=a.hp
 	g.strike(p,a,100.,false,"carbine")
-	check(is_equal_approx(hp-a.hp,68.) and a.guard_time>1.,"rifle mitigated")
+	check(is_equal_approx(hp-a.hp,50.) and a.guard_time>1.,"rifle mitigated")
 	g.heavy=true
 	g.strike(p,a,100.,false,"mounted")
-	check(is_equal_approx(hp-a.hp,136.) and a.guard_time>1. and g.knife_kills==0,"mounted blade does not break rush")
+	check(is_equal_approx(hp-a.hp,100.) and a.guard_time>1. and g.knife_kills==0,"mounted blade does not break rush")
 	g.heavy=false
 	g.strike(p,a,100.,false,"knife")
-	check(is_equal_approx(hp-a.hp,204.) and a.run_time>0.,"light slash does not break rush")
+	check(is_equal_approx(hp-a.hp,150.) and a.run_time>0.,"light slash does not break rush")
 	a.hp=hp
 	g.shoot_time=0.
 	g.yaw=PI

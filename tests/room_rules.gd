@@ -78,13 +78,13 @@ func ward_cycle():
 	var gunner=g.fighters[1]
 	var hp=p.hp
 	g.strike(gunner,p,200.,false,"bot_round")
-	check(p.shield==160. and p.hp==hp,"ultimate absorption is scoped to the active skill")
+	check(p.shield==0. and p.hp==hp-100.,"ultimate ward only halves an incoming hit")
 	for step in 179: p.tick(DT)
-	check(p.shield==160. and p.guard_time>0.,"active for 179 ticks")
+	check(p.shield==0. and p.guard_time>0.,"active for 179 ticks")
 	p.tick(DT)
-	check(p.shield==0. and p.guard_time==0. and p.special==27.,"both protections drop together on tick 180")
+	check(p.shield==0. and p.guard_time==0. and p.special==27.,"guard expires on tick 180")
 	g.strike(gunner,p,200.,false,"bot_round")
-	check(p.hp==hp-200.,"full damage resumes on the expiry frame")
+	check(p.hp==hp-300.,"full damage resumes on the expiry frame")
 	g.strike(gunner,p,100000.,false,"bot_round")
 	var dead_time=p.respawn
 	check(dead_time>0. and not p.eliminated,"round permits a bullet respawn")
@@ -95,7 +95,7 @@ func ward_cycle():
 	check(p.guard_time==0.,"cannot refresh at tick 1799")
 	p.tick(DT)
 	p.rush()
-	check(p.guard_time==3. and p.shield==180. and p.special==30.,"exactly 1800 ticks between casts")
+	check(p.guard_time==3. and p.shield==0. and p.special==30.,"exactly 1800 ticks between casts")
 	g.strike(gunner,p,1000000.,false,"bot_round")
 	check(p.respawn>0. and p.shield==0. and p.guard_time==0. and p.special==30.,"lethal hit removes the ward without refund")
 	p.change(false)

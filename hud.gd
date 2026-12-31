@@ -793,7 +793,7 @@ func _game():
 	Combat.personal(self,g,h)
 	if p.guard_time>0. and p.respawn<=0.:
 		cut(25,h-148,201,27,PLATE,6)
-		txt("疾袭护盾   %.1f s"%p.guard_time,43,h-135,15,CYAN)
+		txt("减伤 50%%   %.1f s"%p.guard_time,43,h-135,15,CYAN)
 		rect(34,h-122,181*p.guard_time/(p.RUSH_GUARD if g.duel else p.ward_length),3,CYAN)
 	if p.anchored and p.respawn<=0.:
 		var armor="金甲 · 减速减弱" if p.fracture<=0. else "金甲   %.1f s"%p.fracture

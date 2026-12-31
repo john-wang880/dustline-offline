@@ -44,7 +44,7 @@ func health():
 	p.hp=8100.
 	g.power()
 	g.strike(mid,p,1000.,false,g.primary)
-	check(p.hp==8000. and p.guard_time==3. and p.special==30. and p.run_time>0.,"ward and dash")
+	check(p.hp==7600. and p.guard_time==3. and p.special==30. and p.run_time>0.,"ward and dash")
 	g.use_action()
 	check(p.alpha and g.cure_time==0. and g.serum==0.,"mother cannot use serum")
 	p.change(true)

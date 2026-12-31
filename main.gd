@@ -1149,7 +1149,7 @@ func power():
 		if strain.activate(self) or player.special>0.: return
 		player.rush()
 		sfx.play("dash")
-		if not intercept.active: tell("母体护盾   加速并抵抗伤害" if player.alpha else "疾袭   移速提升",1.25)
+		if not intercept.active: tell("母体护盾   加速并减伤 50%" if player.alpha else "疾袭   移速提升",1.25)
 	else:
 		if player.special>0.: return
 		player.special=22
@@ -1844,7 +1844,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			if clean: cuts_stopped+=1
 			drill_hint=("无伤命中" if clean else "命中前已受伤   提前出刀")+"    起手 %.2f 米"%launch_gap
 			drill_until=clock+1.4
-		amount*=Fighter.RUSH_FACTOR if duel else Fighter.WARD_RATIO
+		amount*=Fighter.WARD_RATIO
 	if b==player and player.infected:
 		if player.veiled>0.: strain.after_damage(self)
 	amount=Impact.snapped_damage(amount)
