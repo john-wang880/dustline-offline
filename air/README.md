@@ -1,8 +1,16 @@
 # 赤砂防线 · ActionScript 3 / Stage3D
 
-[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.5)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
+[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.6)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
 
 本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。六张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
+
+## 0.9.6 近战与跟肩观战
+
+- 被击倒后自动跟随队友。空格或左键选下一位，右键选上一位，`V` 在跟肩和主视角间切换。贴墙或有队友挡住时镜头会收回。底栏显示当前观战对象的血量、武器、弹匣和动作。复活、解药恢复或新回合会回到本人。
+- 第三人称能看清拿的哪把枪。换弹时用刺刀、枪托或其余两种近战副动作，动作结束再接着装弹。普通步枪会先切短刀。命中火花、扣血和声音同一次触发。单独挥空只出现挥动轨迹。
+- 观战对象和近处枪手使用各自武器的声音。远处交火会按左右和距离衰减。队友走过木箱、金属板或梯子时按地面材质播放脚步声。隐身、蹲走时不触发普通跑动脚步。换弹中断期间不会响起装匣和拉栓声。
+- 经典变异攻击力达到 250% 时，受威胁的人类人机可以成为英雄。人机优先让一人出战，枪手继续掩护。你仍可自己按 `E` 变身。终极变异仍在最后 45 秒开放人类英雄。
+- 困难档变异体面对举剑的英雄会尝试侧移，再接近出爪。它要先看到对手，遇到悬崖、墙面或受击减速会放弃横移。母体盾牌只减伤，不提高移动速度。
 
 ## 0.9.5 战报与追击
 
@@ -72,6 +80,7 @@ WASD 移动镜头，空格上升，Ctrl 下降，滚轮调速，R 回身后，V 
 
 ```sh
 mkdir -p build/data build/sim
+python3 tools/actors_check.py assets/actors.bin
 python3 tools/package_data.py build/data
 python3 tools/arms.py build/data
 python3 tools/fixtures.py build/data build/sim
@@ -94,17 +103,25 @@ python3 tools/package_win.py out/Windows --check out/Dustline.zip
 
 tools/strike.py 在构建时调整 16 件上举挥砍类武器的手腕和手肘位置。每个关键帧分别解算两段手臂，整只手与刀柄一起移动，不改变命中、伤害或下一击的时间。tests/strike_checks.py 按打包后的镜头视角检查刀刃投影、握柄比例和运动轨迹。
 
+### 第三人称姿态
+
+通过校验的 `assets/actors.bin` 可直接参与打包。重新采样需要 Python 3.11、NumPy、zstandard、meshoptimizer 0.2.30a0 和 Godot 4.7 命令行工具。首次执行前在仓库根目录运行 `godot --headless --import`，再进入 air 目录执行 `python3 tools/actors.py`。本地运行游戏不需要这些工具。
+
+ACTA 文件内有 5 个身体、941 个姿态采样和 262 个装备表面。240 件常规装备各有右手模型，22 件含左手附件。每个守卫姿态保留两侧手腕矩阵、换弹位移和枪口亮度。举枪、枪托、拔刀、突刺、挥砍和双持动作从手腕位置插值，腿部相位独立。装备按需上传，远景使用简化表面。
+
 ## 验证
 
 测试使用随游戏生成的碰撞和装备数据。保留 trace 输出，检查最后一行的 errors 字段。测试程序会在结束时请求退出。
 
 ```sh
-for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PayloadChecks SparChecks LogChecks CrossfireChecks SenseChecks BodyChecks MatchChecks
+for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PayloadChecks SparChecks LogChecks CrossfireChecks SenseChecks BodyChecks GearChecks WristChecks HeroChecks SpectatorChecks SoundChecks MatchChecks
 do
   mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAYERGLOBAL" -source-path+=src -source-path+=build/sim -default-frame-rate=60 -use-network=false -static-link-runtime-shared-libraries -compiler.omit-trace-statements=false -output "build/$test.swf" "tests/$test.as"
   RUST_LOG=error,avm_trace=info ruffle --no-gui -v 0 "build/$test.swf"
 done
 ```
+
+SoundChecks 对照 181 件主副武器的声音和观战、飞行、遮挡、脚步、换弹的声源处理。GearChecks 逐件验证换弹中的近战副动作、拔刀、射程、遮挡和目标变身。WristChecks 检查手腕插值、武器姿态和轨迹清理。HeroChecks 覆盖人机英雄选择、玩家变身与近战接敌。SpectatorChecks 检查视角、切人、遮挡和复活。StageReplay 的 `-Pclip=mountside -Pprimary=A033` 使用单发余弹和低血量固定目标，`-Pclip=rack -Pframes=240` 按装备编号逐帧查看，`-Pclip=watch` 模拟本人出局后跟随人机。
 
 LogChecks 逐条核对感染、注射、出局、攻击力与跨回合翻页。CrossfireChecks 检查射线、弹丸顺序、跟枪延迟和遮挡。SenseChecks 检查视野、位置记忆与掩体路线。BodyChecks 按不同帧率检查步幅、转向与动作切换。StageReplay 可使用 `-Pclip=score`、`-Pclip=crossfire` 和 `-Pclip=footwork`，后两项支持 `-Pclean=1`。这些是脚本控制的镜头。对局模拟可加 `--metrics` 查看近身率和减速等信息。
 

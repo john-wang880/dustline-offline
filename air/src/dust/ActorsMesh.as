@@ -11,15 +11,17 @@ package dust {
         private var indices:Vector.<IndexBuffer3D> = new Vector.<IndexBuffer3D>();
         private var surface:VertexBuffer3D;
         private var samples:Vector.<VertexBuffer3D> = new Vector.<VertexBuffer3D>();
-        public var start:Vector.<int> = new Vector.<int>(11, true);
-        public var length:Vector.<int> = new Vector.<int>(11, true);
+        public var start:Vector.<int> = new Vector.<int>(20, true);
+        public var length:Vector.<int> = new Vector.<int>(20, true);
         public var height:Vector.<Number> = new Vector.<Number>();
+        public var mounts:Vector.<Number>;
         private var triangles:Vector.<int> = new Vector.<int>();
         private var variants:int;
         private var n:int;
 
-        public function ActorsMesh(c:Context3D, bytes:ByteArray) {
+        public function ActorsMesh(c:Context3D, bytes:ByteArray, gunner:Boolean) {
             context = c;
+            if (gunner) mounts = new Vector.<Number>();
             n = bytes.readUnsignedInt();
             var i:int, j:int;
             var sizes:Vector.<int> = new Vector.<int>(3,true);
@@ -55,6 +57,9 @@ package dust {
                 for (j = 0; j < size; ++j) {
                     height.push(bytes.readFloat());
                     samples.push(upload(bytes));
+                    if (gunner) {
+                        for (var k:int=0;k<28;k++) mounts.push(bytes.readFloat());
+                    }
                 }
             }
         }

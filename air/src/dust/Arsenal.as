@@ -665,11 +665,7 @@ package dust {
                 } else audio.play("buck",.827,.07);
                 return;
             }
-            var soundKey:String=s.effect=="stone" ? "elastic" : s.effect=="snow" ? "pump" :
-                s.effect=="arrow" ? "string" : high ? "sniper" : item.family=="霰弹" ? "buck" :
-                item.family=="机枪" ? "belt" : slot==1 ? "pistol" : item.family=="冲锋" ? "smg" :
-                item.family=="弩箭" ? "string" : item.form=="ak" ? "carbine" : "rifle";
-            if (item.desc && item.desc.indexOf("消声")>=0) soundKey="suppressed";
+            var soundKey:String=BattleSound.report(item,slot==1);
             if (hands==3) {
                 audio.play(soundKey,.51,-.31,0);
                 audio.play(soundKey,.51,.31,0);

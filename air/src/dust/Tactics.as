@@ -113,7 +113,7 @@ package dust {
         private function equip(u:Fighter,blade:Boolean,gun:Object):void {
             if (u.melee==blade || u.equipping>0 || u.locked || u.attack>0 && u.method!="shot") return;
             u.melee=blade;u.attack=u.wind=0;u.method="";
-            u.equipping=blade?.37:Math.max(.16,Number(gun.t[0]));
+            u.equipLength=u.equipping=blade?.37:Math.max(.16,Number(gun.t[0]));
             if (blade) m.spatial(u,"unsheathe",.22,.10);
         }
 
@@ -164,6 +164,7 @@ package dust {
                 u.check=Math.min(u.check,.09);
             }
             if (!target) {
+                u.pilot.duel.reset();
                 if (able) equip(u,false,gun);
                 var home:Motor=able ? (u.postId!=-1 ? u.post : null) : u.senses.trail(m,u);
                 u.pilot.finisher=0;u.pilot.backpedal=false;
@@ -207,7 +208,10 @@ package dust {
             var bracing:Boolean=able && !cutting && (canMount ||
                 u.attack>0 && Arsenal.hasBladeOrStock(u.method));
             u.pilot.finisher=bracing ? gun.reach-.34 : cutting ? 2.51 : 0;
-            u.pilot.backpedal=!bracing && (cutting || u.reload>0 || d<7 && (shield || target.skill>0));
+            // Back away from a charging claw, not from a motionless
+            // victim. Keep the commitment until the contact test.
+            u.pilot.backpedal=!bracing && (cutting ? !u.locked && (closing>1 || d<.86) :
+                u.reload>0 || d<7 && (shield || target.skill>0));
             if (u.locked && u.infected) speed*=.83;
             var armed:Boolean=target==m.me ? m.arms.isGun : !target.melee && target.reload<=0;
             var facing:Number=Math.sin(target.yaw)*(e.x-b.x)+Math.cos(target.yaw)*(e.z-b.z);
@@ -217,12 +221,23 @@ package dust {
             u.pilot.threatened=u.infected && !target.hero && (u.slow>0 || faced || firing);
             u.pilot.inLane=u.infected && !target.hero && !u.locked && !u.guarded &&
                 u.recoverClaw<=0 && facing>.958*d && (firing || faced && facing>.991*d);
+            if (u.infected && level==2 && target.hero && !u.locked && !u.guarded &&
+                    u.slow<=0 && u.recoverClaw<=0 && d<6) {
+                var raised:Boolean=target==m.me ? m.arms.cutting : target.attack>0;
+                u.pilot.duel.observe(m.clock,u.id,target,d,facing/Math.max(.01,d),raised);
+            } else u.pilot.duel.reset();
             u.pilot.step(dt,e,speed,m.team);
             if (able && !u.locked) u.aim.follow(u,target,dt,d,u.pilot.visible);
             else u.yaw=u.pilot.yaw;
             if (u.locked) {
                 u.yaw=u.attackYaw;
+                var previous:Number=u.delayed;
                 u.delayed-=dt;
+                if (!u.infected && previous>.103 && u.delayed<=.103) {
+                    var rushSound:String=u.method=="butt"?"bash":u.method=="saber"?"jump_arc":
+                        u.method=="bayonet"?"lunge":u.method=="fang"?"swing":"steel_swish";
+                    m.spatial(u,rushSound,.42,.048);
+                }
                 if (u.delayed<.000001) resolve(u);
                 return;
             }
@@ -258,6 +273,14 @@ package dust {
             if (d<RUSH_MIN[level] || d>RUSH_MAX[level] || Math.abs(u.body.y-t.body.y)>2 ||
                 u.lifeAge<(level==0?1.5:.48)) return false;
             if (!u.alpha && (u.slow>0 || u.recoverClaw>0)) return false;
+            // Save the three-second sprint for a close lane. A visible
+            // reloading or retreating gunner merits an earlier sprint.
+            if (!u.alpha && level==2 && d>9.35 && !t.hero) {
+                var busy:Boolean=t==m.me?m.arms.action=="reload":t.reload>0;
+                var movingAway:Number=((t.body.x-u.body.x)*t.body.vx+
+                    (t.body.z-u.body.z)*t.body.vz)/Math.max(.1,d);
+                if (!busy && movingAway<2.8) return false;
+            }
             if (level==2) return true;
             if (level==0) return m.rand()<dt*.53;
             return t.reload>0 || (u.body.grounded && m.rand()<dt*2.7);
@@ -279,7 +302,8 @@ package dust {
             var drift:Number=u.infected && level>0 ? lead*.61 : 0;
             u.yaw=u.attackYaw=Math.atan2(b.x-e.x-e.vx*lead+b.vx*drift,b.z-e.z-e.vz*lead+b.vz*drift);
             u.locked=f;u.lockedLife=f.incarnation;
-            m.spatial(u,u.infected ? "claw" : mounted ? (gun.alt=="butt"?"bash":"lunge") : "hew",.34,.06);
+            m.spatial(u,u.infected ? "claw" : mounted ? (gun.alt=="butt"?"strap":"flick") : "steel_mass",
+                u.infected?.34:.23,.054);
         }
         private function resolve(u:Fighter):void {
             var f:Fighter=u.locked;
@@ -291,11 +315,15 @@ package dust {
             var gun:Object=m.bank.items[u.botCode];
             var reach:Number=u.infected ? (u.heavy?2.10:1.82) : u.hero ? 3.29 : u.melee ? 2.96 : gun.alt=="bayonet" ? gun.reach : gun.reach+.12;
             if (Match.distance(b,e)>reach || Math.cos(angle-u.attackYaw)<.55 || !m.canSee(b,e)) return;
-            if (u.infected) m.scratch(u,f,u.heavy);
-            else {
+            if (u.infected) {
+                if (m.scratch(u,f,u.heavy) && f!=m.me) m.spatial(f,"bite",.38,.07);
+            } else {
                 var power:Number=u.hero ? 3030 : u.melee ? 920 : gun.impact.heavy[0];
                 var label:String=u.hero ? "英雄剑" : u.melee ? "战术短刀" : gun.action;
-                m.damage(u,f,power,true,false,label);
+                if (m.damage(u,f,power,true,false,label)) {
+                    var cue:String=u.hero || u.melee ? "hew_bite" : u.method=="butt"?"bash":"pierce";
+                    m.spatial(f,cue+(f.active?"":"_finish"),.58,.055);
+                }
             }
         }
         private function shoot(u:Fighter,target:Fighter,item:Object,d:Number):void {

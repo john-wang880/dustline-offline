@@ -32,7 +32,7 @@ package dust {
                 }
             }
             for each (var u:Fighter in m.units) {
-                if (u==m.watched || !u.active || !u.alpha || u.pulse.charge<=0) continue;
+                if (u==m.watched && !m.spectator.external || !u.active || !u.alpha || u.pulse.charge<=0) continue;
                 var b:Motor=u.body;
                 if (!l.screen(b.x,b.chestY+.23,b.z) || !m.canSee(m.watched.body,b)) continue;
                 var k:Number=u.pulse.progress;
@@ -43,7 +43,7 @@ package dust {
         }
         private function beamTrace(m:Match,l:Lens,b:Object,age:Number):void {
             var px:Number,py:Number,x:Number,y:Number;
-            if (b.caster==m.watched.id) {
+            if (b.caster==m.watched.id && !m.spectator.external) {
                 if (!l.screen(b.x,b.y,b.z)) return;
                 px=lane(1,b.side);py=456;x=l.x;y=l.y;
             } else {

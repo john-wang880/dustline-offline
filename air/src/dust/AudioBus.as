@@ -6,7 +6,7 @@ package dust {
 
     /** Close foley and the announcer have independent voice budgets. */
     public final class AudioBus {
-        private var instances:Object={},last:Object={},cfg:Settings;
+        private var instances:Object={},last:Object={},loudness:Object={},cfg:Settings;
         private var announcer:SoundChannel;
         public var timer:Number=0,record:Boolean=false;
         public var frame:int=0,quiet:Boolean=false;
@@ -14,7 +14,7 @@ package dust {
         private var resultAt:Number=0,resultName:String="",voiceEnd:Number=0;
         public function AudioBus(options:Settings) {cfg=options;}
         public function clear():void {
-            SoundMixer.stopAll();last={};clearVoice();
+            SoundMixer.stopAll();last={};loudness={};clearVoice();
         }
         public function clearVoice():void {
             if (announcer) announcer.stop();
@@ -64,10 +64,15 @@ package dust {
             }
             return sound;
         }
-        public function play(key:String,gain:Number=1,pan:Number=0,interval:Number=0,offset:Number=0):SoundChannel {
+        public function play(key:String,gain:Number=1,pan:Number=0,interval:Number=0,offset:Number=0,
+                             group:String=""):SoundChannel {
             if (!key || gain<=.005 || quiet || cfg.vol==0) return null;
-            if (interval>0 && last[key]!=null && timer-last[key]<interval) return null;
-            last[key]=timer;
+            var gate:String=group || key;
+            // A far shot earlier on this tick must not mute a close shot.
+            // Protected channels (local weapon, announcer) stay separate.
+            if (interval>0 && last[gate]!=null && timer-last[gate]<interval &&
+                (!group || gain<=1.68*loudness[gate])) return null;
+            last[gate]=timer;loudness[gate]=gain;
             var sound:Sound=sample(key);
             if (!sound) return null;
             if (record) {

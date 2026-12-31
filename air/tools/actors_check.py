@@ -53,7 +53,7 @@ def foot_travel(frames,foot):
 def model(stream,kind):
     n,near,medium,far,clips,variants = [number(stream) for _ in range(6)]
     check(0<n<65536 and near>medium>far,"Invalid actor LODs")
-    check(variants == (3,3,9,9,0)[kind],"Missing equipment variant")
+    check(variants == (3,3,0,0,0)[kind],"Missing equipment variant")
     body = indices(stream,near,n)
     indices(stream,medium,n)
     indices(stream,far,n)
@@ -79,10 +79,13 @@ def model(stream,kind):
         total += count
         frames = np.empty((count,n,3),np.float32)
         heights = []
-        for pos in frames:
+        sockets = np.empty((count,28),'<f4')
+        for j,pos in enumerate(frames):
             heights.append(struct.unpack("<f",stream.read(4))[0])
             packed = vector(stream,n*8,"u1").reshape(n,8)
             pos[:] = (packed[:,:3]+packed[:,4:7]/256.)*(8./255.)-4.
+            if gunner:
+                sockets[j] = vector(stream,28,"<f4")
         check(np.all(np.isfinite(heights)),"Invalid root marker")
         check(np.abs(frames).max()<3.8,"Escaped actor-space volume")
         floor = np.min(frames[:,body,1],axis=1)
@@ -112,37 +115,88 @@ def model(stream,kind):
             check(abs(tip[0])<.19 and 1.1<tip[1]<1.72 and tip[2]<-1.15,
                   f"{role}: claw failed to cross centre at contact {tip}")
             contacts.append(float(-tip[2]))
-        if gunner and i==10:
-            contact = frames[round(.38*(count-1)),gear[8]]
-            tip = contact[contact[:,2].argmin()]
-            check(abs(tip[0])<.2 and 1.15<tip[1]<1.66 and tip[2]<-1.,
-                  f"{role}: machete misses centre {tip}")
-            contacts.append(float(-tip[2]))
-        if gunner and i in (0,5,6,9,10):
-            for gun in gear[:8]:
-                # Two cones plus the five small rays are the final 84
-                # vertices of each real weapon, attached to its muzzle.
-                light = frames[:,gun[-84:]]
-                extent = np.ptp(light,axis=1)
-                if i==5:
-                    check(np.min(extent[0])>.13 and np.max(extent[-1])<.001,
-                          "Missing or stuck muzzle flash")
-                    delta = light[0].mean(0)-frames[0,gun[:-84]].mean(0)
-                    check(delta[2]<-.25,"Flash is behind the receiver")
-                else:
-                    check(np.max(extent)<.001,"Flash visible during idle or melee")
+        if gunner:
+            hands = sockets[:,:24].reshape(-1,2,3,4)
+            check(np.isfinite(sockets).all(),"Non-finite mount matrix")
+            check(np.max(np.abs(np.linalg.det(hands[:,:,:,:3])-1))<.005,
+                  "Carried weapon is mirrored or scaled")
+            check(np.max(np.linalg.norm(np.diff(hands[:,:,:,3],axis=0),axis=2),initial=0.)<.75,
+                  "Discontinuous wrist placement")
+            if i==5:
+                check(sockets[0,27]>.95 and sockets[-1,27]<.001,"Missing muzzle flash keys")
+            else:
+                check(not np.any(sockets[:,27]>.001),"Flash visible during idle or melee")
+            if i==6:
+                check(sockets[:,25].min()<-.195 and abs(sockets[-1,25])<.001,"Magazine never clears grip")
+            elif np.abs(sockets[:,24:27]).max()>.001:
+                raise ValueError("Magazine moved outside reload")
+            if i in (9,10,11,12):
+                frame = round({9:.608,10:.38,11:.49,12:.458}[i]*(count-1))
+                point = {9:(-.32,.07,0.),10:(.54,0.,0.)}.get(i,(.67,.07,0.))
+                contact = hands[:,0] @ np.r_[point,1.]
+                tip = contact[frame]
+                reach = {9:.77,10:1.,11:1.35,12:1.22}[i]
+                check(abs(tip[0])<.16 and 1.14<tip[1]<1.56 and tip[2]<-reach,
+                      f"{role}: mount {i} misses centre {tip}")
+                if i in (9,11):
+                    check(contact[:,2].max()-tip[2]>.54,"Insufficient load to contact travel")
+                contacts.append(float(-tip[2]))
     required = {0,1,2,3,4,5,7,8}
     if infected or gunner:
-        required.add(6)
-    if infected or kind==3:
-        required.add(9)
+        required.update((6,9))
     if gunner:
-        required.add(10)
+        required.update((10,11,12,13,14))
     check(found==required,f"{role}: unexpected clips {found}")
     print(f"{role}: {total} poses, {n} vertices, measured strides "
           f"{distances[0]:.3f}/{distances[1]:.3f} m, centre reach "
           + ("/".join(f"{z:.3f}" for z in contacts)+" m" if contacts else "sword"))
     return total
+
+
+def rack(stream):
+    check(stream.read(4)==b"RACK","Missing carried weapons")
+    slots = number(stream)
+    keys=set()
+    lit=verts=near=far=0
+    for _ in range(slots):
+        code=stream.read(4).decode("ascii")
+        side,n,nh,nl=[number(stream) for _ in range(4)]
+        key=code,side
+        check(key not in keys and side in (0,1) and code[0] in "ABCD",f"Invalid slot {key}")
+        keys.add(key)
+        check(0<n<65536 and 0<nl<=nh,f"{key}: counts {n} {nl} {nh}")
+        tip,heel,edge=vector(stream,9,"<f4").reshape(3,3)
+        data=vector(stream,n*24,"u1").reshape(n,24)
+        xyz=data[:,:12].copy().view("<f4")
+        check(np.isfinite(xyz).all() and np.abs(xyz).max()<4.,"Invalid weapon coordinates")
+        normals=data[:,12:15]/127.5-1.
+        check(np.abs(np.linalg.norm(normals,axis=1)-1.).max()<.025,f"Invalid surface normal {key}")
+        flags=data[:,20:23]
+        check(not np.any((flags!=0)&(flags!=255)) and np.max(flags.sum(axis=1))<=255,
+              f"Contradictory part weights for {key}")
+        flash=flags[:,2]>0
+        shell=xyz[~flash]
+        check(np.all(np.isfinite([tip,heel,edge])) and
+              abs(shell[:,0].min()-heel[0])<.0161 and abs(shell[:,0].max()-edge[0])<.0161,
+              f"Wrong contact socket for {key}")
+        for pivot in (heel,edge):
+            check(np.linalg.norm(shell-pivot,axis=1).min()<.22,f"Unattached strike point for {key}")
+        if np.any(flash):
+            lit+=1
+            check(code[0] in "AB" and flash.sum()==84,"Flash on non-firearm")
+            points=xyz[flash]-tip
+            check(np.abs(points[:,1:].mean(axis=0)).max()<.015 and
+                  points[:,0].max()>.18 and np.abs(points).max()<.33,f"Misplaced flash {key}")
+        used=np.union1d(indices(stream,nh,n),indices(stream,nl,n))
+        check(len(used)==n,f"Unreferenced vertices in {key}")
+        verts+=n
+        near+=nh
+        far+=nl
+    expected={(f"{prefix}{i:03}",0) for prefix,count in zip("ABCD",(142,39,40,19))
+              for i in range(1,count+1)}
+    check({k for k in keys if k[1]==0}==expected and slots==262,"Incomplete right or left hand library")
+    check(155<lit<200 and far<near*.55,"Missing detail levels")
+    print(f"Carried equipment {slots} surfaces, {verts} vertices, {near//3}/{far//3} triangles, {lit} muzzle sockets")
 
 
 def claws(stream):
@@ -170,8 +224,9 @@ def claws(stream):
 
 def verify(file):
     with file.open("rb") as stream:
-        check(stream.read(4)==b"ACT9" and number(stream)==5,"Unexpected actor file")
+        check(stream.read(4)==b"ACTA" and number(stream)==5,"Unexpected actor file")
         samples = sum(model(stream,i) for i in range(5))
+        rack(stream)
         claws(stream)
         check(not stream.read(1),"Trailing actor data")
     print(f"PASS: {samples} sampled poses, {file.stat().st_size} bytes")

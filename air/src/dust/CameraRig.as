@@ -66,6 +66,7 @@ package dust {
         }
         public function view():Lens {
             if (m.console.flying) return m.console.project(world);
+            if (m.spectator.valid) return m.spectator.view(world);
             var a:Arsenal=m.arms,p:Motor=m.watched.body;
             var self:Boolean=m.watched==m.me;
             var amount:Number=self && m.cfg.effects ? 1 : 0;

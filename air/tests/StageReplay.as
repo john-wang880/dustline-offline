@@ -27,9 +27,9 @@ package {
             cfg.count=16;cfg.side=clip=="outbreak" || clip=="pulse"?1:0;
             cfg.mode=clip=="outbreak" || clip=="pulse" || clip=="evade"?0:1;
             if (clip=="spar" || clip=="strafe") cfg.mode=3;
-            if (clip=="score" || clip=="crossfire" || clip=="footwork" || clip=="chase") cfg.mode=0;
+            if (clip=="score" || clip=="crossfire" || clip=="footwork" || clip=="chase" || clip=="watch") cfg.mode=0;
             if (options.hunter!=null) cfg.hunter=int(options.hunter);
-            cfg.starters=clip=="score" || clip=="chase"?int(options.starters||8):clip=="outbreak"?6:1;
+            cfg.starters=clip=="watch"?6:clip=="score" || clip=="chase"?int(options.starters||8):clip=="outbreak"?6:1;
             cfg.bags[0]=["A033","B006","C003","D009"];
             if (options.primary) cfg.bags[0][0]=String(options.primary);
             else if (clip=="dual") cfg.bags[0][0]="A086";
@@ -63,17 +63,24 @@ package {
             if (clip=="footwork" || clip=="crossfire") {
                 cfg.count=clip=="footwork" ? 2 : 3;cfg.side=0;cfg.starters=1;
             }
+            if (clip=="mountside" || clip=="rack") {cfg.count=4;cfg.side=0;cfg.starters=2;}
             m=new Match(level,cfg,bank,bus,ctl,options.seed?uint(options.seed):97211);
             for each (var id:String in cfg.kit) hands.warm(id);
             // First clip runs a live round without touching any actor. Other
             // clips use fixed marks and no other AI, with regular starting HP.
-            m.autoTest=clip!="outbreak" && clip!="score" && clip!="chase";
+            m.autoTest=clip!="outbreak" && clip!="score" && clip!="chase" && clip!="watch";
             var warm:int=clip=="outbreak"?777:(clip=="cast" || clip=="scythe")?1525:904;
-            if (clip=="chase") warm=int(options.warm || 925);
+            if (clip=="chase" || clip=="watch") warm=int(options.warm || 925);
             if (clip=="score") warm=options.warm ? int(options.warm) : 3600;
             if (m.practice) {warm=156;rival=m.units[1];}
             for (var k:int=0;k<warm && !m.over;k++) m.step(dt);
-            if (clip=="crossfire") crossfire();
+            if (clip=="watch") {
+                // Simulate the local elimination only. The watched players
+                // are still making ordinary decisions in a live match.
+                m.me.form(true);m.me.hp=0;m.me.active=false;m.me.out=true;
+                if (options.guard=="1") m.me.infected=m.me.body.infected=false;
+            } else if (clip=="mountside" || clip=="rack") mountside();
+            else if (clip=="crossfire") crossfire();
             else if (clip=="footwork") footwork();
             else if (m.autoTest && !m.practice) {
                 var a:Array=level.gallery.length?level.gallery[0]:level.start[0];
@@ -102,6 +109,22 @@ package {
             addEventListener(Event.ENTER_FRAME,update);
         }
         private var rifleman:Fighter,marks:Tactics;
+        private var rack:Array=[];
+        private function rackTest(items:Array):void {
+            if (!rack.length) {
+                for (var k:String in bank.items) if ("ABCD".indexOf(k.charAt(0))>=0 && k.length==4)
+                    rack.push(k);
+                rack.sort();
+                if (rack.length!=240) throw new Error("Expected 240 weapon entries");
+            }
+            for each (var item:Object in items) if (item.id==rifleman.id) {
+                item.code=rack[num%rack.length];
+                item.blade=item.code.charAt(0)=="C";
+                item.attack=item.reload=item.draw=0;
+                item.method="";
+                trace("RENDER_WEAPON",num,rack.length,item.code);
+            }
+        }
         private function footwork():void {
             var spot:Array=level.gallery.length ? level.gallery[0] : level.start[0];
             var x:Number=spot[0],z:Number=spot[2],y:Number=spot[1]+.018;
@@ -136,13 +159,46 @@ package {
             m.console.yaw=.66;m.console.pitch=-.08;
             trace("FIRING POSITION",x,y,z,rifleman.name,rival.name);
         }
+        // The guard must choose a real finishing move, including its
+        // reaction, wind-up, attack test, magazine and recovery. The target
+        // is marked at low health. A dead reserve prevents the win screen.
+        private function mountside():void {
+            var a:Array=level.gallery.length?level.gallery[0]:level.start[0];
+            var x:Number=a[0],z:Number=a[2]+2.32,y:Number=a[1]+.018;
+            var space:Number=options.range?Number(options.range):1.28;
+            rifleman=m.units[int(options.holder||1)];
+            rival=m.units[rifleman.id==1?2:1];
+            var waiting:Fighter=m.units[3];
+            waiting.form(true,true);waiting.active=false;waiting.respawn=20;
+            rifleman.form(false);rifleman.protect=0;
+            rifleman.botCode=String(options.primary||"A033");
+            rifleman.body.reset(x,y,z+space*.5);rifleman.yaw=0;
+            rifleman.postId=-1;
+            rifleman.ammo=options.full=="1"?bank.items[rifleman.botCode].stats.stock:1;
+            rifleman.reload=options.full=="1"?0:2;
+            rival.form(true);rival.hp=options.hp?int(options.hp):110;
+            rival.body.reset(x,y,z-space*.5);rival.yaw=Math.PI;
+            marks=new Tactics(m);
+            m.console.execute(m,"fly on");
+            var radius:Number=options.span?Number(options.span):2.75;
+            var bearing:Number=options.bearing?Number(options.bearing):1.52;
+            m.console.x=x+Math.sin(bearing)*radius;m.console.y=y+1.16;
+            m.console.z=z+Math.cos(bearing)*radius;
+            m.console.yaw=bearing;m.console.pitch=-.055;
+            if (clip=="rack") {
+                rival.active=false;rival.respawn=30;
+                rifleman.reload=0;
+            }
+        }
         private function button(k:int,down:Boolean):void {
             if (down && !ctl.held[k]) ctl.taps[k]=true;
             if (!down && ctl.held[k]) ctl.released[k]=true;
             ctl.held[k]=down;
         }
         private function operate(t:int):void {
-            if (clip=="score") {
+            if (clip=="watch") {
+                button(1,t==82);button(2,t==162);button(86,t==206 || t==255);
+            } else if (clip=="score") {
                 button(9,true);button(39,t==16 || t==32);
                 button(38,t==48 || t==64);button(35,t==80);
             } else if (clip=="outbreak") {
@@ -230,14 +286,16 @@ package {
             for (var i:int=0;i<step;i++) {
                 bus.frame=elapsed;
                 operate(elapsed);m.step(dt);
-                if (clip=="crossfire" && rifleman.active && !m.over) marks.step(rifleman,dt);
+                if ((clip=="crossfire" || clip=="mountside") && rifleman.active && !m.over) marks.step(rifleman,dt);
                 if (clip=="footwork" && !m.over) marks.step(rival,dt);
                 ctl.endFrame();elapsed++;
             }
             var cam:Lens=m.cam.view();
             c.clear(.38,.49,.56);
             level.draw(cam.vp,cam.eye,m.clock,cfg.highDetail);
-            actors.draw(cam.vp,m.clock,m.drawItems(),cfg.highDetail,cfg.effects);
+            var items:Array=m.drawItems();
+            if (clip=="rack") rackTest(items);
+            actors.draw(cam.vp,m.clock,items,cfg.highDetail,cfg.effects);
             if (m.arms.projectiles.length) hands.flights(cam.vp,m.arms.projectiles);
             actors.traces(m,cam);
             if (!m.console.flying) rig.draw(m);
@@ -255,8 +313,13 @@ package {
                 m.arms.leftAge,m.arms.rightAge);
             if (clip=="footwork") trace("RUNNER",num,rival.body.x,rival.body.z,rival.body.y,rival.body.vz,rival.yaw,
                 rival.attack,rival.method,m.serum,rival.pilot.visible);
+            if (clip=="watch") trace("WATCH",num,m.watched.id,m.watched.botCode,m.watched.infected,
+                m.spectator.external,cam.eye.x,cam.eye.y,cam.eye.z,cam.yaw,cam.pitch);
             if (clip=="crossfire") trace("FIRE",num,m.traces.length,rifleman.ammo,rival.hp,
                 rifleman.body.x,rifleman.body.z,rifleman.pilot.visible);
+            if (clip=="mountside" || clip=="rack") trace("SIDE",num,rifleman.botCode,rifleman.method,
+                rifleman.attack,rifleman.span,rifleman.delayed,rifleman.ammo,rifleman.reload,
+                rival.hp,rival.out,actors.triangles);
             if (m.practice) trace("SCORE",elapsed,m.sparring.mode,m.sparring.reach,
                 m.sparring.hits,m.sparring.blocks,m.sparring.missed,m.sparring.dodged,rival.delayed);
             if (options.clean!="1") hud.draw(m,hands);painted=true;

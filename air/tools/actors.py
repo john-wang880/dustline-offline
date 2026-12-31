@@ -28,12 +28,6 @@ ROOT = Path(__file__).resolve().parents[2]
 EXPORT = ROOT / "air/assets/actors.bin"
 BRIDGE = Path(__file__).with_name("actors_bake.gd")
 ORDER = ("mutant", "alpha", "P001", "P002", "P039")
-GUNS = {
-    "P001": ("A003","A033","A004","A113","A043","A008","A016","A069"),
-    "P002": ("A006","A053","A080","A009","A010","A117","A015","A120"),
-}
-
-
 def block(source, name):
     with (ROOT / "armory" / f"{source}.dlm").open("rb") as fd:
         assert fd.read(4) == b"DLM3"
@@ -98,7 +92,6 @@ class Skin:
     def __init__(self):
         self.parts = []
         self.faces = {}
-        self.sockets = []
         self.n = 0
 
     def add(self, xyz, normal, colour, material, bones, weights, faces, group=0):
@@ -125,8 +118,6 @@ class Skin:
             m[rows] += (target-m[rows])*self.weights[rows, 1, None, None]
         pos = np.einsum("nij,nj->ni", m, self.xyz)
         normals = np.einsum("nij,nj->ni", m[:, :, :3], self.normal)
-        for rows, offset in self.sockets:
-            pos[rows] += matrices[55,:3,:3] @ offset
         return pos, normalized(normals)
 
 
@@ -191,28 +182,90 @@ def person(key, mesh):
     rgba[:, 3] = uv[:, 1]
     material = np.column_stack((upper, legs, smooth((uv[:, 0]-.45)/.3), metal))
     mesh.add(pos, normal, rgba, material, joints[:, :2], weights[:, :2], faces)
-    # All variants use the wrist, not a second independently posed rig.
-    # The holder can therefore change guns without another draw call.
     if key == "P039":
-        equipment(mesh,"E007",0)
-        return
+        equipment(mesh, "E007", 0)
+
+
+# Position in metres, unit normal in [0,1], metalness, albedo and emission.
+# Three more channels move the magazine, the bolt and the muzzle flare.
+GEAR_LAYOUT=np.dtype([("pos","<f4",3),("normal","u1",4),("albedo","u1",4),("move","u1",4)])
+
+
+def carried(reader, parts, grip, side, lens):
+    """Rigid attachment in wrist space, shared by both human rigs and all poses."""
+    chunks, high, low = [], [], []
+    offset = 0
+    frame = np.array(grip["frame"]).reshape(4,3)
+    tip = np.array(grip["tip"])
+
+    def append(pos, normal, rgba, metal, triangles, simplified, flags):
+        nonlocal offset
+        used, inverse = np.unique(np.r_[triangles,simplified].reshape(-1), return_inverse=True)
+        values = np.empty(len(used), GEAR_LAYOUT)
+        values["pos"] = pos[used]
+        values["normal"][:,:3] = np.rint(np.clip(normal[used]*.5+.5,0.,1.)*255)
+        values["normal"][:,3] = np.rint(np.clip(metal[used],0.,1.)*255)
+        values["albedo"] = np.rint(np.clip(rgba[used],0.,1.)*255)
+        values["move"] = flags
+        chunks.append(values)
+        inverse = inverse.reshape(-1)+offset
+        high.append(inverse[:triangles.size])
+        low.append(inverse[triangles.size:])
+        offset += len(used)
+
+    for name, n, count in parts:
+        pos, normal = reader.values(n,3), reader.values(n,3)
+        rgba, uv = reader.values(n,4).copy(), reader.values(n,2)
+        faces = reader.indices(count)
+        if not name.startswith(side+"_"):
+            continue
+        part = name[2:]
+        pos = pos @ frame[:3]+frame[3]
+        normal = normalized(normal @ np.linalg.inv(frame[:3]).T)
+        metal = rgba[:,3].copy()
+        rgba[:,3] = uv[:,1]
+        limit = {"body":1810, "mag":320, "stock":362}.get(part,180)
+        near = simplify(pos,faces,limit)
+        far = simplify(pos,near,max(57,limit//4))
+        append(pos,normal,rgba,metal,near,far,(255*(part=="mag"),255*(part=="bolt"),0,0))
+    if lens:
+        # Store the flash at full size. The vertex program collapses it
+        # around this weapon's tip for all non-firing frames.
+        light = Skin()
+        flare(light,0,0)
+        light.finish()
+        append(light.xyz[:,:3]+tip,light.normal,light.colour,light.material[:,3],
+               light.indices,light.indices,(0,0,255,0))
+    data = np.concatenate(chunks)
+    assert 0<len(data)<65536 and np.all(np.isfinite(data["pos"]))
+    assert reader.offset==len(reader.raw)
+    return data, np.concatenate(high).astype("<u2"), np.concatenate(low).astype("<u2")
+
+
+def write_rack(file):
     source = (ROOT/"armory/grips.gd").read_text(encoding="utf8")
     grips = json.loads(source.split("const PIECES=",1)[1].rstrip().rstrip("}").rstrip().rstrip(",")+"}")
-    master = grips["A002" if key=="P001" else "A080"]["r"]
-    for i, gun in enumerate((*GUNS[key],"C004")):
-        placement = grips[gun]["r"]
-        reference = np.asarray(master["frame"]).reshape(4,3)
-        actual = np.asarray(placement["frame"]).reshape(4,3)
-        delta = actual.copy()
-        delta[3] -= reference[3]
-        delta = delta @ np.linalg.inv(reference[:3])
-        equipment(mesh,gun,i+1,delta)
-        if gun == "C004":
-            continue
-        start = mesh.n
-        flare(mesh,57 if key=="P001" else 58,i+1)
-        offset = np.subtract(placement["tip"],master["tip"]) @ np.linalg.inv(reference[:3])
-        mesh.sockets.append((slice(start,mesh.n),offset))
+    slots = [(item,side) for item in sorted(grips) if item[0] in "ABCD" for side in ["r","l"] if side in grips[item]]
+    assert len(set(k for k,side in slots))==240
+    file.write(struct.pack("<4sI",b"RACK",len(slots)))
+    base = file.tell()
+    for item,side in slots:
+        meta, raw = block("a" if item[0]=="A" else "bcd",item)
+        grip = grips[item][side]
+        flash = item[0] in "AB" and grip["kind"]!="pull" and not (item=="B036" and side=="l")
+        points, near, far = carried(Reader(raw),meta["parts"],grip,side,flash)
+        # Weapon flash, stock heel and foremost blade get independent
+        # landmarks. Keep the muzzle plume out of the latter two bounds.
+        body = points["pos"][points["move"][:,2]==0]
+        front, rear = body[:,0].max(), body[:,0].min()
+        heel = body[body[:,0] <= rear+.016].mean(0)
+        tip = body[body[:,0] >= front-.016].mean(0)
+        file.write(struct.pack("<4s4I9f",item.encode("ascii"),int(side=="l"),
+                               len(points),near.size,far.size,*grip["tip"],*heel,*tip))
+        file.write(points.tobytes())
+        file.write(near.tobytes())
+        file.write(far.tobytes())
+    print("Wrist attachments",len(slots),"meshes",file.tell()-base,"bytes")
 
 
 def equipment(mesh,weapon,group,frame=None):
@@ -256,7 +309,7 @@ def pack_sample(vertices, normal):
 
 def write_mesh(file, base, key):
     stream = Reader((base / (key+".rig")).read_bytes())
-    assert stream.raw[:4] == b"RIG9"
+    assert stream.raw[:4] == b"RIGA"
     stream.offset = 4
     mesh = Skin()
     infected = key in ORDER[:2]
@@ -294,12 +347,21 @@ def write_mesh(file, base, key):
             pos, normal = mesh.sample(matrix)
             if index == 7:
                 # Death clips finish with weight on a shoulder, not a foot.
-                pos[:, 1] -= np.min(pos[:, 1])
+                lift = -np.min(pos[:, 1])
+                pos[:,1] += lift
             elif infected and index != 3:
                 # The visual rig has thicker soles than the old terrain IK.
                 pos[:, 1] += .027 if key=="alpha" else .024
             file.write(struct.pack("<f",np.mean(pos[pelvis,1])))
             file.write(pack_sample(pos, normal))
+            if key in ("P001","P002"):
+                # Two 3x4 carrier transforms plus local magazine and flash.
+                # Adjust fallen equipment by exactly the same root shift.
+                rig = matrix[55:57].copy()
+                if index==7:
+                    rig[:,1,3] += lift
+                file.write(rig.astype("<f4").tobytes())
+                file.write(matrix[57,0].astype("<f4").tobytes())
 
 
 def build(base, target, engine):
@@ -312,9 +374,10 @@ def build(base, target, engine):
             raise RuntimeError(result.stdout)
     target.parent.mkdir(parents=True, exist_ok=True)
     with io.BytesIO() as file:
-        file.write(struct.pack("<4sI", b"ACT9", len(ORDER)))
+        file.write(struct.pack("<4sI", b"ACTA", len(ORDER)))
         for name in ORDER:
             write_mesh(file, base, name)
+        write_rack(file)
         write_claws(file)
         target.write_bytes(file.getbuffer())
     print(target, target.stat().st_size, "bytes")

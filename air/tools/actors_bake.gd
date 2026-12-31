@@ -17,6 +17,10 @@ const DOWN=7
 const LOW=8
 const OFFHAND=9
 const KNIFE=10
+const THRUST=11
+const SLICE=12
+const READY=13
+const PAIR=14
 const L_ELBOW=Soldier.L_ARM+1
 const R_KNEE=Soldier.R_LEG+1
 const L_KNEE=Soldier.L_LEG+1
@@ -37,7 +41,7 @@ func _bake():
 			rig.setup(0,1,"A080" if key=="P002" else "A002",hero,key)
 			if hero: rig.carry(Tactics.new())
 		var stream=FileAccess.open(output.path_join(key+".rig"),FileAccess.WRITE)
-		stream.store_buffer("RIG9".to_ascii_buffer())
+		stream.store_buffer("RIGA".to_ascii_buffer())
 		if infected: _mesh(stream,rig)
 		var tracks={IDLE:9,WALK:18,RUN:20,AIR:15,LAND:9,STRIKE:28 if infected else (24 if hero else 10),DOWN:17,LOW:1}
 		# Slots 6 and 9 are mutually exclusive between creature/human rigs.
@@ -47,8 +51,13 @@ func _bake():
 		elif not hero:
 			tracks[RELOAD]=26
 			tracks[KNIFE]=22
-			if key=="P002": tracks[OFFHAND]=19 # stock bash
-		var equipment=0 if infected else rig._parts.size()+(0 if hero else 1)
+			tracks[OFFHAND]=22 # stock bash
+			tracks[THRUST]=23
+			tracks[SLICE]=25
+			tracks[READY]=12
+			tracks[PAIR]=12
+		# One carrier per wrist and a small set of moving-part channels.
+		var equipment=0 if infected else (rig._parts.size() if hero else 3)
 		stream.store_32(rig._skeleton.get_bone_count()+equipment)
 		stream.store_32(tracks.size())
 		for track in tracks:
@@ -84,17 +93,21 @@ func _pose(stream,rig,infected):
 		var bone=sk.transform*sk.get_bone_global_pose(i)
 		if not infected: bone*=rig._renderer.skin.get_bind_pose(i)
 		_matrix(data,bone)
-	if not infected:
+	if not infected and rig._hero:
 		for part in ["body","mag","stock"]:
 			if part in rig._parts:
 				_matrix(data,sk.transform*rig._carrier.transform*rig._parts[part].transform)
-		if not rig._hero:
-			var flare=rig._flash.transform
-			var age=1.-rig._shot/rig.SHOTS
-			var bright=1.-smoothstep(.13,.39,age)
-			flare.origin=rig.Issue.vec(rig._frame.tip)
-			flare.basis=Basis(Vector3.RIGHT,age*.73).scaled(Vector3.ONE*bright)
-			_matrix(data,sk.transform*rig._carrier.transform*flare)
+	elif not infected:
+		var carrier=rig._carrier.transform
+		_matrix(data,sk.transform*carrier)
+		var off=Transform3D(Basis(Vector3.UP,-1.546)*Basis(Vector3.BACK,-.095),rig._global[rig.L_HAND].origin)
+		_matrix(data,sk.transform*off)
+		var slide=Vector3.ZERO
+		if "mag" in rig._parts:
+			slide=rig._parts.mag.transform.origin-rig._stock.origin
+		var age=1.-rig._shot/rig.SHOTS
+		var bright=1.-smoothstep(.13,.39,age)
+		data.append_array(PackedFloat32Array([slide.x,slide.y,slide.z,bright,0.,0.,0.,0.,0.,0.,0.,0.]))
 	stream.store_buffer(data.to_byte_array())
 
 func _load(p):
@@ -128,10 +141,12 @@ func _human(m,track,p,hero):
 		m._order.action=Tactics.CUT if track==STRIKE else Tactics.IDLE
 		m._order.elapsed=lerpf(0.,Tactics.CUT_HIT,p/.46) if p<=.46 else lerpf(Tactics.CUT_HIT,Tactics.CUT_LENGTH,(p-.46)/.54)
 	m.animate(clock,m._speed,0.,0.,0.,track==AIR)
-	if track==OFFHAND:
-		_stock_bash(m,p)
+	if track in [OFFHAND,THRUST,SLICE]:
+		_mounted(m,p,track)
 	elif track==KNIFE:
 		_machete(m,p)
+	elif track==READY or track==PAIR:
+		_present(m,p,track==PAIR)
 	if track==DOWN:
 		var pair=m._sample("down",p)
 		var blend=smoothstep(0.,.32,p)
@@ -171,20 +186,75 @@ func _human(m,track,p,hero):
 		m._skeleton.basis=Basis(Vector3.UP,.17*drop)*Basis(Vector3.RIGHT,1.635*drop)*m.ROTATE
 		m._skeleton.position.z=-.76*drop
 
-func _stock_bash(m,p):
-	# Present the buttplate, never the muzzle. Hands are solved in the same
-	# frame as the rifle, including the angled stock and its support socket.
-	var load=smoothstep(0.,.294,p)*(1.-smoothstep(.294,.618,p))
-	var bash=smoothstep(.247,.618,p)*(1.-smoothstep(.642,.968,p))
-	if load+bash<.0001: return
+func _turn_chest(m,turn,lean):
+	# Turn the chest around its parent before solving the two wrists. Keep
+	# the gaze on the target while the shoulders wind up and follow through.
+	for i in range(2,m.L_HAND+1):
+		var q=m._poses[i].basis.get_rotation_quaternion()
+		if i==2 or i==m.HEAD:
+			var parent=m._global[m._parents[i]].basis.get_rotation_quaternion()
+			var weight=1. if i==2 else -.78
+			var delta=Quaternion(Vector3.UP,turn*weight)*Quaternion(Vector3.RIGHT,lean*weight)
+			q=parent.inverse()*delta*parent*q
+		m._apply(i,q,m._poses[i].origin)
+		m._skeleton.set_bone_pose_rotation(i,q)
+
+func _aim(x,y,z,yaw,pitch,roll):
+	var facing=Basis(Vector3.UP,yaw)*Basis(Vector3.BACK,pitch)*Basis(Vector3.RIGHT,roll)
+	return Transform3D(facing,Vector3(x,y,z))
+
+func _mounted(m,p,track):
+	var socket=m._global[m.WRIST].affine_inverse()*m._carrier.transform
 	var original=m._carrier.transform
-	var wrist=m._global[m.WRIST]
 	var local_grip=original.affine_inverse()*m._global[m.HAND].origin
-	var socket=wrist.affine_inverse()*original
-	var pull=Transform3D(Basis(Vector3.UP,-.81)*Basis(Vector3.BACK,.71)*Basis(Vector3.RIGHT,.44),Vector3(-.235,1.326,.293))
-	var drive=Transform3D(Basis(Vector3.UP,.758)*Basis(Vector3.BACK,.093)*Basis(Vector3.RIGHT,.44),Vector3(.056,1.347,.543))
-	var carrier=original.interpolate_with(pull,load).interpolate_with(drive,bash)
-	_grip(m,carrier,socket,local_grip,null)
+	var carrier=original
+	if track==THRUST:
+		# Pull the whole rifle rearward, then extend the front shoulder.
+		# The blade, the top rail and the stock remain one straight object.
+		var load=smoothstep(.0,.27,p)*(1.-smoothstep(.27,.49,p))
+		var drive=smoothstep(.27,.49,p)*(1.-smoothstep(.515,.84,p))
+		var recoil=smoothstep(.515,.74,p)*(1.-smoothstep(.74,1.,p))
+		_turn_chest(m,-.285*load+.47*drive-.08*recoil,-.056*load+.225*drive)
+		carrier=original.interpolate_with(_aim(-.342,1.208,.183,-1.31,.122,-.289),load)
+		carrier=carrier.interpolate_with(_aim(-.079,1.343,.769,-1.486,.026,.177),drive)
+		carrier=carrier.interpolate_with(_aim(-.261,1.197,.326,-1.401,-.024,-.18),recoil)
+	elif track==OFFHAND:
+		# Roll the weapon across the chest and strike with the buttplate.
+		var load=smoothstep(.0,.274,p)*(1.-smoothstep(.282,.608,p))
+		var bash=smoothstep(.247,.608,p)*(1.-smoothstep(.634,.961,p))
+		var follow=smoothstep(.636,.742,p)*(1.-smoothstep(.756,.952,p))
+		_turn_chest(m,-.354*load+.59*bash+.092*follow,-.03*load+.119*bash)
+		carrier=original.interpolate_with(_aim(-.253,1.341,.265,-.79,.598,.42),load)
+		carrier=carrier.interpolate_with(_aim(.145,1.402,.652,.992,.01,.265),bash)
+		carrier=carrier.interpolate_with(_aim(.273,1.18,.406,.207,-.219,.37),.52*follow)
+	else:
+		# A projected edge sweeps across the body, as distinct from a
+		# straight thrust and the buttplate rotation.
+		var prep=smoothstep(0.,.226,p)*(1.-smoothstep(.226,.458,p))
+		var drive=smoothstep(.226,.458,p)*(1.-smoothstep(.458,.664,p))
+		var finish=smoothstep(.458,.664,p)*(1.-smoothstep(.666,.977,p))
+		_turn_chest(m,-.35*prep+.39*drive+.67*finish,.084*drive+.12*finish)
+		carrier=original.interpolate_with(_aim(-.438,1.552,.109,-2.502,.481,.863),prep)
+		carrier=carrier.interpolate_with(_aim(-.081,1.371,.637,-1.479,.025,1.271),drive)
+		carrier=carrier.interpolate_with(_aim(.209,1.049,.295,-.271,-.449,1.015),finish)
+	if p>.0001 and p<.9999: _grip(m,carrier,socket,local_grip,null)
+
+func _present(m,p,pair):
+	var original=m._carrier.transform
+	var socket=m._global[m.WRIST].affine_inverse()*original
+	var local_grip=original.affine_inverse()*m._global[m.HAND].origin
+	var carrier=original
+	var support=null
+	if pair:
+		var lift=.012*sin(PI*p)
+		carrier=_aim(-.242,1.313+lift,.496,-1.521,.008,-.057)
+		support=Vector3(.236,1.322-lift,.516)
+	else:
+		var lower=1.-smoothstep(.035,.825,p)
+		var seat=smoothstep(.44,.819,p)*(1.-smoothstep(.819,1.,p))
+		carrier=original.interpolate_with(_aim(-.295,.908,.212,-1.097,-.872,.27),lower)
+		carrier.origin+=Vector3(.014,.048,-.026)*seat
+	_grip(m,carrier,socket,local_grip,support)
 
 func _machete(m,p):
 	var prep=smoothstep(0.,.203,p)*(1.-smoothstep(.203,.38,p))

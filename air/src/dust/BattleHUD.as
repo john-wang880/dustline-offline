@@ -49,7 +49,7 @@ package dust {
                 if (m.parkour) jumps();
                 if (m.practice) duel();
             } else watch();
-            if (m.cueTime>0) {
+            if (m.cueTime>0 && me.active) {
                 var v:Number=Math.min(1,m.cueTime*5);
                 shade(392,576,243,25,BLACK,BLACK,0,.67*v);
                 shade(635,576,253,25,BLACK,BLACK,.67*v,0);
@@ -174,10 +174,16 @@ package dust {
             }
             poly([x,y-11,x+8,y+8,x,y+4,x-8,y+8],BLACK);
             poly([x,y-9,x+6,y+6,x,y+3,x-6,y+6],GOLD);
-            plate(53,177,108,23,BLACK,.84,6);
-            label(nearest || m.map.title,110,180,14,WHITE,"center",95);
-            label("M",24,27,11,FROST,"center",20,.84,true);
-            label("N",x+Math.sin(l.yaw)*88,y-8-Math.cos(l.yaw)*88,12,GOLD,"center",26,1,true);
+            // The bearing stays inside the rim, clear of the place name
+            // even when the spectator is looking exactly south.
+            var nx:Number=x+Math.sin(l.yaw)*62,ny:Number=y-Math.cos(l.yaw)*62;
+            disk(nx,ny,8,BLACK,.87);
+            label("N",nx,ny-7,11,GOLD,"center",16);
+            plate(43,177,134,24,BLACK,.91,6);
+            plate(50,180,24,18,PANEL,.98,4);
+            line(78,182,78,196,0x506374);
+            label("M",62,181,12,AQUA,"center",17);
+            label(nearest || m.map.title,124,180,14,WHITE,"center",86);
         }
         private function timer():void {
             var left:int=m.humans,right:int=m.mutants;
@@ -650,10 +656,41 @@ package dust {
             }
         }
         private function watch():void {
-            shade(405,431,235,74,BLACK,BLACK,0,.81);
-            shade(640,431,235,74,BLACK,BLACK,.81,0);
-            label(m.injection>0?"恢复人类    "+m.injection.toFixed(1)+" s":me.out?"已被斩杀    本回合出局":"复活倒计时    "+Math.ceil(me.respawn),640,437,23,RED,"center",401,1,true);
-            label("正在观战    "+m.watched.name+"      空格切换",640,475,15,WHITE,"center",358,1,true);
+            var f:Fighter=m.watched;
+            var tone:uint=f.infected?RED:f.hero?GOLD:AQUA;
+            var hint:String=m.injection>0?"恢复人类   "+m.injection.toFixed(1)+" s":
+                me.out?"已被斩杀   ·   本回合出局":"复活倒计时   "+Math.max(1,Math.ceil(me.respawn));
+            var eye:String=m.spectator.external?"跟肩":m.spectator.shoulder?"自动收镜":"主视角";
+            // All three panels share the same baseline. No dark veil in
+            // the centre where the spectator is looking for the attack.
+            poly([324,617,956,617,931,696,349,696],BLACK,.84);
+            line(324,617,955,617,0x96b2c0,1,.47);
+            line(392,618,548,618,tone,2);
+            label("观战",359,631,15,tone);
+            label(f.name,408,623,26,WHITE,"left",155,1,false,0,true);
+            label(hint,906,630,16,m.injection>0?GREEN:GOLD,"right",288);
+            line(359,659,921,659,0xa0bace,1,.21);
+            label("左键 / 空格   下一位       右键   上一位",371,668,14,FROST,"left",299);
+            label("V   切换视角    ·    "+eye,905,668,14,AQUA,"right",196);
+            if (!f.active || f==me) return;
+            var gun:Object=m.bank.items[f.botCode];
+            var title:String=f.infected ? (f.pulse.charge>0?"双束射线":"利爪") :
+                f.hero?"英雄剑":f.melee?"战术短刀":gun.name;
+            var status:String=f.infected ? (f.injection>0?"注射中":f.guarded?"母体护盾":
+                f.skill>0?"加速中":f.recoverClaw>0?"收爪":f.locked?"出爪":"追击") :
+                f.equipping>0?"切换中":f.locked?(f.hero || f.melee?"挥斩":gun.action):
+                f.hero || f.melee?"近战":f.reload>0?"换弹中":f.attack>0?"射击中":"持枪";
+            poly([986,617,1259,617,1259,696,961,696],BLACK,.8);
+            box(1255,617,4,79,tone);box(986,617,269,1,0x9fb8c8,.45);
+            label(title,1003,625,20,WHITE,"left",235,1,false,0,true);
+            label(status,997,661,15,tone,"left",125);
+            var detail:String=f.infected || f.hero || f.melee ?
+                "连杀    "+f.chain : f.ammo+"  /  "+gun.stats.stock;
+            label(detail,1237,655,20,WHITE,"right",119,1,false,0,true);
+            if (!f.infected && !f.melee && !f.hero && f.reload>0) {
+                box(994,686,241,3,EDGE);
+                box(994,686,241*(1-Math.min(1,f.reload/Math.max(.85,gun.stats.reload))),3,AQUA);
+            }
         }
         private function score():void {
             var h:ScoreHistory=m.history,b:RoundBook=h.selected;

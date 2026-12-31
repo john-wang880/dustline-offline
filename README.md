@@ -1,6 +1,8 @@
 # 赤砂防线 · Dustline
 
-**本分支为 ActionScript 3 / Stage3D 本地版。** [Windows 完整包 0.9.5](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.5)　·　[功能、构建与测试](air/README.md)　·　[键位](air/PLAY.txt)　·　[Godot 试玩 8.4.6 整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)　·　[Godot 源码](https://github.com/john-wang880/dustline-offline/tree/main)
+**本分支为 ActionScript 3 / Stage3D 本地版。** [Windows 完整包 0.9.6](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.6)　·　[功能、构建与测试](air/README.md)　·　[键位](air/PLAY.txt)　·　[Godot 试玩 8.4.6 整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)　·　[Godot 源码](https://github.com/john-wang880/dustline-offline/tree/main)
+
+解压后双击 `Dustline.exe`，打开背包请按 B，变异规则和灵敏度按 F2。0.9.6 加入跟肩观战、独立的武器手部动作、经典变异人机英雄和困难档近身侧移。出局后按 V 切视角，空格或左键切下一位，右键回上一位。
 
 下面保留本分支建立时的 Godot 版本记录。
 

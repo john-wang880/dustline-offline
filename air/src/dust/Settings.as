@@ -1,7 +1,7 @@
 package dust {
     import flash.net.SharedObject;
     public final class Settings {
-        public static const VERSION:String="0.9.5";
+        public static const VERSION:String="0.9.6";
         public static const MAPS:Array=["harbor","pass","quarry","city","depot","fort"];
         public static const TITLES:Array=["赤湾船坞","白砾关城","雾岭矿场","星井古城","沙港货场","日灼要塞"];
         public static const DESCRIPTIONS:Array=[
@@ -17,7 +17,7 @@ package dust {
         public static const HUNTS:Array=[
             "正面追击为主，出爪后恢复较慢",
             "寻找落单目标，预判走位出爪",
-            "抢截路线，利用换弹空当，出爪后恢复较快"];
+            "拦截走位，侧移避剑，出爪后较快恢复"];
         public static const MODES:Array=["终极变异","经典变异","跳箱训练","近战对练"];
         public var map:int=0,mode:int=0,count:int=16,rounds:int=7,side:int=0,difficulty:int=1,hunter:int=1;
         public var squad:int=2;

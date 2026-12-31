@@ -1,5 +1,6 @@
 package dust {
     import flash.display3D.*;
+    import flash.geom.Vector3D;
     /**
      * Small pieces of visible tracer and impact sparks, drawn into the
      * world's depth buffer before hands. Do not show an opponent through
@@ -10,6 +11,16 @@ package dust {
         private var c:Context3D,prog:Program3D,vertices:VertexBuffer3D,indices:IndexBuffer3D;
         private var data:Vector.<Number>=new Vector.<Number>(LIMIT*4*6,true);
         private var n:int,eyeX:Number,eyeY:Number,eyeZ:Number;
+        private var paths:Array=[];
+        public function path(id:int,item:Object):EdgePath {
+            var result:EdgePath=paths[id];
+            if (EdgePath.method(item)) {
+                if (!result) paths[id]=result=new EdgePath();
+                return result;
+            }
+            if (result) result.clear();
+            return null;
+        }
         public function FireTrails(context:Context3D) {
             c=context;prog=GPU.program(c,"mov v0, va1\nm44 op, va0, vc0","mov oc, v0");
             var faces:Vector.<uint>=new Vector.<uint>();
@@ -37,12 +48,68 @@ package dust {
             point(base+12,x+dx-rx,y+dy-ry,z+dz-rz,r,g,b);
             point(base+18,x+dx+rx,y+dy+ry,z+dz+rz,r,g,b);
         }
+        private function stroke(h:EdgePath,l:Lens):void {
+            var a:Vector3D=h.points[h.index];
+            var depth:Number=(a.x-eyeX)*l.forward.x+(a.y-eyeY)*l.forward.y+(a.z-eyeZ)*l.forward.z;
+            if (depth<.57 || depth>17) return;
+            var stock:Boolean=h.mode=="butt",sweep:Boolean=h.mode=="saber" || h.mode=="knife";
+            var span:Number=stock?.058:sweep?.106:.084;
+            var scale:Number=h.intensity*CameraRig.smooth(.57,1.27,depth);
+            var width:Number=(sweep?.017:.012)+depth*.00083;
+            var light:Number;
+            if (h.extension>0) {
+                var base:Vector3D=h.base;
+                light=scale*.94;
+                strip(base.x,base.y,base.z,a.x-base.x,a.y-base.y,a.z-base.z,width*3,
+                      h.red*light*.27,h.green*light*.27,h.blue*light*.27);
+                strip(base.x,base.y,base.z,a.x-base.x,a.y-base.y,a.z-base.z,width,
+                      h.red*light,h.green*light,h.blue*light);
+            }
+            // Use a stable length of time at 30, 60 and 120 Hz. A tapered
+            // core and a wider low-energy rim share one world depth test.
+            for (var j:int=1;j<h.count;j++) {
+                var b:Vector3D=h.points[(h.index-j+EdgePath.SIZE)%EdgePath.SIZE];
+                var age:Number=h.stamp-b.w;
+                if (age>span+.001) break;
+                var f:Number=1-age/(span+.02);
+                light=scale*f*(stock?.45:.81);
+                var x:Number=a.x-b.x,y:Number=a.y-b.y,z:Number=a.z-b.z;
+                if (x*x+y*y+z*z>.00005) {
+                    strip(b.x,b.y,b.z,x,y,z,width*f,h.red*light,h.green*light,h.blue*light);
+                    if (!stock) strip(b.x,b.y,b.z,x,y,z,width*(1+f*2),h.red*light*.21,h.green*light*.18,h.blue*light*.16);
+                }
+                a=b;
+            }
+        }
+        private function spark(b:Object,age:Number):void {
+            var x:Number=b.x-eyeX,y:Number=b.y-eyeY,z:Number=b.z-eyeZ;
+            var range:Number=Math.sqrt(x*x+y*y+z*z);
+            var u:Number=age/(b.finish?.168:.115);
+            if (u<0 || u>=1 || range<.88 || range>20) return;
+            var steel:Boolean=b.melee=="butt",arc:Boolean=b.melee=="saber" || b.melee=="sword";
+            var scale:Number=(steel?.21:arc?.35:.29)*(b.finish?1:.8);
+            var width:Number=.007+range*.00076;
+            var size:Number=scale*(.16+u*.88);
+            var length:Number=scale*(.46-.25*u);
+            var amt:Number=(1-u)*CameraRig.smooth(.88,1.5,range);
+            for (var j:int=0;j<(b.finish?9:6);j++) {
+                var angle:Number=b.id*.74+b.source*.34+j*2.4;
+                var speed:Number=.68+(j*13%11)*.063;
+                var dx:Number=Math.cos(angle)*speed,dz:Number=Math.sin(angle)*speed;
+                var dy:Number=(Math.sin(angle*2.31)+.33)*speed-u*.6;
+                var light:Number=amt*(.95+.24*(j%3));
+                strip(b.x+dx*size,b.y+dy*size,b.z+dz*size,dx*length,dy*length,dz*length,
+                    width*(1.26-.46*u),light*(arc?.33:steel?.67:1),light*(arc||steel?.84:.61),light*(arc||steel?1:.17));
+            }
+        }
         public function draw(m:Match,l:Lens):void {
-            if (!m.traces.length || !m.cfg.effects) return;
+            if (!m.cfg.effects || !paths.length && !m.traces.length) return;
             n=0;eyeX=l.eye.x;eyeY=l.eye.y;eyeZ=l.eye.z;
+            for each (var h:EdgePath in paths) if (h && h.count && h.stamp==m.clock) stroke(h,l);
             for each (var b:Object in m.traces) {
-                if (!m.console.flying && b.source==m.watched.id) continue;
+                if (!m.console.flying && !m.spectator.external && b.source==m.watched.id) continue;
                 var age:Number=m.clock-b.time;
+                if (b.melee) {spark(b,age);continue;}
                 var dx:Number=b.x-b.sx,dy:Number=b.y-b.sy,dz:Number=b.z-b.sz;
                 var length:Number=Math.sqrt(dx*dx+dy*dy+dz*dz);
                 if (length<.55) continue;

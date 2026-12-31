@@ -8,7 +8,7 @@ package {
     public final class MatchTelemetry {
         private var game:Match;
         private var life:Vector.<uint>, damage:Vector.<int>, incoming:Vector.<int>;
-        private var near:Vector.<Boolean>, prevSlow:Vector.<Boolean>;
+        private var near:Vector.<Boolean>, prevSlow:Vector.<Boolean>,sword:Vector.<Boolean>;
         private var interval:int;
         public var stats:Object;
         public function MatchTelemetry(match:Match,hz:int) {
@@ -18,9 +18,9 @@ package {
             life=new Vector.<uint>(n,true);
             damage=new Vector.<int>(n,true);
             incoming=new Vector.<int>(n,true);
-            near=new Vector.<Boolean>(n,true);
+            near=new Vector.<Boolean>(n,true);sword=new Vector.<Boolean>(n,true);
             prevSlow=new Vector.<Boolean>(n,true);
-            stats={lives:0,approaches:0,contacts:0,clawHits:0,clawStarts:0,shots:0,
+            stats={heroes:0,circle:0,heroStarts:0,heroHits:0,swordStarts:0,swordHits:0,lives:0,approaches:0,contacts:0,clawHits:0,clawStarts:0,shots:0,
                    alive:0,slowed:0,seen:0,exposed:0,crossfire:0,
                    searching:0,investigating:0,patrolling:0,blind:0,stationary:0,jumps:0,cover:0,
                    close:0,stuck:0,forward:0,starved:0,doses:0,leaders:0,guards:0,crowds:0,ownsPost:0};
@@ -42,15 +42,21 @@ package {
                 i=f.id;
                 if (life[i]!=f.incarnation) {
                     life[i]=f.incarnation;
-                    near[i]=prevSlow[i]=false;
+                    sword[i]=near[i]=prevSlow[i]=false;
                     if (f.infected) {
                         stats.lives++;
                         if (f.alpha) stats.leaders++;
                     }
+                    if (f.hero && !f.infected) stats.heroes++;
                     damage[i]=f.roundDamage;
                 }
                 if (!f.infected) {
                     if (f.attack>0 && f.attack==f.span && f.method=="shot") stats.shots++;
+                    if (f.hero) {
+                        if (f.attack>0 && f.attack==f.span && f.method=="sword") stats.swordStarts++;
+                        if (f.roundDamage>damage[i]) stats.swordHits++;
+                        damage[i]=f.roundDamage;
+                    }
                     if (!f.hero && f.active && sample && tick%(5*interval)==0) {
                         var neighbours:int=1;
                         for each (var peer:Fighter in game.units)
@@ -62,8 +68,15 @@ package {
                     }
                     continue;
                 }
-                if (f.attack>0 && f.attack==f.span && f.method=="claw") stats.clawStarts++;
-                if (f.roundDamage>damage[i]) stats.clawHits++;
+                if (f.attack>0 && f.attack==f.span && f.method=="claw") {
+                    stats.clawStarts++;
+                    sword[i]=f.locked && f.locked.hero;
+                    if (sword[i]) stats.heroStarts++;
+                }
+                if (f.roundDamage>damage[i]) {
+                    stats.clawHits++;
+                    if (sword[i]) stats.heroHits++;
+                }
                 damage[i]=f.roundDamage;
                 if (f.injection==2) stats.doses++;
                 if (f.active && f.body.launched) stats.jumps++;
@@ -71,6 +84,7 @@ package {
                 stats.alive++;
                 if (f.slow>0) stats.slowed++;
                 if (f.pilot.cover.active) stats.cover++;
+                if (f.pilot.duel.side) stats.circle++;
                 if (!f.enemy) {
                     stats.searching++;
                     if (f.senses.reason=="patrol") stats.patrolling++;

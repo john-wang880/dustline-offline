@@ -71,9 +71,42 @@ package dust {
                 "add vt3.x, vt3.x, vt2.x",
                 "add vt3.z, vt3.z, vt2.y"
             );
+            return finish(ops,high,false);
+        }
+
+        // All of the rigid kit can share the body lighting and aim. A static
+        // surface is transformed with two wrist samples and a third blend
+        // already combined on the CPU. va0 = colour, va1 = normal/metal,
+        // va2 = position, va3 = local part masks.
+        public static function mounted():String {
+            var ops:Array=[
+                "mov vt1, va2",
+                "mov vt1.w, vc9.w",
+                "mul vt2.xyz, va3.xxx, vc19.xyz",
+                "add vt1.xyz, vt1.xyz, vt2.xyz",
+                "mul vt2.x, va3.y, vc20.w",
+                "sub vt1.x, vt1.x, vt2.x",
+                // Collapse the two cones and five sparks into the muzzle
+                // unless the current action is the firing gesture.
+                "sub vt2.xyz, vc20.xyz, va2.xyz",
+                "sub vt2.w, vc9.w, vc19.w",
+                "mul vt2.w, vt2.w, va3.z",
+                "mul vt2.xyz, vt2.xyz, vt2.www",
+                "add vt1.xyz, vt1.xyz, vt2.xyz",
+                "m34 vt0.xyz, vt1, vc16",
+                "add vt1.xyz, va1.xyz, va1.xyz",
+                "sub vt1.xyz, vt1.xyz, vc9.www",
+                "m33 vt3.xyz, vt1, vc16",
+                "nrm vt3.xyz, vt3.xyz"
+            ];
+            return finish(ops,true,true);
+        }
+
+        private static function finish(ops:Array,high:Boolean,gun:Boolean):String {
+            var upper:String=gun ? "vc9.ww" : "va1.xx";
             ops.push(
                 // Rotate hands and the mounted weapon around the lower ribs.
-                "mul vt1.xy, vc15.xy, va1.xx",
+                "mul vt1.xy, vc15.xy, "+upper,
                 "sub vt4.x, vt0.y, vc15.z",
                 "mov vt4.y, vt0.z",
                 "mul vt2.xy, vt4.xy, vt1.xx",
@@ -93,7 +126,7 @@ package dust {
             );
             ops.push(
                 // Brief, asymmetric shoulder flinch. No root displacement.
-                "mul vt1.xy, vc7.zw, va1.xx",
+                "mul vt1.xy, vc7.zw, "+upper,
                 "add vt0.xy, vt0.xy, vt1.xy",
                 "mul vt1.xy, vt0.xz, vc4.xx",
                 "mul vt2.xy, vt0.zx, vc4.yy",
@@ -131,7 +164,7 @@ package dust {
             ops.push(
                 "mul vt1.y, va0.w, vc11.z",
                 "add vt1.x, vt1.x, vt1.y",
-                "mul vt2.xyz, va1.zzz, vc12.xyz",
+                "mul vt2.xyz, "+(gun?"vc14.www":"va1.zzz")+", vc12.xyz",
                 "add vt2.xyz, vt2.xyz, vc9.www",
                 "mul vt2.xyz, vt2.xyz, va0.xyz",
                 "mul vt2.xyz, vt2.xyz, vt1.xxx"

@@ -4,7 +4,8 @@ package dust {
         private static const LAND:int = 4, STRIKE:int = 5, RELOAD:int = 6;
         private static const DOWN:int = 7, LOW:int = 8, OFFHAND:int = 9;
         private static const MAUL:int = 6, BASH:int = 9;
-        internal static const BLADE:int = 10;
+        private static const BLADE:int = 10, THRUST:int = 11, SLICE:int = 12;
+        private static const READY:int=13, PAIR:int=14;
 
         public var a:int, b:int, layer:int;
         public var model:int = -1;
@@ -126,7 +127,9 @@ package dust {
             var load:Number = kind >= 2 && item.reload ? unit(item.reload) : 0;
             var blade:Boolean = item.blade && mesh.length[BLADE] > 0;
             knife = blade ? Math.min(1,knife+dt*9.5) : 0;
-            if (dead == 0 && (blade || attack > 0 || (load > 0 && mesh.length[RELOAD] > 0))) {
+            var draw:Number=mesh.mounts && item.draw?unit(item.draw):0;
+            var pair:Boolean=item.paired && !blade && !attack && !draw && !load;
+            if (dead == 0 && (blade || pair || draw || attack > 0 || (load > 0 && mesh.length[RELOAD] > 0))) {
                 // Foreground hands interpolate through contact. The gait
                 // sample remains independent, so reloading never stops feet.
                 var gesture:int = attack > 0 ? STRIKE : RELOAD;
@@ -139,11 +142,18 @@ package dust {
                     marker = .36;
                 } else if (kind == 4) {
                     marker = .46;
-                } else if (item.bash && attack > 0 && mesh.length[BASH]) {
-                    gesture = BASH;
-                    marker = .618;
+                } else if (draw) gesture=READY;
+                else if (pair) gesture=PAIR;
+                else if (attack>0) {
+                    if (item.method=="butt") {
+                        gesture=BASH;marker=.608;
+                    } else if (item.method=="bayonet" || item.method=="fang") {
+                        gesture=THRUST;marker=.49;
+                    } else if (item.method=="saber") {
+                        gesture=SLICE;marker=.458;
+                    }
                 }
-                p = blade || attack > 0 ? attack : load;
+                p = gesture==READY ? draw : pair ? (time*.64+id*.37)%1 : blade || attack > 0 ? attack : load;
                 if (marker && item.contact > 0 && item.contact < 1) {
                     var contact:Number = item.contact;
                     p = p <= contact ? p*marker/contact :
@@ -157,7 +167,8 @@ package dust {
                 layer = frame;
                 layerMix = 1;
                 var onset:Number = kind >= 2 && kind < 4 && gesture == STRIKE ? .035 : .086;
-                upperMix = blade ? -smooth(knife) : -smooth(p/onset)*(1-smooth((p-.86)/.14));
+                upperMix = blade ? -smooth(knife) : pair?-1 :
+                    (gesture==READY ? -1 : -smooth(p/onset))*(1-smooth((p-.86)/.14));
             }
 
             var flash:Number = item.hit ? unit(item.hit) : 0;

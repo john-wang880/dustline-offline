@@ -25,7 +25,7 @@ package dust {
         }
         public function sight(m:Match,u:Fighter,f:Fighter):void {
             var p:Motor=f.body;
-            note(m,f,p.x,p.y,p.z,"sight",3.9+m.cfg.hunter*.81);
+            note(m,f,p.x,p.y,p.z,"sight",3.9+(u.infected?m.cfg.hunter:1)*.81);
         }
         public function listen(m:Match,u:Fighter,f:Fighter,d:Number):void {
             if (f.vanish>0 || !f.active || u.infected==f.infected) return;
@@ -33,7 +33,7 @@ package dust {
             var firearm:Boolean=f==m.me ? m.arms.isGun && m.arms.shotAge<.20 :
                 f.attack>0 && f.method=="shot";
             var running:Boolean=q.grounded && q.tuckRatio<.25 && q.vx*q.vx+q.vz*q.vz>7.8;
-            var heard:Boolean=firearm && d<29 || running && d<9+m.cfg.hunter || q.landed && q.landSpeed>3 && d<13;
+            var heard:Boolean=firearm && d<29 || running && d<9+(u.infected?m.cfg.hunter:1) || q.landed && q.landSpeed>3 && d<13;
             // A visible ally may report a sighting. No report can be
             // relayed again as a fresh sighting by a second hunter.
             if (!heard && u.infected && m.cfg.coordination) {

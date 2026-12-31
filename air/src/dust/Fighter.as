@@ -2,6 +2,7 @@ package dust {
     public final class Fighter {
         public var postId:int=-1;
         public var id:int,name:String,body:Motor,pilot:BotPilot,post:Motor,enemy:Fighter;
+        public var footsteps:Number=0;
         public var aim:FireControl=new FireControl();
         public var senses:FieldSense;
         public var hp:Number,maxHP:Number;
@@ -10,7 +11,7 @@ package dust {
         public var protect:Number=0,respawn:Number=0,fall:Number=0,hit:Number=0,slow:Number=0,slowFactor:Number=1;
         public var yaw:Number=0,attack:Number=0,span:Number=0,delayed:Number=0,reload:Number=0,rest:Number=0;
         public var check:Number=0,ammo:int=30,botCode:String,cool:Number=0,skill:Number=0;
-        public var equipping:Number=0;
+        public var equipping:Number=0,equipLength:Number=0;
         public var toxin:Number=0,vanish:Number=0,posture:Number=0,wardLength:Number=3;
         public function get guarded():Boolean {return active && infected && alpha && skill>0;}
         public var kills:int=0,down:int=0,infects:int=0,points:int=0,roundPoints:int=0;
@@ -41,7 +42,7 @@ package dust {
             var remaining:Number=infected && mutant && alpha==leader ? cool : 0;
             pulse.reset();secured=false;followUp=0;
             dose=injection=decide=0;incarnation++;locked=null;method="";
-            lifeAge=stunned=wind=equipping=0;heavy=false;
+            footsteps=lifeAge=stunned=wind=equipping=equipLength=0;heavy=false;
             active=true;out=false;
             infected=body.infected=mutant;
             alpha=body.alpha=mutant && leader;
@@ -97,12 +98,21 @@ package dust {
         public function pose(world:CollisionWorld):Object {
             var v:Object=view;
             v.x=body.x;v.y=body.y;v.z=body.z;v.yaw=yaw;
+            // A bot can start planning its next route on contact. Its blade
+            // must first clear the victim before its shoulders turn away.
+            if (pilot && active && wind>0 && attack>0 && !infected && method!="shot") {
+                var follow:Number=span-attack-wind;
+                var rotate:Number=CameraRig.smooth(.105,Math.min(.32,span-wind),follow);
+                v.yaw=attackYaw+rotate*Math.atan2(Math.sin(yaw-attackYaw),Math.cos(yaw-attackYaw));
+            }
             v.vx=body.vx;v.vy=body.vy;v.vz=body.vz;
             v.ascended=ascended;v.skill=skill;v.vanish=vanish;
             v.infected=infected;v.alpha=alpha;v.hero=hero;v.airborne=!body.grounded;
             v.attack=attack>0 ? 1-attack/span : 0;
             v.wind=locked ? delayed : 0;v.climbing=body.climbing;v.life=incarnation;
-            v.blade=melee;v.heavy=heavy;v.bash=!melee && !infected && !hero && span>.5;v.code=botCode;
+            v.blade=melee;v.heavy=heavy;v.method=method;
+            v.code=melee ? "C004" : botCode;
+            v.draw=equipping>0 && equipLength>0?Math.max(.001,1-equipping/equipLength):0;
             v.contact=wind>0 && span>0 ? wind/span : infected ? .36 : .45;
             v.dead=active ? 0 : Math.max(.0001,fall);v.hit=Math.max(0,hit);
             v.reload=reload>0 && equipping<=0 && !melee && !locked ? 1-Math.min(1,reload/1.8) : 0;

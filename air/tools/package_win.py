@@ -54,11 +54,19 @@ def validate(root):
     payload = zlib.decompress(movie[8:]) if movie[:3] == b"CWS" else movie[8:]
     require(len(payload)+8 == int.from_bytes(movie[4:8], "little"), "truncated SWF")
     require(b"StageReplay" not in payload and b"MatchChecks" not in payload, "test movie")
+    require(b"ACTA" in payload and b"CarryRack" in payload and b"Spectator" in payload,
+            "client lacks carried weapons or spectator support")
     data = root/"data"
     for name in DATA:
         if name.endswith(".dat"):
             payload = zlib.decompress((data/name).read_bytes())
             require(len(payload)>8, name)
+            if name == "actors.dat":
+                require(payload[:8] == struct.pack("<4sI", b"ACTA", 5) and
+                        struct.pack("<4sI", b"RACK", 262) in payload and b"CLW9" in payload,
+                        "missing body, held item or claw data")
+                require(sha(payload) == sha((ROOT/"assets"/"actors.bin").read_bytes()),
+                        "carried weapons do not match this build")
             if name[:-4] in LEVELS:
                 require(payload[:4]==b"DLV1", name)
     book = json.loads((data/"kit.json").read_text(encoding="utf-8"))

@@ -8,6 +8,8 @@ package dust {
         public var team:Array=[],poses:Array=[],drops:Array=[],events:Array=[],popups:Array=[],bursts:Array=[];
         public var traces:Array=[];
         public var arms:Arsenal,cam:CameraRig,console:LocalConsole;
+        public var spectator:Spectator;
+        public var fieldAudio:BattleSound;
         public var clock:Number=0,elapsed:Number=0,remaining:Number=180,roundNo:int=0;
         public var humanWins:int=0,mutantWins:int=0,humans:int=0,mutants:int=0;
         public var complete:Boolean=false,won:Boolean=false,started:Boolean=false,finale:Boolean=false;
@@ -30,6 +32,7 @@ package dust {
         private var tactics:Tactics;
         public var defense:DefensePlan,sparring:Sparring;
         public var history:ScoreHistory=new ScoreHistory();
+        public var stand:LastStand=new LastStand();
         public function Match(level:Levels,prefs:Settings,assets:Archive,sound:AudioBus,input:Controls,lock:uint=0,session:LocalConsole=null) {
             console=session || new LocalConsole();
             map=level;cfg=prefs;bank=assets;audio=sound;controls=input;seed=lock ? lock : (Math.random()*1000000+1);
@@ -39,7 +42,7 @@ package dust {
             ultimate=cfg.mode==0;parkour=cfg.mode==2;practice=cfg.mode==3;
             var n:int=practice ? 2 : parkour ? 1 : cfg.count;
             for (var i:int=0;i<n;i++) units.push(new Fighter(i,world,nav));
-            me=watched=units[0];cam=new CameraRig(this);arms=new Arsenal(this);
+            me=watched=units[0];cam=new CameraRig(this);spectator=new Spectator(this);fieldAudio=new BattleSound(this);arms=new Arsenal(this);
             if (practice) sparring=new Sparring(this,tactics);
             start();
         }
@@ -124,12 +127,12 @@ package dust {
         }
         public function start():void {
             audio.clearVoice();
-            roundNo++;elapsed=0;remaining=180;nextDrop=17;
+            roundNo++;elapsed=0;remaining=180;nextDrop=17;stand.reset();
             started=practice||parkour;finale=complete=won=waiting=false;over=0;
             strength=100;serum=cfg.serum?5:0;
             infections=cures=eliminated=added=0;lastBonus=-9;
             toast=combo=blade=impact=bodyFlash=hurt=cueTime=0;
-            comboCount=0;lastHit=0;watched=me;
+            comboCount=0;lastHit=0;watched=me;spectator.reset();
             events.length=drops.length=popups.length=bursts.length=traces.length=0;
             var order:Array=[],i:int,j:int,p:int;
             for (i=1;i<map.spawns.length;i++) order.push(i);
@@ -318,7 +321,7 @@ package dust {
             if (ultimate && !finale && remaining<=45.000001) finalWave();
             toast-=dt;cueTime-=dt;impact-=dt;hurt-=dt;bodyFlash-=dt;combo-=dt;
             if (blade>0) blade-=dt;
-            var committed:Boolean=false;
+            var committed:Boolean=false,wasWatching:Boolean=!me.active;
             team.length=0;
             for each (u in units) {
                 u.tick(dt);remedy(u,dt);
@@ -346,13 +349,14 @@ package dust {
                 if (me.stunned>0 || me.injection>0) {me.body.step(dt,0,0,0,false);cam.advance(dt);}
                 else {move(dt);cam.advance(dt);arms.step(dt);}
                 if (controls.taps[69]) perform();
-            } else spectate();
+            }
             if (!console.flying && practice) sparring.step(dt);
-            if (!autoTest) defense.step(dt);
+            if (!autoTest) {stand.step(this);defense.step(dt);}
             if (!parkour && !practice && !autoTest) for each (u in units)
                 if (u.active && u!=me) bot(u,dt);
             arms.flights(dt);
             supply(dt);cleanup();tally();
+            spectator.step(dt,wasWatching);
             if (!parkour && !practice && started && (humans==0 && !committed || mutants==0 || remaining<=0))
                 finish(humans>0);
         }
@@ -441,20 +445,29 @@ package dust {
             audio.outcome(victoryHuman);
             trace("ROUND",roundNo,won,elapsed,humans,mutants);
         }
-        private function spectate():void {
-            if (watched.active && !controls.taps[32] && !controls.taps[1] && !controls.taps[2]) return;
-            for (var i:int=1;i<=units.length;i++) {
-                var f:Fighter=units[(watched.id+i)%units.length];
-                if (f.active && f.infected==me.infected) {watched=f;return;}
-            }
-            for each (var u:Fighter in units) if (u.active) {watched=u;return;}
-        }
         public function drawItems():Array {
             poses.length=0;
-            for each (var u:Fighter in units) if ((console.flying || u!=watched) && (u.active || u.fall<1 || (u.out && u.body.y>=-9))) {
+            for each (var u:Fighter in units) if ((console.flying || u!=watched || spectator.external) && (u.active || u.fall<1 || (u.out && u.body.y>=-9))) {
                 var v:Object=u.pose(world);
                 var t:Fighter=u.enemy;
-                v.pitch=t ? Math.asin(Math.min(.88,Math.max(-.88,(t.body.chestY-u.body.chestY)/Math.max(.25,distance(u.body,t.body))))) : 0;
+                v.pitch=t && t.active && t.infected!=u.infected ?
+                    Math.asin(Math.min(.88,Math.max(-.88,(t.body.chestY-u.body.chestY)/Math.max(.25,distance(u.body,t.body))))) : 0;
+                if (u==me) {
+                    v.pitch=cam.pitch;
+                    v.code=arms.code;
+                    v.blade=arms.knife;
+                    v.draw=arms.action=="draw"?Math.max(.001,arms.u):0;
+                    v.reload=arms.action=="reload"?arms.u:0;
+                    v.attack=arms.cutting?arms.u:0;
+                    v.contact=arms.duration>0?arms.contact/arms.duration:0;
+                    v.wind=arms.cutting?Math.max(0,arms.contact-arms.age):0;
+                    v.method=arms.action=="alt"?arms.item.alt:arms.action;
+                    if (arms.isGun && arms.shotAge<.175 && !arms.cutting && !v.reload && !v.draw) {
+                        v.attack=Math.max(.001,arms.shotAge/.175);v.method="shot";
+                    }
+                } else if (u.reload>0 && !u.melee && !u.locked && !u.equipping) {
+                    v.reload=1-Math.min(1,u.reload/Math.max(.85,bank.items[u.botCode].stats.reload));
+                }
                 poses.push(v);
             }
             return poses;
@@ -469,13 +482,12 @@ package dust {
         }
         private function bot(u:Fighter,dt:Number):void {
             if (u.body.y< -9) respawn(u);
+            var previous:Number=u.reload;
             tactics.step(u,dt);
+            if (!audio.quiet && cfg.vol>0) fieldAudio.motion(u,dt,previous);
         }
         public function spatial(u:Fighter,key:String,gain:Number,interval:Number=0):void {
-            var dx:Number=u.body.x-watched.body.x,dz:Number=u.body.z-watched.body.z;
-            var d:Number=Math.sqrt(dx*dx+dz*dz);
-            if (d>39) return;
-            audio.play(key,gain/(1+.021*d*d),(dx*Math.cos(cam.yaw)-dz*Math.sin(cam.yaw))/Math.max(1,d)*.85,interval);
+            if (!audio.quiet && cfg.vol>0) fieldAudio.send(u,key,gain,interval);
         }
         public function scratch(a:Fighter,b:Fighter,heavy:Boolean):Boolean {
             return hitHuman(a,b,heavy,false);
@@ -570,6 +582,17 @@ package dust {
             power*=strength*.01;
             var amount:int=Math.min(b.hp,Math.max(1,Math.round(power*(b.guarded?.5:1))));
             b.hp-=amount;b.hit=1;
+            if (cut && cfg.effects) {
+                // Save the point before a takedown can animate, respawn or
+                // cure the target. No references to a future body are kept.
+                var px:Number=a.body.x-b.body.x,pz:Number=a.body.z-b.body.z;
+                var reach:Number=Math.sqrt(px*px+pz*pz);
+                var f:Number=Math.min(.44,(b.alpha?.42:.34)/Math.max(.01,reach));
+                var kind:String=a==me ? (arms.knife || !arms.item ? "knife" : arms.item.alt) : a.method;
+                traces.push({time:clock,source:a.id,id:b.id,melee:kind || "knife",
+                    x:b.body.x+px*f,y:head?b.body.eyeY:b.body.chestY+(b.alpha?.21:.08),
+                    z:b.body.z+pz*f,finish:b.hp<=0});
+            }
             // Hits lower locomotion speed. Neither positions nor velocities receive an impulse.
             if (!cut && (direct || weapon!="A121")) {
                 // Refresh one bounded penalty. Do not overwrite a stronger

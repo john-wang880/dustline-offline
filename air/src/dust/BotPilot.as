@@ -25,6 +25,7 @@ package dust {
         public var threatened:Boolean=false,warded:Boolean=false,inLane:Boolean=false;
         private var crossing:Number=0;
         public var cover:HunterCover;
+        public var duel:SwordDodge=new SwordDodge();
         private var juke:Number=0,drive:Number=0;
         public var yaw:Number = 0;
         // Combat opts in for the duration of a weapon's finishing action.
@@ -52,7 +53,7 @@ package dust {
             enemy = null;
             visible = jumpTuck = needPath = false;
             clock = refresh = stuck = avoid = 0;
-            finisher = 0;backpedal=threatened=warded=false;juke=drive=0;cover.reset();
+            finisher = 0;backpedal=threatened=warded=false;juke=drive=0;cover.reset();duel.reset();
             inLane=false;crossing=.32+(id*5%7)*.039;
             dodge = body.infected ? .17+(id*7%11)*.029 : .63+(id*7%13)*.12;
             side = id%2 ? -1 : 1;
@@ -286,6 +287,21 @@ package dust {
             // Brake before the claw overlaps a stationary target. Carry
             // only the target's outward speed, still capped by damage and
             // post-swipe recovery. Never correct separation by pushing.
+            if (body.infected && enemy.meleeOnly && hunter==2 && !warded && body.grounded &&
+                duel.side && Math.abs(enemy.y-body.y)<.65) {
+                // A clear side step only. Never juke off a perch or
+                // interrupt a ladder approach or a jump already in flight.
+                var lateralStep:Number=duel.side;
+                var sx0:Number=dx*duel.turn-dz*lateralStep;
+                var sz0:Number=dz*duel.turn+dx*lateralStep;
+                if (!safe(sx0,sz0)) {
+                    sx0=dx*duel.turn+dz*lateralStep;
+                    sz0=dz*duel.turn-dx*lateralStep;
+                }
+                if (safe(sx0,sz0)) {
+                    mx=sx0;mz=sz0;precise=true;return;
+                }
+            }
             if (body.infected && d<2.1 && body.grounded && Math.abs(body.y-enemy.y)<.62) {
                 if (d<.88) return;
                 var opening:Number=Math.max(0,enemy.vx*dx+enemy.vz*dz);
