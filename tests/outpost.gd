@@ -78,7 +78,7 @@ func _intercept(course,side):
 	step(229)
 	check(a.respawn>0. and a.respawn<.05,label+" no early revival")
 	step(4)
-	check(a.respawn<=0. and a.protection>1.12 and a.position.distance_to(post.entry())<.1,label+" returns to assigned lane %s hp %s"%[a.position-post.entry(),a.protection])
+	check(a.respawn<=0. and a.protection==0. and a.position.distance_to(post.entry())<.1,label+" returns to assigned lane %s hp %s"%[a.position-post.entry(),a.protection])
 	tap(KEY_T)
 	check(g.rush_drill and post.active and post.alternate==side and g.knife_kills==1 and g.cuts_stopped==1,label+" retry keeps practice scores")
 	tap(KEY_Y)

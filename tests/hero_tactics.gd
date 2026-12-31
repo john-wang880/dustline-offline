@@ -75,12 +75,12 @@ func _interruptions():
 	check(_wait_action(H.CUT),"draw sword on close threat")
 	a.interrupt(.73)
 	_step(39)
-	check(p.hp==p.max_hp and p.shield==180. and h.action==H.IDLE,"cancel sword before contact")
+	check(p.hp==p.max_hp and p.shield==0. and h.action==H.IDLE,"cancel sword before contact")
 	_setup(2.78)
 	check(_wait_action(H.CUT),"commit a second cut")
 	a.change(true)
 	_step(41)
-	check(p.hp==p.max_hp and p.shield==180. and not a.hero and h.mode==H.RIFLE,"infection cancels melee")
+	check(p.hp==p.max_hp and p.shield==0. and not a.hero and h.mode==H.RIFLE,"infection cancels melee")
 
 func _blade():
 	_setup(2.78)
@@ -88,7 +88,7 @@ func _blade():
 	var count=h.connects
 	check(_wait_action(H.CUT) and h.mode==H.SWORD,"blade drawn in time")
 	_step(HIT_FRAME-1)
-	check(p.hp==p.max_hp and p.shield==180.,"no damage before impact")
+	check(p.hp==p.max_hp and p.shield==0.,"no damage before impact")
 	check(h.threat(a,p)>.9,"sword cue leads impact")
 	g.cam.position=g._eye()
 	g.cam.look_at(a.position+UP*1.2)
@@ -113,12 +113,12 @@ func _blade():
 	for i in 29:
 		p.simulate(DT,Vector3.RIGHT,5.95,false)
 		_step()
-	check(h.face==facing and p.position.x>3. and p.hp==p.max_hp and p.shield==180.,"strafe on foot during wind-up")
+	check(h.face==facing and p.position.x>3. and p.hp==p.max_hp and p.shield==0.,"strafe on foot during wind-up")
 	_setup(2.78)
 	check(_wait_action(H.CUT),"protected target")
 	p.protection=1.
 	_step(36)
-	check(p.hp==p.max_hp and p.shield==180.,"spawn protection during cut")
+	check(p.hp==p.max_hp and p.shield==0.,"spawn protection during cut")
 	_setup(2.78)
 	check(_wait_action(H.CUT),"test lateral reach")
 	var b=all[2]
@@ -169,7 +169,7 @@ func _countercharge():
 			check(h.contact and p.hp<p.max_hp and a.position.distance_to(p.position)>a.CLAW_RANGE,"meet the charge outside claw range")
 			check((a.position-start).dot(h.face)<-.15 and a.velocity.dot(h.face)<-4.,"backpedal through contact")
 		else:
-			check(h.contact and p.hp==p.max_hp and p.shield==180.,"braking outside reach baits a miss")
+			check(h.contact and p.hp==p.max_hp and p.shield==0.,"braking outside reach baits a miss")
 	var direction=Vector3(.36,0.,-1.).normalized()
 	_rush(1.88,direction*12.)
 	var facing=h.face
@@ -178,7 +178,7 @@ func _countercharge():
 		_step()
 	var gap=p.position-a.position
 	check(gap.dot(facing)<0. and absf(gap.cross(facing).y)<H.SWEEP_HALF_WIDTH,"run past the shoulder into the hero's blind spot")
-	check(h.contact and h.face==facing and p.hp==p.max_hp and p.shield==180.,"committed stroke misses behind the hero")
+	check(h.contact and h.face==facing and p.hp==p.max_hp and p.shield==0.,"committed stroke misses behind the hero")
 
 func _squad():
 	_setup(9.)
@@ -214,7 +214,7 @@ func _cover():
 	g.cam.look_at(a.position+UP*1.2)
 	check(h.threat(a,p)>=0. and warning().is_empty(),"no cue through a solid wall")
 	_step(40)
-	check(not g.clear(p.position+UP,a.position+UP) and p.hp==p.max_hp and p.shield==180.,"wall blocks sword")
+	check(not g.clear(p.position+UP,a.position+UP) and p.hp==p.max_hp and p.shield==0.,"wall blocks sword")
 	_setup(2.)
 	a.position.z=.8
 	a.guard=a.position

@@ -34,13 +34,15 @@ func _project(g,f):
 	var spot=leap.origin
 	var spring=f.jump_speed()
 	var apex=leap.duration
+	var sprint=0.
 	var earliest=INF
 	var latest=-INF
 	for i in range(-leap.RUN_TICKS,ceili(apex/DT)):
 		var age=DT*(i+1)
 		if age>=apex-.005: break
-		var run=i*DT<leap.released-.00001
-		var moving=leap.heading*f.stride(leap.CLAW_PACE,minf(1.,(leap.RUN_TICKS+i+1)*DT*5.),0.,true,true) if run else Vector3.ZERO
+		var run=i<0 or leap.running(f,spot,speed,i*DT,DT)
+		sprint=move_toward(sprint,1. if run else 0.,5.*DT)
+		var moving=leap.heading*f.stride(leap.CLAW_PACE,sprint,0.,true,true) if run else Vector3.ZERO
 		var pace=54. if i<=0 else (38. if run else f.AIR_BRAKE)
 		speed=speed.move_toward(moving,pace*DT)
 		spot+=speed*DT

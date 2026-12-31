@@ -72,7 +72,7 @@ func run():
 	a.protection=0.
 	a.cooldown=0.
 	for i in 11: a.tick(DT)
-	check(p.hp<100.,"claws work at physical contact in smoke")
+	check(p.hp<100. or g.block_left<g.PERSONAL_CHARGES,"claws work at physical contact in smoke")
 	g.fighters=all
 	g.go_menu()
 	check(g.ordnance.clouds.is_empty(),"out of match all screens are gone")

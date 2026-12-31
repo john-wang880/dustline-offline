@@ -28,6 +28,9 @@ const CALLS={
 	"爆头":preload("res://foley/call_head.wav"),
 	"斩杀":preload("res://foley/call_blade.wav"),"感染":preload("res://foley/call_infect.wav")
 }
+const RESULT_CALLS=[preload("res://foley/call_mutants.wav"),preload("res://foley/call_humans.wav")]
+var pending_result:AudioStream
+var result_delay=0.
 var _caller:=AudioStreamPlayer.new()
 var _paused=false
 var calls_enabled=true:
@@ -35,6 +38,7 @@ var calls_enabled=true:
 		calls_enabled=value
 		if not value:
 			pending_call=null
+			pending_result=null
 			_caller.stop()
 			_caller.stream_paused=false
 var pending_call:AudioStream
@@ -112,12 +116,33 @@ func announce(chain:int,action:String):
 	pending_call=CALLS[mini(chain,11)] if chain>1 else CALLS.get(action)
 	call_delay=.275 if action=="斩杀" else .095
 
+func outcome(human:bool):
+	if not calls_enabled: return
+	pending_result=RESULT_CALLS[int(human)]
+	result_delay=.4
+	# A third line would overrun the five-second intermission. Keep
+	# the line already playing and the result in that exceptional case.
+	if _caller.playing and pending_call:
+		var left=_caller.stream.get_length()-_caller.get_playback_position()
+		if left+pending_call.get_length()+pending_result.get_length()+.26>5.:
+			pending_call=null
+
 func _process(dt:float):
-	if _paused or not pending_call: return
-	call_delay-=dt
-	if call_delay>0. or _caller.playing: return
-	_caller.stream=pending_call
-	pending_call=null
+	if _paused or (not pending_call and not pending_result): return
+	if pending_result: result_delay-=dt
+	if pending_call: call_delay-=dt
+	if _caller.playing:
+		result_delay=maxf(result_delay,.13)
+		return
+	if pending_call:
+		if call_delay>0.: return
+		_caller.stream=pending_call
+		pending_call=null
+		result_delay=maxf(result_delay,.13)
+	else:
+		if result_delay>0.: return
+		_caller.stream=pending_result
+		pending_result=null
 	if DisplayServer.get_name()!="headless": _caller.play()
 
 func _exit_tree() -> void:
@@ -155,6 +180,7 @@ func saw_off(brake:bool=false,pressure:float=1.):
 
 func clear_match() -> void:
 	pending_call=null
+	pending_result=null
 	_paused=false
 	_caller.stop()
 	_caller.stream_paused=false

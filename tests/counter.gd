@@ -30,10 +30,10 @@ func run():
 		await physics_frame
 		expect(g.duel and g.rush_drill and g.weapon==2 and g.fighters[1].alpha,"training toggle")
 		for j in 65: g._physics_process(DT)
-		expect(g.fighters[1].protection>0. and g.fighters[1].position.distance_to(g.DUEL_POS[1])<.06,"ready before dash")
+		expect(g.fighters[1].protection==0. and g.fighters[1].position.distance_to(g.DUEL_POS[1])<.06,"ready before dash")
 		charge(3.4)
 		expect(g.cuts_stopped==1 and g.player.hp==100. and g.drill_hint.contains("无伤"),"clean intercept")
-		expect(g.fighters[1].guard_time==0. and g.fighters[1].stunned>0.,"claws disabled")
+		expect(g.fighters[1].guard_time>0. and g.fighters[1].stunned<=0.,"heavy strike does not strip rush")
 		key(KEY_T)
 		await physics_frame
 		expect(g.cuts_stopped==1 and g.rush_drill,"retry retains challenge")

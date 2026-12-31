@@ -36,14 +36,17 @@ func field():
 	g.hud.activate("block")
 	check(g.block_enabled and g.block_ready,"cannot change personal serum in play")
 	g.strike(b,p,350.,false,"claws")
-	check(not p.infected and p.hp==100. and not g.block_ready and b.stats[1]==0,"first lethal claw blocked")
+	check(not p.infected and p.hp==100. and g.block_left==4 and b.stats[1]==0,"first lethal claw blocked")
 	g.equip(1)
-	check(not g.block_ready,"no free shield from changing bag")
+	check(g.block_left==4,"no free shield from changing bag")
 	c.protection=0.
 	g.strike(b,c,350.,false,"claws")
-	check(c.infected and g.serum==0.,"AI has neither shield nor antidote")
+	check(c.infected and b.antidote>0. and g.serum==0.,"AI earns its own antidote without consuming personal serum")
+	for i in 4:
+		g.strike(b,p,350.,false,"claws")
+		check(not p.infected and p.hp==100. and g.block_left==3-i,"shield count "+str(3-i))
 	g.strike(b,p,350.,false,"claws")
-	check(p.infected,"second claw converts")
+	check(p.infected and g.block_left==0,"sixth claw converts")
 	g.lethal_claws=false
 	for attempt in range(1,4):
 		if attempt>1:
@@ -84,7 +87,7 @@ func field():
 	g._physics_process(DT)
 	check(g.state=="end" and g.human_win and g.out_count==3 and g.mutants==0,"round ends on last execution")
 	g.next_round()
-	check(g.state=="active" and g.block_ready and g.out_count==0 and g.cures_this_round==0 and g.watching<0,"round refreshes shield and roster")
+	check(g.state=="active" and g.block_left==5 and g.out_count==0 and g.cures_this_round==0 and g.watching<0,"round refreshes shield and roster")
 	g.phased=true
 	g.clock=34.
 	b=g.fighters[1]

@@ -175,7 +175,9 @@ func abilities():
 	tap(L)
 	check(g.skills.focus==0. and g.arms.forms["A117"]=="A117" and primary.hp<8450. and rear.hp<9000.,"charged piercing round")
 	tap(R)
-	check(not g.zoom,"scope toggles off")
+	check(g.zoom and g.scope_level==2,"charged scope switches to 8x")
+	tap(R)
+	check(not g.zoom and g.scope_level==0,"third click toggles off")
 	for id in ["A097","A113","A120"]:
 		ready_for(id)
 		g.power()
@@ -324,12 +326,15 @@ func flash_and_shock():
 	check(primary.stunned==0.,"smoke blocks the flash")
 	g.ordnance.clouds.clear()
 	reset(primary,3.)
+	primary.change(true,true)
+	reset(primary,3.)
 	primary.shield=700.
 	g.ordnance.detonate(g,burst,"D017")
 	check(primary.stunned==0. and primary.hp==9000. and primary.shield<700.,"armor absorbs glory blast")
 	primary.shield=0.
 	g.ordnance.detonate(g,burst,"D017")
 	check(primary.stunned>.82 and primary.hp<9000.,"glory stuns after inflicting a wound")
+	primary.change(true)
 	ready_for("B019")
 	tap(L)
 	check(g.ballistics.rack_delay>.38 and g.mag[1]==4 and g.shoot_time>1.94,"flintlock needs time to reset")
@@ -398,7 +403,7 @@ func recoil():
 	check(primary.stagger>.23 and primary.mobility()<.8,"bullet reliably slows")
 	var slowed=primary.mobility()
 	for i in 18: primary.tagged(114.,false)
-	check(primary.mobility()>=.4 and primary.mobility()<=slowed+.01,"cannot stack to immobilize")
+	check(primary.mobility()>=.19999 and primary.mobility()<=slowed+.01,"cannot stack to immobilize")
 	for i in 29: primary.tick(DT)
 	check(primary.mobility()==1.,"recovers without hits")
 

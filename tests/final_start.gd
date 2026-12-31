@@ -30,7 +30,7 @@ func _opening(m:int,station:int,team:int):
 			var gap=other.position.distance_to(f.position)
 			smallest=minf(smallest,gap)
 			if other.infected!=f.infected: nearest=minf(nearest,gap)
-	check(valid and alpha==2 and not p.ascended and p.alpha==(team==1),prefix+"both hitboxes, two mothers and correct team")
+	check(valid and alpha==1 and not p.ascended and p.alpha==(team==1),prefix+"both hitboxes, one mother and correct team")
 	check(nearest>=8. and smallest>=3.,prefix+"spawn spacing %.2f / %.2f"%[nearest,smallest])
 	var enemy=g.fighters[1 if team==1 else 4]
 	var focus=enemy.position+UPWARD*1.31-g._eye()
@@ -76,13 +76,16 @@ func _clocks():
 	g.ultimate=true
 	system.selected=false
 	g.start()
-	# Keep a single unopposed human for frame-by-frame boundary checks.
+	# Keep the booked carrier present but on a long revive timer. Both
+	# factions must exist for the timer to run the full 180 seconds.
 	var full=g.fighters
-	g.fighters=[g.player]
+	var carrier=g.fighters[g.outbreak.booked[0]]
+	g.fighters=[g.player,carrier]
 	step(899)
 	check(not g.phased and g.countdown>0.,"before outbreak")
 	step()
 	check(g.phased and g.countdown==0. and g.remain==165.,"exact 15 s of 180")
+	carrier.respawn=240.
 	step(6899)
 	check(not g.warning and not g.finale and g.seconds_left()==51,"before warning")
 	step()

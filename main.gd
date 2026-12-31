@@ -3,6 +3,7 @@ extends Node3D
 const Astral=preload("res://astral.gd")
 const Depot=preload("res://depot.gd")
 const Fort=preload("res://fort.gd")
+const Strongpoint=preload("res://strongpoint.gd")
 const Fighter=preload("res://fighter.gd")
 const Character=preload("res://characters.gd")
 const Blade=preload("res://blade_feedback.gd")
@@ -66,6 +67,7 @@ var ember_shots=0
 var attack_flash=-10.
 var attack_added=0
 var assist=false
+var attack_infection=false
 var attack_percent=100
 var knife_kills=0
 var slash_time=-10.
@@ -76,10 +78,13 @@ var outpost=preload("res://outpost.gd").new()
 var circuit=preload("res://skyline.gd").new()
 var rush_drill=false
 var lethal_claws=false
-# The personal blocker is spent once per round, independent of a mutant's
-# renewable antidote. A loadout swap or redeployment never refills it.
+# Only a new round grants the personal blocker. Neither a bag change,
+# ordinary respawn nor a cured redeployment restores its charges.
+const PERSONAL_CHARGES=5
 var block_enabled=true
-var block_ready=false
+var block_left=0
+var block_ready:bool:
+	get: return block_left>0
 var blocked_at=-20.
 var cures_this_round=0
 var out_count=0
@@ -151,6 +156,7 @@ var mutants=0
 var mag=[36,14]
 var reserve=[252,98]
 var primary="carbine"
+var fireteam=preload("res://human_watch.gd").new()
 var outbreak=preload("res://outbreak.gd").new()
 var initial_team=0  # Human, initial infected, or random.
 var weapon=0
@@ -158,7 +164,10 @@ var previous=2
 var heavy=false
 var melee_length=.36
 var windup=0.
-var cure_time=0.
+var cure_time:float:
+	get: return player.injection if player else 0.
+	set(value):
+		if player: player.injection=value
 var combo=0
 var last_kill=-10.
 var warning=false
@@ -178,7 +187,15 @@ var bob=0.
 var mouse_capture_frame=-10
 var jumping=false
 var fire=false
-var zoom=false
+# Sniper optics latch on click. The common reset path (bag, weapon,
+# pause, form change) always clears the selected magnification too.
+var scope_down:=false
+var scope_level:=0
+var scope_blend:=0.
+var zoom:=false:
+	set(value):
+		zoom=value
+		if not value: scope_level=0
 var hit_time=0.
 var hit_armor=false
 var impact_pulse=0.
@@ -199,13 +216,18 @@ var burst_texture:GradientTexture2D
 var supply=[]
 var steps=preload("res://steps.gd").new()
 var cache=preload("res://weapon_cache.gd").new()
-var serum=0.
+var serum:float:
+	get: return player.antidote if player else 0.
+	set(value):
+		if player: player.antidote=value
 var cured=false
 var win=false
 var human_win=false
 var survival=0.
 var bot_audio=0.
 var boost=0.
+var console=preload("res://local_console.gd").new()
+var rules=preload("res://battle_rules.gd").new()
 var tuning=preload("res://battle_settings.gd").new()
 var sensitivity=1.0
 var scope_sensitivity=1.0
@@ -238,6 +260,7 @@ func _ready():
 	get_viewport().size_changed.connect(_reframe_menu)
 	var loaded=options.load(prefs_path)==OK
 	if loaded:
+		rules.read(options)
 		sensitivity=tuning.read_speed(options,"speed")
 		scope_sensitivity=tuning.read_speed(options,"scope_speed")
 		volume=options.get_value("audio","effects",.72)
@@ -306,6 +329,8 @@ func select_arena(key:String):
 	cam.far=295. if key=="harbor" else 165.
 	frontier=FIELDS.get(key)
 	map=Frontier.new(frontier) if frontier else Astral.new() if city else Depot.new() if depot else Fort.new()
+	for n in Strongpoint.POSTS.size(): map.strongpoints.append(Strongpoint.new(key,n))
+	map.strongpoint=map.strongpoints[0]
 	map.sky=sky
 	if high_routes:
 		daylight=options.get_value("light",arena,options.get_value("game","sun",true) if city else arena!="quarry")
@@ -333,6 +358,7 @@ func apply_options():
 	get_viewport().msaa_3d=Viewport.MSAA_2X if quality else Viewport.MSAA_DISABLED
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(volume,.0001)))
 	AudioServer.set_bus_mute(0,volume<=0.)
+	rules.save(options)
 	options.set_value("aim","speed",sensitivity)
 	options.set_value("aim","scope_speed",scope_sensitivity)
 	options.set_value("aim","color",reticle)
@@ -344,7 +370,7 @@ func apply_options():
 	options.set_value("audio","calls",sfx.calls_enabled)
 	series.save_rules(options)
 	options.set_value("game","strain",strain.choice)
-	options.set_value("game","strain_boost",strain.enhanced)
+	options.set_value("mutation","extra_life",strain.enhanced)
 	options.set_value("game","ultimate",ultimate)
 	options.set_value("game","lethal_claws",lethal_claws)
 	options.set_value("game","personal_serum",block_enabled)
@@ -386,6 +412,7 @@ func _remember_ammo():
 
 func _load_ammo():
 	Gold.load_ammo(self)
+	console.refill(self)
 
 func full_ammo():
 	# Top off the weapons currently carried. Each unequipped weapon keeps
@@ -412,6 +439,8 @@ func equip(index:int):
 	if player: _remember_ammo()
 	cache.disarm(self)
 	hero_kit=false
+	zoom=false
+	scope_blend=0.
 	bag=index
 	primary=bags[bag][0]
 	sidearm=bags[bag][1]
@@ -532,6 +561,7 @@ func store_training():
 	if options.save(prefs_path)==OK: pursuit_model.dirty=false
 
 func go_menu():
+	fireteam.clear()
 	store_training()
 	series.begin(false)
 	state="menu"
@@ -582,6 +612,7 @@ func next_round():
 	if state=="end" and series.advance(): start(false,0,false,false,false,false,true)
 
 func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,holding:bool=false,aerial:bool=false,continuing:bool=false):
+	fireteam.clear()
 	if not continuing: series.begin(not training and not sparring and not (ultimate and final_start.selected))
 	if (training or sparring) and not has_drills: change_map(true)
 	# T replaces both actors without rebuilding the training map. Keep
@@ -624,7 +655,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	watching=-1
 	out_count=0
 	end_at=-20.
-	block_ready=block_enabled and not training and not sparring
+	block_left=PERSONAL_CHARGES if block_enabled and not training and not sparring else 0
 	blocked_at=-20.
 	cures_this_round=0
 	intercept.active=aerial and duel and high_routes and ultimate
@@ -643,6 +674,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 	attack_flash=-10.
 	attack_added=0
 	assist=false
+	attack_infection=false
 	state="active"
 	panel=""
 	serum=0.
@@ -709,6 +741,7 @@ func start(training:bool=false,route:int=0,sparring:bool=false,retry:bool=false,
 		map_open=true
 		sfx.pause_match(true)
 	_camera(0.)
+	console.reset_view(self)
 
 func _input_mode(capture):
 	skills.saw.stop(self)
@@ -799,6 +832,7 @@ func tell(msg:String,seconds:float=1.95):
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		scope_down=false
 		if tuning and tuning.drag!="": tuning.end_drag(self)
 		if state=="active": pause()
 		elif state=="end": series.suspended=true
@@ -809,11 +843,13 @@ func _input(event):
 	# Always disarm repeat on release, even if a practice overlay, a
 	# countdown, or a status effect consumes this event below.
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and not event.pressed:
+		scope_down=false
 		aux.held_melee=""
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F11:
 		set_fullscreen(not is_fullscreen())
 		apply_options()
 		return
+	if console.handle(self,event): return
 	if tuning.key_input(self,event): return
 	if panel=="showroom":
 		hud.demo.handle(self,event)
@@ -919,7 +955,7 @@ func _input(event):
 	if event is InputEventMouseMotion:
 		if Engine.get_process_frames()-mouse_capture_frame<=2: return
 		# Preserve each weapon's normal zoom ratio at a multiplier of 1.
-		var scoped=(.256 if Kit.is_scope(weapon_id()) else .60)*scope_sensitivity
+		var scoped=(.256/(1.+scope_blend) if Kit.is_scope(weapon_id()) else .60)*scope_sensitivity
 		var f=.0022*sensitivity*lerpf(1.,scoped,ads)
 		if motion:
 			sway=(sway+event.screen_relative*f*.39).limit_length(.058)
@@ -953,7 +989,11 @@ func _input(event):
 		if event.button_index==MOUSE_BUTTON_LEFT: fire=event.pressed
 		if event.button_index==MOUSE_BUTTON_RIGHT:
 			if weapon<2 and Kit.is_scope(weapon_id()):
-				if event.pressed and player.respawn<=0. and cure_time<=0.: zoom=not zoom
+				if event.pressed and not scope_down and player.respawn<=0. and cure_time<=0.:
+					scope_down=true
+					scope_level=(scope_level+1)%3
+					zoom=scope_level>0
+					sfx.play("clink",.32,0.,[.83,1.10,1.36][scope_level])
 			else: zoom=event.pressed
 		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
 			if player.infected:
@@ -1002,8 +1042,6 @@ func _input(event):
 					start(false,drill,true,true,true)
 				else: switch_hero_kit()
 			KEY_H: cache.take(self)
-			KEY_X:
-				if cure_time<=0.: player.promote()
 
 func select_weapon(slot:int,redraw:bool=false):
 	if player.hero and not (redraw and slot==2):
@@ -1131,14 +1169,8 @@ func use_action():
 		if weapon==4 and melee>0.: return
 		player.evolve()
 		tell("母体狂化    2 双束射线    3 利爪" if player.infected else "英雄觉醒    1 利刃    2 英雄剑    V 切换")
-	elif ultimate and not finale and serum>0 and player.infected and cure_time<=0.:
-		if remain<=FINAL_WINDOW+INJECTION_TIME:
-			tell("即将进入终局   注射时间不足",1.)
-			return
+	elif player.begin_injection():
 		strain.cancel(self)
-		cure_time=INJECTION_TIME
-		serum=0.
-		player.run_time=0.
 		melee=0.
 		windup=0.
 		fire=false
@@ -1160,13 +1192,20 @@ func _process(dt):
 			guard._tilt=-.193+.01*sin(t*1.673)
 			guard.animate(t,0.,0.,0.,0.)
 	elif state=="active" and not _viewing_route() and not circuit.stopped:
-		for f in fighters: f.draw_actor(clock)
+		for f in fighters:
+			if f!=player or f.eliminated: f.draw_actor(clock)
 		if city:
 			map.hand.indicate(self)
 			map.windwheel.rotation.z=clock*1.326+.18*sin(clock*1.947)
 		elif frontier:
 			map.animate(clock)
-		_camera(dt)
+		if console.flying: console.move_camera(self,dt)
+		else: _camera(dt)
+	elif state=="end":
+		# The winning blow may end the simulation on the frame it lands.
+		# Let its fall finish during the end-of-round ribbon.
+		for f in fighters:
+			if f.eliminated: f.draw_actor(clock)
 	hud.queue_redraw()
 
 # Melee is resolved in a physics tick. Mouse input and movement can both
@@ -1253,7 +1292,7 @@ func _camera(dt:float):
 		arms.position.z+=.009*impulse
 		arms.rotation.x+=.012*impulse
 	cam.transform=sight
-	cam.fov=lerpf(67.,ballistics.zoom_fov(weapon_id()),ads)+sprint*4.0*weight+(3.6*weight if player.run_time>0 else 0.)
+	cam.fov=lerpf(67.,ballistics.zoom_fov(weapon_id(),scope_blend),ads)+sprint*4.0*weight+(3.6*weight if player.run_time>0 else 0.)
 	arms.rotary=spin
 	arms.charge=aux.tension if not aux.cocked else .21
 	arms.stab=1.-aux.phase()
@@ -1338,21 +1377,23 @@ func _physics_process(dt):
 			sfx.play("tick")
 		if ultimate and not finale and remain<=FINAL_WINDOW:
 			finale=true
-			cure_time=0.
-			serum=0.
+			for f in fighters: f.antidote=0.
 			announce_time=0.
 			sfx.play("transform")
+	fireteam.step(self,dt)
 	for f in fighters: f.tick(dt)
 	_local(dt)
 	_update_items(dt)
 	humans=0
 	out_count=0
+	var committed_return=false
 	for f in fighters:
+		if f.injection>0.: committed_return=true
 		if f.eliminated: out_count+=1
 		elif not f.infected: humans+=1
 	mutants=fighters.size()-humans-out_count
 	# A mutant waiting for an ordinary respawn is still on its team.
-	if humans==0 or remain<=0 or (phased and mutants==0):
+	if (humans==0 and not committed_return) or remain<=0 or (phased and mutants==0):
 		human_win=humans>0
 		win=human_win!=player.infected
 		state="end"
@@ -1360,6 +1401,7 @@ func _physics_process(dt):
 		series.finish(self)
 		store_training()
 		sfx.play("win" if win else "lose")
+		sfx.outcome(series.winning_side(self))
 		_input_mode(false)
 
 func _local(dt):
@@ -1375,19 +1417,17 @@ func _local(dt):
 	skills.tick(self,dt)
 	strain.tick(self,dt)
 	ballistics.tick(self,dt)
-	if player.respawn>0: return
 	if cure_time>0:
 		var dose_at=INJECTION_TIME*(1.-FieldSupply.STICK)
 		if cure_time>dose_at and cure_time-dt<=dose_at: sfx.play("heal",.75,-.21,1.12)
-		cure_time=after_tick(cure_time,dt)
-		if cure_time<=0:
+		if player.advance_injection(dt):
 			cured=true
 			cures_this_round+=1
-			player.redeploy()
 			face_exit()
 			full_ammo()
 			tell("解药生效   已恢复人类身份，弹药补满")
 			sfx.play("heal")
+	if player.respawn>0: return
 	var sideways=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 	var forward=float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
 	var jump_held=jumping or Input.is_physical_key_pressed(KEY_SPACE)
@@ -1401,10 +1441,16 @@ func _local(dt):
 		sideways=0.
 		forward=0.
 		jump_held=false
+	if console.flying:
+		sideways=0.
+		forward=0.
+		jump_held=false
+		tuck=false
 	var dir=Vector3(sideways,0,forward).normalized().rotated(UP,yaw)
 	# Shift has no movement binding. The mother's F jump still has its run-up.
 	var running=player.alpha and player.ascended and player.run_time>0. and forward<0. and not tuck
 	sprint=move_toward(sprint,1. if running else 0.,dt*5.)
+	scope_blend=move_toward(scope_blend,1. if scope_level==2 else 0.,dt*10.) if Kit.is_scope(weapon_id()) else 0.
 	ads=move_toward(ads,1. if zoom and weapon<2 and not ballistics.split(self) and reload_time<=0 else 0.,dt*6.)
 	var pace=[Fighter.RIFLE_PACE,5.55,6.28,preload("res://pounce.gd").CLAW_PACE,5.86,5.75][weapon]*(1. if practice or duel else ballistics.speed(weapon_id()))
 	var speed=Fighter.stride(pace,sprint,ads,player.infected and player.ascended,duel and player.run_time>0.)
@@ -1445,8 +1491,9 @@ func _local(dt):
 				recoil=1.
 			elif weapon==4:
 				ordnance.launch(self,heavy,dt)
-				if belt_active: pouch-=1
-				else: grenades-=1
+				if not console.ammo:
+					if belt_active: pouch-=1
+					else: grenades-=1
 			else: _contact()
 	if was_throwing and melee<=0:
 		fire=false
@@ -1608,7 +1655,7 @@ func _contact():
 		var delta=target-eye
 		var gap=delta.length()-reach
 		var aligned=spin_cut or delta.normalized().dot(facing)>arc
-		if thrust and absf(delta.dot(side))>.60: aligned=false
+		if thrust and absf(delta.dot(side))>(.735 if Impact.head_band(eye,facing,f) else .60): aligned=false
 		if f.protection>0 or gap>=0 or not aligned or not clear(eye,target):
 			if duel:
 				drill_until=clock+1.08
@@ -1639,12 +1686,18 @@ func _contact():
 			if powered: impact*=.45
 			if skills.riposte: impact*=2.5
 			if joined: impact*=1.48
+		elif not player.infected:
+			crit=Impact.head_band(eye,facing,f)
+			if crit: impact*=1.65
 		# Training judges the timing and reach of a single committed cut.
 		# Match damage always follows the equipped weapon's profile.
 		if duel and not player.infected and blade in Kit.ENTRIES and heavy:
-			impact=maxf(impact,f.max_hp+f.shield)
+			# Preserve the practice drill's one-hit timing target. Ordinary
+			# match damage and the shield's timer are unaffected.
+			var ratio=Fighter.RUSH_FACTOR if f.alpha and f.guard_time>0. else 1.
+			impact=maxf(impact,(f.max_hp+f.shield)/ratio)
 		if player.hero and not duel:
-			impact=Valor.hero_damage(volley.power,blade=="claymore",heavy)
+			impact=Valor.hero_damage(volley.power,blade=="claymore",heavy)*(1.65 if crit else 1.)
 		strike(player,f,impact,crit,weapon_id(),Vector3.ZERO,"",volley)
 		if player.infected:
 			sparks(f.upper(1.22),Color("ff6138"))
@@ -1749,6 +1802,7 @@ func _lost_post(attacker):
 	tell("失守   注意重击前摇",1.05)
 
 func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.ZERO,item_id:String="",volley=null):
+	if b==player and console.god: return
 	if b.protection>0 or b.respawn>0 or b.infected==a.infected: return
 	if b==player and skills.ward>0. and source=="claws" and weapon==2 and blade in skills.DEFLECT:
 		skills.ward=0.
@@ -1760,14 +1814,13 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		return
 	if source=="claws" and a.infected and amount>0. and not practice and not duel:
 		if b==player and block_ready:
-			block_ready=false
+			block_left-=1
 			blocked_at=clock
 			sfx.play("shield",.83,0.,1.12)
 			sparks(b.upper(1.12),Color("5ef6d9"))
-			tell("防抓血清生效   已抵挡本次爪击",1.5)
+			tell("防抓血清已拦截   剩余 %d 次"%block_left if block_left>0 else "已抵挡第 5 次爪击   血清耗尽",1.5)
 			return
-		if a==player and ultimate and not finale and a.respawn<=0. and cure_time<=0.:
-			serum=SERUM_TIME
+		a.earn_antidote()
 	# Use the source of a confirmed hit. An airborne projectile can outlive
 	# its shooter changing sides, and must never inherit a claw's infection.
 	if lethal_claws and (not duel or circuit.active) and not practice and a.infected and source=="claws" and not b.hero:
@@ -1780,27 +1833,23 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		if ash_active: amount*=1.12
 	var is_blade=a==player and source in Kit.EDGES
 	# A mounted finisher earns knife credit without inheriting a drawn
-	# blade's on-hit effects, rush parry, or heavy attack state.
+	# blade's on-hit effects or heavy attack state.
 	var mounted_cut=source=="mounted" and (a==player or item_id==a.gun) and aux.knife_finish(credit)
 	var knife_credit=is_blade or mounted_cut or source=="hero_cut"
-	# A drawn weapon's heavy cut can stop the mother's rush. Bayonets,
-	# projectiles and quick cuts do not cancel her charge.
-	if b.guard_time>0.:
-		if (is_blade and heavy) or source=="hero_cut":
-			if duel and rush_drill and a==player:
-				var clean=last_claw<clock-(Fighter.RUSH_GUARD-b.guard_time)-.001
-				if clean: cuts_stopped+=1
-				drill_hint=("无伤破防" if clean else "破防前已受伤   提前出刀")+"    起手 %.2f 米"%launch_gap
-				drill_until=clock+1.4
-			b.parry()
-			sfx.play("shield",.55)
-		else: amount*=Fighter.RUSH_FACTOR if duel else Fighter.WARD_RATIO
+	# The mother's rush stays active for its timed duration against every
+	# kind of attack. A clean practice contact affects only the scorecard.
+	if b.alpha and b.guard_time>0.:
+		if duel and rush_drill and a==player and is_blade and heavy:
+			var clean=last_claw<clock-(Fighter.RUSH_GUARD-b.guard_time)-.001
+			if clean: cuts_stopped+=1
+			drill_hint=("无伤命中" if clean else "命中前已受伤   提前出刀")+"    起手 %.2f 米"%launch_gap
+			drill_until=clock+1.4
+		amount*=Fighter.RUSH_FACTOR if duel else Fighter.WARD_RATIO
 	if b==player and player.infected:
-		if strain.plate: amount*=strain.ratio(self,a,source,crit,origin)
 		if player.veiled>0.: strain.after_damage(self)
 	amount=Impact.snapped_damage(amount)
 	b.struck()
-	if b.infected and amount>0.: b.tagged(amount,crit)
+	if b.infected and amount>0.: b.tagged(amount,crit,(source in Kit.GUNS or source=="bot_round") and origin==Vector3.ZERO)
 	var technique=Kit.EDGES[source].effect if is_blade and heavy else ""
 	var absorbed=minf(b.shield,amount*(.12 if technique=="bypass" else 1.))
 	if absorbed>0:
@@ -1839,8 +1888,13 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	if b.hp>0: return
 	if b.infected:
 		if intercept.active: intercept.stop(self,b)
-		b.eliminated=not duel and not practice and not strain.trial and knife_credit
-		b.respawn=respawn_delay
+		if b.alpha and not duel:
+			b.shield=0.
+			b.guard_time=0.
+			b.run_time=0.
+		b.eliminated=not duel and not practice and not strain.trial and knife_credit and b.injection<=0.
+		b.antidote=0.
+		b.respawn=maxf(respawn_delay,b.injection+.2)
 		if b.eliminated:
 			b.velocity=Vector3.ZERO
 			b.collision_layer=0
@@ -1855,11 +1909,9 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			missiles.primed=false
 			windup=0.
 			serum=0.
-			cure_time=0.
 		a.stats[0]+=1
-		if mounted_cut and a!=player:
-			a.tactics.slays+=1
-			b.react_to_blade(true)
+		if mounted_cut and a!=player: a.tactics.slays+=1
+		if knife_credit: b.react_to_blade(mounted_cut or heavy or source=="hero_cut")
 		_report(a,b,credit,"斩杀" if knife_credit else "爆头" if crit else "击杀")
 		if a==player:
 			if source=="jade": mag[1]=mini(stock[1],mag[1]+5)
@@ -1867,7 +1919,6 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 				knife_kills+=1
 				blade_streak+=1
 				slash_time=clock
-				b.react_to_blade(mounted_cut or heavy)
 				if source=="thunder": player.hp=minf(player.hp+25.,player.max_hp)
 			var label="斩杀" if knife_credit else "爆头" if crit else "爆破" if source=="grenade" else "击杀"
 			var via=item_id if item_id!="" else credit
@@ -1887,14 +1938,12 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			return
 		_report(a,b,"spore" if source=="spore" else "claws","感染")
 		b.change(true)
-		a.hp=a.max_hp
+		if not a.alpha: a.hp=a.max_hp
 		a.stats[1]+=1
-		if ultimate and not a.alpha:
-			a.infections=mini(a.infections+1,Fighter.PROMOTION_TARGET)
-			if a==player and a.can_promote(): tell("感染达到三人   按 X 进化为母体",2.)
+		Valor.infection(self)
 		if a==player:
 			reward("感染",source if source=="spore" else "claws")
-			if ultimate and not finale: serum=SERUM_TIME
+		if source!="claws": a.earn_antidote()
 
 # Snapshot both teams at impact. Victims can change sides immediately,
 # and a new weapon or respawn should never rewrite an earlier event.

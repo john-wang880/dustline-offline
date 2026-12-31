@@ -8,7 +8,7 @@ func timer():
 			g.start()
 			await _sync_navigation()
 			var original=g.outbreak.booked.duplicate()
-			check(original.size()==2 and original[0]!=original[1],"lock 2 player ids immediately")
+			check(original.size()==1,"reserve one carrier immediately")
 			check(team==2 or (0 in original)==(team==1),"team settings active before move")
 			# Move the initially selected actors and change the next match
 			# preference. The late draw must not use any of those changes.
@@ -16,8 +16,11 @@ func timer():
 			for k in 899: g._physics_process(DT)
 			check(g.mutants==0 and not g.phased and g.countdown>0. and g.outbreak.booked==original,"human on tick 899")
 			g._physics_process(DT)
-			check(g.outbreak.previous==original and g.phased and g.mutants==2 and g.outbreak.booked.is_empty(),"turn on tick 900")
-			for ix in original: check(g.fighters[ix].alpha and g.fighters[ix].hp==11000.,"mother life")
+			check(g.outbreak.previous==original and g.phased and g.mutants==1 and g.outbreak.booked.is_empty(),"turn on tick 900")
+			for ix in original:
+				var mother=g.fighters[ix]
+				check(mother.alpha and mother.max_hp==11000. and mother.hp<=mother.max_hp and mother.protection==0.,
+					"mother starts with 11000 max HP and can take damage on tick 900")
 			g.go_menu()
 	g.initial_team=0
 
@@ -32,7 +35,7 @@ func health():
 	p.hp=50.
 	f.protection=0.
 	g.strike(p,f,200.,false,"claws")
-	check(p.hp==11000. and g.serum==15. and f.infected,"mother fully heals and earns serum")
+	check(p.hp==50. and g.serum==0. and f.infected,"infection does not heal the mother or grant a dose")
 	f.hp=6.
 	friend.protection=0.
 	g.strike(f,friend,200.,false,"claws")
@@ -41,7 +44,11 @@ func health():
 	p.hp=8100.
 	g.power()
 	g.strike(mid,p,1000.,false,g.primary)
-	check(p.hp==8000. and p.guard_time==6. and p.special==16. and p.run_time>0.,"ward and dash")
+	check(p.hp==8000. and p.guard_time==3. and p.special==30. and p.run_time>0.,"ward and dash")
+	g.use_action()
+	check(p.alpha and g.cure_time==0. and g.serum==0.,"mother cannot use serum")
+	p.change(true)
+	p.earn_antidote()
 	var place=p.position
 	p.velocity=Vector3(0,0,3)
 	g.use_action()
@@ -63,12 +70,20 @@ func movement():
 	target.change(true)
 	target.protection=0.
 	g.strike(p,target,72.,false,g.primary)
-	check(target.mobility()<.71 and target.stagger>0.,"rifle hit slows mutant")
+	check(is_equal_approx(target.mobility(),.4775) and is_equal_approx(target.stagger,.29675),"rifle hit slows mutant")
 	var strength=target.mobility()
 	for shot in 10: g.strike(p,target,72.,false,g.sidearm)
-	check(target.mobility()>=.4 and absf(target.mobility()-strength)<.001,"chain fire refreshes without stun lock")
+	check(target.mobility()>=.19999 and absf(target.mobility()-strength)<.001,"chain fire refreshes without stun lock")
 	target.tick(.4)
 	check(target.mobility()==1.,"recovers quickly")
+	target.tagged(1.,false)
+	check(is_equal_approx(target.mobility(),.5),"50 percent minimum hit slow")
+	target.tagged(9999.,true)
+	check(is_equal_approx(target.mobility(),.2),"80 percent bullet slow leaves 20 percent speed")
+	target.tick(.5)
+	target.tagged(9999.,true,false)
+	check(is_equal_approx(target.mobility(),.3),"70 percent cap for melee and explosions")
+	target.tick(.5)
 	g.strike(p,target,320.,true,g.primary)
 	check(target.mobility()<strength and target.mobility(true)>target.mobility(),"heavy shots bite and jumping can escape")
 	target.change(true)
@@ -122,11 +137,11 @@ func revival():
 	g.strike(g.player,victim,victim.hp+1.,false,g.primary)
 	var at=victim.position
 	victim.tick(g.respawn_delay+.01)
-	check(victim.hp==victim.max_hp and victim.protection>0. and victim.position.distance_to(at)>2.,"gun death still gives a random revival")
+	check(victim.hp==victim.max_hp and victim.protection==0. and victim.position.distance_to(at)>2.,"gun death still gives a random revival")
 
 func injection():
 	var p=g.player
-	p.change(true,true)
+	p.change(true)
 	g.ultimate=true
 	g.phased=true
 	g.finale=false
@@ -144,17 +159,20 @@ func injection():
 	g.fighters[4].change(false)
 	g.strike(g.fighters[4],p,p.hp+1.,false,"A002")
 	g._camera(DT)
-	check(p.respawn>0. and g.cure_time==0. and g.serum==0. and not g.arms._injector.visible,"elimination cancels the dose and hides the bottle")
-	p.change(true,true)
+	check(p.respawn>0. and g.cure_time>0. and g.serum==0. and not g.arms.visible,"death hides equipment but preserves injection")
+	for i in 60: g._local(DT)
+	check(p.returning and not p.infected and p.hp==p.max_hp,"return after death during injection")
+	p.change(true)
 	g.remain=45.+DT*34.
 	g.serum=8.
 	g.use_action()
-	for i in 33: g._physics_process(DT)
-	g._camera(.16)
-	check(g.cure_time==0. and g.serum>0. and not g.arms._injector.visible,"insufficient time does not consume the last dose")
-	g._physics_process(DT)
-	g._camera(DT)
-	check(g.finale and p.infected and not g.arms._injector.visible and g.can_evolve() and g.cure_time==0.,"finale clears the unused dose and returns E to the mother")
+	for i in 34: g._physics_process(DT)
+	check(g.finale and p.infected and g.cure_time>0.,"committed dose crosses phase transition")
+	for i in 86: g._physics_process(DT)
+	check(not p.infected and g.cure_time==0.,"committed dose returns a human in the finale")
+	p.change(true,true)
+	g._camera(.2)
+	check(g.can_evolve() and not g.arms._injector.visible,"finale E belongs to mother evolution")
 	for hand in g.arms._talons:
 		check(absf(hand.rotation.x)+absf(hand.rotation.y)<.0001,"restore claw orientation after serum")
 

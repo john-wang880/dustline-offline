@@ -56,11 +56,11 @@ func run():
 	for i in 239: g._physics_process(DT)
 	check(a.respawn>0. and g.FX.is_empty(),"no early respawn pulse")
 	g._physics_process(DT)
-	check(a.position.distance_to(g.DUEL_POS[1])<.015 and a.protection>1.1 and g.FX.size()==12,"revive effects at the new spawn point")
+	check(a.position.distance_to(g.DUEL_POS[1])<.015 and a.protection==0. and g.FX.size()==12,"revive effects at the new spawn point")
 	for mote in g.FX:
 		check(mote.node.position.distance_to(a.position)<.75,"shard stays near spawn")
 	for i in 26:g._physics_process(DT)
-	check(g.FX.is_empty() and a.protection>0.,"pulse expires before protection")
+	check(g.FX.is_empty() and a.protection==0.,"pulse is purely visual after revival")
 	g.go_menu()
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

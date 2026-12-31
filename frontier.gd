@@ -38,6 +38,10 @@ func _ready():
 		_ramp_body(t[0],t[1],t[2],t[3],t[4],t[5],t[6],t[7])
 	for r in layout.Shape.LADDERS:
 		ladders.append({"foot":r[0],"normal":r[1],"top":r[2]})
+	if strongpoint:
+		_begin_geometry()
+		for post in strongpoints: post.build(self)
+		_finish()
 	_nav()
 	for pair in layout.GAPS: _connect_path(pair[0],pair[1],"gap")
 	if DisplayServer.get_name()!="headless":

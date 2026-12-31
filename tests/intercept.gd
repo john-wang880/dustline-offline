@@ -42,13 +42,13 @@ func _defend(at:int):
 			if f.respawn>0.:break
 		check(f.respawn==4. and g.knife_kills==repetition and mode.counters==repetition,"right click slays in midair")
 		check(p.hp==260. and fastest<.35 and peak>mode.entry.y+2.92 and not f.has_footing(),"physical interception above target")
-		check(g.stamp_age()<0. and f.pounce.state==0 and f.guard_time<=0.,"parry before delayed emblem")
+		check(g.stamp_age()<0. and f.respawn>0.,"clean strike before delayed emblem")
 		step(8)
 		check(g.stamp_age()>0. and f.respawn>3.84,"mark after contact")
 		step(231)
 		check(f.respawn>0. and f.respawn<.02,"no early revival")
 		step()
-		check(f.position.distance_to(mode.entry)<.08 and f.protection>1.1 and f.respawn<=0.,"revives back at physical approach")
+		check(f.position.distance_to(mode.entry)<.08 and f.protection==0. and f.respawn<=0.,"revives back at physical approach")
 	tap(KEY_J)
 	check(not mode.hints,"toggle the coach")
 	tap(KEY_Y)
@@ -146,8 +146,10 @@ func _counters(at:int):
 	check(dir==enemy.pounce.heading and absf((enemy.position-takeoff).cross(dir).y)<.04,"no retargeting during flight")
 	step(16)
 	check(enemy.pounce.state==enemy.pounce.FLIGHT,"continues on a committed course")
-	enemy.parry()
-	check(not enemy.pounce.state and enemy.guard_time==0. and enemy.stunned>0.,"parry breaks the special")
+	g.heavy=true
+	var left=enemy.guard_time
+	g.strike(g.player,enemy,64.,false,g.blade)
+	check(enemy.pounce.state and enemy.guard_time==left and enemy.stunned==0.,"heavy hit cannot cancel the rush")
 	tap(KEY_T)
 	step(20)
 	g.pause()

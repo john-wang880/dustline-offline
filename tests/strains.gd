@@ -53,13 +53,14 @@ func _options():
 		cfg.set_value("game","strain",bad)
 		kit.load_choice(cfg)
 		check(kit.choice==S.WIND,"bad preference resets")
-	check(kit.enhanced,"fresh wind profile includes the health item")
-	cfg.set_value("game","strain",S.PLATE)
-	kit.load_choice(cfg)
-	check(not kit.enhanced and S.maximum(kit.choice,kit.enhanced)==4500.,"old plate profile keeps current health")
+	check(not kit.enhanced,"fresh wind profile starts without a health item")
 	cfg.set_value("game","strain_boost",true)
+	cfg.set_value("game","strain",S.LEAP)
 	kit.load_choice(cfg)
-	check(kit.enhanced and S.maximum(kit.choice,kit.enhanced)==5500.,"read explicit item choice")
+	check(not kit.enhanced and S.maximum(kit.choice,kit.enhanced)==3000.,"old auto-equipped booster does not override the 3000 default")
+	cfg.set_value("mutation","extra_life",true)
+	kit.load_choice(cfg)
+	check(kit.enhanced and S.maximum(kit.choice,kit.enhanced)==4000.,"read explicit item choice")
 	kit.select(S.WIND)
 	g.ultimate=false
 	key(KEY_Z)
@@ -81,33 +82,33 @@ func _options():
 	g.hud.activate("strain_4")
 	key(KEY_V)
 	key(KEY_ENTER)
-	check(not kit.enhanced and not g.options.get_value("game","strain_boost"),"save booster preference")
-	check(g.panel=="" and kit.choice==S.PLATE and g.options.get_value("game","strain")==S.PLATE,"save choice")
+	check(not kit.enhanced and not g.options.get_value("mutation","extra_life"),"save booster preference")
+	check(g.panel=="" and kit.choice==S.LEAP and g.options.get_value("game","strain")==S.LEAP,"save choice")
 	g.initial_team=1
 	g.final_start.selected=true
 	key(KEY_Z)
 	key(KEY_T)
 	check(kit.trial and g.series.limit==1 and g.state=="active" and g.phased,"isolated trial")
-	check(g.countdown==0. and g.remain==165. and g.mutants==3 and g.humans==g.series.size-3,"standalone post-countdown clock")
-	check(g.player.max_hp==4500. and kit.active==S.PLATE and g.player.infected and not g.player.alpha,"start as ordinary mutant")
+	check(g.countdown==0. and g.remain==165. and g.mutants==2 and g.humans==g.series.size-2,"standalone post-countdown clock")
+	check(g.player.max_hp==3000. and kit.active==S.LEAP and g.player.infected and not g.player.alpha,"start as ordinary mutant")
 	check(g.final_start.selected and g.initial_team==1 and not g.final_start.active,"trial preserves prior settings")
 	key(KEY_ESCAPE)
 	check(g.state=="paused","trial pause")
 	g.hud.activate("again")
-	check(g.state=="active" and kit.trial and kit.active==S.PLATE and g.series.limit==1,"trial retry")
+	check(g.state=="active" and kit.trial and kit.active==S.LEAP and g.series.limit==1,"trial retry")
 	g.go_menu()
-	check(not kit.trial and kit.active==-1 and kit.choice==S.PLATE,"clear trial, preserve selection")
+	check(not kit.trial and kit.active==-1 and kit.choice==S.LEAP,"clear trial, preserve selection")
 	g.final_start.selected=false
 	g.initial_team=0
 
 func _forms():
-	var base=[3000.,4000.,3000.,3500.,4500.,3500.]
+	var base=[3000.,3000.,3000.,3000.,3000.,3000.]
 	for i in 6:
 		kit.enhanced=true
 		_turn(i)
 		check(p.hp==base[i]+1000. and p.max_hp==p.hp,"ordinary health item "+str(i))
 		p.change(true,false,true)
-		check(is_equal_approx(p.hp,(base[i]+1000.)*1.22),"late scaling applied once "+str(i))
+		check(is_equal_approx(p.hp,base[i]+1000.),"no late life growth "+str(i))
 		p.change(true,true)
 		check(p.hp==11000.,"no mother health item "+str(i))
 		p.change(true,true,true)
@@ -118,7 +119,7 @@ func _forms():
 		check(kit.active==i and p.max_hp==S.HP[i] and p.hp==p.max_hp,"strain hp "+str(i))
 		check(S.NAMES[i] in display(),"ability label "+str(i))
 		p.change(true,false,true)
-		check(kit.active==i and is_equal_approx(p.hp,1.22*S.HP[i]),"late bonus "+str(i))
+		check(kit.active==i and is_equal_approx(p.hp,S.HP[i]),"late role preserves health cap "+str(i))
 		p.change(true,true)
 		check(kit.active==-1 and p.max_hp==11000. and "母体护盾" in display(),"mother has precedence")
 		p.change(false)
@@ -207,7 +208,7 @@ func _stealth():
 	primary.position=p.position+Vector3.FORWARD*2.6
 	check(not p.hidden_from(primary),"nearby enemies reveal")
 	g.strike(primary,p,32.,false,primary.gun)
-	check(p.veiled==0. and p.hp==3468.,"damage breaks concealment")
+	check(p.veiled==0. and p.hp==2968.,"damage breaks concealment")
 	for arm in g.arms._mutant_arms+g.arms._talons:
 		check(arm.material_override==g.arms._opaque,"opaque restored")
 	_turn(S.FADE)
@@ -221,38 +222,24 @@ func _stealth():
 	_advance(1)
 	check(p.veiled==0. and p.special==10.,"six second expiration")
 
-func _plate():
-	_turn(S.PLATE)
+func _leap():
+	_turn(S.LEAP)
+	_advance(5)
+	var floor_y=p.position.y
+	var peak=floor_y
 	key(KEY_F)
-	check(kit.plate and kit.pace(p)==.5 and "防御中" in display(),"shield raised")
-	for kind in [["A001",false,.173729],["A078",true,.35007728],["A028",false,.354],["A056",true,.34482759],["A056",false,.42388332],["A110",true,.41527446],["A110",false,.41741742],["hero_cut",false,.2]]:
-		check(is_equal_approx(kit.ratio(g,primary,kind[0],kind[1],Vector3.ZERO),kind[2]),"front reduction "+kind[0])
-	g.strike(primary,p,1652.,false,"A001")
-	check(roundi(p.max_hp-p.hp)==287,"front body")
-	var before=p.hp
-	primary.position=home+Vector3.RIGHT*5.
-	g.strike(primary,p,100.,false,"A001")
-	check(is_equal_approx(before-p.hp,100.),"flank unprotected")
-	check(kit.ratio(g,primary,"grenade",false,home+Vector3.UP+Vector3.FORWARD*4.)==.5,"front explosion")
-	check(kit.ratio(g,primary,"grenade",false,home)==1.,"blast from below")
-	for direction in [Vector3.BACK,Vector3.UP,Vector3.LEFT]:
-		primary.position=home+direction*3.
-		check(kit.ratio(g,primary,"A001",false,Vector3.ZERO)==1.,"directional defense")
-	_advance(60)
-	check(is_equal_approx(kit.energy,82.5),"shield drain")
-	key(KEY_F)
-	_advance(60)
-	check(not kit.plate and is_equal_approx(kit.energy,92.5),"energy recovered")
-	key(KEY_F)
-	_advance(318)
-	check(not kit.plate and kit.energy<.5,"auto-lower on empty")
-	key(KEY_F)
-	check(not kit.plate,"no one-frame flicker on empty")
-	_turn(S.PLATE)
-	key(KEY_F)
-	check(kit.plate and kit.energy==100.,"fresh life")
-	tap(L)
-	check(not kit.plate,"attack lowers the shield")
+	check(kit.leap>0. and p.special>0. and p.shield==0.,"fifth strain queues one jump, no shield")
+	for i in 81:
+		_advance(1)
+		peak=maxf(p.position.y,peak)
+		if i==11:
+			check(kit.leap==0. and p.velocity.y>8.,"one strong takeoff")
+			var hp=p.hp
+			g.strike(primary,p,100.,false,"A001")
+			check(p.hp==hp-100. and p.shield==0.,"airborne ordinary mutant takes full damage")
+	check(peak-floor_y>3.75 and peak-floor_y<3.95 and p.has_footing(),"returns to the ground after a single boosted jump")
+	p._recover(18.)
+	check(p.shield==0. and not p.anchored,"does not recharge a hidden shield")
 
 func _gate():
 	_turn(S.GATE)
@@ -297,19 +284,19 @@ func _transitions():
 		key(KEY_F)
 		g.serum=15.
 		key(KEY_E)
-		check(g.cure_time==2. and not is_instance_valid(kit.bolt) and not kit.plate and p.veiled==0. and kit.cast==0.,"serum interrupts "+S.NAMES[i])
+		check(g.cure_time==2. and not is_instance_valid(kit.bolt) and kit.leap==0. and p.veiled==0. and kit.cast==0.,"serum interrupts "+S.NAMES[i])
 		_advance(120)
 		check(not p.infected and kit.active==-1 and g.weapon==0,"return to human")
 		_turn(i)
 		key(KEY_F)
 		g.strike(primary,p,999999.,false,primary.gun)
-		check(p.respawn>0. and not kit.plate and not is_instance_valid(kit.bolt) and p.veiled==0.,"KO clears effects")
+		check(p.respawn>0. and kit.leap==0. and not is_instance_valid(kit.bolt) and p.veiled==0.,"KO clears effects")
 		p.respawn=DT
 		p.tick(DT)
-		check(kit.active==i and p.hp==S.HP[i] and kit.energy==100.,"respawn restores chosen loadout")
-		p.infections=3
+		check(kit.active==i and p.hp==S.HP[i] and kit.leap==0.,"respawn restores chosen loadout")
+		p.stats[1]=8
 		key(KEY_X)
-		check(p.alpha and kit.active==-1 and p.max_hp==11000.,"promotion replaces variant")
+		check(not p.alpha and kit.active==i and p.max_hp==3000.,"no promotion or growth from infection count")
 
 func run():
 	await physics_frame
@@ -333,7 +320,7 @@ func run():
 	await _howl()
 	_snare()
 	_stealth()
-	_plate()
+	_leap()
 	_gate()
 	await process_frame
 	_transitions()

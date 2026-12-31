@@ -1,6 +1,7 @@
 extends "res://tests/squad.gd"
 
 func pack(p,a,b,c):
+	g.rules.coordinate(g,2)
 	floor_actor(p,Vector3(1.,.01,5.),false)
 	for enemy in [a,b,c]:
 		floor_actor(enemy,Vector3(1.,.01,.2),true)
@@ -66,7 +67,7 @@ func ledger(p,a,b,c):
 	b.protection=0.
 	g.strike(b,a,9999.,false,"claws")
 	check(g.reports[0].infected and g.reports[0].victim==a.title and g.reports[0].id=="claws" and g.round_chain(a)==2,"infection history and victim round total")
-	g.block_ready=false
+	g.block_left=0
 	g.strike(b,p,999.,false,"claws")
 	check(g.reports.size()==4 and g.reports[0].mine and g.reports[0].combo==2,"infection of local player remains visible")
 	p.change(false)
@@ -135,7 +136,7 @@ func ledger(p,a,b,c):
 	g.ads=0.
 	g.impact_pulse=0.
 	g.hit_time=0.
-	b.change(true)
+	b.change(true,true)
 	b.protection=0.
 	b.shield=100.
 	g.strike(p,b,40.,false,"A080")

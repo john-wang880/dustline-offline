@@ -132,7 +132,7 @@ func _counter_on_run():
 	step(229)
 	check(a.respawn>0. and a.respawn<.05,"no early spawn during circuit")
 	step(3)
-	check(a.respawn==0. and a.protection>1.1 and p.position.distance_to(a.position)>=8. and g.trial.key==key,"returns away from defender without changing category")
+	check(a.respawn==0. and a.protection==0. and p.position.distance_to(a.position)>=8. and g.trial.key==key,"returns away from defender without changing category")
 	tap(KEY_T)
 	check(g.knife_kills==1 and g.cuts_stopped==1 and g.attack_percent==120 and g.rush_drill,"T retains duel score")
 	_check_spawns()

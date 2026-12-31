@@ -9,7 +9,7 @@ func fight(mode):
 	g.phased=true
 	g.countdown=0.
 	g.clock=19.
-	g.block_ready=false
+	g.block_left=0
 	g.finale=false
 	var p=g.player
 	var enemy=g.fighters[1]

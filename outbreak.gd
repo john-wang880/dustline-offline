@@ -1,33 +1,24 @@
 extends RefCounted
 
-# The first pair can be drawn from any part of the formation. Favour two
-# fronts and avoid turning the soldier on top of a human player when possible.
+# Reserve one carrier. A forced human start favours some breathing room.
 var booked=[]
 var previous=[]
 var recent=[]
 
 func choose(g):
-	var selected=[]
-	if g.initial_team==1 or (g.initial_team==2 and randf()<2./g.fighters.size()):
-		selected.append(g.player)
-	while selected.size()<2:
-		var winner
-		var best=-INF
-		for f in g.fighters:
-			if f==g.player or f in selected: continue
-			var score=randf()*10.
-			if f.id in previous: score-=2.4
-			if not g.player in selected and f.position.distance_to(g.player.position)<3.8: score-=13.
-			if not selected.is_empty():
-				var separation=f.position.distance_to(selected[0].position)
-				score+=minf(19.,separation)*.26
-				if separation<7.: score-=16.
-			if score>best:
-				best=score
-				winner=f
-		if winner==null: break
-		selected.append(winner)
-	return selected
+	if g.initial_team==1 or (g.initial_team==2 and randf()<1./g.fighters.size()):
+		return [g.player]
+	var winner
+	var best=-INF
+	for f in g.fighters:
+		if f==g.player: continue
+		var score=randf()*10.
+		if f.id in previous: score-=2.4
+		if f.position.distance_to(g.player.position)<3.8: score-=13.
+		if score>best:
+			best=score
+			winner=f
+	return [winner] if winner!=null else [g.player]
 
 # Reserve by roster ID before players move. Only reveal on expiry of the
 # countdown. A prior round's actor must never be kept alive by this object.

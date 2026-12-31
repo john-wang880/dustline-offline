@@ -5,7 +5,29 @@ static var OPTIONS=[
 	["comet","jade","pistol"],
 	["thunder","axe","knife"],["grenade"]]
 const Archive=preload("res://armory/tables.gd")
-const ENTRIES=Archive.ENTRIES
+# Keep the source ledger untouched. The runtime copy also feeds inventory
+# stats, bot shots, hit regions, charged rounds and the generated field guide.
+static var ENTRIES=Archive.ENTRIES.duplicate(true)
+const GOLD_POWER=2
+static func _tune_damage(id:String,item):
+	var sniper=item.family=="狙击"
+	if not item.gold and not sniper: return
+	var stats=item.stats
+	var scale=GOLD_POWER if item.gold else 1
+	var boost=(1.8 if stats.period<.7 else 2.3) if sniper else 1.
+	# Round the sniper pass before applying gold. Always derive from the
+	# ledger so re-equipping, set bonuses and bot loadouts never compound it.
+	var raw=Archive.ENTRIES[id]
+	for key in raw.impact:
+		var zones=item.impact[key]
+		for i in zones.size():
+			zones[i]=roundi(raw.impact[key][i]*boost)*scale
+	if id.left(1) in ["A","B"]:
+		stats.damage=float(item.impact.base[0])/stats.pellets
+	else:
+		stats.damage=item.impact.base[0]
+		if id.begins_with("C"): stats.strong=item.impact.heavy[0]
+
 const EXTRAS=Archive.EXTRAS
 const BASES=[
 	["A033","B036","C002","D001"],
@@ -127,6 +149,7 @@ static func _install_archive():
 	for id in ENTRIES:
 		var item=ENTRIES[id]
 		var slot="ABCD".find(id[0])
+		_tune_damage(id,item)
 		_register(slot,id,item.name,item.family,item.form,item.finish,item.paint,item.desc,item.base)
 		if item.hero: HERO.append(id)
 		if item.alt!="": ALT[id]=item.alt

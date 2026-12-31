@@ -47,6 +47,8 @@ const MATERIALS = {
 	SAND:1, WALL:2, CLAY:3, TRIM:3, DARK:4, WOOD:4, SEA:5, BLUE:5, CRATE:5,
 	0xCED2CA:6, 0xE3D9C9:6, 0xE4BE98:2, 0xEDD4B3:2, 0xE0C5A0:3,
 	0x977D62:3, 0x989797:6, 0xCEAA86:5, 0xFFDEAC:4, 0x98A9AD:4}
+var strongpoint
+var strongpoints=[]
 var batches := []
 var used := {}
 var ladders := []
@@ -62,16 +64,14 @@ var colors := {}
 func _ready():
 	rng.seed = 1997
 	_light()
-	for i in TEXTURES.size():
-		var st=SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		batches.append(st)
+	_begin_geometry()
 	add_child(region)
 	region.add_child(body)
 	_ground()
 	_courtyard()
 	_outskirts()
 	_decor()
+	for post in strongpoints: post.build(self)
 	_finish()
 	_nav()
 
@@ -112,6 +112,12 @@ func _light():
 	sun.directional_shadow_max_distance = 53
 	sun.directional_shadow_split_1 = 0.32
 	return e
+
+func _begin_geometry():
+	for i in TEXTURES.size():
+		var st=SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		batches.append(st)
 
 func _finish():
 	var mesh := MeshInstance3D.new()

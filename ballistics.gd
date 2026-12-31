@@ -83,10 +83,12 @@ func wants_fire(g):
 	var press=spec.get("single",false) or g.aux.selected.get(id,false) and id in Kit.ENTRIES
 	return burst>0 or (g.fire and not press) or buffered>0. or (split(g) and (g.zoom or right_buffer>0.))
 
-func zoom_fov(id):
+func zoom_fov(id,second:float=0.):
 	if id not in Kit.GUNS: return 46.
 	match Kit.GUNS[id].sight:
-		"scope": return 18.5
+		# Projection scale is proportional to 1/tan(FOV/2). Halving the
+		# angle itself would not double apparent size at screen centre.
+		"scope": return rad_to_deg(2.*atan(tan(deg_to_rad(67.)*.5)/(4.+4.*second)))
 		"optic": return 36.
 		"dual","hip": return 56.
 	return 46.
@@ -181,17 +183,17 @@ func shoot(g,charge:float=-1.):
 		hand=0 if left and right else -1 if left else 1
 		rounds=2 if hand==0 else 1
 		if left:
-			twin.rounds.x-=1
+			if not g.console.ammo: twin.rounds.x-=1
 			buffered=0.
 		if right:
-			twin.rounds.y-=1
+			if not g.console.ammo: twin.rounds.y-=1
 			right_buffer=0.
 	else:
 		if double: next_hand=-next_hand
 		buffered=0.
 		right_buffer=0.
 	g.player.concealed=false
-	if not special.magazine_free(id): g.mag[g.weapon]-=rounds
+	if not g.console.ammo and not special.magazine_free(id): g.mag[g.weapon]-=rounds
 	if id=="A097" and special.awoken:
 		if g.announcement==special.ARMED: g.announce_time=0.
 		special.awoken=false

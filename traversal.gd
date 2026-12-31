@@ -147,6 +147,14 @@ func step(g):
 	last_grounded=true
 	if touched and "xs" in route and not g.circuit.active:
 		var from_y=route.heights[g.progress-1] if g.progress else route.start.y
+		# A bridge built beside a landing can catch a missed jump above
+		# the street. Score the intended checkpoint, not the incidental ramp.
+		for post in g.map.strongpoints:
+			if not post.contains(foot,.08): continue
+			if absf(foot.x-target.x)>zone.x or absf(foot.z-target.z)>zone.y:
+				trace.crossing_after_contact(p.GRAVITY)
+				_miss(g,route)
+				return
 		if foot.y<minf(target.y,from_y)-.22:
 			_miss(g,route)
 			return

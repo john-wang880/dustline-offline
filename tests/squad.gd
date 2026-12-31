@@ -78,11 +78,22 @@ func coordination():
 	floor_actor(leader,Vector3(1.,.01,-6.),true)
 	floor_actor(wing,Vector3(1.72,.01,-6.),true)
 	floor_actor(helper,Vector3(1.,.01,18.),false)
+	check(g.rules.teamwork==0,"default pursuit is independent")
+	leader._plan()
+	wing._plan()
+	check(not wing.squad.crossing and not wing.squad.support,"no default wing assignment")
+	g.rules.coordinate(g,2)
 	leader._plan()
 	wing._plan()
 	check(leader.foe==p and not leader.squad.crossing,"front runner applies direct pressure")
 	check(wing.foe==p and wing.squad.crossing and wing.squad.flank.distance_to(p.position)>2.,"second pursuer takes reachable lateral route")
+	g.rules.coordinate(g,1)
+	check(not wing.squad.crossing and wing.think==0. and wing.destination==p.position,"switch discards old flank")
+	wing._plan()
+	check(not wing.squad.crossing and g.rules.partner(wing,leader),"nearby allies cooperate without wide flanks")
 	wing.position=Vector3(1.,0.,.3)
+	check(not g.rules.partner(wing,leader),"limited coordination excludes distant allies")
+	g.rules.coordinate(g,0)
 	p.velocity=Vector3.RIGHT*4.1
 	wing._plan()
 	check(not wing.squad.crossing and wing.squad.drift.x>.12,"visible sidestep produces a short lead")
@@ -110,7 +121,7 @@ func serum():
 	check(f.hp==f.max_hp and victim.infected and f.stats[1]>0,"bot infection restores health")
 	check(g.serum==0. and g.block_ready,"AI cannot take or consume personal serum")
 	for i in 360: f.tick(DT)
-	check(f.infected and not f.returning,"bot stays infected")
+	check(not f.infected and f.conversions==1 and g.block_left==5,"bot spends its own cure, player shield intact")
 	g.ultimate=false
 
 func run():

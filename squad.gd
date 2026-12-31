@@ -36,6 +36,8 @@ var reloads=0
 var regroup_until=0.
 var rendezvous=Vector3.ZERO
 var regrouping=false
+var formation=false
+var station=Vector3.ZERO
 var thrust=0.
 var struck=false
 var intended
@@ -43,6 +45,7 @@ var life=0
 var strike_dir=Vector3.ZERO
 
 func reset():
+	formation=false
 	regrouping=false
 	regroup_until=0.
 	cancel_thrust()
@@ -72,12 +75,13 @@ func reset():
 # Applied only to visible prey. Reserve close contacts, share a second
 # attacker, then send surplus hunters after exposed runners.
 func quarry(f,actor,distance:float):
-	if distance<2.6: return distance
+	if distance<2.6 or f.game.rules.teamwork==0: return distance
 	var escort=0
 	var chasing=0
 	for mate in f.game.fighters:
 		if mate==f or mate==actor or mate.respawn>0.: continue
 		if mate.infected:
+			if not f.game.rules.partner(f,mate): continue
 			if mate.foe==actor and mate.aim and mate.position.distance_squared_to(actor.position)<169.: chasing+=1
 		elif escort<2 and mate.position.distance_squared_to(actor.position)<26. and not mate.hidden_from(f):
 			if f.game.sightline(f.upper(1.42),mate.upper()): escort+=1
@@ -89,6 +93,10 @@ func quarry(f,actor,distance:float):
 	return maxf(2.63,cost)
 
 func rally(f):
+	if formation and not f.hero and not f.escape.state:
+		regrouping=false
+		f.destination=station
+		return
 	if f.game.duel or f.hero or not f.game.phased or f.foe or f.climbing or f.escape.state:
 		regrouping=false
 		return
@@ -121,11 +129,13 @@ func cover(f):
 	if f.game.duel or f.hero or not f.game.phased or f.reload_time>0.: return
 	if f.stuck>.2: wing_step=Vector3.ZERO
 	var spec=f.game.Kit.GUNS[f.gun]
-	if f.ammo>maxi(1,floori(spec.stock*.28)) or f.ammo>=spec.stock or f.attack>0.: return
+	var threshold=.44 if formation and not f.aim else .28
+	if f.ammo>maxi(1,floori(spec.stock*threshold)) or f.ammo>=spec.stock or f.attack>0.: return
 	var covering=false
 	for ally in f.game.fighters:
 		if ally==f or ally.respawn>0. or ally.infected or ally.hero: continue
 		if ally.position.distance_squared_to(f.position)>49.: continue
+		if absf(ally.position.y-f.position.y)>2.1 or not f.game.sightline(f.upper(),ally.upper()): continue
 		var loading=f.game.reload_time if ally==f.game.player else ally.reload_time
 		if loading>0.: return
 		covering=true
@@ -153,7 +163,7 @@ func spread(f,face:Vector3):
 			break
 	return wing_step
 
-func motive(actor,distance:float):
+func motive(actor,distance:float,defender=null):
 	# Prioritise a threat already charging a nearby teammate, then finish
 	# a wounded runner. Do not target a hidden or protected actor first.
 	if actor.protection>.16: return distance+minf(14.,actor.protection*10.)
@@ -166,6 +176,11 @@ func motive(actor,distance:float):
 			if actor.run_time>0. or actor._claw_target!=null: weight-=1.9
 			var reloading=actor.game.reload_time if actor.foe==actor.game.player else actor.foe.reload_time
 			if reloading>0.: weight-=1.22
+			if defender and formation and actor.foe!=defender and actor.foe.position.distance_squared_to(defender.position)<49.:
+				# Collapse on the visible threat to a local ally, especially
+				# when their gun is down. Keep immediate self defense first.
+				if defender.game.sightline(defender.upper(),actor.foe.upper()):
+					weight-=3.4 if reloading>0. else 1.65
 	if actor.id==facing: weight-=1.35
 	if actor.hp<actor.max_hp*.29: weight-=2.2
 	if actor.guard_time>.3: weight+=.72
@@ -309,6 +324,14 @@ func _stop(f):
 	crossing=false
 	goal=-1
 
+func disperse(f):
+	_stop(f)
+	support=false
+	lane=0
+	drift=Vector3.ZERO
+	last_route=0.
+	if f.foe: f.destination=f.foe.position
+
 # Assign a central runner and two wings. Quantise the distance so tiny
 # animation changes don't exchange roles. All choices expire on lost LOS.
 func _intercept(f,flat:Vector3,length:float):
@@ -317,7 +340,7 @@ func _intercept(f,flat:Vector3,length:float):
 	var ahead=0
 	var bucket=floori(length*1.35)
 	for mate in f.game.fighters:
-		if mate==f or not mate.infected or mate.respawn>0. or mate.foe!=f.foe or not mate.aim: continue
+		if mate.foe!=f.foe or not mate.aim or not f.game.rules.partner(f,mate): continue
 		if mate.squad.crossing or absf(mate.position.y-f.position.y)>1.48: continue
 		var gap=mate.position.distance_to(f.foe.position)
 		if gap>11.: continue
@@ -382,6 +405,9 @@ func hunt(f):
 		return
 	if f.aim and absf(delta.y)<1.5 and length>1.95 and length<8.1 and f.has_footing():
 		_intercept(f,flat,length)
+	if g.rules.teamwork<2:
+		_stop(f)
+		return
 	if crossing:
 		if (f.aim and length<7.15) or f.time_alive>=route_age or actor.id!=goal or f.stuck>.37 or length<5.35 or flank.distance_squared_to(f.position)<1.44:
 			_stop(f)

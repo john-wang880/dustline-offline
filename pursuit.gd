@@ -38,15 +38,7 @@ func plan(f):
 	params.target_position=target
 	NavigationServer3D.query_path(params,result)
 	f.path=result.path
-	# A jump, recoil or a fall can leave an attacker on an isolated crate.
-	# Continue past the end of an incomplete path until the bot steps off.
-	# It will replan from the connected floor. Never move an actor by hand.
-	if not f.path.is_empty() and f.position.y>.92 and f.has_footing():
-		var shortfall=(params.target_position-f.path[-1])*FLOOR
-		if shortfall.length()>2.5 and f.path[-1].distance_squared_to(f.position)<2.25:
-			var edge=f.path[-1]+shortfall.normalized()*1.37
-			if f.game.clear(f.position+Vector3.UP*.47,edge+Vector3.UP*.47):
-				f.path.append(edge)
+	extend_edge(f,target)
 	f.path_index=1 if f.path.size()>1 else 0
 	var types=result.path_types
 	for i in types.size()-1:
@@ -64,6 +56,17 @@ func plan(f):
 		forward=((exit-entry)*FLOOR).normalized()
 		if kind=="ladder" and exit.y<entry.y: kind="drop"
 		break
+
+func extend_edge(f,target:Vector3):
+	# A jump, recoil or a fall can leave an attacker on an isolated crate.
+	# Continue past the end of an incomplete path until the bot steps off.
+	# It will replan from the connected floor. Never move an actor by hand.
+	if not f.path.is_empty() and f.position.y>.92 and f.has_footing():
+		var shortfall=(target-f.path[-1])*FLOOR
+		if shortfall.length()>2.5 and f.path[-1].distance_squared_to(f.position)<2.25:
+			var edge=f.path[-1]+shortfall.normalized()*1.37
+			if f.game.clear(f.position+Vector3.UP*.47,edge+Vector3.UP*.47):
+				f.path.append(edge)
 
 func follow(f,dt:float,speed:float):
 	if index<0: return false

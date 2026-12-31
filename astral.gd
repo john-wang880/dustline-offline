@@ -192,7 +192,9 @@ func _nav():
 	_connect_path(Vector3(19.406,4.454,-9.317),Vector3(14.967,3.65,-9.317),"gap")
 
 	_connect_path(Vector3(-19.445,2.41,-.464),Vector3(-16.858,4.02,-.464),"gap")
-	_connect_path(Vector3(-17.01,4.02,-2.275),Vector3(-17.01,4.66,-6.562),"gap")
+	# The rack-to-rack jump is short enough with a rifle and reachable
+	# from the rear ladder. The direct jump from street side is too high.
+	_connect_path(Vector3(-17.01,4.02,-2.275),Vector3(-17.01,4.66,-6.562),"gap",true)
 	_connect_path(Vector3(-16.457,4.66,-7.235),Vector3(-12.692,3.65,-7.235),"gap")
 	_connect_path(Vector3(-11.146,4.42,-20.21),Vector3(-7.068,5.5,-20.21),"gap")
 	for pair in Sundial.PATHS: _connect_path(pair[0],pair[1],"gap")
@@ -1024,9 +1026,9 @@ func _decor():
 	_rug(Vector3(-6.473,3.65,10.237),2.791,4.529,RUSSET,ORANGE)
 	_rug(Vector3(15.263,4.85,7.81),2.46,4.99,INDIGO,TEAL)
 	_bunting(_mast(Vector3(-13.184,10.816,-10.866),3.65),_mast(Vector3(12.822,11.864,-9.711),3.65),1.51,true)
-	_bunting(_mast(Vector3(-27.194,9.627,5.498),7.62),Vector3(-10.294,7.196,8.378),1.535)
+	_bunting(_mast(Vector3(-27.194,11.627,5.498),7.62),_mast(Vector3(-10.294,11.196,8.378),7.196),1.135)
 	_bunting(Vector3(-2.77,7.233,12.842),Vector3(11.58,8.916,9.499),1.45,true)
-	_bunting(Vector3(8.696,11.133,-25.265),_mast(Vector3(27.26,9.592,-17.2),7.62),2.839)
+	_bunting(Vector3(8.696,11.133,-25.265),_mast(Vector3(27.26,11.52,-17.2),7.62),1.26)
 	_bunting(_mast(Vector3(-27.182,9.63,14.116),7.62),_mast(Vector3(-4.851,8.719,24.783),7.21),2.053,true)
 	_bunting(Vector3(19.37,8.867,9.499),_mast(Vector3(27.28,8.739,16.24),7.62),1.417)
 	_bunting(_mast(Vector3(-22.017,8.996,-24.7),7.26),_mast(Vector3(-22.521,7.824,-7.968),7.26),1.761,true)

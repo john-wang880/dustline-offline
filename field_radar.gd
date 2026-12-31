@@ -189,6 +189,12 @@ func paint(h,g,location:String):
 		else:
 			near.append([f,at])
 			if at.length()>50.: taken.append(at)
+	if Chart.show_post(g):
+		for b in g.map.strongpoints:
+			var post=view*Chart.flat(b.center)
+			if post.length()>69.: post=rim_slot(post,taken)
+			elif post.length()>50.: taken.append(post)
+			if me.distance_to(post)>12.: Chart.shield(h,post,7.2,b.index)
 	for pair in distant:
 		_marker(h,pair[0],rim_slot(pair[1],taken),true,0.)
 	# Paint hostiles last at shared positions.

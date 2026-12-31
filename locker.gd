@@ -200,7 +200,7 @@ func _stats(id):
 		var raw=Kit.ENTRIES[id].impact.base[0] if id in Kit.ENTRIES else roundi(gun.damage*gun.pellets)
 		var seconds=.12+gun.stock*clampf(gun.reload/gun.stock,.34,.83) if gun.get("shell",false) else gun.reload
 		if old_rotary and gun.has("rotary"): seconds=gun.rotary.reload
-		return [["全弹伤害" if gun.pellets>1 else "单发伤害",str(raw),raw/1020.],["射速 / 分",str(roundi(60./gun.period)),.043/gun.period],["弹匣容量",str(gun.stock),gun.stock/100.],["供弹","整盘",1.] if gun.effect=="cell" else ["换弹 / 秒","%.2f"%seconds,1.-seconds/3.7]]
+		return [["全弹伤害" if gun.pellets>1 else "单发伤害",str(raw),raw/(3250. if Kit.FAMILY[id]=="狙击" else 1020.)],["射速 / 分",str(roundi(60./gun.period)),.043/gun.period],["弹匣容量",str(gun.stock),gun.stock/100.],["供弹","整盘",1.] if gun.effect=="cell" else ["换弹 / 秒","%.2f"%seconds,1.-seconds/3.7]]
 	if id in Kit.EDGES:
 		var edge=Kit.EDGES[id]
 		var heavy=edge.get("strong",roundi(edge.damage*2.05))
@@ -300,7 +300,7 @@ func _show(h,g,id,x,y):
 		h.txt("英雄级",x+428,y+27,16,paint,.5)
 	elif Kit.is_gold(id):
 		h.cut(x+383,y+14,90,28,Color(h.GOLD,.14),6)
-		h.txt("黄金",x+428,y+27,16,h.GOLD,.5)
+		h.txt("黄金 ×%d"%Kit.GOLD_POWER,x+428,y+27,16,h.GOLD,.5)
 	var preview=h.viewer.view(id,g.arms._opaque,g.t,turn)
 	h.draw_texture_rect(preview,Rect2(x+12,y+66,465,223.2),false)
 	if gold>0 or bonus:

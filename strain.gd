@@ -2,14 +2,14 @@ extends RefCounted
 
 # Ultimate, ordinary infected only. This is an ability selection, independent
 # of the creature mesh. Mothers retain their own ward, rush and beam kit.
-enum { WIND, HOWL, SNARE, FADE, PLATE, GATE }
-const NAMES=["疾袭","咆哮","缠绕弹","隐身","铁甲盾","相位传送"]
-const TAGS=["疾风","咆哮","缠绕","魅影","铁甲","相位"]
+enum { WIND, HOWL, SNARE, FADE, LEAP, GATE }
+const NAMES=["疾袭","咆哮","缠绕弹","隐身","猛跃","相位传送"]
+const TAGS=["疾风","咆哮","缠绕","魅影","猛跃","相位"]
 # Archive16, edition 02. All six ordinary strains share the optional
 # 1,000-point health item. It is separate from the cure earned by infection.
-const HP=[3000.,4000.,3000.,3500.,4500.,3500.]
+const HP=[3000.,3000.,3000.,3000.,3000.,3000.]
 const BONUS=1000.
-const COOLDOWN=[12.,12.,12.,16.,0.,12.]
+const COOLDOWN=[12.,12.,12.,16.,12.,12.]
 const COLOR=[Color("6ee9cd"),Color("ff935e"),Color("b5eb69"),Color("73d2ff"),Color("ffcf76"),Color("c8a0ff")]
 const DURATION=6.
 const REVEAL=2.7
@@ -17,17 +17,14 @@ const REACH=38.
 const SPEED=24.
 const GATE_CAST=.41
 const PHASE=3.
-const ARMOR_DRAIN=17.5
-const ARMOR_FILL=10.
-const ARMOR_MIN=15.
+const LIFT=13.1
 const UP=Vector3.UP
 const FLAT=Vector3(1.,0.,1.)
 var choice=0
-var enhanced=true
+var enhanced=false
 var active=-1
 var trial=false
-var plate=false
-var energy=100.
+var leap=0.
 var cast=0.
 var partner=null
 var form=-1
@@ -36,8 +33,6 @@ var direction=Vector3.ZERO
 var muzzle_offset=Vector3.ZERO
 var remaining=0.
 var pulse=0.
-var reflect=0.
-var contact=Vector2.ZERO
 var last_color=Color.WHITE
 var event_text=""
 var event_timer=0.
@@ -47,15 +42,15 @@ var _sphere:SphereMesh
 func select(index:int):
 	choice=clampi(index,0,NAMES.size()-1)
 
-static func maximum(kind:int,boosted:bool,late:bool=false) -> float:
-	return (HP[kind]+(BONUS if boosted else 0.))*(1.22 if late else 1.)
+static func maximum(kind:int,boosted:bool,_late:bool=false) -> float:
+	return HP[kind]+(BONUS if boosted else 0.)
 
 func load_choice(cfg:ConfigFile):
 	var saved=cfg.get_value("game","strain",0)
 	choice=saved if saved is int and saved>=0 and saved<NAMES.size() else WIND
-	# Preserve the selected strain's health when loading a pre-item profile.
-	var bonus=cfg.get_value("game","strain_boost",choice==WIND)
-	enhanced=bonus if bonus is bool else choice==WIND
+	# Older builds auto-equipped this for Wind and wrote true even if the
+	# player hadn't touched the item. Only an explicit new choice opts in.
+	enhanced=cfg.get_value("mutation","extra_life",false)==true
 
 func cancel(g):
 	if is_instance_valid(bolt): bolt.queue_free()
@@ -63,9 +58,8 @@ func cancel(g):
 	partner=null
 	form=-1
 	cast=0.
-	plate=false
+	leap=0.
 	pulse=0.
-	reflect=0.
 	event_timer=0.
 	if g.player:
 		g.player.veiled=0.
@@ -76,12 +70,10 @@ func reset(g):
 	cancel(g)
 	trial=false
 	active=-1
-	energy=100.
 
 func faction(g):
 	cancel(g)
 	active=-1
-	energy=100.
 	var p=g.player
 	if not g.ultimate or g.practice or g.duel or not p.infected or p.alpha: return
 	active=choice
@@ -107,7 +99,7 @@ func try_now(g):
 	g.phased=true
 	g.outbreak.begin(g)
 	g.player.change(true)
-	g.mutants=3
+	g.mutants=2
 	g.humans=g.fighters.size()-g.mutants
 	g.tell("技能试用   F "+NAMES[active]+"    Esc 返回大厅换技能",3.1)
 	g._camera(0.)
@@ -128,14 +120,10 @@ func attack(g):
 		g.player.veiled=0.
 		g.arms.veil(false)
 		_note(COLOR[FADE],"挥爪现身")
-	if plate:
-		plate=false
-		_note(COLOR[PLATE],"挥爪收盾")
 
 func pace(p):
 	if p.phase>0.: return 1.35
 	if cast>0.: return .43
-	if plate: return .5
 	if active==WIND and p.run_time<=0.:
 		var weak=1.-clampf((p.hp/p.max_hp-.05)/.95,0.,1.)
 		return 1.+.2079*weak
@@ -159,14 +147,16 @@ func activate(g):
 			g.arms.veil(true)
 			g.sfx.play("vanish",.92)
 			_note(COLOR[FADE],"隐身   挥爪或受伤时解除",1.72)
-		PLATE:
-			if not plate and energy<ARMOR_MIN:
-				_note(COLOR[PLATE],"护盾至少需要 15 点能量",.86)
+		LEAP:
+			if not p.has_footing() or p.climbing:
+				_note(COLOR[LEAP],"落地后按 F 猛跃",.76)
 				return true
-			plate=not plate
-			g.sfx.play("plate",.8 if plate else .45,.04,1. if plate else 1.36)
-			_note(COLOR[PLATE],"正面防御   再按 F 收盾" if plate else "铁甲盾收回",1.1)
-			return true
+			# Queue one takeoff in the regular movement solver. The same
+			# ceilings and gravity apply, including on a low indoor roof.
+			leap=.12
+			p.jump_buffer=.12
+			g.skill_stage.rush(g,p)
+			_note(COLOR[LEAP],"猛跃   空中可调整方向",.94)
 		GATE:
 			partner=acquire(g)
 			if not partner:
@@ -188,7 +178,7 @@ func tick(g,dt:float):
 	var p=g.player
 	pulse=g.after_tick(pulse,dt)
 	event_timer=g.after_tick(event_timer,dt)
-	reflect=g.after_tick(reflect,dt)
+	leap=g.after_tick(leap,dt)
 	if active==GATE:
 		if cast>0.:
 			cast=g.after_tick(cast,dt)
@@ -196,17 +186,6 @@ func tick(g,dt:float):
 				_cancel_link("锁定中断   未消耗技能")
 			elif cast<=0.:
 				_arrive(g)
-	elif active==PLATE:
-		if plate:
-			energy=maxf(0.,energy-dt*ARMOR_DRAIN)
-			if energy<=.000001:
-				energy=0.
-				plate=false
-				g.sfx.play("plate",.49,.02,.63)
-				_note(COLOR[PLATE],"能量耗尽   护盾关闭")
-		else:
-			energy=minf(100.,energy+dt*ARMOR_FILL)
-			if absf(roundf(energy)-energy)<.00001: energy=roundf(energy)
 	elif active==FADE and p.veiled>0.:
 		p.veiled=g.after_tick(p.veiled,dt)
 		if p.veiled<=0.:
@@ -328,28 +307,6 @@ func _move_bolt(g,dt:float):
 		var start=center+Vector3(cos(a)*.52,.098*sin(a*3.),sin(a)*.52)
 		var stop=center+Vector3(cos(b)*.52,.098*sin(b*3.),sin(b)*.52)
 		g.trail(start,stop,COLOR[SNARE],.031,.29)
-
-# Incoming directions are evaluated in the player's view. No protection
-# through the back, against a blast at the feet, or from a rooftop above.
-func ratio(g,attacker,source:String,head:bool,origin:Vector3):
-	if not plate: return 1.
-	var explosive=source in ["grenade","blast","launcher"]
-	var from=origin if explosive else attacker.upper(1.4)
-	var local=(Basis(UP,g.yaw)*Basis(Vector3.RIGHT,g.pitch)).inverse()*(from-g.player.upper(1.26))
-	if local.z>=-.01 or absf(local.x)>-local.z*1.54 or absf(local.y)>-local.z*.78: return 1.
-	if reflect<=0.: g.sfx.play("block",.59,clampf(local.x*.077,-.5,.5))
-	# Project onto the carried plate. Its +X points toward screen left.
-	var offset=Vector2(-local.x,local.y)*(.88/-local.z)
-	contact=Vector2(clampf(offset.x,-.403,.403),clampf((1.49 if head else 1.26)+offset.y,.97,1.52))
-	reflect=.149
-	if explosive: return .5
-	if source in ["hero_cut","hero_knife","mounted"] or source in g.Kit.EDGES: return .2
-	if source in g.Kit.GUNS:
-		if source=="A110": return .41527446 if head else .41741742
-		if source=="A056": return .34482759 if head else .42388332
-		if source=="A078": return .35007728
-		if g.Kit.is_scope(source): return .354
-	return .173729
 
 func acquire(g):
 	var best=null

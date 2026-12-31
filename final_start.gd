@@ -162,7 +162,7 @@ func begin(g):
 		var opp=entries_now[0] if human else team[0]
 		f.position=pos+UP*.045
 		f.guard=pos
-		if not human: f.change(true,i<DEFENDERS+2)
+		if not human: f.change(true,i==DEFENDERS)
 		var dir=(opp-pos).normalized()
 		f.rotation.y=atan2(-dir.x,-dir.z)
 		if f==g.player:

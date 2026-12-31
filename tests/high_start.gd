@@ -19,7 +19,7 @@ func _deployment(lane:int,side:int):
 	for i in 12:
 		var index=(i+1 if i<4 else 0 if i==4 else i) if side==1 else i
 		var f=g.fighters[index]
-		if f.infected!=(i>=4) or f.alpha!=(i in [4,5]): valid=false
+		if f.infected!=(i>=4) or f.alpha!=(i==4): valid=false
 		if f.position.distance_to(expected[i]+UP*.045)>.001 or not clear_position(f.position,capsule) or not clear_position(f.position,boot): valid=false
 		for other in g.fighters:
 			if other==f: continue

@@ -82,7 +82,7 @@ func run():
 	z.tick(3.9)
 	expect(z.respawn>0,"no early respawn")
 	z.tick(.101)
-	expect(z.infected and z.hp==690. and z.protection>0. and z.respawn<=0,"knife victim returns protected")
+	expect(z.infected and z.hp==690. and z.protection==0. and z.respawn<=0,"practice target immediately accepts damage")
 	g._local(.6)
 	g.player.protection=0.
 	g.strike(z,g.player,1000.,false)
@@ -119,6 +119,7 @@ func run():
 	expect(g.mag[1]==20 and g.attack_percent==110 and g.knife_kills==0,"jade kill refunds ammo and credits firearm damage")
 	g.select_weapon(2)
 	target(z,2.4)
+	z.change(true,true)
 	z.shield=180.
 	z.hp=1700.
 	g.swipe(true)

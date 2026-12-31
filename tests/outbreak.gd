@@ -3,27 +3,19 @@ extends "res://tests/astral.gd"
 func openings():
 	seed(2037)
 	var pool={}
-	var history={}
 	var was_mother=[0,0,0]
-	var spacing=true
 	var legal=true
 	for side in 3:
 		g.initial_team=side
 		for i in 1200:
 			var selected=g.outbreak.choose(g)
-			var pair=[selected[0].id,selected[1].id]
-			pair.sort()
-			legal=legal and selected.size()==2 and selected[0]!=selected[1]
+			legal=legal and selected.size()==1
 			if g.player in selected: was_mother[side]+=1
-			if side==0:
-				history[str(pair)]=true
-				pool[pair[0]]=true
-				pool[pair[1]]=true
-			spacing=spacing and selected[0].position.distance_to(selected[1].position)>=7.
-			g.outbreak.previous=pair
-	check(legal and spacing,"two distinct separated alphas when space is available")
-	check(pool.size()==11 and history.size()>=30,"all 11 bots eligible, %d distinct pairs"%history.size())
-	check(was_mother[0]==0 and was_mother[1]==1200 and abs(was_mother[2]-200)<42,"initial team settings %s"%str(was_mother))
+			if side==0: pool[selected[0].id]=true
+			g.outbreak.previous=[selected[0].id]
+	check(legal,"one mother per draw")
+	check(pool.size()==11,"all 11 bots eligible")
+	check(was_mother[0]==0 and was_mother[1]==1200 and abs(was_mother[2]-100)<32,"initial team settings %s"%str(was_mother))
 	g.initial_team=0
 	g.fighters[3].position=g.player.position
 	for i in 70:
@@ -33,7 +25,7 @@ func openings():
 	check(true,"prefers a safe gap for a forced human start")
 	g.countdown=.01
 	g._physics_process(DT)
-	check(g.phased and g.mutants==2 and g.outbreak.previous.size()==2,"actual seeded outbreak")
+	check(g.phased and g.mutants==1 and g.outbreak.previous.size()==1,"actual seeded outbreak")
 	for i in g.outbreak.previous: check(g.fighters[i].alpha,"listed origin is a mother %d"%i)
 
 func revivals():
@@ -84,9 +76,11 @@ func revivals():
 	a.tick(3.99)
 	check(a.respawn>0.,"timer cannot expire early")
 	a.tick(.011)
-	check(a.respawn==0. and a.infected and a.hp==a.max_hp and a.protection>1.,"full protected revival after a gun kill")
-	g.strike(h,a,5000.,false,"knife")
-	check(a.hp==a.max_hp and a.respawn==0.,"revival cannot be instantly farmed")
+	check(a.respawn==0. and a.infected and a.hp==a.max_hp and a.protection==0.,"full vulnerable revival after a gun kill")
+	g.strike(h,a,100.,false,g.primary)
+	check(a.hp<a.max_hp and a.stagger>0. and a.respawn==0.,"first bullet after revival immediately damages and slows")
+	g.strike(h,a,1e5,false,"knife")
+	check(a.eliminated and a.hp==0.,"immediate close finish removes revived target for this round")
 
 func run():
 	g.set_process(false)

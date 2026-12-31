@@ -129,6 +129,23 @@ func _call(f,sound:String,volume:float):
 	if at.x>0. and not g.player.infected and g.player.respawn<=0.:
 		g.sfx.play(sound,volume*sqrt(at.x),at.y,at.z)
 
+# The counter coach and the actual movement must use the same release decision.
+func running(f,at:Vector3,velocity:Vector3,elapsed_time:float,dt:float)->bool:
+	var forward=elapsed_time<released-.00001
+	if elapsed_time>0. and f.game.frontier:
+		# Re-evaluate the usual release point under fire. Use exactly the
+		# player's air brake and acceleration, with no position correction.
+		var range_left=(endpoint-at).dot(heading)
+		var time_left=maxf(0.,duration-elapsed_time)
+		var planar=maxf(0.,velocity.dot(heading))
+		var coast=minf(time_left,planar/f.AIR_BRAKE)
+		var braking=coast*(planar-.5*f.AIR_BRAKE*(coast+dt))
+		if range_left>braking+.38 and range_left>.5:
+			forward=true
+		elif range_left<braking-.14:
+			forward=false
+	return forward
+
 func drive(f,dt:float)->bool:
 	if cooldown>0.:
 		cooldown-=dt
@@ -152,8 +169,7 @@ func drive(f,dt:float)->bool:
 			clear(1.)
 			return false
 		var move=(origin-f.position)*FLAT
-		# A light rifle tap can nudge the feet. Spend time re-centring
-		# rather than silently cancelling the impulse or steering in air.
+		# Re-centre after a moving target or another actor disrupts the run-up.
 		if state==SET and move.length()>.081: _step(GATHER)
 		if state==GATHER:
 			if elapsed>1.1:
@@ -186,7 +202,7 @@ func drive(f,dt:float)->bool:
 	if launch:
 		_step(FLIGHT)
 		launches+=1
-	var forward=state==RUN or elapsed<released-.00001
+	var forward=state==RUN or running(f,f.position,f.velocity,elapsed,dt)
 	sprint=move_toward(sprint,1. if forward else 0.,5.*dt)
 	var speed=f.stride(CLAW_PACE,sprint,0.,f.ascended,f.run_time>0.)
 	f.rotation.y=atan2(-heading.x,-heading.z)

@@ -66,7 +66,7 @@ func run():
 	me.change(true,true,true)
 	me.protection=0.
 	me._recover(15.)
-	check(me.shield==180. and not me.anchored,"no traction bonus before finale")
+	check(me.shield==0. and not me.anchored,"no traction bonus before finale")
 	g.finale=true
 	me.change(true,true,true)
 	me.protection=0.
@@ -78,7 +78,7 @@ func run():
 	var gunner=g.fighters[6]
 	gunner.change(false)
 	g.strike(gunner,me,300.,false)
-	check(me.shield==0. and me.hp==hp-120. and me.push.is_zero_approx(),"shell does not prevent damage")
+	check(me.shield==0. and me.hp==hp-300. and me.push.is_zero_approx(),"shell does not prevent damage")
 	check(me.fracture==2.5,"first hit starts fracture")
 	me._recover(2.)
 	g.strike(gunner,me,60.,false)

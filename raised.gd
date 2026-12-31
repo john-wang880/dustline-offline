@@ -100,11 +100,11 @@ func _nav():
 	for r in ladders:
 		_connect_path(r.foot+r.normal*.86,r.foot-r.normal*.86+Y*r.top,"ladder")
 
-func _connect_path(a:Vector3,b:Vector3,kind:String):
+func _connect_path(a:Vector3,b:Vector3,kind:String,rifle_jump:bool=false):
 	var link=NavigationLink3D.new()
 	link.start_position=a
 	link.end_position=b
-	link.navigation_layers=6 if kind=="ladder" else 2
+	link.navigation_layers=6 if kind=="ladder" or rifle_jump else 2
 	link.enter_cost=.51
 	connections[link.get_instance_id()]={"a":a,"b":b,"kind":kind}
 	add_child(link)

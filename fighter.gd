@@ -32,12 +32,12 @@ var title := ""
 var infected := false
 var alpha := false
 var hero := false
-const PROMOTION_TARGET := 3
-var infections := 0
 var hp := 100.0
 var max_hp := 100.0
 var ascended := false
-var shield := 0.0
+var shield := 0.0:
+	set(value):
+		shield=maxf(0.,value) if infected and alpha else 0.
 var safe_time := 0.0
 const SHELL_DELAY := 12.
 const SHELL_BREAK := 2.5
@@ -51,6 +51,12 @@ var escape=preload("res://escape.gd").new()
 var pounce=preload("res://pounce.gd").new()
 var pursuit=preload("res://pursuit.gd").new()
 var tactics=preload("res://hero_tactics.gd").new()
+# The unused antidote and the committed injection are separate timers.
+# A dead injecting fighter is still due to return, regardless of kill type.
+var antidote:=0.
+var injection:=0.
+var decide_at:=0.
+var conversions:=0
 var eliminated:=false
 var respawn := 0.0:
 	set(value):
@@ -58,6 +64,9 @@ var respawn := 0.0:
 		if value>0.: _claw_target=null
 var _blade_impact := 0.0
 var _fall_height := 0.0
+var _resting := false
+var _fall_up := Vector3.UP
+var _fall_start := Quaternion.IDENTITY
 var protection := 0.0
 # The antidote grants two seconds of protection. Tie the two undocumented
 # durations to that same clock so firing only ends concealment.
@@ -70,6 +79,9 @@ var chill := 0.0
 var stagger := 0.
 var slow := 0.
 const DRAG_END := .16
+const HIT_SLOW := .50
+const MAX_SLOW := .80
+const CONTACT_SLOW := .70
 var stunned:=0.
 var howled:=0.
 var snared:=0.
@@ -103,18 +115,16 @@ var reload_time=0.
 var ammo := 24
 var special := 0.0
 var run_time := 0.0
-# The small timing course keeps its short parry window. Full matches
-# use the 2016 data set and the same base stats for humans and bots.
+# The practice course has its own short, fixed guard window.
 const RUSH_GUARD := 1.4
-const WARD_TIME := 6.
-const WARD_RECOVERY := 16.
+var ward_length := 3.
 const WARD_RATIO := .10
 const RUSH_FACTOR := .68
 const MOTHER := 7000.
 const CARRIER := 11000.
 const MATRIARCH := 40000.
 const HERO_LIFE := 7000.
-const RUNNER := 4000.
+const RUNNER := 3000.
 var guard_time := 0.
 var cooldown := 0.0
 var step_time := 0.0
@@ -149,19 +159,9 @@ func init(match_game, number:int, label:String, start:Vector3, post:Vector3):
 	change(false)
 
 func evolve():
-	if ascended or respawn>0: return
+	if ascended or respawn>0 or injection>0.: return
 	change(infected,not infected or alpha,true)
 	game.skill_stage.evolve(game,self)
-
-func can_promote():
-	return game.ultimate and infected and not alpha and infections>=PROMOTION_TARGET and respawn<=0.
-
-func promote():
-	if not can_promote(): return
-	change(true,true,game.finale)
-	game.skill_stage.evolve(game,self)
-	if id==0:
-		game.tell("进化成功   终极母体   2 双束射线   3 利爪" if ascended else "进化成功   成为母体",1.9)
 
 func role():
 	if eliminated: return "本回合出局"
@@ -192,7 +192,20 @@ func reset_motion(keep_jump:bool=false):
 	if not keep_jump and tuck_ratio>0.: _set_tuck(1.,false,has_footing())
 
 func change(mut:bool,leader:bool=false,final_form:bool=false):
+	# Changing form or respawning ends the effect but never buys a
+	# second use. A new mother starts with no inherited human cooldown.
+	var ward_cooldown=special if mut and leader and alpha and not game.duel else 0.
+	if eliminated and model:
+		model.quaternion=Quaternion.IDENTITY
+		if id==0 and not game.console.flying:
+			eliminated=false
+			local_body(false)
 	eliminated=false
+	_resting=false
+	_fall_up=UP
+	antidote=0.
+	injection=0.
+	decide_at=0.
 	collision_layer=2
 	_form+=1
 	_claw_target=null
@@ -212,7 +225,6 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	safe_time=0.
 	anchored=false
 	fracture=0.
-	if mut and ascended: shield=180.
 	approach={}
 	pursuit.clear()
 	stuck=0.
@@ -220,7 +232,6 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	if not mut and not leader:
 		ammo=game.Kit.GUNS[gun].stock
 		salvo=0
-	if mut!=infected: infections=0
 	infected=mut
 	alpha=mut and leader
 	hero=not mut and leader
@@ -231,14 +242,16 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 		if ascended and mut: max_hp*=1.32
 	elif alpha:
 		max_hp=MATRIARCH if ascended else CARRIER if game.ultimate else MOTHER
-	elif mut: max_hp=RUNNER*(1.22 if ascended else 1.)
+	elif mut: max_hp=RUNNER
 	else: max_hp=HERO_LIFE if hero else 100.
 	hp=max_hp
 	respawn=0
 	_blade_impact=0.
 	_fall_height=0.
 	cooldown=0.48
-	protection=1.2
+	# Mutants can be hit on the same tick they appear. Human redeployment
+	# and the local one-hit serum keep their own independent rules.
+	protection=0. if mut else 1.2
 	returning=false
 	concealed=false
 	hurt=0
@@ -253,7 +266,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	attack=0
 	run_time=0
 	guard_time=0.
-	special=0
+	special=ward_cooldown
 	think=0
 	foe=null
 	time_alive=0
@@ -261,18 +274,91 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	aim=false
 	path.clear()
 	visible=true
-	if id!=0:
-		if not model or (model is Model)!=mut:
-			if model:
-				model.hide()
-				model.queue_free()
-			model=Model.new() if mut else Infantry.new()
-			add_child(model)
-		model.position=Vector3.ZERO
-		if mut: model.setup("alpha" if alpha else "mutant",id)
-		else: model.setup(id,game.series.number,gun,hero)
-	else:
-		game.on_change()
+	if id==0: game.on_change()
+	if id!=0 or model: _setup_body()
+
+# During free flight show a regular third-person body on the same actor.
+# It has no extra collider or AI. The first-person view never draws it.
+func local_body(enabled:bool):
+	if id!=0: return
+	if eliminated and model: return
+	if enabled:
+		if not silhouette: silhouette=FieldFX.shadow(self)
+		if not model: _setup_body()
+		model.rotation.y=game.yaw
+	elif model:
+		model.hide()
+		model.queue_free()
+		model=null
+		silhouette.hide()
+		silhouette.queue_free()
+		silhouette=null
+		visible=true
+
+func _setup_body():
+	var mut=infected
+	if not model or (model is Model)!=mut:
+		if model:
+			model.hide()
+			model.queue_free()
+		model=Model.new() if mut else Infantry.new()
+		add_child(model)
+	model.position=Vector3.ZERO
+	if mut: model.setup("alpha" if alpha else "mutant",id)
+	else: model.setup(id,game.series.number,gun if id!=0 else game.primary,hero)
+
+func earn_antidote():
+	if not game.ultimate or game.finale or game.duel or game.practice: return
+	if not infected or alpha or respawn>0. or injection>0.: return
+	if id!=0 and antidote<=0.:
+		# Allow the contact animation to finish. Shorten the reaction when
+		# wounded or when the round is about to enter its final phase.
+		var delay=.26+float((id*7+stats[1])%9)*.058
+		if hp<max_hp*.32: delay=.18
+		decide_at=minf(delay,maxf(0.,game.remain-game.FINAL_WINDOW-.05))
+	antidote=game.SERUM_TIME
+
+func begin_injection()->bool:
+	if not game.ultimate or game.finale or not infected or alpha or respawn>0.: return false
+	if injection>0. or antidote<=0.: return false
+	injection=game.INJECTION_TIME
+	antidote=0.
+	decide_at=0.
+	run_time=0.
+	attack=0.
+	_claw_target=null
+	foe=null
+	think=0.
+	pursuit.clear()
+	return true
+
+func advance_injection(dt:float)->bool:
+	if injection<=0.: return false
+	injection=game.after_tick(injection,dt)
+	if injection>0.: return false
+	redeploy()
+	conversions+=1
+	return true
+
+func _bot_remedy(dt:float)->bool:
+	if injection>0.:
+		if advance_injection(dt): return true
+		if respawn>0.: respawn=maxf(injection,game.after_tick(respawn,dt))
+		else: simulate(dt,Vector3.ZERO,0.,false)
+		return true
+	if antidote<=0.: return false
+	if game.finale or alpha or respawn>0.:
+		antidote=0.
+		return false
+	antidote=game.after_tick(antidote,dt)
+	decide_at=game.after_tick(decide_at,dt)
+	# A confirmed swipe can go straight into the injection if waiting for
+	# its recovery would lose the dose as the final wave starts.
+	var urgent=game.remain<=game.FINAL_WINDOW+attack+2.*dt
+	if decide_at<=0. and (attack<=0. or urgent) and stunned<=0. and begin_injection():
+		simulate(dt,Vector3.ZERO,0.,false)
+		return true
+	return false
 
 func redeploy():
 	position=game.spawn_for(self,true)
@@ -290,9 +376,15 @@ func rush():
 		if alpha: guard_time=RUSH_GUARD
 		game.skill_stage.rush(game,self)
 		return
-	run_time=WARD_TIME if alpha else 6.
-	special=WARD_RECOVERY if alpha else 12.
-	if alpha: guard_time=WARD_TIME
+	if alpha:
+		ward_length=game.rules.duration
+		guard_time=ward_length
+		run_time=ward_length
+		special=game.rules.cooldown
+		if game.ultimate and ascended: shield=180.
+	else:
+		run_time=6.
+		special=12.
 	game.skill_stage.rush(game,self)
 
 func claw_damage(heavy:bool):
@@ -300,12 +392,6 @@ func claw_damage(heavy:bool):
 		if ascended: return 4500. if heavy else 3000.
 		return 3000. if heavy else 1500.
 	return (1500. if heavy else 1000.)*(1.18 if ascended else 1.)
-
-func parry():
-	if guard_time<=0.: return
-	run_time=0.
-	guard_time=0.
-	interrupt(.23)
 
 func interrupt(seconds:float):
 	if respawn>0. or protection>0.: return
@@ -323,19 +409,21 @@ func interrupt(seconds:float):
 		game.missiles.casting[self].node.queue_free()
 		game.missiles.casting.erase(self)
 
-func tagged(damage:float,head:bool):
+func tagged(damage:float,head:bool,bullet:bool=true):
 	# Refresh the slowdown, never compound it pellet by pellet. A heavy
 	# impact holds the peak a little longer, then eases off over 160 ms.
 	if not infected or protection>0. or respawn>0.: return
 	var impact=clampf((damage-48.)/320.,0.,1.)
-	slow=maxf(slow*smoothstep(0.,DRAG_END,stagger),.32+impact*.19+(.08 if head else 0.))
-	stagger=maxf(stagger,.26+.09*impact+(.04 if head else 0.))
+	var limit=MAX_SLOW if bullet else CONTACT_SLOW
+	var strength=HIT_SLOW+impact*(.30 if bullet else .16)+(.08 if head else 0.)
+	slow=maxf(slow*smoothstep(0.,DRAG_END,stagger),minf(limit,strength))
+	stagger=maxf(stagger,.29+.09*impact+(.04 if head else 0.))
 
 func mobility(air:bool=false):
 	var debuff=slow*smoothstep(0.,DRAG_END,stagger)
 	if guard_time>0. or anchored: debuff*=.55
 	if chill>0.: debuff=maxf(debuff,.35)
-	return 1.-minf(.6,debuff)*(.46 if air else 1.)
+	return 1.-minf(MAX_SLOW,debuff)*(.46 if air else 1.)
 
 func struck():
 	safe_time=0.
@@ -346,8 +434,7 @@ func struck():
 func _recover(dt:float):
 	safe_time+=dt
 	if safe_time>3.: hp=minf(hp+dt*(10. if game.duel else max_hp*.022),max_hp)
-	if not game.ultimate: return
-	if safe_time>=9.: shield=minf(180.,shield+dt*100.)
+	if not (game.ultimate and alpha): return
 	if not game.finale: return
 	if fracture>0.:
 		fracture=maxf(0.,fracture-dt)
@@ -376,10 +463,12 @@ func tick(dt:float):
 	if phase>0.: phase=game.after_tick(phase,dt)
 	special=game.after_tick(special,dt)
 	run_time=game.after_tick(run_time,dt)
-	guard_time=game.after_tick(guard_time,dt)
+	if guard_time>0.:
+		guard_time=game.after_tick(guard_time,dt)
+		if guard_time<=0.: shield=0.
+	if id!=0 and _bot_remedy(dt): return
 	if eliminated:
-		# Preserve the fall animation. A positive value also keeps the actor
-		# out of every target query, even after the body fades from view.
+		# Keep the fallen body out of targeting and respawn for the whole round.
 		respawn=maxf(1.,respawn-dt)
 		return
 	if respawn>0:
@@ -390,7 +479,7 @@ func tick(dt:float):
 			change(true,alpha,ascended)
 			if id==0:
 				if not game.duel: game.face_exit()
-				game.tell("已复活   短暂免疫伤害",1.2)
+				game.tell("已复活   立即寻找掩体",1.2)
 			else: game.outbreak.reform(game,self)
 		return
 	time_alive+=dt
@@ -404,7 +493,6 @@ func tick(dt:float):
 		reload_time=maxf(0.,reload_time-dt)
 		if reload_time<=0.: ammo=game.Kit.GUNS[gun].stock
 	if not infected and id==0: game.survival+=dt
-	if id!=0 and can_promote(): promote()
 	if id!=0 and not game.ultimate and not game.duel and not infected and not hero and squad.damage_scale>=2.5:
 		evolve()
 	if game.finale and infected and not ascended and (not alpha or (id!=0 and pounce.state==pounce.SET and time_alive>=.2)):
@@ -502,6 +590,17 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 		if other==self or other.respawn>0 or phase>0. or other.phase>0. or absf(other.position.y-position.y)>1.35: continue
 		if (concealed or other.concealed) and infected!=other.infected: continue
 		var offset:Vector3=(position-other.position)*MASK_XZ
+		# The escort must make room for a stationary marksman, never nudge
+		# the player's aim or shove them over a parapet as it runs past.
+		if not infected and not other.infected:
+			if id==0 and other.squad.formation and direction.is_zero_approx(): continue
+			if other.id==0 and squad.formation and grounded and not jump and offset.length_squared()<3.54:
+				var front=-offset.dot(direction)
+				var tangent=direction.cross(UP)
+				if front>0. and front<1.88 and absf(offset.dot(tangent))<.92:
+					if offset.dot(tangent)<0.: tangent=-tangent
+					if not squad._room(self,tangent,1.02): tangent=-tangent
+					if squad._room(self,tangent,1.02): walk+=speed*(tangent*.87-direction*.39)
 		if offset.length_squared()<.81:
 			walk+=offset.normalized()*(.9-offset.length())*(12. if id>0 else 3.)
 		if pass_by.is_zero_approx() and not _heading.is_zero_approx() and offset.length_squared()<3.16:
@@ -527,7 +626,11 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 		jump_buffer=0.
 		_can_tuck=(id==0 or aimed_jump) and not infected
 		# Integrate the first step at mid-tick velocity for a consistent apex.
-		velocity.y=jump_speed()-.5*GRAVITY*dt
+		var lift=jump_speed()
+		if id==0 and infected and game.strain.leap>0.:
+			lift=game.strain.LIFT
+			game.strain.leap=0.
+		velocity.y=lift-.5*GRAVITY*dt
 		if id==0: game.sfx.play("jump",.35)
 	elif not grounded:
 		grace=maxf(0.,grace-dt)
@@ -621,13 +724,14 @@ func _plan():
 		var clear=not screen and game.clear(eyes,chest)
 		if not clear and not infected: continue
 		var rank=dist+(0. if clear else 9.)
-		if not infected and not hero and not game.duel: rank=squad.motive(other,dist)
-		if other==game.player and infected: rank*=.88
+		if not infected and not hero and not game.duel: rank=squad.motive(other,dist,self)
+		# Only a coordinated pack deliberately favours the local defender.
+		if other==game.player and infected and game.rules.teamwork==2: rank*=.88
 		if infected and not game.duel and clear and dist>CLAW_RANGE:
 			if other.protection>.26: rank+=3.8
 			elif dist<15.:
 				rank=squad.quarry(self,other,dist)
-				if other==game.player: rank*=.88
+				if other==game.player and game.rules.teamwork==2: rank*=.88
 		# At a fork two visible guards can keep trading places in the
 		# nearest-target ranking. Prefer the current chase unless a target
 		# is clearly closer. Smoke and a new victim in reach take priority.
@@ -682,6 +786,7 @@ func _plan():
 		pursuit.plan(self)
 	else:
 		path=NavigationServer3D.map_get_path(get_world_3d().navigation_map,position,destination,true)
+		if infected: pursuit.extend_edge(self,destination)
 		path_index=1 if path.size()>1 else 0
 	if position.distance_to(last_pos)<.12 and position.distance_to(destination)>1.8:
 		stuck+=think
@@ -742,7 +847,8 @@ func _bot(dt:float):
 	if alpha and game.high_routes and game.finale and pounce.drive(self,dt): return
 	var cresting=game.outpost.active and game.rush_drill and alpha
 	if game.duel and game.rush_drill and alpha and (time_alive<1.85 or cresting):
-		if protection>0.:
+		# Keep the drill countdown independent of damage eligibility.
+		if time_alive<1.2:
 			var toward=game.player.position-position
 			rotation.y=atan2(-toward.x,-toward.z)
 			simulate(dt,Vector3.ZERO,0.,false)
@@ -796,6 +902,14 @@ func _bot(dt:float):
 		if step_to.y>.34 and step_to.y<.88 and step_to.length_squared()<2.28:
 			if test_move(global_transform,dir*(.47 if game.arena=="fort" else .21)) and game.clear(upper(),upper()+UP*1.72+dir*.76):
 				jump=true
+	# When a defender disappears over a parapet, use a runner's dash for
+	# the long approach to a known ladder. Mothers keep their guard for contact.
+	if infected and not alpha and not game.duel and game.series.mutant_ai>=1 and foe and not aim and special<=0. and antidote<=0.:
+		if _contact==foe.id and time_alive-_seen_time<.95 and time_alive>.31 and _seen_at.y-position.y>2.7:
+			if has_footing() and pursuit.index>0 and pursuit.timer<=0. and pursuit.kind=="ladder" and position.distance_squared_to(pursuit.entry)>30.25:
+				rush()
+	var station=squad.station if squad.formation else guard
+	var hold_radius=.56 if squad.formation else 1.6
 	var face=dir
 	if aim and foe!=null:
 		var delta:Vector3=foe.position-position
@@ -808,9 +922,9 @@ func _bot(dt:float):
 			if delta.y>1. and delta.y<2.45 and (delta*MASK_XZ).length()<2.5:
 				dir=face
 				jump=true
-			if not cresting and special<=0 and time_alive>1.5 and squad.can_rush(self,dist,delta.y):
+			if antidote<=0. and not cresting and special<=0 and time_alive>1.5 and squad.can_rush(self,dist,delta.y):
 				rush()
-			if cooldown<=0 and dist<CLAW_RANGE and (game.duel or foe.protection<CLAW_HIT) and game.clear(position+UP*1.25,foe.upper(1.04)):
+			if antidote<=0. and cooldown<=0 and dist<CLAW_RANGE and (game.duel or foe.protection<CLAW_HIT) and game.clear(position+UP*1.25,foe.upper(1.04)):
 				attack=CLAW_LENGTH
 				cooldown=.94 if game.duel else game.series.CLAW_RECOVERY[game.series.mutant_ai]-(.04 if alpha else 0.)
 				_claw_target=foe
@@ -832,7 +946,7 @@ func _bot(dt:float):
 				# footing behind the defender. Never back off an open ledge.
 				var evade=(-face+face.cross(UP)*sin(game.clock*1.35+id)*.72).normalized()
 				dir=evade if position.y<1.2 or _safe_rush(evade,Vector3.ZERO) else Vector3.ZERO
-			elif position.distance_to(guard)<2.1:
+			elif position.distance_to(station)<(1.37 if squad.formation else 2.1):
 				dir=squad.spread(self,face) if not hero and not game.duel and dist<19. else Vector3.ZERO
 			var rifle=not hero
 			if hero: tactics.engage(self,foe,dist)
@@ -845,7 +959,7 @@ func _bot(dt:float):
 				elif dist>=1.55: dir=Vector3.ZERO
 			if rifle and (game.duel or foe.protection<=0.) and snared<=0. and cooldown<=0 and game.sightline(upper(1.44),foe.upper(1.31)):
 				if not squad.try_finish(self,foe,dist): game.bot_shot(self,foe,dist)
-	elif not infected and not squad.regrouping and position.distance_to(guard)<1.6 and absf(position.y-guard.y)<.14:
+	elif not infected and not squad.regrouping and position.distance_to(station)<hold_radius and absf(position.y-station.y)<.14:
 		dir=Vector3.ZERO
 		face=(-position*MASK_XZ).normalized()
 	if not approach.is_empty():
@@ -881,6 +995,9 @@ func _bot(dt:float):
 		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),minf(1.,dt*14))
 	var speed=(4.55 if not alpha else 4.95) if infected else 3.96
 	if game.high_routes and not infected and not game.phased: speed=4.52
+	if not infected and squad.formation and not aim and not climbing and pursuit.timer<=0. and position.distance_squared_to(station)>20.25:
+		# Close a gap after a redeploy or a retreat at the normal run pace.
+		speed=4.92
 	if not infected and not hero and squad.urgency>time_alive: speed=5.81 if reload_time>0. else 4.92
 	if game.finale and infected: speed+=.42
 	if run_time>0: speed*=1.35 if game.duel else 1.36 if alpha else 1.62
@@ -893,23 +1010,37 @@ func _bot(dt:float):
 	simulate(dt,dir,speed,jump)
 
 func react_to_blade(heavy:bool) -> void:
+	if id==0 and eliminated: local_body(true)
 	if infected and model:
+		_fall_start=model.quaternion
 		_blade_impact=1. if heavy else .64
 		model.begin_blade_fall()
 		# Simulation stops on defeat. Only the mesh continues down to the
 		# floor when a jumping mutant is felled in mid-air.
 		var ground=game.ray(position+UP*.1,position-UP*20.)
-		if ground: _fall_height=maxf(0.,position.y-ground.position.y)
+		if ground:
+			_fall_height=maxf(0.,position.y-ground.position.y)
+			if ground.normal.y>.67: _fall_up=global_basis.inverse()*ground.normal
 
 func draw_actor(t:float):
 	if model:
-		visible=(respawn<=0. or respawn>game.respawn_delay-1.) and not hidden_from(game.player)
+		# Rest poses are static scenery. No further gait, material or ray
+		# updates, even if a full team was eliminated on the same platform.
+		if _resting: return
+		visible=eliminated or ((respawn<=0. or respawn>game.respawn_delay-1.) and not hidden_from(game.player))
 		if not visible: return
 		var armor=0.
 		if anchored and respawn<=0.: armor=.85 if fracture<=0. else .62+.35*cos(fracture*17.)
 		model.set_protection(protection if infected else 0.,armor,guard_time if respawn<=0. else 0.)
 		var age:float=game.respawn_delay-respawn if respawn>0 else 0.
+		if eliminated and game.state=="end": age+=maxf(0.,game.t-game.end_at)
 		var death=minf(1.,age*1.65)
+		if eliminated:
+			var contact=sqrt(2.*_fall_height/GRAVITY)
+			var progress=smoothstep(maxf(0.,contact-.04),maxf(.6,contact+.12),age)
+			model.quaternion=Quaternion.IDENTITY.slerp(Quaternion(UP,_fall_up.normalized()),progress)*_fall_start
+			_resting=age>=maxf(.74,contact+.12)
+			if _resting: hurt=0.
 		if _fall_height>0.:
 			model.position.y=-minf(_fall_height,.5*GRAVITY*age*age)
 		var swing=1.-attack/(CLAW_LENGTH if infected else .17) if attack>0 else 0.

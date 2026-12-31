@@ -278,7 +278,7 @@ func tick(g,dt):
 		"launcher","scatter":
 			var data=Kit.GUNS[id].get("attachment",{})
 			ready_at[id]=g.clock+data.get("interval",.817)
-			counts[id]=amount(id)-1
+			if not g.console.ammo: counts[id]=amount(id)-1
 			report=.38
 			g.shoot_time=.817 if mode=="launcher" else .647
 			var sight=g.sight_pose()
@@ -335,7 +335,11 @@ func _contact(g):
 		var height=from.y+aim.y*(f.upper(1.28)-from).dot(aim)-f.upper(0.).y
 		var point=f.upper(clampf(height,.95*size,1.60*size))
 		var delta=point-from
-		if delta.length()>=nearest or delta.dot(aim)<=0. or delta.cross(aim).length()>width: continue
+		if delta.length()>=nearest or delta.dot(aim)<=0.: continue
+		var tolerance=width
+		if mode in ["butt","bayonet"] and g.Impact.head_band(from,aim,f):
+			tolerance=.81 if mode=="butt" else .735
+		if delta.cross(aim).length()>tolerance: continue
 		if not g.clear(from,point): continue
 		nearest=delta.length()
 		victim=f
@@ -344,7 +348,7 @@ func _contact(g):
 	if victim.protection>0.:
 		g.sparks(contact,Color("7edaff"))
 		return
-	var data=g.Impact.blade(last_id,from,aim,victim,true,true) if last_id in Kit.ENTRIES else Vector2(591.,0.)
+	var data=g.Impact.blade(last_id,from,aim,victim,true,true) if last_id in Kit.ENTRIES else (Vector2(975.,1.) if g.Impact.head_band(from,aim,victim) else Vector2(591.,0.))
 	g.strike(g.player,victim,data.x*g.attack_multiplier(),data.y>0.,"mounted",Vector3.ZERO,last_id)
 	hit_pause=.062 if victim.hp<=0. else .037
 	if mode=="saber": g.sparks(victim.upper(1.35),Color("fff4a2"))

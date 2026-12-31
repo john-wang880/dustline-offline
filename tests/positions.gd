@@ -18,7 +18,7 @@ func _check_group(at:int,side:int):
 	for k in expected.size():
 		var i=k+offset if k<4 else (0 if side==1 and k==4 else k)
 		var f=g.fighters[i]
-		if f.position.distance_to(expected[k]+UP*.045)>.001 or f.infected!=(k>=4) or f.alpha!=(k in [4,5]):placed=false
+		if f.position.distance_to(expected[k]+UP*.045)>.001 or f.infected!=(k>=4) or f.alpha!=(k==4):placed=false
 	check(placed,label+"all twelve markers")
 	check(g.player.infected==(side==1) and g.player.alpha==(side==1),label+"correct viewpoint")
 	step(12)

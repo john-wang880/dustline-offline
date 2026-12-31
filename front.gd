@@ -132,7 +132,7 @@ static func room(h,g):
 	if short_game: hint="4 人防守，%d 人进攻，按 E 变身。"%[g.series.size-4]
 	var serum_hover=option(h,"block",x,by+315,half,"个人防抓血清",g.block_enabled,FROST)
 	var learning=option(h,"learn",mid,by+315,half,"人机本地学习",g.pursuit_model.enabled,GOLD)
-	if serum_hover: hint="仅限本人，每回合抵挡一次爪击。切换背包不能补充。"
+	if serum_hover: hint="仅限本人，每回合挡 5 次爪击。换背包和注射解药都不能补充。"
 	if learning: hint="追击时学习走位，已采集 %d 次。只在本机保存。"%(g.pursuit_model.counts[0]+g.pursuit_model.counts[1])
 	fit(h,hint,x+3,by+84,16,w-6,FROST if serum_hover else GOLD if learning else h.TEXT)
 	switch(h,"人数","players_",g.series.SIZES,g.series.size,x,by+104,half)

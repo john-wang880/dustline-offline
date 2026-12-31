@@ -261,6 +261,8 @@ func run():
 	tick(.14)
 	expect(g.edge.pending==0 and g.melee==0.,"pause clears a buffered cut")
 	reset_target(1.8)
+	target.change(true,true)
+	target.hp=690.
 	target.shield=1400.
 	g.swipe(false)
 	tick(.074)

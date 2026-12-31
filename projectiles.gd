@@ -61,7 +61,7 @@ func _launch(g,source,point:Vector3,direction:Vector3,obj):
 	# A pair is one discharge. Each target can take one hit; each hand
 	# still has its own cover test, so the other lane may hit someone else.
 	if source.ray_cells<=0: return
-	source.ray_cells-=1
+	if source!=g.player or not g.console.ammo: source.ray_cells-=1
 	source.cell_progress=0.
 	var local=source==g.player
 	var side=direction.cross(UP).normalized()

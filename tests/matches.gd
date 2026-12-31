@@ -60,7 +60,6 @@ func navigate(step):
 	if p.respawn>0. or g.cure_time>0.:
 		reset_input()
 		return
-	if p.can_promote() and g.clock>20.: tap(KEY_X)
 	if g.can_evolve():
 		tap(KEY_E)
 		if p.hero: hero_at=int(g.clock)
@@ -157,13 +156,13 @@ func inspect_tick(step:int,chosen:Array):
 		invalid("round time or outbreak boundary")
 	if step==898 and (g.outbreak.booked!=chosen or g.mutants!=0):
 		invalid("carrier assignments before 15 seconds")
-	if step==899 and (g.outbreak.previous!=chosen or g.mutants!=2):
+	if step==899 and (g.outbreak.previous!=chosen or g.mutants!=1):
 		invalid("wrong carriers at 15 seconds")
 	if g.finale!=(g.ultimate and step>=8099): invalid("final window")
 	var p=g.player
 	if p.hero and (p.infected or g.weapon!=2 or not g.blade in ["hero_knife","claymore"]): invalid("hero gun")
 	if p.infected and not g.weapon in [3,5]: invalid("infected weapon "+str(g.weapon))
-	if (g.finale or not g.ultimate) and (g.serum>0. or g.cure_time>0.): invalid("serum outside its window")
+	if (g.finale and g.serum>0.) or (not g.ultimate and (g.serum>0. or g.cure_time>0.)): invalid("serum outside its window")
 	if g.attack_percent<100 or g.attack_percent>250: invalid("power")
 	if g.mag[0]<0 or g.mag[1]<0 or g.reserve[0]<0 or g.reserve[1]<0: invalid("ammunition underflow")
 	if p.launched: jumps+=1
@@ -174,13 +173,15 @@ func inspect_tick(step:int,chosen:Array):
 		if f.respawn<=0. and f.hp<=0.: invalid("unrecoverable actor "+str(f.id))
 		if not f.position.is_finite() or f.position.y< -3. or not f.velocity.is_finite(): invalid("outside map "+str(f.id))
 		if f.hp>f.max_hp+.01 or not is_finite(f.hp): invalid("health limit "+str(f.id))
+		if f.alpha and (f.antidote>0. or f.injection>0.): invalid("mother received serum")
+		if f.infected and not f.alpha and (f.shield>0. or f.anchored or f.guard_time>0.): invalid("ordinary mutant shield")
 		if f.infected and f.stagger>0.:
 			slow_ticks+=1
-			if f.mobility()<.3999 or f.mobility()>1.0001: invalid("mobility")
+			if f.mobility()<.19999 or f.mobility()>1.0001: invalid("mobility")
 		if previous_dead[f.id] and f.respawn<=0.: revivals+=1
 		if previous_human[f.id] and f.infected: forms+=1
 		if not previous_human[f.id] and not f.infected:
-			if f!=p: invalid("a bot recovered using the player antidote")
+			if f.conversions<=0: invalid("actor returned without using an antidote")
 			recoveries+=1
 		previous_human[f.id]=not f.infected
 		previous_dead[f.id]=f.respawn>0.
@@ -208,8 +209,8 @@ func play_round():
 	previous_dead.resize(g.series.size)
 	previous_dead.fill(false)
 	var chosen=g.outbreak.booked.duplicate()
-	if chosen.size()!=2 or chosen[0]==chosen[1] or g.phased or g.mutants!=0:
-		invalid("choose two distinct carriers at round start")
+	if chosen.size()!=1 or g.phased or g.mutants!=0:
+		invalid("choose exactly one carrier at round start")
 	if g.initial_team!=2 and (0 in chosen)!=(g.initial_team==1): invalid("starting side")
 	var survived=0.
 	var p=g.player

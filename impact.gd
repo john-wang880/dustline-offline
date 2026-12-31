@@ -55,14 +55,24 @@ static func multiplier(id,area:int,charge:float=0.):
 	if charge>0. and table.has("full"): value=lerpf(value,float(table.full[area]),clampf(charge,0.,1.))
 	return value/base[0]
 
+# Keep the firearm ray and its hit zones independent of the melee window.
+const HEAD_LOW=1.33
+const HEAD_HIGH=2.23
+
+static func blade_height(origin:Vector3,facing:Vector3,target)->float:
+	var feet=target.upper(0.)
+	var radius=Vector2(feet.x-origin.x,feet.z-origin.z).length()
+	var along=radius/maxf(.25,Vector2(facing.x,facing.z).length())
+	return (origin.y+facing.y*along-feet.y)/(1.13 if target.alpha else 1.)
+
+static func head_band(origin:Vector3,facing:Vector3,target)->bool:
+	var y=blade_height(origin,facing,target)
+	if y<HEAD_LOW or y>HEAD_HIGH: return false
+	return target.game.clear(origin,target.upper((1.13 if target.alpha else 1.)*clampf(y,1.46,1.80)))
+
 static func blade(id,origin:Vector3,facing:Vector3,target,strong:bool,mounted:bool=false):
-	var size=1.13 if target.alpha else 1.
 	var delta=target.position-origin
-	var flat=Vector2(delta.x,delta.z)
-	var at=flat.length()/maxf(.25,Vector2(facing.x,facing.z).length())
-	var point=origin+facing*at
-	var height=(point.y-target.position.y)/size
-	var area=zone(height,height>1.45 and height<2.04)
+	var area=zone(blade_height(origin,facing,target),head_band(origin,facing,target))
 	var rear=not mounted and delta.normalized().dot(-target.basis.z)>.57
 	var key=("ambush" if strong else "rear") if rear else ("heavy" if strong else "base")
 	var table=Kit.ENTRIES[id].impact

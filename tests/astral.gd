@@ -72,6 +72,7 @@ func run():
 		var path=NavigationServer3D.map_get_path(nav, Map.START.front(),goal,true)
 		check(path.size()>=2 and path[-1].distance_to(goal)<.51,"route to %s ending at %s"%[goal,path[-1] if path else "none"])
 	var all=g.fighters
+	g.block_left=0 # Measure the pursuer without the optional serum.
 	var attacker=all[2]
 	g.fighters=[g.player,attacker]
 	for pair in [

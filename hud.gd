@@ -24,6 +24,7 @@ const PLATE=Color("0a1724d8")
 const SOFT=Color("eefaff40")
 const FONT=preload("res://display.ttf")
 var g
+const Mothers=preload("res://mother_tags.gd")
 const Radar=preload("res://field_radar.gd")
 var radar
 const RADAR_RADIUS=Radar.R
@@ -170,6 +171,9 @@ func activate(key):
 		demo.command(g,key)
 		return
 	g.sfx.play("select",.6)
+	if g.panel=="console":
+		g.console.command(g,key)
+		return
 	if g.panel=="settings" and g.tuning.command(g,key): return
 	if g.panel=="strain":
 		strains.command(g,key)
@@ -275,8 +279,11 @@ func _draw():
 		locker.index.field.visible=false
 	if g.state=="menu": _menu()
 	else:
-		_game()
-		if g.state=="active": g.tuning.feedback(self,g)
+		if not g.console.flying: _game()
+		elif g.player: Mothers.paint(self,g)
+		if g.state=="active":
+			g.console.status(self,g)
+			g.tuning.feedback(self,g)
 	if g.state=="active" and g.map_open and not g.scores: chart.draw(self,g)
 	if g.scores and g.state in ["active","end"] and g.panel=="":
 		_scoreboard()
@@ -290,6 +297,7 @@ func _draw():
 		elif g.panel=="briefing": briefing.draw(self,g)
 		elif g.panel=="atlas": atlas.draw(self,g)
 		elif g.panel=="strain": strains.draw(self,g)
+		elif g.panel=="console": g.console.draw(self,g)
 		elif g.panel!="": _options()
 		elif g.state=="paused": _paused()
 		else: _result()
@@ -356,9 +364,18 @@ func _result():
 	var p=pane(label,728,534)
 	var x=p.x
 	var y=p.y
-	var victors=series.humans>series.infected if complete else g.human_win
+	var victors=series.winning_side(g)
 	txt(g.map_title+"    /    "+("终极变异" if g.ultimate else "经典变异"),x+684,y+51,17,TEXT,1.)
-	txt(("人类" if victors else "变异体")+("赢得比赛" if complete else "胜利"),center.x,y+149,46,CYAN if victors else Front.EMBER,.5)
+	var ink=CYAN if victors else Front.EMBER
+	var pulse=1.-clampf((g.t-g.end_at)/.44,0.,1.)
+	txt(("人类" if victors else "变异体")+("赢得比赛" if complete else "胜利"),center.x,y+129,40,ink,.5)
+	txt("HUMANS WIN" if victors else "MUTANTS WIN",center.x,y+170,20,WHITE,.5)
+	for side in [-1.,1.]:
+		var edge=center.x+side*(100.+pulse*pulse*44.)
+		line(edge+side*16,y+171,edge+side*96,y+171,Color(ink,.26),1.5)
+		for i in 2:
+			var a=edge+side*i*7
+			line(a,y+165,a+side*4,y+177,Color(ink,.92-i*.49),3.)
 	txt("人类   %d"%series.humans,center.x-111,y+212,22,CYAN,.5)
 	txt("VS",center.x,y+212,17,Front.COOL,.5)
 	txt("%d   变异体"%series.infected,center.x+111,y+212,22,Front.EMBER,.5)
@@ -404,6 +421,10 @@ func _radar():
 		elif abs(pos.x)<8 and pos.z< -5: loc="北木桥"
 		elif pos.y>4.3 and abs(pos.x)<10: loc="拱门顶"
 	if g.has_drills: loc=g.map.location(pos)
+	for post in g.map.strongpoints:
+		if post.contains(pos):
+			loc=post.title
+			break
 	radar.paint(self,g,loc)
 
 func _scoreboard():
@@ -456,6 +477,7 @@ func _scoreboard():
 		else: txt("%02d"%(index+1),rank,yy-1,16,Front.COOL,.5)
 		txt(f.title,x+cols[1],yy-1,18,WHITE,.5)
 		var state="复活  %.1f"%f.respawn if f.respawn>0. and not f.eliminated else f.role()
+		if f.injection>0.: state="注射  %.1f"%f.injection
 		txt(state,x+cols[2],yy-1,16,Front.COOL if f.eliminated else GOLD if f.hero else c,.5)
 		for k in 3: txt(stats[k],x+cols[k+3],yy-1,17,WHITE,.5)
 		var chain=g.round_chain(f)
@@ -572,7 +594,7 @@ func _lap_hud():
 		txt(cue,width-138,124,17,RED if dist<5. and f.respawn<=0. else CYAN,.5)
 		txt("V   换来路    Z   换对手",width-138,151,15,TEXT,.5)
 		txt("一爪感染" if g.lethal_claws else "常规感染",width-138,176,15,GOLD,.5)
-		txt("斩杀 %02d    无伤破防 %02d"%[g.knife_kills,g.cuts_stopped],width-138,203,15,CYAN,.5)
+		txt("斩杀 %02d    无伤命中 %02d"%[g.knife_kills,g.cuts_stopped],width-138,203,15,CYAN,.5)
 	if c.stopped:
 		rect(0,0,width,height,Color("06131f6c"))
 		cut(cx-226,cy-98,452,196,Color("091924f1"),12.)
@@ -649,6 +671,7 @@ func _game():
 	var cx=center.x
 	var cy=center.y
 	if p.eliminated:
+		Mothers.paint(self,g)
 		Front.clock(self,g,cx)
 		Front.panel(self,cx-211,height-130,422,96,Combat.TOP,Combat.DARK,Combat.BORDER,12.)
 		txt("被刀杀   本回合出局",cx,height-108,19,Front.EMBER,.5)
@@ -668,6 +691,11 @@ func _game():
 		var opacity=smoothstep(.83,.964,g.ads)
 		if g.weapon_id()=="A106": Optics.wide(self,g,opacity)
 		else: _scope(opacity)
+		if g.scope_level>0:
+			var x=center.x+height*.176
+			var y=center.y+height*.227
+			cut(x-30,y-14,60,28,Color("061015",.84*opacity),6)
+			txt("8×" if g.scope_level==2 else "4×",x,y-1,18,Color(GOLD,opacity),.5)
 	var stamp_age=g.stamp_age()
 	Medal.stamp(self,g,center,stamp_age,g.sfx.personal.picture(stamp_age,Slash.DURATION))
 	if g.harm_time>0 and p.respawn<=0:
@@ -679,8 +707,8 @@ func _game():
 	# Teammate and hostile markers stay occluded behind solid cover.
 	if p.respawn<=0:
 		for f in g.fighters:
-			if f==p or f.respawn>0 or f.hidden_from(p): continue
-			var pos=f.position+Vector3.UP*(2.54 if f.alpha else 2.24)
+			if f==p or f.alpha or f.respawn>0 or f.hidden_from(p): continue
+			var pos=f.position+Vector3.UP*2.24
 			if g.cam.is_position_behind(pos) or not g.sightline(g.cam.position,f.position+Vector3.UP*1.2): continue
 			if g.cam.position.distance_to(pos)>28: continue
 			var pix=g.cam.unproject_position(pos)
@@ -696,16 +724,14 @@ func _game():
 			elif f.hurt>0. or f.chill>0. or f.snared>0. or f.howled>0. or f.position.distance_to(p.position)<13.:
 				rect(x-28,y,56,6,INK)
 				rect(x-27,y+1,54*f.hp/f.max_hp,4,c)
-				if f.protection>0. and f.infected:
+				if f.protection>0. and not f.infected:
 					rect(x-27,y+1,54*clampf(f.protection/1.2,0.,1.),4,Color("9ce7ff"))
 					txt("保护",x,y-16,14,Color("b0ecff"),.5,true)
 				elif f.snared>0.: txt("封枪 %.1f"%maxf(f.snared,.1),x,y-16,14,g.strain.COLOR[g.strain.SNARE],.5,true)
 				elif f.howled>0.: txt("迟缓 %.1f"%maxf(f.howled,.1),x,y-16,14,g.strain.COLOR[g.strain.HOWL],.5,true)
 				elif f.stunned>0: txt("眩晕",x,y-16,14,GOLD,.5,true)
-				elif f.guard_time>0.: txt("重刀破防",x,y-16,14,CYAN,.5,true)
-				elif f.anchored: txt("金甲" if f.fracture<=0. else "碎甲 %.1f"%f.fracture,x,y-16,14,GOLD,.5,true)
 				elif f.chill>0 or f.stagger>.07: txt("减速",x,y-16,14,CYAN,.5,true)
-				if f.shield>0: rect(x-27,y-4,54*f.shield/180.,3,Color("83bbff"))
+		Mothers.paint(self,g,scoped)
 	_radar()
 	if not scoped: g.cache.status(self,g)
 	if g.circuit.active:
@@ -718,7 +744,7 @@ func _game():
 		g.intercept.draw(self,g)
 	elif g.duel:
 		cut(cx-194,10,388,44,PLATE,7)
-		txt("守点对练" if g.outpost.active else ("疾袭反制" if g.rush_drill else "刀战特训"),cx-166,31,19,GOLD)
+		txt("守点对练" if g.outpost.active else ("疾袭对练" if g.rush_drill else "刀战特训"),cx-166,31,19,GOLD)
 		txt("斩杀  %02d"%g.knife_kills,cx-37,31,18,CYAN)
 		txt("失守  %02d"%g.defeats,cx+80,31,18,WHITE)
 		var wait=g.fighters[1].respawn
@@ -727,13 +753,13 @@ func _game():
 		elif g.rush_drill:
 			var enemy=g.fighters[1]
 			var gap=p.position.distance_to(enemy.position)
-			var state="准备   %.1f 秒"%enemy.protection if enemy.protection>0. else ("重刀打断疾袭" if enemy.guard_time>0. else "继续追击")
+			var state="准备   %.1f 秒"%(1.2-enemy.time_alive) if enemy.time_alive<1.2 else ("疾袭护盾" if enemy.guard_time>0. else "继续追击")
 			txt(state+"    距离 %.2f 米"%gap,cx,78,17,CYAN if enemy.guard_time>0. else WHITE,.5,true)
 		else: txt("左键轻击    右键重击    Y 下一把    Shift + Y 上一把    T 重来",cx,78,16,WHITE,.5,true)
 		cut(width-249,20,225,41,PLATE,6)
-		txt("Z   普通对练" if g.rush_drill else "Z   练习反制母体疾袭",width-138,40,16,GOLD,.5)
+		txt("Z   普通对练" if g.rush_drill else "Z   练习迎击母体",width-138,40,16,GOLD,.5)
 		if g.rush_drill:
-			txt("无伤破防   %02d"%g.cuts_stopped,width-48,84,17,CYAN,1.,true)
+			txt("无伤命中   %02d"%g.cuts_stopped,width-48,84,17,CYAN,1.,true)
 			txt("T 重来    Y 换刀",width-48,113,16,WHITE,1.,true)
 		if g.outpost.active:
 			var widget=139 if g.rush_drill else 76
@@ -756,7 +782,9 @@ func _game():
 	if p.infected: strains.battle(self,g)
 	if p.respawn>0:
 		cut(cx-160,cy-38,320,66,PLATE)
-		txt("重生倒计时     %d"%ceili(p.respawn),cx,cy-8,28,RED,.5)
+		if g.cure_time>0.:
+			txt("恢复人类    %.1f 秒"%g.cure_time,cx,cy-8,25,CYAN,.5)
+		else: txt("重生倒计时     %d"%ceili(p.respawn),cx,cy-8,28,RED,.5)
 	else:
 		_crosshair()
 		if g.finale: _danger(p)
@@ -766,7 +794,7 @@ func _game():
 	if p.guard_time>0. and p.respawn<=0.:
 		cut(25,h-148,201,27,PLATE,6)
 		txt("疾袭护盾   %.1f s"%p.guard_time,43,h-135,15,CYAN)
-		rect(34,h-122,181*p.guard_time/(p.RUSH_GUARD if g.duel else p.WARD_TIME),3,CYAN)
+		rect(34,h-122,181*p.guard_time/(p.RUSH_GUARD if g.duel else p.ward_length),3,CYAN)
 	if p.anchored and p.respawn<=0.:
 		var armor="金甲 · 减速减弱" if p.fracture<=0. else "金甲   %.1f s"%p.fracture
 		cut(25,h-115,201,28,PLATE,6)

@@ -248,9 +248,6 @@ static func _melee(h,g,right,y,tint):
 	if g.weapon==4:
 		note="松开投掷" if g.pin_down else "左远投   右近投"
 		label="剩余   × %d"%g.throw_count()
-	elif p.infected and not p.alpha and g.ultimate:
-		label="X  进化母体" if p.can_promote() else "感染   %d / %d"%[p.infections,p.PROMOTION_TARGET]
-		if p.can_promote() and g.serum>0.: note="进化将消耗解药"
 	elif p.alpha and p.ascended:
 		label="2   双束射线"
 		note="剩余   %d / %d"%[p.ray_cells,p.CELL_LIMIT]
@@ -265,8 +262,6 @@ static func _melee(h,g,right,y,tint):
 		_meter(h,right,y-3,p.CELL_LIMIT,p.ray_cells+p.cell_progress,MINT)
 	elif g.weapon!=4 and g.melee>0.:
 		_meter(h,right,y-3,15,15.*(1.-g.melee/g.melee_length),tint)
-	elif p.infected and not p.alpha and g.ultimate:
-		_meter(h,right,y-3,p.PROMOTION_TARGET,p.infections,tint)
 	else:
 		h.cut(right-151,y+1,151,2,tint,1.)
 

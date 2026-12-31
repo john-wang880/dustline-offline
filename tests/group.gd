@@ -120,7 +120,7 @@ func run() -> void:
 	var attacker=g.fighters[5]
 	attacker.change(true)
 	attacker.protection=0.
-	g.block_ready=false
+	g.block_left=0
 	g.strike(attacker,g.player,150.,false,"claws")
 	check(g.player.infected and g.weapon==3 and g.blade_streak==4,"infection preserves the round count and equips claws")
 	check(g.windup==0. and g.edge.pending==0 and g.melee==0.,"infection clears unfinished weapon input")

@@ -42,7 +42,17 @@ static func award(g,a,b,dealt:int,blade:bool,heavy_cut:bool,fang:bool):
 			credit_points(g,g.player,10,true)
 	credit_points(g,a,20 if blade else 10,false)
 
-static func credit_points(g,a,points:int,assist:bool):
+# Called exactly once after the victim has changed sides, never at the
+# opening draw, on claw contact alone, on redeployment or in drills.
+static func infection(g):
+	if g.duel or g.practice or g.strain.trial or not g.phased: return
+	var gain=g.rules.infection_bonus
+	if gain<=0: return
+	for human in g.fighters:
+		if not human.infected and human.respawn<=0.:
+			credit_points(g,human,gain,false,true)
+
+static func credit_points(g,a,points:int,assist:bool,infection_gain=false):
 	if a!=g.player:
 		a.squad.damage_scale=mini(CEILING,roundi(a.squad.damage_scale*100.)+points)*.01
 		return
@@ -50,6 +60,7 @@ static func credit_points(g,a,points:int,assist:bool):
 	g.attack_percent=mini(CEILING,before+points)
 	if before==g.attack_percent: return
 	g.assist=assist
+	g.attack_infection=infection_gain
 	g.attack_added=(g.attack_added if g.clock-g.attack_flash<.06 else 0)+(g.attack_percent-before)
 	g.attack_flash=g.clock
 	if before<CEILING and g.can_evolve(): g.tell("攻击力已满   按 E 变身人类英雄",2.6)

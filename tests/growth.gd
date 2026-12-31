@@ -22,25 +22,19 @@ func run():
 	var p=g.player
 	p.change(true)
 	key(KEY_X)
-	check(p.role()=="变异体" and not p.can_promote(),"no early promotion")
-	infect(p,g.fighters[1])
-	infect(p,g.fighters[2])
-	key(KEY_X)
-	check(p.infections==2 and not p.alpha and g.serum>0.,"two infections earn serum")
-	p.respawn=.12
-	p.tick(.127)
-	check(p.infections==2 and not p.can_promote(),"progress survives respawn")
-	infect(p,g.fighters[3])
-	check(p.can_promote() and g.serum>0. and p.stats[1]==3,"third infection gives a choice")
+	check(p.role()=="变异体" and p.max_hp==3000.,"ordinary 3000 HP profile")
+	for i in [1,2,3,4,5,6]:
+		infect(p,g.fighters[i])
+		key(KEY_X)
+		check(p.stats[1]==i and not p.alpha and p.hp==3000. and g.serum>0.,"X never promotes a runner at "+str(i))
+		p.respawn=.12
+		p.tick(.127)
+		check(not p.alpha and p.hp==3000. and not p.shield,"no bonus on respawn")
+	p.earn_antidote()
 	key(KEY_E)
-	key(KEY_X)
-	check(not p.alpha and g.cure_time>0.,"cannot promote during injection")
 	g._local(2.1)
-	check(not p.infected and p.infections==0 and p.stats[1]==3,"cure clears progress but keeps points")
-	p.change(true)
-	for i in [4,5,6]: infect(p,g.fighters[i])
-	key(KEY_X)
-	check(p.alpha and not p.ascended and p.max_hp>1200. and not p.can_promote() and g.serum==0.,"promoted mother drops serum")
+	check(not p.infected and p.stats[1]==6,"cure keeps points")
+	p.change(true,true)
 	key(KEY_2)
 	check(g.weapon==3,"no projectile before final")
 	var hp=p.hp
@@ -55,7 +49,7 @@ func run():
 	p.change(true)
 	var before=p.max_hp
 	p.tick(DT)
-	check(p.ascended and not p.alpha and p.hp>before and p.role()=="强化变异体","ordinary mutant automatic buff")
+	check(p.ascended and not p.alpha and p.hp==before and p.role()=="强化变异体","ordinary finale upgrade keeps base HP")
 	key(KEY_2)
 	check(g.weapon==3,"enhanced mutant cannot borrow mother attack")
 	var n=g.missiles.active.size()
@@ -65,16 +59,15 @@ func run():
 	check(not p.alpha,"E does not bypass infection goal")
 	for i in [7,8,9]: infect(p,g.fighters[i])
 	key(KEY_X)
-	check(p.alpha and p.ascended and not p.can_promote(),"mid-finale promotion")
+	check(not p.alpha and p.ascended and p.hp==3000.,"no mid-finale promotion")
 	p.hp-=200.
-	var hurt=p.hp
 	key(KEY_X)
-	check(p.hp==hurt,"no promotion refill loop")
+	check(p.hp==2800.,"no promotion refill")
 	var bot=g.fighters[1]
 	bot.change(true)
-	bot.infections=3
+	bot.stats[1]=9
 	bot.tick(DT)
-	check(bot.alpha and bot.ascended,"AI follows infection goal")
+	check(not bot.alpha and bot.ascended and bot.max_hp==3000.,"AI cannot promote to mother")
 	g.start(false,0,true)
 	p=g.player
 	var target=g.fighters[1]
@@ -87,7 +80,7 @@ func run():
 	g._local(.32)
 	check(g.knife_kills==1 and p.merit()==40+floori(p.stats[2]/200.),"blade honor credited once")
 	g.start()
-	check(g.player.infections==0 and g.player.merit()==0,"new round resets progress and points")
+	check(g.player.stats[1]==0 and g.player.merit()==0,"new round resets progress and points")
 	g.go_menu()
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

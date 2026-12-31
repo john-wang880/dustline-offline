@@ -87,6 +87,11 @@ func ranking(fighters):
 		return a[0].id<b[0].id)
 	return rows
 
+# Intermediate breaks announce the round. The final board always announces
+# the series winner, even when the losing side took the last round.
+func winning_side(g)->bool:
+	return humans>infected if closed and limit>1 and not has_next() else g.human_win
+
 func finish(g):
 	if closed: return
 	if g.human_win: humans+=1

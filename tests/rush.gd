@@ -13,7 +13,7 @@ func run():
 	await physics_frame
 	g.set_physics_process(false)
 	g.set_process(false)
-	g.bags[2][2]="knife" # Fixed 300 ms contact for frame-accurate parry cases.
+	g.bags[2][2]="knife" # Fixed 300 ms contact to check the timed guard.
 	g.equip(2)
 	g.start(false,0,true)
 	await physics_frame
@@ -55,27 +55,23 @@ func run():
 	g._local(.289)
 	check(a.hp==hp and a._claw_target==p and g.windup>0.,"winding up cannot parry")
 	g._local(.012)
-	check(is_equal_approx(hp-a.hp,881.5) and a.guard_time==0. and a.run_time==0.,"contact deals full heavy damage and cancels movement")
-	check(a._claw_target==null and a.stunned>.20 and a.special>0.,"rush interrupted without refund")
+	check(is_equal_approx(hp-a.hp,881.5*g.Fighter.RUSH_FACTOR) and a.guard_time>0. and a.run_time>0.,"timed guard still reduces heavy damage")
+	check(a._claw_target==p and a.stunned<=0. and a.special>0.,"no heavy interruption")
 	for j in 11: a.tick(DT)
-	check(p.hp==p.max_hp and a.cooldown>0.,"cancelled swing remains harmless")
-	for j in 90:
-		a.tick(DT)
-		if p.hp<p.max_hp:break
-	check(p.hp<p.max_hp,"claws can attack again after a fresh windup")
+	check(p.hp<p.max_hp and a.cooldown>0.,"committed claw follows through")
 	g.go_menu()
 	g.start()
 	g.clock=1.
 	p=g.player
 	p.change(true,true)
 	g.power()
-	check(p.run_time==6. and p.guard_time==6. and p.special==16.,"mother skill")
+	check(p.run_time==3. and p.guard_time==3. and p.special==30.,"mother skill")
 	p.tick(.51)
 	var left=p.guard_time
 	g.power()
 	check(p.guard_time==left,"cannot refresh by spamming F")
-	p.tick(5.51)
-	check(p.guard_time==0. and p.run_time==0. and p.special>9.,"ward and speed expire together, cooldown remains")
+	p.tick(2.51)
+	check(p.guard_time==0. and p.run_time==0. and p.special>26.,"ward and speed expire together, cooldown remains")
 	p.change(false)
 	check(p.run_time==0 and p.guard_time==0,"new form resets skill")
 	g.go_menu()
@@ -117,12 +113,12 @@ func exchange():
 				e.pressed=false
 				g._input(e)
 			if a._claw_target!=null and attack<0:attack=i+1
-			if a.guard_time==0. and cut<0: cut=i+1
+			if a.hp<a.max_hp and cut<0: cut=i+1
 			if p.hp<p.max_hp and hurt<0: hurt=i+1
 		if distance>5.:
 			check(cut<0 and a.hp==a.max_hp,"early swing misses the approaching mother")
 		elif distance>3.:
-			check(attack>0 and cut==19 and hurt<0,"claw starts at %d, held knife interrupts at tick %d"%[attack,cut])
+			check(attack>0 and cut==19 and hurt>cut and a.guard_time>0.,"claw follows through after heavy contact at tick %d"%cut)
 		elif distance>2.:
 			check(attack>0 and hurt==cut and cut==19 and p.hp==47,"claw and heavy can trade hits")
 		else:

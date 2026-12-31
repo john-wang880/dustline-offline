@@ -118,6 +118,8 @@ func run():
 	g.set_physics_process(false)
 	await _sync_navigation()
 	g.initial_team=0
+	# This benchmark measures time to actual claw contact. Serum is tested separately.
+	g.block_enabled=false
 	g.start()
 	g.phased=true
 	all=g.fighters

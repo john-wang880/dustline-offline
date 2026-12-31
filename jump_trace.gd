@@ -58,6 +58,21 @@ func sample(p):
 	held=maxf(held,p.tuck_ratio)
 	if p.position.y>apex.y: apex=p.position
 
+# A sloping surface may arrest descent just before the target height.
+# Extrapolate the last free-flight velocity over that small distance only.
+# Never change the real actor or use the velocity after collision response.
+func crossing_after_contact(gravity:float):
+	if not has_launch or points.size()<4 or points[-1].y<=goal.y: return
+	var a=points[-2]
+	var dt=1./float(Engine.physics_ticks_per_second)
+	var v=(a-points[-3])/dt-UP*(.5*gravity*dt)
+	if v.y>=0. or a.y<goal.y: return
+	var t=(v.y+sqrt(v.y*v.y+2.*gravity*(a.y-goal.y)))/gravity
+	if t>0. and t<.19:
+		var expected=a+v*t-UP*(.5*gravity*t*t)
+		expected.y=goal.y
+		points.append(expected)
+
 func diagnose()->String:
 	if not kind.is_empty(): return tip
 	if not has_launch:

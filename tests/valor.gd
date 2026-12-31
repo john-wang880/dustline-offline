@@ -26,9 +26,10 @@ func run():
 	g.set_physics_process(false)
 	g.ultimate=false
 	await physics_frame
-	award_case(1000.,7.99,110)
-	award_case(998.,1.,100)
-	award_case(1000.,8.01,100)
+	# Exactly 25% of the default runner's 3000 hit points.
+	award_case(750.,7.99,110)
+	award_case(748.,1.,100)
+	award_case(750.,8.01,100)
 	g.start()
 	g.phased=true
 	g.clock=21.

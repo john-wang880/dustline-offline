@@ -34,7 +34,12 @@ func scope():
 	mouse(MOUSE_BUTTON_RIGHT,true)
 	mouse(MOUSE_BUTTON_RIGHT,false)
 	step(14)
-	check(not g.zoom and g.ads==0.,"second click closes scope")
+	g._camera(DT)
+	check(g.zoom and g.scope_level==2 and g.ads==1. and g.cam.fov<10.,"second click magnifies to 8x")
+	mouse(MOUSE_BUTTON_RIGHT,true)
+	mouse(MOUSE_BUTTON_RIGHT,false)
+	step(14)
+	check(not g.zoom and g.ads==0. and g.scope_level==0,"third click closes scope")
 	mouse(MOUSE_BUTTON_RIGHT,true)
 	mouse(MOUSE_BUTTON_RIGHT,false)
 	g.select_weapon(2)
@@ -68,7 +73,7 @@ func starts():
 				guards.append(f.guard)
 			g.countdown=DT
 			step()
-			check(g.mutants==2 and g.humans==size-2,arena+" outbreak")
+			check(g.mutants==1 and g.humans==size-1,arena+" outbreak")
 			g.go_menu()
 			if size!=16: continue
 			g.final_start.selected=true

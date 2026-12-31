@@ -6,13 +6,11 @@ extends RefCounted
 const Lights=preload("res://skill_fx.gd")
 const UP=Vector3.UP
 var tracks={}
-var plate=null
 var net=null
 
 func clear():
 	for node in tracks: node.queue_free()
 	tracks.clear()
-	plate=null
 	net=null
 
 func add(g,key:String,at:Vector3,seconds:float,axis:Vector3=Vector3.FORWARD,options:Dictionary={},actor=null):
@@ -47,28 +45,13 @@ func arrive(g,origin:Vector3,target:Vector3,healed:bool):
 	add(g,"gate_in",target,.85,Vector3.FORWARD,{"radius":1.04,"aid":healed})
 
 func _drop(node):
-	if node==plate: plate=null
 	if node==net: net=null
 	tracks.erase(node)
 	node.queue_free()
 
-func _plate(g,node,time):
-	var aim=Basis.from_euler(Vector3(g.pitch,g.yaw,0.))
-	node.global_transform=Transform3D(aim*Basis(UP,PI),g._eye()-aim.y*1.64)
-	# The edge remains raised until the player stows it. Only play the
-	# ripple after a hit that actually met the directional block test.
-	var progress=minf(.14,time/.19*.14)
-	if time>=.19: progress=.16+.65*fposmod((time-.19)*.71,1.)
-	var hit=g.strain.reflect
-	if hit>0.: progress=.18+.64*(1.-clampf(hit/.149,0.,1.))
-	node.seek(progress)
-	node.block_flash(g.strain.contact,hit>0.)
-
 func tick(g):
 	var s=g.strain
 	var p=g.player
-	if s.plate and not plate and p.respawn<=0.:
-		plate=add(g,"block",p.position,INF,Vector3.FORWARD,{"distance":.89,"opacity":.78},p)
 	var flying=is_instance_valid(s.bolt) and not s.bolt.is_queued_for_deletion()
 	if flying and not net:
 		net=add(g,"snare",s.bolt.position,s.REACH/s.SPEED+.05,s.direction,{"radius":.385,"travel":0.},p)
@@ -78,10 +61,6 @@ func tick(g):
 		var f=track.who
 		if age>=track.life or (track.form>=0 and (not is_instance_valid(f) or f._form!=track.form or f.respawn>0.)):
 			_drop(node)
-			continue
-		if node==plate:
-			if s.plate: _plate(g,node,age)
-			else: _drop(node)
 			continue
 		if node==net:
 			if not flying:

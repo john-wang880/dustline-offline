@@ -65,12 +65,14 @@ func precise_hits():
 			check(g.last_damage==Kit.ENTRIES[id].impact.base[0],id+" chest display")
 	check(g.Impact.snapped_damage(39999.997)==39999.997,"large amounts retain fractional damage")
 	prepare_item("C002")
+	primary.change(true,true)
 	primary.hp=100.
 	primary.shield=120.
 	g.strike(g.player,primary,119.999999,false,"A001")
 	check(primary.shield==0. and primary.hp==100. and g.last_damage==120,"shield break without spill")
 	g.strike(g.player,primary,99.999,false,"A001")
 	check(primary.hp>0. and primary.respawn==0.,"nonlethal fractional damage survives")
+	primary.change(true)
 
 func recovery():
 	for id in ["C002","C025","C035","C032"]:
@@ -122,6 +124,8 @@ func simultaneous_hits():
 	for guard in [true,false]:
 		for reverse in [true,false]:
 			prepare_item("C035")
+			primary.change(true,guard)
+			rear.change(true,guard)
 			reset(primary,11.,1000.)
 			reset(rear,12.,2000.)
 			if guard:
@@ -195,11 +199,11 @@ func mother():
 	check("眩晕中" in display() and p.guard_time==0.,"stun blocks activation and HUD")
 	for step in 17: p.tick(DT)
 	key(KEY_F)
-	check(p.guard_time==6. and p.stunned==0.,"mother recovers input")
-	for step in 359: p.tick(DT)
+	check(p.guard_time==3. and p.stunned==0.,"mother recovers input")
+	for step in 179: p.tick(DT)
 	check(p.guard_time>0. and p.run_time>0.,"ward penultimate tick")
 	p.tick(DT)
-	check(p.guard_time==0. and p.run_time==0. and p.special==10.,"ward and sprint expire on the same frame")
+	check(p.guard_time==0. and p.run_time==0. and p.special==27.,"ward and sprint expire on the same frame")
 	g.cure_time=.5
 	check("注射中" in display(),"disabled while injecting")
 	g.cure_time=0.

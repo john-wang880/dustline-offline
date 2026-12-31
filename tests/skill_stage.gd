@@ -46,9 +46,9 @@ func ward():
 	p.position+=Vector3.LEFT*.7
 	advance(DT)
 	check(shield.global_position.distance_to(p.position)<.001,"ward follows owner")
-	p.parry()
+	p.guard_time=0.
 	advance(DT)
-	check(not track("ward") and shield.is_queued_for_deletion(),"counter cuts off the shield immediately")
+	check(not track("ward") and shield.is_queued_for_deletion(),"ward expires when its timer ends")
 	p.change(true)
 	g.power()
 	advance(.2)
@@ -60,35 +60,14 @@ func ward():
 	advance(DT)
 	check(stage.tracks.is_empty(),"defeat clears attached lights")
 
-func shield():
-	reset(g.strain.PLATE)
-	g.power()
-	advance(.34)
-	var plate=track("block")
-	check(plate!=null and plate==stage.plate,"raising plate creates one tracked surface")
-	for sign_side in [-1.,1.]:
-		target.position=p.position+Vector3(sign_side*2.,0.,-4.)
-		g.strain.reflect=0.
-		g.strike(target,p,40.,false,"A016")
-		g.strain.reflect-=.073
-		advance(.073)
-		var flash=plate._pieces[1][0]
-		var local=flash.global_position-g._eye()
-		check(flash.visible and local.x*sign_side>.2 and local.z<0.,"spark on incoming side %d"%int(sign_side))
-		g.strain.reflect=0.
-		advance(.19)
-		check(not flash.visible and plate._pieces[0][0].visible,"no false impacts between shots")
-	target.position=p.position+Vector3.BACK*3.
-	g.strike(target,p,40.,false,"A016")
-	check(g.strain.reflect==0.,"no flash on unblocked rear hit")
-	g.pitch=.87
-	g.yaw=-.92
-	advance(.04)
-	var expected=Vector3.FORWARD.rotated(Vector3.RIGHT,g.pitch).rotated(UP,g.yaw)
-	check(plate.global_basis.z.distance_to(expected)<.0001,"plate follows pitch and yaw")
-	g.power()
-	advance(DT)
-	check(stage.plate==null and not track("block"),"stowing plate reclaims the light")
+func leap():
+	reset(g.strain.LEAP)
+	for i in 12: p.simulate(DT,Vector3.ZERO,0.,false)
+	g.strain.activate(g)
+	advance(.08)
+	check(track("whirl")!=null and not track("block") and not track("ward"),"fifth slot shows a leap trail, never a shield")
+	advance(1.)
+	check(not track("whirl"),"jump effect expires")
 
 func utility():
 	reset(g.strain.HOWL)
@@ -167,10 +146,10 @@ func run():
 	g.countdown=0.
 	g.clock=25.
 	ward()
-	shield()
+	leap()
 	utility()
 	await beam()
 	g.go_menu()
-	check(stage.tracks.is_empty() and stage.plate==null and stage.net==null,"match cleanup reclaims all tracks")
+	check(stage.tracks.is_empty() and stage.net==null,"match cleanup reclaims all tracks")
 	print(checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

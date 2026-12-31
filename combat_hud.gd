@@ -40,21 +40,20 @@ static func personal(h,g,y):
 	if g.player.infected or g.duel or g.practice or not g.block_enabled: return
 	var active=g.block_ready
 	var flash_amount=1.-smoothstep(0.,.87,g.clock-g.blocked_at)
-	var tone=FROST if active else DIM.lerp(SUN,flash_amount)
+	var tone=(FROST if active else DIM).lerp(SUN,flash_amount)
 	Paint.panel(h,24,y-155,185,32,Color("173847") if active else TOP,DARK,Color(tone,.57),6.)
 	h.icon("shield",43,y-139,tone,.59)
 	h.txt("防抓血清" if flash_amount<.01 else "已拦截爪击",63,y-140,15,tone)
 	h.cut(153,y-148,43,19,Color(tone,.16),4)
-	h.txt("× 1" if active else "耗尽",174,y-139,14,WHITE if active else tone,.5)
+	h.txt("× %d"%g.block_left if active else "耗尽",174,y-139,14,WHITE if active else tone,.5)
 
 static func antidote(h,g,cx,y):
 	var remaining=minf(g.serum,maxf(0.,g.remain-g.FINAL_WINDOW))
-	var ready=g.remain>g.FINAL_WINDOW+g.INJECTION_TIME
-	var color=FROST if ready else SCARLET
+	var color=FROST
 	Paint.panel(h,cx-164,y-96,328,48,TOP,DARK,Color(color,.6),8.)
 	h.cut(cx-149,y-87,29,25,color,4)
 	h.txt("E",cx-135,y-76,17,DARK,.5)
-	h.txt("使用解药   恢复人类" if ready else "终局将至   无法注射",cx-106,y-76,17,WHITE)
+	h.txt("注射解药   2 秒后恢复",cx-106,y-76,17,WHITE)
 	h.txt("%.1f 秒"%remaining,cx+145,y-76,16,color,1.)
 	ramp(h,cx-149,y-57,298.*clampf(remaining/g.SERUM_TIME,.001,1.),4.,0.,color,ICE)
 
@@ -84,13 +83,14 @@ static func vitals(h,g,y,col,low):
 static func attack(h,g,y):
 	# 25 notches map directly to the strength readout. The ten cooler
 	# starting notches stay visible while extra strength builds in gold.
-	var n=clampi(roundi(g.attack_percent*.1),0,25)
+	var n=clampi(floori(g.attack_percent*.1),0,25)
+	var portion=(g.attack_percent%10)*.1
 	var full=n==25
 	var sec=g.clock-g.attack_flash
 	var bloom=1.-smoothstep(.03,.42,sec)
 	var hot=Color("623220f2") if full else Color("26384af6")
 	var hue=SUN if not full else SUN.lerp(WHITE,.39+.34*cos(g.clock*5.2))
-	var stat=FROST if n<=10 else hue
+	var stat=FROST if g.attack_percent<=100 else hue
 	Paint.panel(h,24,y-119,282,67,hot,Color("0a1523f6"),Color(GOLD,.88) if full else BORDER,9)
 	h.line(24,y-107,24,y-53,stat,2.5)
 	ramp(h,35,y-111,33.,26.,7.,Color(stat,.28),Color(stat,.053))
@@ -103,7 +103,7 @@ static func attack(h,g,y):
 	var tip="上限 250%"
 	if full:
 		tip="E  变身" if g.can_evolve() and not g.ultimate else "已满"
-	elif g.attack_added>0 and sec<1.5: tip=("助攻 +" if g.assist else "+")+"%d%%"%g.attack_added
+	elif g.attack_added>0 and sec<1.5: tip=("感染 +" if g.attack_infection else "助攻 +" if g.assist else "+")+"%d%%"%g.attack_added
 	elif g.attack_percent>100: tip="还差 %d%%"%(250-g.attack_percent)
 	h.txt(tip,289,y-98,15,hue if full or sec<1.5 else DIM,1.)
 	h.line(38,y-80,291,y-80,Color("010611"),2.)
@@ -116,9 +116,14 @@ static func attack(h,g,y):
 			glow=glow.lerp(WHITE,shine*.79)
 		if lit and (n-j)*10<=g.attack_added: glow=glow.lerp(WHITE,bloom)
 		ramp(h,x,y-78,12.,15.,4.1,glow.lerp(WHITE,.46) if lit else Color("4c5b68"),glow if lit else Color("243140"))
-		if j==n and not g.ultimate and not g.duel and g.player.squad.pressure>0:
-			var height=g.player.squad.pressure*15./g.Valor.STEP
-			ramp(h,x,y-63-height,8.+.273*height,height,.273*height,SUN,GOLD)
+		if j==n:
+			# A 25-point grant fills exactly two and a half segments.
+			# Show partial points separately from the damage-to-next-award line.
+			if portion>0.:
+				var height=portion*15.
+				ramp(h,x,y-63-height,7.9+.273*height,height,.273*height,SUN,GOLD)
+			if not g.ultimate and not g.duel and g.player.squad.pressure>0:
+				h.rect(x,y-61,8.*g.player.squad.pressure/g.Valor.STEP,2.,FROST)
 		if lit: h.line(x+.5,y-63,x+7,y-63,Color(glow,.39),2.)
 		if j==n-1 and bloom>.01: flash(h,x+7,y-78,15.*bloom,Color(WHITE,bloom))
 	if full: h.line(35,y-119,305,y-119,Color(hue,.9),1.6)
@@ -149,17 +154,12 @@ static func ability(h,g,y):
 		if block!="": note=block
 	if id=="A097" and a.awoken: note="已装填"
 	var kit=g.strain
-	var capable=false
 	if kit.active>kit.WIND:
 		var kind=kit.active
 		label=kit.NAMES[kind]
 		tint=kit.COLOR[kind]
 		var recovering=g.melee>0. or g.windup>0.
-		if kind==kit.PLATE:
-			charge=kit.energy*.01
-			note="防御中" if kit.plate else ("%d%%"%floori(kit.energy) if not recovering else "收招中")
-			capable=kit.plate or (not recovering and kit.energy>=kit.ARMOR_MIN)
-		elif p.veiled>0. or p.phase>0.:
+		if p.veiled>0. or p.phase>0.:
 			on=maxf(p.veiled,p.phase)
 			note="%.1f 秒"%maxf(.1,on)
 		elif kit.cast>0.: note="传送中"
@@ -171,7 +171,6 @@ static func ability(h,g,y):
 	var x=h.center.x-102
 	ramp(h,x,y-30,204,44,10,TOP,DARK)
 	var active=note in ["就绪","已装填","传送中"] or (on>0. and note.ends_with(" 秒"))
-	if capable and p.respawn<=0. and p.stunned<=0. and g.cure_time<=0.: active=true
 	h.cut(x+14,y-22,29,27,tint if active else DIM,4)
 	h.txt("F",x+28,y-9,17,DARK,.5)
 	h.txt(label,x+53,y-10,16,WHITE)
@@ -265,7 +264,7 @@ static func specialty(h,g,y):
 			note="左  %02d    双键齐射    %02d  右"%[rounds.x,rounds.y]
 			if rounds.x==0 or rounds.y==0: tone=SCARLET
 		elif Kit.GUNS[id].get("shell",false): note="逐发装填   开火中断"
-		elif Kit.is_scope(id): note="右键   关闭瞄准镜" if g.zoom else "右键   开镜"
+		elif Kit.is_scope(id): note=["右键   4× 开镜","右键   切至 8×","右键   退出开镜"][g.scope_level]
 	if g.aux.trigger:
 		h.draw_arc(h.center,27.,-PI*.5,TAU*g.aux.tension-PI*.5,44,tone,3.,true)
 		note="蓄力  %d%%   松开发射"%roundi(g.aux.tension*100)

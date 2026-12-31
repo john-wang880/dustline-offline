@@ -42,6 +42,9 @@ func encounter(start:Vector3,end:Vector3,expect_gap=false,alpha=true):
 func run():
 	g.set_process(false)
 	g.set_physics_process(false)
+	# Measure uninterrupted pursuit without an antidote respawn or a serum block.
+	g.block_enabled=false
+	g.ultimate=false
 	g.start()
 	await _sync_navigation()
 	all=g.fighters

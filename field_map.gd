@@ -1,5 +1,7 @@
 extends RefCounted
 
+const COLORS=[Color("ffcc72"),Color("61e3de"),Color("ff8769")]
+
 # A north-up view of the same shapes as collision, including the actual rotated
 # stair runs. Each layer omits overhead geometry that would hide the road below.
 const STONE=Color("576b74")
@@ -128,6 +130,8 @@ func _ground(h,g,upper,visible,preview:Array=[]):
 		for r in g.map.connections.values():
 			if r.kind=="gap": _leap(h,pos(r.a),pos(r.b))
 	var reserved=[]
+	if preview.is_empty() and show_post(g):
+		for post in g.map.strongpoints: reserved.append(Rect2(pos(post.center)-Vector2(14,14),Vector2(28,28)))
 	if preview.is_empty():
 		reserved.append(Rect2(pos(g.player.position)-Vector2(12,12),Vector2(24,24)))
 	else:
@@ -322,6 +326,19 @@ func _training_key(h,g,x,y):
 	h.txt("滚轮切换地图层",x,y+489,16,LIGHT)
 	h.txt("松开 M 继续练习",x,y+523,17,h.WHITE)
 
+static func show_post(g):
+	return not (g.practice or g.duel or g.outpost.active or g.circuit.active)
+
+static func shield(h,at:Vector2,r:float,index:int=0,number:bool=false):
+	var shape=PackedVector2Array([Vector2(-.92,-.85),Vector2(.92,-.85),Vector2(.82,.3),Vector2(0,1.),Vector2(-.82,.3)])
+	var tint=COLORS[index]
+	for size in [1.22,1.,.75]:
+		h.draw_colored_polygon(Transform2D(0.,Vector2.ONE*r*size,0.,at)*shape,tint if size==1. else Color("0b1826"))
+	if number: h.txt(str(index+1),at.x,at.y-1.,roundi(r*1.32),tint,.5)
+	else:
+		h.draw_line(at+Vector2(-.38,-.23)*r,at+Vector2(.38,-.23)*r,tint,r*.23,true)
+		h.draw_line(at+Vector2(0,-.23)*r,at+Vector2(0,.38)*r,tint,r*.23,true)
+
 func draw(h,g):
 	var upper=g.map_upper
 	var window=h.center-Vector2(466,355)
@@ -342,6 +359,20 @@ func draw(h,g):
 	for f in g.fighters:
 		if known(g,f): visible.append(f)
 	_ground(h,g,upper,visible)
+	if show_post(g):
+		for b in g.map.strongpoints:
+			var deck=pos(b.center)
+			var entry=pos(b.entry())
+			var tint=COLORS[b.index]
+			var dir=(deck-entry).normalized()
+			var side=dir.orthogonal()
+			h.draw_line(entry,deck,h.INK,6.,true)
+			h.draw_line(entry,deck,tint,3.,true)
+			h.draw_circle(entry,4.,tint,true,-1,true)
+			if entry.distance_to(deck)>35.:
+				var point=entry.lerp(deck,.54)
+				h.poly([point+dir*6.,point-dir*5.+side*6.,point-dir*5.-side*6.],tint)
+			shield(h,deck,12.,b.index,true)
 	for drop in g.supply:
 		if drop.delay>0. or (drop.pos.y>=ABOVE)!=upper: continue
 		var q=pos(drop.pos)
@@ -349,8 +380,8 @@ func draw(h,g):
 		h.icon("cross",q.x,q.y,MINT,.46)
 	if g.cache.available>0. and not g.player.infected:
 		g.cache.marker(h,pos(g.cache.pos),11.)
-		g.cache.marker(h,Vector2(x+13,y+409),10.)
-		h.txt(g.Kit.LABELS[g.cache.gear]+"   %d 秒"%ceili(g.cache.available),x+42,y+409,15,AMBER)
+		g.cache.marker(h,Vector2(x+13,y+421),10.)
+		h.txt(g.Kit.LABELS[g.cache.gear]+"   %d 秒"%ceili(g.cache.available),x+42,y+421,15,AMBER)
 	if g.practice or g.circuit.active: _track(h,g)
 	elif g.outpost.active: _station(h,g)
 	for f in visible:
@@ -382,6 +413,18 @@ func _legend(h,g,x,y):
 	if g.high_routes: list.append("屋顶跳点")
 	for j in list.size(): h.txt(list[j],x+42,at.y+j*39,17,h.WHITE)
 	h.line(x,y+278,x+205,y+278,h.SOFT)
+	if show_post(g):
+		h.txt("高台守点    ·    顺箭头进入",x,y+299,16,h.WHITE)
+		for b in g.map.strongpoints:
+			var row=y+[328,375,448][b.index]
+			var tint=COLORS[b.index]
+			shield(h,Vector2(x+12,row),10.,b.index,true)
+			h.txt(b.title,x+34,row,17,tint)
+			h.txt("单入口" if b.index else "露台",x+208,row,14,LIGHT,1.)
+			preload("res://front.gd").fit(h,b.hint,x,row+21,15,208,LIGHT)
+		h.txt("空心标记在另一层",x,y+499,14,LIGHT)
+		h.txt("滚轮换层    松开 M 关闭",x,y+524,16,h.WHITE)
+		return
 	h.txt("空心标记在另一层",x,y+308,16,LIGHT)
 	h.txt("母体能定位所有人类" if g.player.alpha else ("同阵营位置共享" if g.player.infected else "人类能定位所有母体"),x,y+343,16,LIGHT)
 	h.txt("附近对手需在视线内",x,y+372,16,LIGHT)

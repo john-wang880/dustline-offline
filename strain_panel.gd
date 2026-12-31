@@ -7,7 +7,7 @@ const ROWS=[
 	["范围牵制","让 8 米内看得见的人类减速 6 秒。","每命中一人加 2 分。"],
 	["封锁射击","命中后封枪 6 秒，加 3 分。","击中英雄改为造成 1000 点伤害。"],
 	["潜入绕后","隐身 6 秒，贴近敌人仍会被发现。","挥爪或受伤会提前现身。"],
-	["正面防御","开盾减伤并减速，再按 F 或挥爪收盾。","留意高处火力和身后，收盾恢复能量。"],
+	["高跳突入","在地面按 F 猛跃，越过较高的障碍。","空中调整方向，落地后留意火力。"],
 	["支援转移","瞄准队友传送，双方各回最多 300 生命。","到达后加速 3 秒，可穿过人群。"]
 ]
 var pending=0
@@ -89,11 +89,10 @@ static func seal(h,c:Vector2,r:float,i:int,color:Color):
 			var a=Vector2(16,-19)*u
 			h.draw_line(c-a,c+a,ink,5.2*u,true)
 			h.draw_line(c-a,c+a,color,2.65*u,true)
-		Kit.PLATE:
-			for scale in [1.,.73]:
-				var s=u*scale
-				h.poly([c+Vector2(0,-21)*s,c+Vector2(18,-13)*s,c+Vector2(14,7)*s,c+Vector2(0,22)*s,c+Vector2(-14,7)*s,c+Vector2(-18,-13)*s],color if scale==1. else ink)
-			h.poly([c+Vector2(0,-11)*u,c+Vector2(8,-6)*u,c+Vector2(0,11)*u,c+Vector2(-8,-6)*u],color)
+		Kit.LEAP:
+			for j in [-12.,4.]:
+				h.poly([c+Vector2(-17,j+6)*u,c+Vector2(0,j-8)*u,c+Vector2(17,j+6)*u,c+Vector2(17,j+14)*u,c+Vector2(0,j)*u,c+Vector2(-17,j+14)*u],color)
+			h.draw_line(c+Vector2(-13,22)*u,c+Vector2(13,22)*u,color,thin*1.2)
 		Kit.GATE:
 			for j in [-1.,1.]:
 				for k in 33:
@@ -168,7 +167,7 @@ func draw(h,g):
 		_tile(h,i,x+32+(i%3)*358,y+91+floori(i/3.)*201)
 	var tone=Kit.COLOR[pending]
 	var cooldown=int(Kit.COOLDOWN[pending])
-	var hint="按 F 释放    冷却 %d 秒"%cooldown if cooldown else "按 F 开关    消耗能量"
+	var hint="按 F 释放    冷却 %d 秒"%cooldown
 	h.txt(Kit.NAMES[pending],x+35,y+522,24,tone)
 	h.txt(hint,x+165,y+522,17,Trim.LITE)
 	h.txt("按 1 至 6 选择。试用会开始一场独立对局，不计入赛程。",x+35,y+558,16,Trim.COOL)
@@ -192,22 +191,7 @@ func battle(h,g):
 	if id<=Kit.WIND or g.player.respawn>0. or g.cure_time>0.: return
 	var tone=Kit.COLOR[id]
 	var c=h.center
-	if id==Kit.PLATE and kit.plate:
-		# Leave a broad, clear firing slit. Only the rim intercepts the view.
-		var flash=kit.reflect/.149
-		for side in [-1.,1.]:
-			var x=c.x+side*h.height*.448
-			var rim=PackedVector2Array()
-			for p in [Vector2(-.18,-.32),Vector2(-.036,-.29),Vector2(0,-.23),Vector2(0,.18),Vector2(-.071,.26),Vector2(-.209,.31)]:
-				rim.append(Vector2(x+p.x*side*h.height,c.y+p.y*h.height))
-			h.draw_polyline(rim,Color(tone,.083+.19*flash),13.,true)
-			h.draw_polyline(rim,Color(tone,.51+.45*flash),1.8+flash,true)
-			for j in 8:
-				var y=c.y+(j-4)*21.
-				h.line(x+6*side,y,x+side*(18. if j%4==0 else 12.),y,tone,1.35)
-		if flash>.0:
-			h.draw_texture_rect(h.shade,Rect2(Vector2.ZERO,h.size),false,Color(tone,.4*flash))
-	elif id==Kit.GATE and g.player.special<=0.:
+	if id==Kit.GATE and g.player.special<=0.:
 		var target=locked(g)
 		if is_instance_valid(target):
 			var point=target.upper(1.24)

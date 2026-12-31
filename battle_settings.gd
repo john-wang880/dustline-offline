@@ -3,11 +3,14 @@ extends RefCounted
 # All settings except the arena apply in place. Map preview cannot tear
 # down a match. Only the explicit switch button starts another round.
 const Front=preload("res://front.gd")
-const LEVELS=["追击以直线为主，出爪间隔长","分路追击，预判走位，配合疾袭","更快包抄，提早疾袭，出爪间隔短"]
+const LEVELS=["反应较慢，出爪间隔长","预判走位，抓住时机疾袭","反应快，疾袭更早，出爪间隔短"]
+const Rules=preload("res://battle_rules.gd")
+var battle_page=false
+var post_index=0
 const MIN_SPEED=.10
 const MAX_SPEED=4.
-const SLIDERS=["sens","scope","vol"]
-const LABELS=["鼠标灵敏度","开镜倍率","音效音量"]
+const SLIDERS=["sens","scope","vol","duration","cooldown","infection_bonus"]
+const LABELS=["鼠标灵敏度","开镜灵敏度","音效音量","护盾持续","开启间隔","每次感染"]
 var preview=""
 var quick=false
 var drag=""
@@ -24,6 +27,8 @@ func open(g,direct=false):
 	quick=direct and g.state=="active"
 	if quick: g.pause()
 	preview=g.arena
+	battle_page=false
+	post_index=0
 	drag=""
 	until=-1.
 	g.panel="settings"
@@ -53,16 +58,21 @@ func close(g,confirm:bool):
 	preview=""
 
 static func _value(g,id):
+	if id in Rules.KEYS: return g.rules.get(id)
 	match id:
 		"sens": return g.sensitivity
 		"scope": return g.scope_sensitivity
 		_: return g.volume
 
 static func _range(id):
+	if id in Rules.KEYS: return Vector2(Rules.LIMITS[Rules.KEYS.find(id)])
 	return Vector2(0.,1.) if id=="vol" else Vector2(MIN_SPEED,MAX_SPEED)
 
 static func _set_value(g,id,v):
 	var limits=_range(id)
+	if id in Rules.KEYS:
+		g.rules.set(id,roundi(clampf(v,limits.x,limits.y)))
+		return
 	var amount=clampf(snappedf(v,.01),limits.x,limits.y)
 	match id:
 		"sens": g.sensitivity=amount
@@ -70,7 +80,7 @@ static func _set_value(g,id,v):
 		"vol": g.volume=amount
 
 func _adjust(g,id,direction):
-	_set_value(g,id,_value(g,id)+direction*.05)
+	_set_value(g,id,_value(g,id)+direction*(1. if id in Rules.KEYS else .05))
 	g.apply_options()
 
 func _slide(g,x):
@@ -103,7 +113,20 @@ func pointer(h,g,event):
 	return false
 
 func command(g,key):
-	if key.begins_with("field_"):
+	if key=="console": g.console.open(g)
+	elif key=="page_rules" or key=="page_general":
+		end_drag(g)
+		battle_page=key=="page_rules"
+	elif key=="rule_reset":
+		g.rules.reset(g)
+		g.apply_options()
+	elif key=="post_next": post_index=(post_index+1)%g.Strongpoint.POSTS.size()
+	elif key.begins_with("cooperate_"):
+		var level=Rules.TEAMS.find(key.trim_prefix("cooperate_"))
+		if level>=0:
+			g.rules.coordinate(g,level)
+			g.apply_options()
+	elif key.begins_with("field_"):
 		var name=key.trim_prefix("field_")
 		if name in g.MAPS: preview=name
 	elif key.begins_with("hunter_"):
@@ -131,6 +154,7 @@ func key_input(g,event):
 		if event.echo: return true
 		if code in [KEY_ESCAPE,KEY_F2]: close(g,false)
 		elif code in [KEY_ENTER,KEY_KP_ENTER]: close(g,true)
+		elif code==KEY_TAB: command(g,"page_general" if battle_page else "page_rules")
 		elif code>=KEY_1 and code<KEY_1+g.MAPS.size(): preview=g.MAPS[code-KEY_1]
 		return true
 	if g.panel!="" or g.state not in ["active","menu","paused"]: return false
@@ -144,7 +168,7 @@ func key_input(g,event):
 	var scoped=g.weapon<2 and (g.ads>.5 or g.zoom)
 	var id="scope" if scoped else "sens"
 	_adjust(g,id,-1. if code in [KEY_MINUS,KEY_KP_SUBTRACT] else 1.)
-	notice=("开镜倍率" if scoped else "鼠标灵敏度")+"   %.2f ×"%_value(g,id)
+	notice=("开镜灵敏度" if scoped else "鼠标灵敏度")+"   %.2f ×"%_value(g,id)
 	until=g.t+1.55
 	return true
 
@@ -167,7 +191,8 @@ func _bar(h,g,i,x,y):
 	h.rect(left,y-3,w,6,Color("324957"))
 	h.rect(left,y-3,w*amount,6,color)
 	if id!="vol":
-		var anchor=left+w*inverse_lerp(limits.x,limits.y,1.)
+		var standard=Rules.DEFAULTS[i-3] if i>=3 else 1.
+		var anchor=left+w*inverse_lerp(limits.x,limits.y,standard)
 		h.line(anchor,y-8,anchor,y+8,Color(h.WHITE,.62),1.5)
 	var knob=Vector2(left+w*amount,y)
 	h.draw_circle(knob,10.,h.INK)
@@ -179,7 +204,9 @@ func _bar(h,g,i,x,y):
 		var lit=h.button(id+sign,sx,y-17,34,34)
 		Front.panel(h,sx,y-17,34,34,Front.HOT if lit else Front.PANEL,Front.DIM,Front.GOLD if lit else Front.EDGE,4)
 		h.txt(sign,sx+17,y-2,23,Front.GOLD if lit else h.WHITE,.5)
-	h.txt("%d%%"%roundi(v*100.) if id=="vol" else "%.2f"%v,x+567.,y-1,20,color,1.)
+	var text="%d%%"%roundi(v*100.) if id=="vol" else "%.2f"%v
+	if id in Rules.KEYS: text="+%d%%"%v if id=="infection_bonus" else "%d 秒"%v
+	h.txt(text,x+567.,y-1,19,color,1.)
 
 func _toggle(h,key,x,y,label,value,enabled):
 	var hot=h.button(key,x,y,277,43)
@@ -198,6 +225,16 @@ func draw(h,g):
 	var live=g.state=="paused"
 	var scene=h.atlas.INDEX[preview]
 	h.txt("F2     /     快捷面板",x+244,y+51,16,Front.COOL)
+	for i in 2:
+		var selected=(i==int(battle_page))
+		var tx=x+492+i*162
+		var hover=h.button("page_rules" if i else "page_general",tx,y+29,154,43)
+		Front.panel(h,tx,y+29,154,43,Color("224852") if selected else Front.HOT if hover else Front.PANEL,Front.DIM,Front.FROST if selected else Front.EDGE)
+		h.txt("变异规则" if i else "常规设置",tx+77,y+49,18,Front.FROST if selected else h.WHITE,.5)
+		if selected: h.rect(tx+28,y+69,98,3,Front.FROST)
+	var hot_console=h.button("console",x+830,y+29,158,43)
+	Front.panel(h,x+830,y+29,158,43,Front.HOT if hot_console else Front.PANEL,Front.DIM,h.GOLD if hot_console else Front.EDGE)
+	h.txt("控制台    F3",x+909,y+49,18,h.GOLD,.5)
 	h.icon("close",x+1039,y+50,h.RED if h.button("close",x+1017,y+28,45,45) else h.WHITE)
 	h.line(x+467,y+111,x+467,y+598,h.SOFT)
 	h.txt("选择地图",x,y+125,22)
@@ -219,7 +256,14 @@ func draw(h,g):
 		h.txt(h.atlas.INDEX[id][0],xx+48,yy+21,19,tint)
 		if g.arena==id: h.txt("当前",xx+197,yy+22,14,Front.FROST,1.)
 		elif active: h.icon("next",xx+186,yy+23,Front.GOLD,.65)
-	h.txt("确认后切换地图" if map_change else "选中地图可预览",x+2,y+589,16,Front.GOLD if map_change else Front.COOL)
+	var post=g.Strongpoint.POSTS[post_index][preview]
+	var post_tint=preload("res://field_map.gd").COLORS[post_index]
+	var next_post=h.button("post_next",x,y+567,442,43)
+	if next_post: Front.panel(h,x,y+567,442,43,Front.HOT,Front.DIM,post_tint,4)
+	h.txt("%d / 3"%(post_index+1),x+4,y+589,15,post_tint)
+	h.txt(post[0],x+51,y+589,17,post_tint)
+	Front.fit(h,post[1],x+408,y+589,16,248,Front.COOL,1.)
+	h.icon("next",x+424,y+589,post_tint,.66)
 	h.txt("变异体 AI 难度",right,y+125,22)
 	h.txt("经典变异  /  终极变异",right+567,y+125,15,Front.COOL,1.)
 	for j in 3:
@@ -231,18 +275,21 @@ func draw(h,g):
 		h.txt(title,xj+91,y+175,21,h.INK if chosen else h.WHITE,.5)
 	h.txt(LEVELS[g.series.mutant_ai],right,y+222,16,Front.COOL)
 	h.line(right,y+245,right+567,y+245,Front.EDGE)
-	for i in 3: _bar(h,g,i,right,y+277+i*47)
-	var reset=h.button("aim_reset",right+451,y+397,118,32)
-	h.txt("恢复灵敏度",right+567,y+411,16,Front.GOLD if reset else h.WHITE,1.)
-	h.txt("局内按 - / + 微调，开镜时调整开镜倍率",right,y+411,15,Front.COOL)
-	_toggle(h,"calls",right,y+451,"英文击杀播报","开" if g.sfx.calls_enabled else "关",g.sfx.calls_enabled)
-	_toggle(h,"full",right+290,y+451,"全屏显示    F11","开" if g.is_fullscreen() else "关",g.is_fullscreen())
-	_toggle(h,"quality",right,y+502,"动态阴影与抗锯齿","开" if g.quality else "关",g.quality)
-	_toggle(h,"motion",right+290,y+502,"镜头动效","开" if g.motion else "关",g.motion)
-	_toggle(h,"aim",right,y+553,"准星颜色","青色" if g.reticle else "白色",g.reticle==1)
-	_toggle(h,"field_animation",right+290,y+553,"第一人称动作","精细持握" if g.field_animation else "经典持握",g.field_animation)
+	if battle_page:
+		_rule_panel(h,g,right,y)
+	else:
+		for i in 3: _bar(h,g,i,right,y+277+i*47)
+		var reset=h.button("aim_reset",right+451,y+397,118,32)
+		h.txt("恢复灵敏度",right+567,y+411,16,Front.GOLD if reset else h.WHITE,1.)
+		h.txt("局内按 - / + 微调，开镜时调整开镜灵敏度",right,y+411,15,Front.COOL)
+		_toggle(h,"calls",right,y+451,"英文击杀播报","开" if g.sfx.calls_enabled else "关",g.sfx.calls_enabled)
+		_toggle(h,"full",right+290,y+451,"全屏显示    F11","开" if g.is_fullscreen() else "关",g.is_fullscreen())
+		_toggle(h,"quality",right,y+502,"动态阴影与抗锯齿","开" if g.quality else "关",g.quality)
+		_toggle(h,"motion",right+290,y+502,"镜头动效","开" if g.motion else "关",g.motion)
+		_toggle(h,"aim",right,y+553,"准星颜色","青色" if g.reticle else "白色",g.reticle==1)
+		_toggle(h,"field_animation",right+290,y+553,"第一人称动作","精细持握" if g.field_animation else "经典持握",g.field_animation)
 	h.line(x,y+613,x+1060,y+613,h.SOFT)
-	var hint="难度、灵敏度和音画设置自动保存在本机"
+	var hint="护盾从开启时开始冷却，调整后下次开启生效" if battle_page else "Tab  切换规则页    ·    点击左侧守点名称查看路线"
 	if map_change and live:
 		hint="确认换图将重新开始比赛，本场积分清零"
 		if (g.duel or g.practice) and preview=="fort": hint="日灼要塞没有练习路线，确认后开启变异战"
@@ -250,3 +297,23 @@ func draw(h,g):
 	h.action("close_panel","取消换图" if map_change else "返回  Esc",x+658,y+632,158,52,false)
 	var label=("换图并重开" if live else "确认换图") if map_change else ("继续战斗" if live else "完成")
 	Front.primary(h,"apply_battle",label,x+829,y+632,231,52)
+
+func _rule_panel(h,g,x,y):
+	var rules=g.rules
+	h.txt("变异体配合",x,y+270,19)
+	h.txt("与个人难度分开设置",x+567,y+270,15,Front.COOL,1.)
+	for i in 3:
+		var left=x+192*i
+		var title=Rules.TEAMS[i]
+		var selected=i==rules.teamwork
+		var lit=h.button("cooperate_"+title,left,y+291,183,42)
+		Front.panel(h,left,y+291,183,42,Color("224852") if selected else Front.HOT if lit else Front.PANEL,Front.DIM,Front.FROST if selected else Front.EDGE,6.)
+		h.txt(title,left+91,y+311,18,Front.FROST if selected else h.WHITE,.5)
+	h.txt(Rules.TEAM_HELP[rules.teamwork],x,y+353,15,Front.COOL)
+	h.line(x,y+375,x+567,y+375,Front.EDGE)
+	h.txt("母体技能与人类攻击力",x,y+401,19)
+	var hover=h.button("rule_reset",x+427,y+382,140,36)
+	h.txt("恢复规则默认值",x+566,y+401,16,Front.GOLD if hover else Front.FROST,1.)
+	for i in 3: _bar(h,g,i+3,x,y+440+i*49)
+	var bonus=rules.infection_bonus
+	h.txt("仅限成功感染    ·    幸存人类    %d%%    →    %d%%    /    上限 250%%"%[100,100+bonus],x,y+582,16,Front.GOLD)
