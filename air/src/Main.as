@@ -64,7 +64,7 @@ package {
             background.shade(0,0,1280,720,0x17364c,0x040b14,.9,.7,.82);
             background.logo(494,284,1.36,Ink.GOLD);
             background.label("赤砂防线",574,269,49,Ink.WHITE,"left",364,1,false,3,true);
-            background.label("D U S T L I N E      /      0 . 9 . 1",640,352,16,Ink.GOLD,"center");
+            background.label("D U S T L I N E      /      "+Settings.VERSION.split("").join(" "),640,352,16,Ink.GOLD,"center");
             background.box(417,437,446,4,Ink.EDGE);background.box(417,437,446*ratio,4,Ink.GOLD);
             background.label(text,640,465,16,Ink.FROST,"center",800);
             background.end();
@@ -88,7 +88,7 @@ package {
             } else switchTo("lobby");
             startAt=last=getTimer();
             addEventListener(Event.ENTER_FRAME,update);
-            trace("READY","Dustline 0.9.3",bank.ids[0].length,bank.ids[1].length,bank.ids[2].length,bank.ids[3].length);
+            trace("READY","Dustline "+Settings.VERSION,bank.ids[0].length,bank.ids[1].length,bank.ids[2].length,bank.ids[3].length);
         }
         private function switchTo(page:String):void {
             if (page=="start") {cfg.save();startGame();return;}
@@ -129,15 +129,12 @@ package {
             last=now;
             if (state=="load") return;
             if (state!="play") {
+                var change:String=menu.render(dt);
                 if (state=="inspect") {
-                    context.clear(.095,.194,.261);
-                    hands.equip(menu.selected);
-                    hands.x=hands.y=hands.z=hands.rx=hands.ry=hands.rz=0;
-                    hands.aim=hands.flash=hands.horizontal=hands.vertical=0;
-                    hands.scale=.94;hands.draw(menu.inspectedFrame());
+                    context.clear(.06,.115,.164);
+                    menu.viewer.draw(hands);
                     context.present();
                 } else if (game && !staticImage) {renderWorld();staticImage=true;}
-                var change:String=menu.render(dt);
                 ctl.endFrame();
                 if (change) {bus.play("select",.38);switchTo(change);}
                 return;
@@ -172,6 +169,7 @@ package {
             context.clear(.38,.49,.56);
             level.draw(l.vp,l.eye,game.clock,cfg.highDetail);
             actors.draw(l.vp,game.clock,game.drawItems(),cfg.highDetail,cfg.effects);
+            if (game.arms.projectiles.length) hands.flights(l.vp,game.arms.projectiles);
             if (!local.flying) rig.draw(game);
             context.present();
         }

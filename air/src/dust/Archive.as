@@ -10,6 +10,20 @@ package dust {
         public var files:Object={};
         public var rigs:Object, banks:Array, ids:Array=[[],[],[],[]];
         private var catalog:Object;
+        public var forms:Object={};
+        public function visual(id:String):Object {return forms[id] || catalog[id];}
+        public function attachForms(info:Object):void {
+            forms={};
+            if (!info) return;
+            for (var look:String in info) {
+                var addon:Object=info[look],stock:Object=catalog[addon.base];
+                if (!stock || catalog[look]) throw new Error("Unknown base for "+look);
+                var view:Object={};
+                for (var k:String in stock) view[k]=stock[k];
+                view.look=look;view.sections=addon.sections;view.block=addon.block;
+                forms[look]=view;
+            }
+        }
         public function get items():Object {return catalog;}
         public function pieces(bag:Array):int {
             var count:int=0;
@@ -94,6 +108,7 @@ package dust {
             if (reading=="kit.json") {
                 var meta:Object=JSON.parse(b.readUTFBytes(b.length));
                 items=meta.weapons;rigs=meta.rigs;banks=meta.banks;
+                attachForms(meta.forms);
                 poses=meta.poses as Array;pages=[];indices=[];
                 var sorted:Array=[];
                 for (var key:String in items) sorted.push(key);

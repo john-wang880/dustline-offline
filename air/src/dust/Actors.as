@@ -38,7 +38,7 @@ package dust {
             .18,.73,1.28,.163,    // vc11 sky, ambient, emission, glint
             0,0,0,0,              // vc12 cloth tint
             0,0,0,0,              // vc13 silhouette
-            .77,.348,.164,0,      // vc14 hit colour
+            .34,.164,.063,0,      // vc14 hit colour
             0,0,1.3,0             // vc15 upper-body pitch
         ]);
 

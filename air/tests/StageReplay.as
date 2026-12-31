@@ -26,11 +26,14 @@ package {
             cfg.map=int(options.map);
             cfg.count=16;cfg.side=clip=="outbreak" || clip=="pulse"?1:0;
             cfg.mode=clip=="outbreak" || clip=="pulse" || clip=="evade"?0:1;
+            if (clip=="spar" || clip=="strafe") cfg.mode=3;
             cfg.starters=clip=="outbreak"?6:1;
             cfg.bags[0]=["A033","B006","C003","D009"];
             if (options.primary) cfg.bags[0][0]=String(options.primary);
             else if (clip=="dual") cfg.bags[0][0]="A086";
             if (options.secondary) cfg.bags[0][1]=String(options.secondary);
+            if (options.blade) cfg.bags[0][2]=String(options.blade);
+            if (options.throwable) cfg.bags[0][3]=String(options.throwable);
             cfg.checkRules();
             total=options.frames?int(options.frames):clip=="outbreak"?135:216;
             step=options.hz=="60"?1:2;
@@ -60,9 +63,10 @@ package {
             // First clip runs a live round without touching any actor. Other
             // clips use fixed marks and no other AI, with regular starting HP.
             m.autoTest=clip!="outbreak";
-            var warm:int=clip=="outbreak"?777:clip=="cast"?1525:904;
+            var warm:int=clip=="outbreak"?777:(clip=="cast" || clip=="scythe")?1525:904;
+            if (m.practice) {warm=156;rival=m.units[1];}
             for (var k:int=0;k<warm;k++) m.step(dt);
-            if (m.autoTest) {
+            if (m.autoTest && !m.practice) {
                 var a:Array=level.gallery.length?level.gallery[0]:level.start[0];
                 if (clip=="pulse" || clip=="evade") {
                     m.remaining=45;m.elapsed=135;m.step(dt);
@@ -131,13 +135,39 @@ package {
                 button(1,t>=20 && t<38 || t>=112 && t<139);
                 button(2,t>=64 && t<82 || t>=112 && t<139);
                 button(82,t==175);
+            } else if (clip=="spar" || clip=="strafe") {
+                button(71,t==3 || clip=="spar" && t==12);
+                if (clip=="spar") {
+                    button(2,m.sparring.primed && rival.delayed<=.108 && !m.arms.action);
+                    if (m.sparring.blocks>0 && t>135 && rival.active) button(1,t%34==0);
+                } else {
+                    button(2,t==39 || t==113 || t==176);
+                    var goal:Number=Math.atan2(m.me.body.x-rival.body.x,m.me.body.z-rival.body.z);
+                    m.cam.yaw+=(goal-m.cam.yaw)*.22;
+                }
+            } else if (clip=="pitch" || clip=="lob") {
+                button(52,t==4);
+                button(clip=="lob"?2:1,t>=32 && t<61);
+                if (t>=72 && t<91) m.cam.pitch-=clip=="lob"?.0065:.0023;
+            } else if (clip=="pairknife") {
+                button(51,t==6);button(1,t>=54 && t<198);
+            } else if (clip=="saw") {
+                button(51,t==4);button(1,t>=48 && t<145);button(2,t==141);
+            } else if (clip=="scythe") {
+                button(51,t==3);button(82,t==55 || t==161);
+                button(2,t==98);button(1,t>=197 && t<=251);
+            } else if (clip=="parry") {
+                button(51,t==6);button(2,t==48 || t==112);
+                if (t==52 && !m.arms.bladeDrive.counter) m.scratch(rival,m.me,true);
             } else if (clip=="knife") {
                 button(51,t==16);
                 button(2,t>=56 && t<234);
             } else if (clip=="mount") {
-                button(1,t>=12 && t<22);
-                button(82,t==33);
-                button(2,t>=61 && t<185);
+                var extra:int=options.secondary?40:0;
+                if (options.secondary) button(50,t==1);
+                button(1,t>=12+extra && t<22+extra);
+                button(82,t==33+extra);
+                button(2,t>=61+extra && t<185+extra);
             }
         }
         private function update(e:Event):void {
@@ -158,7 +188,10 @@ package {
             c.clear(.38,.49,.56);
             level.draw(cam.vp,cam.eye,m.clock,cfg.highDetail);
             actors.draw(cam.vp,m.clock,m.drawItems(),cfg.highDetail,cfg.effects);
+            if (m.arms.projectiles.length) hands.flights(cam.vp,m.arms.projectiles);
             rig.draw(m);c.present();
+            if (options.blade) trace("BLADE",elapsed,m.arms.code,rig.clip,rig.frame,hands.active.record.look || m.arms.code,m.arms.heat,
+                m.arms.bladeDrive.teeth,m.arms.bladeDrive.whirl,m.arms.battery);
             if (clip=="skill" || clip=="cast") trace("POWER",elapsed,m.arms.code,rig.clip,rig.frame,m.arms.charge,
                 m.arms.mag[0],m.arms.bonusRound,m.arms.infinite,m.arms.powers.dragon,m.arms.powers.flash);
             if (clip=="archery") trace("BOW",elapsed,m.arms.code,rig.clip,rig.frame,
@@ -168,6 +201,8 @@ package {
             if (clip=="dual") trace("TIPS",elapsed,m.arms.pair.left,m.arms.pair.right,
                 hands.leftTip.x,hands.leftTip.y,hands.rightTip.x,hands.rightTip.y,
                 m.arms.leftAge,m.arms.rightAge);
+            if (m.practice) trace("SCORE",elapsed,m.sparring.mode,m.sparring.reach,
+                m.sparring.hits,m.sparring.blocks,m.sparring.missed,m.sparring.dodged,rival.delayed);
             hud.draw(m,hands);painted=true;
         }
     }

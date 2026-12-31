@@ -123,7 +123,7 @@ package dust {
         }
         public function warm(key:String):Take {
             if (!cache[key]) {
-                var name:String=archive.items[key].rig;
+                var name:String=archive.visual(key).rig;
                 if (!skins[name]) skins[name]=new Piece(ctx,archive.take(archive.rigs[name]),true);
                 cache[key]=new Take(ctx,archive,key,skins[name]);
             }
@@ -138,11 +138,49 @@ package dust {
             return cache[key];
         }
         public function equip(key:String):void {
-            if (active && active.record.id==key) return;
+            if (active && (active.record.look || active.record.id)==key) return;
             active=warm(key);
         }
+        /** Re-use the rigid meshes in the equipped take. Draw before the
+         * viewmodel's depth clear, so crates, steps and actors occlude it. */
+        public function flights(vp:Matrix3D,shells:Array):void {
+            var drawn:Boolean;
+            for each (var object:Object in shells) {
+                var p:Payload=object as Payload;
+                if (!p || !p.item.shell) continue;
+                var take:Take=warm(p.id),pose:Object=take.record.shell;
+                var v:Vector.<Number>=take.releasePose();
+                if (!drawn) {
+                    ctx.setCulling("none");ctx.setDepthTest(true,"lessEqual");
+                    ctx.setBlendFactors("one","zero");ctx.setProgram(gun);
+                    ctx.setProgramConstantsFromVector("vertex",118,uv,1);
+                    ctx.setTextureAt(0,finish);drawn=true;
+                }
+                model.identity();
+                var s:Number=pose.scale*(p.echo?.88:1);
+                model.appendScale(s,s,s);
+                model.appendRotation(p.rotation*Lens.DEG,Vector3D.X_AXIS);
+                model.appendRotation((p.yaw+p.rotation*.27)*Lens.DEG,Vector3D.Y_AXIS);
+                model.appendTranslation(p.renderX,p.renderY,p.renderZ);
+                model.append(vp);
+                ctx.setProgramConstantsFromMatrix("vertex",0,model,true);
+                lit[20]=1.12;lit[21]=p.item.gold?.23:.085;lit[22]=p.pulse*.73;
+                ctx.setProgramConstantsFromVector("fragment",0,lit,8);
+                for each (var slot:int in pose.parts) {
+                    var at:int=476+12*slot;
+                    if (Math.abs(v[at])+Math.abs(v[at+1])+Math.abs(v[at+2])<.0001) continue;
+                    for (var j:int=0;j<12;j++) mount[j]=v[at+j];
+                    ctx.setProgramConstantsFromVector("vertex",4,mount,3);
+                    take.parts[slot].draw(ctx);
+                }
+            }
+            if (drawn) {
+                for (var i:int=0;i<4;i++) ctx.setVertexBufferAt(i,null);
+                ctx.setTextureAt(0,null);
+            }
+        }
         public function draw(at:Number,left:Number=-1,frozen:Number=-1,mix:Number=0,
-                             kickLeft:Number=0,kickRight:Number=0):void {
+                             kickLeft:Number=0,kickRight:Number=0,thrown:Boolean=false):void {
             if (!active) return;
             active.sample(at,left);
             if (mix>0 && frozen>=0) active.blendReload(frozen,mix);
@@ -192,7 +230,10 @@ package dust {
             lit[21]=active.record.gold ? .14 : active.record.hero ? .07 : 0;
             lit[22]=flash*.21;
             ctx.setProgramConstantsFromVector("fragment",0,lit,8);
-            for (k=0;k<active.parts.length;k++) {
+            // After release, the shell is drawn in the depth-tested world.
+            // The large ornamental ring in some takes belongs to inspection only.
+            var end:int=thrown && active.record.shell ? 0 : active.parts.length;
+            for (k=0;k<end;k++) {
                 offset=476+12*k;
                 if (Math.abs(v[offset])+Math.abs(v[offset+1])+Math.abs(v[offset+2])<.0001) continue;
                 for (j=0;j<12;j++) mount[j]=v[offset+j];

@@ -30,6 +30,11 @@ def compare(previous, current):
     counts=Counter()
     for before,after in zip(records(previous), records(current), strict=True):
         key,meta,raw=before
+        if key[0]=="item" and key[1].startswith("D") and "shell" not in meta and "shell" in after[1]:
+            # New render-only metadata, validated by package_win and shell_checks.
+            # Compare every original attribute, mesh byte and motion sample.
+            meta["shell"]=after[1]["shell"]
+            counts["new shell pivots"]+=1
         if after[0]!=key or after[1]!=meta or after[2]!=raw:
             raise ValueError(f"changed data for {key}")
         counts[key[0]]+=1
@@ -37,7 +42,7 @@ def compare(previous, current):
         counts["bytes"]+=len(raw)
     if not counts["bytes"]:
         raise ValueError("empty comparison")
-    print("All records identical",dict(counts))
+    print("Original records identical",dict(counts))
 
 
 if __name__=="__main__":

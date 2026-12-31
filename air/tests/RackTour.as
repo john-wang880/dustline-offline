@@ -26,6 +26,7 @@ package {
         private function begin():void {
             hands=new Hands(c,bank);
             for (var id:String in bank.items) codes.push(id);
+            for (id in bank.forms) codes.push(id);
             codes.sort();
             elapsed=getTimer();
             addEventListener(Event.ENTER_FRAME,draw);
@@ -48,7 +49,7 @@ package {
                 take.sample(pos);
                 for (var j:int=0;j<take.v.length;j+=7) sum+=take.v[j]*(j+1);
             }
-            if (!isFinite(sum) || id!=r.id) throw new Error("Invalid take "+id);
+            if (!isFinite(sum) || id!=(r.look || r.id)) throw new Error("Invalid take "+id);
             total+=r.frames;
             var span:Array=r.clips.aim;
             c.clear(.07,.16,.24);

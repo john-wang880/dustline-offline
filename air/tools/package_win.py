@@ -77,9 +77,28 @@ def validate(root):
     for key, item in book["weapons"].items():
         n = item["frames"] * (8+12*(39+len(item["sections"]))) * 4
         require(item["rig"] in book["rigs"] and len(restore(item, expand(item["block"]), pages)) > n, key)
+        if key.startswith("D"):
+            pose = item["shell"]
+            require(item["clips"]["throw"][0] < pose["at"] < item["clips"]["throw"][1], key)
+            require(0.5 < pose["scale"] < 2.5 and len(pose["pivot"]) == 3, key)
+            require(pose["parts"] and sorted(set(pose["parts"])) == pose["parts"] and
+                    0 <= pose["parts"][0] <= pose["parts"][-1] < len(item["sections"]), key)
+    appearances = book.get("forms", {})
+    if appearances:
+        require(set(appearances)=={f"H{i:03}" for i in range(1,28)}, "incomplete appearances")
+    for key, shape in appearances.items():
+        require(shape["base"] in book["weapons"], key)
+        variant = {**book["weapons"][shape["base"]], **shape}
+        buf = restore(variant, expand(shape["block"]), pages)
+        at = variant["frames"] * (8+12*(39+len(variant["sections"]))) * 4
+        for _ in shape["sections"]:
+            nv, ni = struct.unpack_from("<II",buf,at)
+            require(0<nv<65536 and ni>0 and ni%3==0, key)
+            at += 8+32*nv+2*ni
+        require(at==len(buf), key)
     counts = [sum(k.startswith(letter) for k in book["weapons"]) for letter in "ABCDE"]
     require(counts == [142,39,40,19,8], str(counts))
-    print("Verified 6 levels, weapon groups", counts, "and", len(book["rigs"]), "hand rigs")
+    print("Verified 6 levels, weapon groups", counts, "and", len(book["rigs"]), "hand rigs,", len(appearances), "appearances")
 
 
 def assemble(build, runtime, root):

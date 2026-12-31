@@ -5,6 +5,7 @@ python air/tools/arms.py path/to/data
 from pathlib import Path
 from PIL import Image
 from strike import overhead
+from linked import joined
 from pose_pages import PoseTable
 import argparse, json, struct, sys, re, zlib
 import numpy as np
@@ -208,7 +209,61 @@ def clearance(key,n,record,mats):
         r[:,:3,3]=origin+delta-(r[:,:3,:3]@origin[:,:,None])[:,:,0]
         mats[i]=r@m
 
-def device(key,bind,record,graph,tracks,meta):
+# Keyed appearances are separate from selectable weapons. Include the
+# shooter's live part tracks with each, not a frozen showroom model.
+forms=Source("efh")
+SHAPES={
+    "C035":(1,4,5,6,7,8,9), "A117":(2,10,11,12,13,14,15), "A097":(3,),
+    "A118":(16,17,18), "B036":(19,20,21), "A121":(22,23,24), "C038":(25,26,27),
+}
+
+def mesh_parts(info,raw):
+    offset=0
+    parts={}
+    for part,nv,ni in info['parts']:
+        parts[part]=geometry(raw,nv,ni,offset)
+        offset+=48*nv+4*ni
+    if offset!=len(raw): raise ValueError("mesh length")
+    return parts
+
+def selection(key,look,model,stock,part,start,count):
+    # Animated slide and wing ranges are omitted from the fixed receiver.
+    # Additional glow or rank pieces belong to the final static segment.
+    end=start+count
+    if end==len(stock[part][-1]):
+        end=len(model[part][-1])
+    if end>len(model[part][-1]) or start>=end:
+        raise ValueError((key,look,part,start,end))
+    return vertex(model[part],model[part][-1][start:end])
+
+def shell_pose(record,mats,model):
+    """Keep only the parts still moving with the shell after the spoon drops.
+    A throw uses real flight while the mesh on the wrist follows the authored
+    take. Cache indices and a pivot, not duplicate vertices or matrices."""
+    begin,end=record['clips']['throw']
+    at=begin+round(.595*(end-begin))
+    later=at+6
+    moving=[]
+    extent=[]
+    for slot,raw in enumerate(model):
+        nv=struct.unpack_from('<I',raw)[0]
+        pts=np.frombuffer(raw,'<f4',nv*8,8).reshape(-1,8)[:,:3]
+        frames=mats[39+slot]
+        a=frames[later]
+        if abs(np.linalg.det(a[:3,:3]))<.001:continue
+        if np.mean(pts,axis=0)@a[2,:3]+a[2,3]>=-1.1:continue
+        moving.append(slot)
+        b=frames[at]
+        if abs(np.linalg.det(b[:3,:3]))>.1:
+            extent.append(pts@b[:3,:3].T+b[:3,3])
+    points=np.concatenate(extent)
+    center=.5*(points.min(axis=0)+points.max(axis=0))
+    size=np.linalg.norm(points-center,axis=1).max()
+    assert .038<size<.16 and -.57<center[2]<-.18,(record['id'],size,center)
+    return dict(at=at,parts=moving,pivot=np.round(center,6).tolist(),scale=round(.089/size,5))
+
+
+def device(key,bind,record,graph,tracks,meta,look=None):
     n=meta["frames"]
     def track(offset,size):
         if offset<0:return tracks[-1-offset:-1-offset+size][None,:]
@@ -226,13 +281,9 @@ def device(key,bind,record,graph,tracks,meta):
     def full(m):return np.broadcast_to(m,(n,4,4))
     mats=[full(aim)]
     for idx,i in enumerate(bones):mats.append(full(view@world[i]@bind[idx]))
-    stock,raw=lib.read(key)
-    offset=0
-    parts={}
-    for part,nv,ni in stock['parts']:
-        parts[part]=geometry(raw,nv,ni,offset)
-        offset+=48*nv+4*ni
-    assert offset==len(raw)
+    parts=mesh_parts(*lib.read(key))
+    linked=look in (1,7,8,9)
+    upgraded=mesh_parts(*forms.get("H%03d"%look)) if look and look!=3 else parts
     record['rig']=meta['rig']
     sections=[]
     model=[]
@@ -243,25 +294,44 @@ def device(key,bind,record,graph,tracks,meta):
         seat[:3,:]=np.array(desc['frame']).reshape(4,3).T
         roll[node]=blade_roll(key,record,part,record['clips'],n)
         m=world[node]@roll[node]@seat
-        geo=parts[part]
-        model.append(vertex(geo,geo[-1][start:start+count]))
+        if not linked:
+            model.append(selection(key,look,upgraded,parts,part,start,count))
         mats.append(full(view@m))
         sections.append([0,limb[node]])
-    for code,node,style in graph['extras']:
+    hold=meta.get('primed') if look==3 else meta.get('focused') if look in (2,13,14,15) else None
+    for slot,(code,node,style) in enumerate(graph['extras'],start=len(graph['parts'])):
         if style in (1,2):continue # Gameplay draws contact FX on its own clock.
         info,raw=extra.get(code)
         geo=geometry(raw,info[0],info[1])
         model.append(vertex(geo,geo[-1]))
         w=world[node] if node>=0 else np.eye(4)
         parent=graph["joints"][node][0]
+        if hold and slot in hold['mounts']:
+            # Latch panels in their local parent frame after activation.
+            # Bolts, slides and the rest of the arms remain fully animated.
+            ready=hold["frame"]-1
+            opened=full(w).copy()
+            local=matrix(track(graph["joints"][node][1],3),track(graph["joints"][node][2],4))
+            anchor=full(local)[ready]
+            opened[:]=world[parent]@anchor
+            start=record['clips']['skill' if look==3 else 'zoom'][0]
+            opened[start:ready]=full(w)[start:ready]
+            w=opened
         if parent in roll and np.ndim(roll[parent])==3 and abs(np.linalg.det(world[parent][:,:3,:3])).min()>.0001:
             w=world[parent]@roll[parent]@np.linalg.inv(world[parent])@w
         mats.append(full(view@w))
         sections.append([style,limb[node] if node>=0 else 0])
+    if linked:
+        geo=upgraded['r_body']
+        mats=joined(mats,bind,record,geo,parts['r_body'])
+        model=[vertex(geo,geo[-1])]
+        sections=[[0,1]]
     record["sections"]=sections
     record["frames"]=n
     clearance(key,n,record,mats)
     overhead(key,record,mats,bind)
+    if key.startswith('D'):
+        record['shell']=shell_pose(record,mats,model)
     record['dual']=record['stats'].get('sight')=='dual'
     lights=[e for e in graph["extras"] if e[2]==1]
     fps=np.zeros((n,8))
@@ -282,12 +352,12 @@ def main():
     args.output.mkdir(parents=True,exist_ok=True)
     grain=np.asarray(Image.open(ROOT/"surfaces/grain.png").convert("RGBA"))
     (args.output/"finish.dat").write_bytes(zlib.compress(grain[:512,:,[2,1,0,3]].tobytes(),6))
-    manifest=dict(banks=[],weapons={},rigs={})
+    manifest=dict(banks=[],weapons={},rigs={},forms={})
     banks=[]
     poses=PoseTable()
     def pack(raw):
         block=zlib.compress(raw,6)
-        if not banks or len(banks[-1])+len(block)>24_000_000:
+        if not banks or len(banks[-1])+len(block)>27_000_000:
             banks.append(bytearray())
             manifest["banks"].append("kit%d.bin"%(len(banks)-1))
         loc=[len(banks)-1,len(banks[-1]),len(block)]
@@ -308,6 +378,11 @@ def main():
         raw=device(key,cache[rig],rec,graph,tracks,meta)
         rec["block"]=pack(poses.encode(rec,raw))
         manifest["weapons"][key]=rec
+        for alt in SHAPES.get(key,()):
+            variant=spec_for(key)
+            raw=device(key,cache[rig],variant,graph,tracks,meta,alt)
+            manifest["forms"]["H%03d"%alt]=dict(base=key,sections=variant["sections"],
+                block=pack(poses.encode(variant,raw)))
         if len(manifest["weapons"])%20==0:print(key,sum(map(len,banks)),flush=True)
     manifest["poses"]=[pack(block) for block in poses.blocks()]
     print("poses",len(poses.ids),"of",poses.count)

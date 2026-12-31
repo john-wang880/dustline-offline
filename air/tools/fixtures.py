@@ -36,11 +36,13 @@ def main():
     parser.add_argument("data", type=Path)
     parser.add_argument("dest", type=Path)
     args = parser.parse_args()
-    weapons = json.loads((args.data / "kit.json").read_text(encoding="utf-8"))["weapons"]
+    kit = json.loads((args.data / "kit.json").read_text(encoding="utf-8"))
+    weapons = kit["weapons"]
     arenas = [level(args.data, name) for name in LEVELS]
     args.dest.mkdir(parents=True, exist_ok=True)
     write(args.dest, "MotionMaps", "all", "Array", arenas)
     write(args.dest, "MotionKit", "items", "Object", weapons)
+    write(args.dest, "MotionLooks", "forms", "Object", kit.get("forms", {}))
     print(len(arenas), "arenas and", len(weapons), "equipment records")
 
 

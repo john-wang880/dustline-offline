@@ -1,16 +1,24 @@
 # 赤砂防线 · ActionScript 3 / Stage3D
 
-[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.3)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
+[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.4)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
 
 本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。六张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
 
-## 0.9.3 武器与背包
+## 0.9.4 近战与投掷
 
-- 暗月双鱼等三把分控双枪可交替点射、双键齐射。左右弹匣、枪口特效和后坐分别计时。暗月套装和黄金套装可叠加，切包、变异和恢复人形保留已经消耗的弹药。
+- 从大厅按 `B` 打开背包，按 `/` 输入 `C029`，回车选中钻石剑，再按 `B` 保存。按 `4` 选近战对练，回车开局，按两次 `G` 练习迎击。爪击沿用实战追击、出手与命中判定，练习被抓只记录失误。按 `H` 切换 360 或 3000 血，`T` 复位补弹。
+- 四件武器可在重刀前 165 毫秒内迎击一次，打断爪击并将本刀伤害放大到 2.5 倍。持鬼绞按住左键预热，锯齿每秒接触八次，右键可制动重击。夺命双镰按 `R` 切换长镰，组合后攻击距离增加 0.72 米，动作时间增加 22%，伤害提高 48%。满能量时重刀产生旋风，受掩体阻挡。直接被刀刃斩杀的目标出局，远程旋风击倒的目标可以复活。
+- 持枪换弹时可用刺刀、枪托、圣光骑士的能量刃或蝰蛇的蛇牙。刺刀与枪托支持长按反复出手，能量刃与蛇牙每次按键出手一次。双持轻刀按左右手分别播放一段挥击。快速命中同一目标时合并伤害数字，结算与音效仍以每次命中为准。
+- 备选装备和英雄道具共 248 件，另有 27 种外观，共 37,949 帧。六件装备在同一回合内分别累计至三阶外观，末日审判可保持觉醒造型。背包按 `I` 预览动作，`R` 切换外观，滚轮切换动作，空格暂停，方向键逐帧，`S` 变速，近战按 `H` 定位命中帧。
+- 投掷物按住左键远投或右键近抛，松手投出。手雷脱手后使用同一模型参与场景深度遮挡。弹道按墙、地、斜坡的法线反弹。闪光弹可转身避开，双响炮的第二炸有独立跳跃轨迹，冰霜手雷持续减速 2.18 秒。足球高爆可在背包按 `K` 调低威力。悟空高爆松开按键后 3.2 秒引爆。
+
+## 武器与背包
+
+- 暗月双鱼等三把分控双枪可交替点射、双键齐射。左右弹匣、枪口特效和后坐分别计时。暗月套装和黄金套装可叠加，切包和变异保留已经消耗的弹药。解药完成后重新部署，补满主副武器和下挂弹药。
 - 寒霜和皓月神弓可以拉弓、换箭头、蓄力穿透或冰冻。弹弓、雪球、下挂榴弹计算飞行时间、重力和沿途阻挡。霰弹逐丸判定，最后按目标合并反馈。
 - 末日审判、魔龙骑士、圣光骑士用 F 激活专属技能。暴怒者和风行者用右键。普通武器继续使用 5.5 秒免耗弹强化。
 - LR4 魔瞳采用全景镜和测距显示。右键单击切换 4 倍、8 倍、收镜。带瞄具的普通步枪按住右键瞄准。铁管左轮、如意火铳、CZ75 迅猛龙和雪球炮分别处理卡壳、复位、首次空匣快换和自动装填。
-- 248 件装备的动画共 33,696 帧。打包时按字节去重，读取时按需解压，原始骨骼姿态逐帧比对。桌面版保持离线运行。
+- 基础动作共 33,696 帧，额外外观共 4,253 帧。打包时按字节去重，读取时按需解压，原始骨骼姿态逐帧比对。桌面版保持离线运行。
 
 ## 对局规则
 
@@ -70,6 +78,8 @@ Windows 启动器源码在 host 目录，供需要窗口和鼠标控制的本地
 ```sh
 bash host/build-win64.sh build
 python3 tests/strike_checks.py build/data
+python3 tests/form_checks.py build/data
+python3 tests/shell_checks.py build/data
 python3 tools/package_win.py out/Windows --build build --runtime "$RUFFLE_ZIP" --zip out/Dustline.zip
 python3 tools/package_win.py out/Windows --check out/Dustline.zip
 ```
@@ -81,11 +91,13 @@ tools/strike.py 在构建时调整 16 件上举挥砍类武器的手腕和手肘
 测试使用随游戏生成的碰撞和装备数据。保留 trace 输出，检查最后一行的 errors 字段。测试程序会在结束时请求退出。
 
 ```sh
-for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks MatchChecks
+for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks ActionChecks BallisticChecks SkillChecks FeedChecks BladeChecks ViewerChecks PayloadChecks SparChecks MatchChecks
 do
   mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAYERGLOBAL" -source-path+=src -source-path+=build/sim -default-frame-rate=60 -use-network=false -static-link-runtime-shared-libraries -compiler.omit-trace-statements=false -output "build/$test.swf" "tests/$test.as"
   RUST_LOG=error,avm_trace=info ruffle --no-gui -v 0 "build/$test.swf"
 done
 ```
+
+BladeChecks 检查迎击、锯击、双镰和武器进阶。ViewerChecks 遍历所有外观和动作。PayloadChecks 检查 19 种投掷物的脱手帧、引信、反弹和遮挡。SparChecks 在六张地图轮流执行对练和真实迎击。StageReplay 支持 `-Pclip=spar -Pblade=C029`、`-Pclip=lob -Pthrowable=D011` 和 `-Pclip=scythe -Pblade=C035`。按键操作由脚本送入游戏，对练使用真实人机出爪。
 
 ActionChecks 检查双枪和副动作。BallisticChecks 检查弹道、蓄力、遮挡、射程和重复命中。SkillChecks 检查专属技能和充能。FeedChecks 检查特殊副武器、瞄具和套装备弹。ConsoleChecks 检查本机保护、弹药消耗、指令和自由镜头。PulseChecks 检查双束命中、遮挡、侧移和画面边缘裁剪。HuntChecks 检查起手与命中分离、换弹近战与武器切换。RuleChecks 包含人数边界、护盾、解药、开局阵营和近身撤退。MountedChecks 包含蓄力、镜倍率、黄金备弹、换弹中近战和攻击时序。MatchChecks 默认每张地图跑两回合，使用脚本操作和正常的伤害判定。也可以用 tools/bench.py 汇总多次模拟。TransitionChecks 逐地图比较站立、蹲伏、跳跃、手动收腿和二次空格收腿时的变身轨迹，同时检查倒地、复活与最后一击。StageReplay 是独立的画面回归程序。用与 Main 相同的参数编译并放在 data 旁，传入 -Pclip=outbreak、-Pclip=knife 或 -Pclip=mount。按 F7 逐帧前进，或传入 -Pauto=1 自动播放。前者使用真实人机对局，两个武器用例固定靶位并停用人机移动，沿用原伤害、血量和出刀时序。

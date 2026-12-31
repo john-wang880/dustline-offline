@@ -1,6 +1,7 @@
 package dust {
     import flash.net.SharedObject;
     public final class Settings {
+        public static const VERSION:String="0.9.4";
         public static const MAPS:Array=["harbor","pass","quarry","city","depot","fort"];
         public static const TITLES:Array=["赤湾船坞","白砾关城","雾岭矿场","星井古城","沙港货场","日灼要塞"];
         public static const DESCRIPTIONS:Array=[
@@ -34,9 +35,10 @@ package dust {
         public var serum:Boolean=true,infect:Boolean=false,voice:Boolean=true,effects:Boolean=true;
         public var vol:Number=.74,sensitivity:Number=1,scope:Number=1,enhance:Boolean=false,highDetail:Boolean=true;
         private static const DEFAULTS:Array=[["A080","B006","C002","D009"],["A113","B036","C012","D016"],["A009","B003","C032","D010"]];
+        public var lowFootball:Boolean=false;
         public var bags:Array=[DEFAULTS[0].concat(),DEFAULTS[1].concat(),DEFAULTS[2].concat()];
         private var so:SharedObject;
-        private static const SAVED:Array=["map","mode","count","rounds","side","difficulty","hunter","scope","bag","serum","infect","voice","effects","vol","sensitivity","bags","strain","enhance","highDetail","ward","interval","bonus","coordination","starters","squad"];
+        private static const SAVED:Array=["map","mode","count","rounds","side","difficulty","hunter","scope","bag","serum","infect","voice","effects","vol","sensitivity","bags","strain","enhance","highDetail","ward","interval","bonus","coordination","starters","squad","lowFootball"];
         public function Settings(persist:Boolean=true) {
             if (!persist) return;
             try {

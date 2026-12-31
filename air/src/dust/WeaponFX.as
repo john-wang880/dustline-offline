@@ -154,6 +154,141 @@ package dust {
                 ink.line(u,v,u+dx*length,v+dy*length,WHITE,1.34,.9*fade);
             }
         }
+        private function contactMark(m:Match,l:Lens,b:Object,age:Number):void {
+            if (!m.cfg.effects || age>.24 || !l.screen(b.x,b.y,b.z)) return;
+            var x:Number=l.x,y:Number=l.y;
+            var light:Boolean=b.ward;
+            var col:uint=b.tone;
+            var strength:Number=Math.min(1.24,3.1/Math.max(1,l.z));
+            var fade:Number=1-age/.24;
+            fade*=fade;
+            var count:int=light?12:b.saw?5:b.heavy?9:6;
+            var palm:Number=light?1.28:b.saw?.57:b.heavy?1.08:.86;
+            for (var j:int=0;j<count;j++) {
+                var angle:Number=light?j*2.4:((j%2==0?1:-1)*(.4+j*.13)+.28*Math.sin(45*b.time+j));
+                var vx:Number=Math.cos(angle)*b.side,vy:Number=Math.sin(angle);
+                var speed:Number=strength*palm*(192+212*Math.abs(Math.cos(j*1.64+b.time*3)));
+                var d:Number=speed*age;
+                var px:Number=x+vx*d,py:Number=y+vy*d+327*age*age;
+                var tail:Number=Math.min(d,27*fade*palm);
+                ink.line(px-vx*tail,py-vy*tail,px,py,col,3.3*fade+.3,.86*fade);
+                if (j%2==0) ink.line(px-vx*tail*.72,py-vy*tail*.72,px,py,WHITE,1.4,fade);
+            }
+            if (age<.11) {
+                var width:Number=(light?48:b.saw?14:28)*strength*fade;
+                ink.poly([x-width,y+width*.36,x-width*.055,y-width*.083,x+width,y-width*.36,
+                    x+width*.06,y+width*.074],WHITE,.86*fade);
+                ink.disk(x,y,width*.16,col,.46*fade);
+            }
+        }
+        private const labelsX:Vector.<Number>=new Vector.<Number>(9,true);
+        private const labelsY:Vector.<Number>=new Vector.<Number>(9,true);
+        private function damageNotes(m:Match,l:Lens):void {
+            // Lay out the newest target first so a spray into several
+            // overlapping silhouettes cannot pile every number on the face.
+            var seen:int=0;
+            for (var i:int=m.popups.length-1;i>=0;i--) {
+                var q:Object=m.popups[i];
+                var elapsed:Number=m.clock-q.time;
+                if (elapsed>=.87 || !l.screen(q.x,q.y,q.z) || l.z<.21) continue;
+                var zoomed:Boolean=m.arms.scoped && m.arms.zoom>.83;
+                var stepX:Number=zoomed?76:Math.min(100,45+87/l.z);
+                var side:int=l.x>1165 ? -1 : l.x<115 ? 1 : q.side;
+                var x:Number=l.x+stepX*side;
+                var y:Number=Math.min(615,Math.max(91,l.y-12))-53*elapsed;
+                var multi:Boolean=q.count>1;
+                if (Math.abs(x-640)<62 && Math.abs(y-360)<56) x=640+side*78;
+                var stable:Number=y;
+                var mirrored:Number=l.x-stepX*side;
+                var overlap:Boolean=true;
+                for (var pass:int=0;pass<10 && overlap;pass++) {
+                    if (pass) {
+                        x=pass%2?mirrored:l.x+stepX*side;
+                        y=stable+int(pass/2)*(stable<200?43:-43);
+                        if (x<39 || x>1241 || y<60 || y>645) continue;
+                        if (Math.abs(x-640)<56 && Math.abs(y-360)<56) continue;
+                    }
+                    overlap=false;
+                    for (var j:int=0;j<seen;j++) {
+                        if (Math.abs(x-labelsX[j])<96 && Math.abs(y-labelsY[j])<42) {overlap=true;break;}
+                    }
+                }
+                if (overlap) continue;
+                if (y<60 || y>645 || x<39 || x>1241) continue;
+                labelsX[seen]=x;labelsY[seen++]=y;
+                var fade:Number=Math.min(1,(.87-elapsed)*3);
+                var pop:Number=1+(multi?.12:.22)*CameraRig.impulse(elapsed,.15,.036);
+                var tone:uint=q.head?GOLD:q.kill?0xff9266:WHITE;
+                var size:int=Math.round((q.head?25:21)*pop);
+                ink.label(q.value,x,y,size,tone,"center",91,fade,true,0,true);
+                if (multi) {
+                    ink.plate(x-19,y+size+1,38,16,0x0b131c,.78*fade,4);
+                    ink.label("×"+q.count,x,y+size+1,12,tone,"center",34,fade,false,.25,true);
+                }
+            }
+        }
+        private static function clear(m:Match,l:Lens,x:Number,y:Number,z:Number):Boolean {
+            var dx:Number=x-l.eye.x,dy:Number=y-l.eye.y,dz:Number=z-l.eye.z;
+            var d:Number=Math.sqrt(dx*dx+dy*dy+dz*dz);
+            return m.world.raycast(l.eye.x,l.eye.y,l.eye.z,dx,dy,dz,d)>=d-.006;
+        }
+        private function payload(m:Match,l:Lens,p:Payload):void {
+            var blink:Number=p.pulse;
+            if ((!m.cfg.effects && !blink) || p.age<.102 || !l.screen(p.renderX,p.renderY,p.renderZ) ||
+                !clear(m,l,p.renderX,p.renderY,p.renderZ)) return;
+            var col:uint=p.item.paint;
+            var k:Number=Math.max(2.6,Math.min(31,53/l.z));
+            if ((blink>.075 || p.id=="D019" && p.ttl<.13) && !p.echo) {
+                ink.halo(l.x,l.y,4.7*k,0xfff58f,0xff4f23,.72*blink);
+                ink.ring(l.x,l.y,k*(1.3+blink),0xffe871,1.8,.23+.62*blink);
+            }
+            if (p.rest || !m.cfg.effects) return;
+            var d:Number=Math.min(.052,Math.max(0,(p.age-.106)*.49));
+            var x:Number=p.x-p.vx*d,y:Number=p.y-p.vy*d,z:Number=p.z-p.vz*d;
+            if (d>0 && !p.echo && clear(m,l,x,y,z) && l.segment(p.x,p.y,p.z,x,y,z)) {
+                ink.line(l.ax,l.ay,l.bx,l.by,col,Math.max(1.8,k*.36),.39);
+                ink.line(l.ax,l.ay,(l.bx+2*l.ax)/3,(l.by+2*l.ay)/3,WHITE,1,.81);
+            }
+        }
+        private function detonation(m:Match,l:Lens,b:Object,age:Number):void {
+            if (age>.76 || !clear(m,l,b.x,b.y,b.z)) return;
+            var id:String=b.utility.id;
+            var stun:Boolean=id=="D002",ice:Boolean=id=="D016";
+            var rim:uint=ice?AQUA:stun?0xe1f7ff:b.utility.gold?GOLD:b.utility.paint;
+            var k:Number=Math.max(.22,Math.min(1.22,7/l.z))*(b.second?.78:1);
+            var fade:Number=1-age/.76;
+            var x:Number=l.x,y:Number=l.y,t:Number;
+            if (ice) {if (age<.53) crystal(x,y,k,age,!m.cfg.effects);return;}
+            var energy:Number=Math.max(0,1-age/(stun?.38:.29));
+            var radius:Number=k*(41+136*(1-Math.exp(-age*13)));
+            ink.halo(x,y,radius*1.13,stun?0xfaffff:0xfff8b8,rim,.86*energy);
+            if (energy>0) {
+                ink.ring(x,y,radius*.89,rim,Math.max(1,3*k*energy),energy*.7);
+                if (stun) {
+                    ink.line(x-radius,y,x+radius,y,WHITE,k*5,.66*energy);
+                    ink.line(x,y-radius*.64,x,y+radius*.64,WHITE,k*3,.5*energy);
+                }
+            }
+            if (!m.cfg.effects) return;
+            var i:int;
+            if (!stun) for (i=0;i<7;i++) {
+                t=2.399*i+b.time;
+                var r:Number=k*(12+age*78);
+                var spread:Number=k*age*(66+24*(i%3));
+                ink.halo(x+Math.sin(t)*spread,y-Math.cos(t)*spread*.6-k*age*79,
+                    r*1.75,0x604636,0x2e2428,.36*fade*(1-energy));
+            }
+            for (i=0;i<(stun?14:28);i++) {
+                t=i*2.399+b.time*11;
+                var sx:Number=Math.sin(t),sy:Number=Math.cos(t);
+                var speed:Number=k*(1+Math.sin(i*3.32)*.53);
+                var range:Number=speed*(21+196*(1-Math.exp(-age*4.8)));
+                var px:Number=x+sx*range,py:Number=y+sy*range+k*age*age*213;
+                var tail:Number=fade*(5+speed*19);
+                ink.line(px,py,px-sx*tail,py-sy*tail,(i%2)?rim:0xffe2ad,1+speed*1.1,fade*.7);
+                if (i%3==0) ink.disk(px,py,1.6*fade*speed,WHITE,fade);
+            }
+        }
         public function draw(m:Match,h:Hands):void {
             var lens:Lens=m.cam.world,a:Arsenal=m.arms,p:Motor=m.watched.body;
             var px:Number,py:Number,age:Number,fade:Number,k:Number,how:Number;
@@ -183,18 +318,17 @@ package dust {
             }
             for each (var grenade:Object in a.projectiles) if (lens.screen(grenade.x,grenade.y,grenade.z)) {
                 if (grenade is Missile) {flight(m,lens,Missile(grenade));continue;}
-                k=Math.min(17,Math.max(3,53/lens.z));
-                ink.disk(lens.x,lens.y,k+1,GOLD);
-                ink.disk(lens.x,lens.y,k,0x222925);
-                ink.box(lens.x-k*.75,lens.y-k*.26,k*1.5,k*.31,GOLD);
+                payload(m,lens,Payload(grenade));
             }
             warning(m,lens);
             for each (var b:Object in m.bursts) {
                 age=m.clock-b.time;
+                if (b.type=="edge") {contactMark(m,lens,b,age);continue;}
                 if (b.type=="storm") {vortex(lens,b,age,m.cfg.effects);continue;}
                 if (b.type=="beam" && age<.16) beamTrace(m,lens,b,age);
                 if (!lens.screen(b.x,b.y,b.z)) continue;
                 px=lens.x;py=lens.y;
+                if (b.utility) {detonation(m,lens,b,age);continue;}
                 if (b.type=="glint") {
                     // Small, foot-level afterimage only. Keep the sight line open.
                     if (age>.62 || py<448 || lens.z>6 || m.watched!=m.me || m.me.infected || !a.gold) continue;
@@ -268,13 +402,7 @@ package dust {
                     }
                 }
             }
-            for each (var q:Object in m.popups) {
-                if (!lens.screen(q.x,q.y,q.z)) continue;
-                age=m.clock-q.time;fade=Math.min(1,(.87-age)*3);
-                how=1+.26*CameraRig.impulse(age,.19,.047);
-                ink.label(q.value,lens.x+q.side+24,lens.y-42*age-19,Math.round((q.head?25:19)*how),
-                    q.head?GOLD:q.kill?0xff9676:WHITE,"center",110,fade,true,0,true);
-            }
+            damageNotes(m,lens);
             if (m.hurt>0) {
                 fade=m.hurt/.42;
                 ink.shade(0,0,225,720,RED,RED,.32*fade,0);

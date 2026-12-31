@@ -67,6 +67,12 @@ package dust {
             if (r<=0 || alpha<=0) return;
             g.lineStyle();g.beginFill(col,alpha);g.drawCircle(x,y,r);g.endFill();
         }
+        public function halo(x:Number,y:Number,r:Number,core:uint,rim:uint,a:Number):void {
+            if (a<=0 || r<=0) return;
+            var m:Matrix=new Matrix();m.createGradientBox(2*r,2*r,0,x-r,y-r);
+            g.lineStyle();g.beginGradientFill(GradientType.RADIAL,[core,rim,rim],[a,a*.51,0],[0,113,255],m);
+            g.drawCircle(x,y,r);g.endFill();
+        }
         public function ring(x:Number,y:Number,r:Number,col:uint,weight:Number=1,alpha:Number=1):void {
             g.lineStyle(weight,col,alpha);g.drawCircle(x,y,r);g.lineStyle();
         }

@@ -2,6 +2,24 @@ package dust {
     /** Weapon energy is scoped to an item and a round. A second bullet, five
      * pellets or four victims of the same trigger cannot farm extra charges. */
     public final class WeaponSkills {
+        private static const FORMS:Object={C035:4,A117:10,A118:16,B036:19,A121:22,C038:25};
+        private var ranks:Object={};
+        public function rank(id:String):int {return int(ranks[id] || 0);}
+        private static function code(n:int):String {return "H"+(n<10?"00":"0")+n;}
+        public function appearance(w:Arsenal):String {
+            var id:String=w.code;
+            if (id=="A097" && awoken) return "H003";
+            if (!(id in FORMS)) return id;
+            var grade:int=rank(id);
+            var n:int=grade>0 ? int(FORMS[id])+grade-1 : 0;
+            if (id=="C035") {
+                var linked:Boolean=w.bladeDrive.joined;
+                if (w.action=="link" && (linked?w.u:1-w.u)<.46) linked=false;
+                else if (w.action=="link") linked=true;
+                if (linked) n=grade==0?1:n+3;
+            } else if (id=="A117" && w.focus>=1-.000001) n=grade==0?2:n+3;
+            return n ? code(n) : id;
+        }
         private static const CLOCK:Object={A097:20,A113:25,A118:10,A120:22};
         private static const HIT:Object={A097:.13,A113:.08,A120:.08,A121:.34};
         public static function moonItem(id:String):Boolean {
@@ -25,7 +43,7 @@ package dust {
         public var gesture:String="",time:Number=0,length:Number=0;
         public function WeaponSkills() {}
         public function reset(newRound:Boolean):void {
-            if (newRound) {energy={};contacts={};}
+            if (newRound) {energy={};contacts={};ranks={};}
             burns={};ashAt=-1;ash=dragon=fast=fx=0;awoken=rage=false;
             shot=flash="";lower();
         }
@@ -55,6 +73,8 @@ package dust {
                 if (id in HIT) gain(w,id,HIT[id]);
             }
             if (!dead) return;
+            if (id in FORMS && rank(id)<3) ranks[id]=rank(id)+1;
+            if (id=="C035") w.bladeDrive.gain(w,.36);
             if (moonItem(id) && w.moon>=3) {
                 if (ash<=0) ashAt=w.m.clock;
                 ash=4;

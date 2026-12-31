@@ -65,25 +65,30 @@ package dust {
                     lift:c.lift*effect,airborne:!u.body.grounded});
                 return;
             }
-            h.equip(a.code);
+            h.equip(a.powers.appearance(a));
             var r:Object=a.item,t:Array=r.t;
             var age:Number=a.poseAge,q:Number=a.u,aim:Number=a.zoom;
             var releaseMix:Number=0,releaseOrigin:Number=0;
             clip=a.action;progress=q;
             left=-1;
-            if (a.cutting) {
+            var bd:BladeDrive=a.bladeDrive;
+            if (bd.active) {
+                clip="slash";
+                var spin:Number=CameraRig.smooth(.02,.97,a.heat);
+                progress=spin*(Number(r.cut[0])+effect*(.005*Math.sin(87*bd.spin)+.009*Math.sin(50.2655*bd.spin)));
+            } else if (clip=="link") {
+                var phase:Number=bd.joined?q:1-q;
+                progress=SwingClock.linkPhase(phase);
+            } else if (a.cutting) {
                 var strike:Number=a.contact;
-                var peak:Number=clip=="alt" ? r.point : r.cut[(a.side<0?2:0)+(a.heavy?1:0)];
                 var pull:Number=Math.min(1,age/strike);
                 var follow:Number=Math.max(0,(age-strike)/(a.duration-strike));
-                var curvature:Number=clip=="alt" ? r.curve[0] : a.heavy?.52:.32;
-                if (age<=strike) progress=peak*pull*(1-curvature+curvature*pull*pull);
-                else {
-                    var recover:Number=clip=="alt"?r.curve[1]:.24;
-                    progress=peak+(1-peak)*(follow+recover*follow*(1-follow));
+                var both:Boolean=a.code=="C035" && bd.joined;
+                progress=SwingClock.fraction(r,clip,age,strike,a.duration,a.side<0,both);
+                if (SwingClock.paired(r,clip,both)) {
+                    releaseMix=SwingClock.guard(a.side<0,age,strike,a.duration);
+                    releaseOrigin=frameOf(r,"aim",.5);
                 }
-                if (a.side<0 && r.stats.style=="pair" && !a.heavy)
-                    progress=Math.min(1,Math.max(.46,progress));
                 if (!r.clips[clip]) {clip="aim";progress=.5;}
             } else if (clip=="draw") {
                 progress=q+.68*q*(1-q)*(.98-q);
@@ -149,6 +154,18 @@ package dust {
                 h.vertical-=moon?.11:.159;
                 h.rz-=moon?.172:.137;
             }
+            if (bd.active) {
+                h.x+=.003*effect*spin*Math.sin(bd.spin*72);
+                h.y+=.0016*effect*spin*Math.sin(bd.spin*95);
+                h.z-=.013*spin;h.ry+=.005*spin*effect*Math.sin(bd.spin*61);
+            }
+            if (clip=="throw") {
+                var outCast:Number=CameraRig.smooth(.402,.675,progress)*(1-CameraRig.smooth(.782,1,progress));
+                h.horizontal+=.267*outCast;
+                h.vertical-=.226*outCast;
+                h.scale=1-.112*outCast;
+            }
+            if (a.code=="C035" && bd.joined && a.cutting) h.z-=.019*Math.sin(Math.PI*q);
             if (clip=="skill") {
                 var sweep:Number=CameraRig.smooth(0,.23,progress)*(1-CameraRig.smooth(.69,1,progress));
                 var storm:Boolean=a.code=="A120";
@@ -214,7 +231,8 @@ package dust {
             var mix:Number=a.reloadBlend;
             var frozen:Number=mix>0 ? frameOf(r,r.clips.reload?"reload":"nock",reloadProgress(a,t,a.loadProgress)) : -1;
             if (releaseMix>0) {mix=releaseMix;frozen=releaseOrigin;}
-            h.draw(frame,left,frozen,mix,left>=0?kickLeft:0,left>=0?kickRight:0);
+            h.draw(frame,left,frozen,mix,left>=0?kickLeft:0,left>=0?kickRight:0,
+                   a.action=="throw" && a.confirmed);
         }
     }
 }

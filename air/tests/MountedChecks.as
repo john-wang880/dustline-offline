@@ -201,6 +201,18 @@ package {
             for each (var id:String in ["A120","B036"]) {
                 equip(id);press(2);step(230);
                 check(starts.length==1 && hits.length==1,"single-use alternate does not auto-repeat");
+                equip(id);w.mag[w.slot]-=3;
+                var magazine:int=w.mag[w.slot];
+                press(82);step();release(82);step(9);
+                var time:Number=w.loadProgress;
+                press(2);step();
+                check(w.action=="alt" && w.loadPaused && !w.repeatHeld,"attached blade interrupts on press");
+                step(ticks(w.item.mount[1]));
+                check(w.action=="reload" && !w.loadPaused && w.mag[w.slot]==magazine &&
+                    Math.abs(w.loadProgress-time)<.0001,"resumes on the same reload frame");
+                step(230);release(2);
+                check(starts.length==1 && hits.length==1 && w.mag[w.slot]==w.maxima[w.slot],
+                    "single blade still needs a second press");
             }
             equip("A117");press(2);step(150);release(2);step(5);
             check(w.aimed && !w.repeatHeld && starts.length==0,"scope still toggles");

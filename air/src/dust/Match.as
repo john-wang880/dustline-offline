@@ -27,7 +27,7 @@ package dust {
         private var nextDrop:Number=16,stepLength:Number=0,waiting:Boolean=false;
         private var seed:uint=0;
         private var tactics:Tactics;
-        public var defense:DefensePlan;
+        public var defense:DefensePlan,sparring:Sparring;
         public function Match(level:Levels,prefs:Settings,assets:Archive,sound:AudioBus,input:Controls,lock:uint=0,session:LocalConsole=null) {
             console=session || new LocalConsole();
             map=level;cfg=prefs;bank=assets;audio=sound;controls=input;seed=lock ? lock : (Math.random()*1000000+1);
@@ -38,6 +38,7 @@ package dust {
             var n:int=practice ? 2 : parkour ? 1 : cfg.count;
             for (var i:int=0;i<n;i++) units.push(new Fighter(i,world,nav));
             me=watched=units[0];cam=new CameraRig(this);arms=new Arsenal(this);
+            if (practice) sparring=new Sparring(this,tactics);
             start();
         }
         public function rand():Number {
@@ -147,7 +148,10 @@ package dust {
             }
             arms.reset(true);
             if (parkour) training(cfg.drill);
-            if (practice) {duel();arms.select(2,true);say("近战对练","右键重刀    ·    T 重置目标    ·    B 配装",2.8);}
+            if (practice) {
+                sparring.reset(true);arms.select(2,true);
+                say("近战对练","G 切换训练    ·    H 目标血量    ·    T 复位",2.3);
+            }
             tally();console.start(this);
         }
         public function training(index:int):void {
@@ -162,13 +166,7 @@ package dust {
             say(line.title,line.hint,2.2);
         }
         public function duel():void {
-            var a:Array=map.gallery.length ? map.gallery[0] : map.start[0];
-            var target:Fighter=units[1];
-            me.body.reset(a[0],a[1]+.018,a[2]+2.1);
-            cam.reset(0);cam.pitch=-.13;
-            target.form(true,false,false,360);target.protect=0;
-            target.body.reset(a[0],a[1]+.015,a[2]+.09);target.yaw=Math.PI;
-            target.rest=2;
+            if (sparring) sparring.reset();
         }
         private function infect(u:Fighter,leader:Boolean=false):void {
             var base:int=leader ? ultimate ? 11000 : 7000 : 3000+(u==me && cfg.enhance?1000:0);
@@ -239,7 +237,7 @@ package dust {
                 u.form(false);u.returns++;respawn(u);u.protect=u.vanish=2;
                 u.ammo=bank.items[u.botCode].stats.stock;
                 if (u==me) {
-                    arms.refill();say("解药生效","恢复人形    ·    2 秒保护");audio.play("reform",.8);
+                    arms.refill();say("解药生效","弹药补满    ·    2 秒保护");audio.play("reform",.8);
                 }
                 return;
             }
@@ -304,7 +302,7 @@ package dust {
                 if (!u.active && !u.out && u.injection<=0) {
                     u.respawn-=dt;
                     if (u.respawn<=0) {
-                        if (practice) duel();
+                        if (practice) sparring.spawn();
                         else {u.form(true,u.alpha,u.ascended,u.maxHP);respawn(u);}
                     }
                 }
@@ -325,7 +323,7 @@ package dust {
                 else {move(dt);cam.advance(dt);arms.step(dt);}
                 if (controls.taps[69]) perform();
             } else spectate();
-            if (!console.flying && practice && (controls.taps[84] || controls.taps[82] && !arms.isGun)) duel();
+            if (!console.flying && practice) sparring.step(dt);
             if (!autoTest) defense.step(dt);
             if (!parkour && !practice && !autoTest) for each (u in units)
                 if (u.active && u!=me) bot(u,dt);
@@ -409,6 +407,7 @@ package dust {
         }
         private function finish(human:Boolean):void {
             if (over>0) return;
+            arms.bladeDrive.brake(arms,false);
             over=5+(me.active ? Math.max(0,blade,combo) : 0);won=human;
             if (human) humanWins++;else mutantWins++;
             complete=roundNo>=cfg.rounds;
@@ -463,6 +462,8 @@ package dust {
             if (!a.active || !a.infected || a.injection>0 || b.infected || !b.active || b.protect>0) return false;
             if (b==me && console.god) return false;
             if (a==me && !ray) lastClaw=clock;
+            if (!ray && b==me && arms.bladeDrive.parry(arms,a)) return true;
+            if (practice && b==me) {sparring.received();hurtBy(a);return true;}
             if (!ray && b==me && serum>0 && !b.hero && !practice && !parkour) {
                 serum--;hint("血清已抵挡爪击    剩余 "+serum+" 次",1.45);
                 audio.play("shield",.86);bodyFlash=.22;return true;
@@ -510,11 +511,28 @@ package dust {
             a.damage+=amount;a.roundDamage+=amount;
             a.award(int(a.roundDamage/200)-previous);
         }
-        private function markHit(b:Fighter,amount:int,head:Boolean,kill:Boolean):void {
+        private function markHit(b:Fighter,amount:int,head:Boolean,kill:Boolean,kind:String="claw"):void {
             impact=.17;hitHead=head;hitKill=kill;lastHit=amount;hitTarget=b;
-            if (popups.length>=9) popups.shift();
-            popups.push({x:b.body.x,y:b.body.chestY+.60,z:b.body.z,value:amount,head:head,kill:kill,
-                         time:clock,side:((particleSeed++%5)-2)*13});
+            // Merge only rapid contacts from the same weapon and the same
+            // life. LastHit still reports the latest damage to gameplay.
+            var row:Object,old:Object;
+            for (var i:int=popups.length-1;i>=0;i--) {
+                old=popups[i];
+                if (clock-old.time>.235) break;
+                if (old.target==b.id && old.life==b.incarnation && old.kind==kind && !old.kill) {
+                    row=old;
+                    popups.splice(i,1);
+                    break;
+                }
+            }
+            if (!row) {
+                if (popups.length>=9) popups.shift();
+                row={value:0,count:0,kind:kind,life:b.incarnation,target:b.id,side:(particleSeed++ & 1)?1:-1};
+            }
+            row.x=b.body.x;row.y=b.body.chestY+.48;row.z=b.body.z;
+            row.head=head;row.kill=kill;row.time=clock;
+            row.value+=amount;row.count++;
+            popups.push(row);
             if (!kill) audio.play(head ? "critical" : "hit",head ? .72 : .44,0,.044);
         }
         public function damage(a:Fighter,b:Fighter,power:Number,cut:Boolean,head:Boolean,label:String,weapon:String="",direct:Boolean=true):Boolean {
@@ -537,7 +555,7 @@ package dust {
             account(a,amount);
             if (b==me) hurtBy(a);
             if (a==me) {
-                markHit(b,amount,head,b.hp<=0);
+                markHit(b,amount,head,b.hp<=0,(cut?"blade:":"shot:")+weapon);
                 arms.powers.landed(arms,weapon,head,b.hp<=0,direct);
                 if (me.hero && arms.slot==0) me.hp=Math.min(me.maxHP,me.hp+175);
             }

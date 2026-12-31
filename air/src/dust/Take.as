@@ -5,14 +5,14 @@ package dust {
      * are sampled. The left wrist of a paired weapon has its own playback clock. */
     public final class Take {
         public var record:Object,parts:Vector.<Piece>=new Vector.<Piece>(),arm:Piece;
-        public var v:Vector.<Number>;
+        public var v:Vector.<Number>,shell:Vector.<Number>;
         private var data:ByteArray, stride:int, last:Number=-1;
         private var a:Vector.<Number>,b:Vector.<Number>;
         private var mask:Vector.<int>=new Vector.<int>();
         private var first:int=-1,second:int=-1;
         private var anchor:Vector.<Number>,anchorAt:Number=-1;
         public function Take(ctx:Context3D,bank:Archive,key:String,skin:Piece) {
-            record=bank.items[key];
+            record=bank.visual(key);
             var count:int=record.sections.length;
             stride=8+(39+count)*12;
             v=new Vector.<Number>(stride,true);
@@ -29,6 +29,14 @@ package dust {
                 mask[i]=i<5 ? 0 : i<8 ? 1 : i<20 ? 0 : slot<38 ? int(slot>=19) :
                     int(record.sections[slot-38][1]==2);
             }
+        }
+        public function releasePose():Vector.<Number> {
+            if (shell) return shell;
+            var pose:Object=record.shell,pivot:Array=pose.pivot;
+            shell=new Vector.<Number>(stride,true);
+            read(pose.at,shell);
+            for (var i:int=476;i<stride;i+=4) shell[i+3]-=pivot[int((i-476)/4)%3];
+            return shell;
         }
         private function read(frame:int,dest:Vector.<Number>):void {
             data.position=frame*stride*4;

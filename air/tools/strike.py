@@ -46,14 +46,14 @@ def rise(a, b, t):
     return u*u*(3.-2.*u)
 
 
-def solve_arm(m, rest, tick, motion, lead):
+def solve_arm(m, rest, tick, motion, lead, side=1.):
     # Clavicle, humerus, ulna, wrist, then fingers in the arm palette.
     s = (m[2][tick] @ rest[1])[:3, 3]
     e = (m[3][tick] @ rest[2])[:3, 3]
     w = (m[3][tick] @ rest[3])[:3, 3]
     wrist = (motion @ m[4][tick] @ rest[3])[:3, 3]
     upper, lower = np.linalg.norm(e-s), np.linalg.norm(w-e)
-    shoulder = s + lead*(np.array([.304, -.226, .029])-s)
+    shoulder = s + lead*(np.array([.304*side, -.226, .029])-s)
     axis = unit(wrist-shoulder)
     reach = np.linalg.norm(wrist-shoulder)
     # A little flex even on a straight thrust avoids an elbow flip.
@@ -61,7 +61,7 @@ def solve_arm(m, rest, tick, motion, lead):
     shoulder = wrist - span*axis
     along = (span*span + upper*upper - lower*lower)/(2.*span)
     radius = np.sqrt(max(0., upper*upper-along*along))
-    pole = (1.-lead)*(e-s) + lead*np.array([.09, -.325, -.07])
+    pole = (1.-lead)*(e-s) + lead*np.array([.09*side, -.325, -.07])
     elbow = shoulder + axis*along + unit(pole-axis*(pole @ axis))*radius
     m[1][tick, :3, 3] += shoulder-s
     m[2][tick] = about(s, shoulder, turn(e-s, elbow-shoulder)) @ m[2][tick]

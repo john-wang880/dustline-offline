@@ -10,6 +10,7 @@ package dust {
         private var edit:Array,choose:String="",lineage:int=0;
         private var activeMap:int=0;
         private var beforeGold:Array=[];
+        private var lowFootball:Boolean;
         private static const GOLD_KITS:Array=[["A127","B006","C003","D009"],
             ["A030","B009","C011","D009"],["A031","B015","C009","D009"]];
         private static const SLOTS:Array=["主武器","副武器","近战","投掷"];
@@ -18,7 +19,7 @@ package dust {
             "守住据点，攻击力达到 250% 时可变身英雄",
             "练习起跳、空中收腿和连续登箱，自由切换路线",
             "手持近战武器、枪托或刺刀，反复测试出手节奏"];
-        public var selected:String="",inspectTime:Number=0,inspectClip:int=0,freeze:Boolean=false;
+        public var viewer:ArmoryView;
         public function Front(keys:Controls,prefs:Settings,data:Archive,sound:AudioBus,session:LocalConsole=null) {
             super(keys);cfg=prefs;bank=data;audio=sound;activeMap=cfg.map;local=session || new LocalConsole();
         }
@@ -26,12 +27,12 @@ package dust {
         public function open(p:String,session:Match,from:String=""):void {
             prev=from || page;page=p;game=session;changed=true;
             if (p=="bag" && prev!="inspect") {
-                origin=prev;pending=cfg.bag;edit=[];beforeGold=[];
+                origin=prev;pending=cfg.bag;edit=[];beforeGold=[];lowFootball=cfg.lowFootball;
                 for each (var kit:Array in cfg.bags) edit.push(kit.concat());
                 slot=game && game.arms.slot<4 ? game.arms.slot : 0;
                 pickSlot(slot);
             }
-            if (p=="inspect") {inspectClip=0;inspectTime=0;freeze=false;selected=edit[pending][slot];}
+            if (p=="inspect") viewer=new ArmoryView(bank,edit[pending][slot]);
             if (p=="maps") activeMap=cfg.map;
             if (p=="console") {local.open();drag=-1;}
             if (p=="options" && prev!="console") {origin=prev;activeMap=cfg.map;drag=-1;rulePage=false;}
@@ -102,7 +103,7 @@ package dust {
             line(461,0,399,720,0x7999aa,1,.25);
             poly([457,0,462,0,451,128,446,128],GOLD);
             logo(35,30,.66,GOLD);label("DUSTLINE",77,26,20,WHITE,"left",168,1,false,3,true);
-            label("0.9.3",219,30,14,GOLD,"left",56,1,false,1);
+            label(Settings.VERSION,219,30,14,GOLD,"left",56,1,false,1);
             label("赤砂防线",34,65,56,WHITE,"left",365,1,false,3,true);
             label("S U R V I V A L    /    变 异 战",40,140,13,GOLD);
             var mode:int=cfg.mode;
@@ -133,8 +134,8 @@ package dust {
                 var lines:Array=mode==2 ? [
                     ["WASD","移动，落地后松开可以急停"],["空格","起跳，长按可以连续起跳"],["Ctrl","空中收腿，也可再按空格"],
                     ["N","换路线"],["R","重回当前路线的起点"]] : [
-                    ["3","切换近战武器"],["右键","重刀，约 0.3 秒后命中"],["1 / 2","按住右键，逐次刺击或砸击"],
-                    ["B","更换装备"],["T","复位练习目标"]];
+                    ["G","固定靶、横移、爪击三种训练"],["H","切换 360 和 3000 血量"],["T","复位并补满弹药"],
+                    ["右键","重刀，或长按使用刺刀、枪托"],["B","选 C025 等武器练迎击"]];
                 for (i=0;i<lines.length;i++) {
                     keyCap(lines[i][0],37,412+i*44,65,GOLD);label(lines[i][1],118,412+i*44,16,FROST,"left",280);
                 }
@@ -466,10 +467,21 @@ package dust {
             var info:String=r.family+"    /    "+r.action;
             if (slot<2) info+="      伤害 "+Math.round(stats.damage*Math.max(1,int(stats.pellets)))+"    弹匣 "+stats.stock+"    换弹 "+Number(stats.reload).toFixed(2)+" s";
             if (slot==2) info+="      重击 "+stats.strong+"    距离 "+Number(stats.reach).toFixed(2)+" m    命中 "+Number(stats.wind).toFixed(2)+" s";
-            if (slot==3) info+="      伤害 "+stats.damage+"    半径 "+Number(stats.radius).toFixed(1)+" m";
+            if (slot==3) {
+                if (r.id=="D015" && (button(lowFootball?"K   低威力 342":"K   高威力 1300",1051,604,193,30,false,false,14)
+                    || !wasTyping && k[75])) {lowFootball=!lowFootball;tick();}
+                var damage:int=lowFootball && stats.alternate_damage ? stats.alternate_damage : stats.damage;
+                info=r.family+"    /    "+(damage?"伤害 "+damage:"正面致盲")+
+                    "    半径 "+Number(stats.radius).toFixed(1)+" m    "+(stats.from_release?"松开":"脱手")+"后 "+stats.fuse+" s";
+            }
             label(r.name,373,572,20,GOLD,"left",310);
             label(info,1243,577,14,FROST,"right",564);
-            label(r.desc,373,610,15,WHITE,"left",839);
+            var detail:String=r.desc;
+            if (r.id=="D015") detail="撞地高弹跳    /    所有背包的足球统一采用所选威力";
+            if (r.id=="D002") detail="直视最多眩晕 2.4 秒，转身或躲到掩体后可避开";
+            if (r.id=="D011") detail="首次爆炸后向侧面弹跳，0.42 秒后再次爆炸，威力为首次的 65%";
+            if (r.id=="D016") detail="冰霜减速 2.18 秒，无法穿过墙体";
+            label(detail,373,610,15,WHITE,"left",r.id=="D015"?652:839);
             if (button("动作预览    I",37,630,305,56,false,false,18) || !wasTyping && k[73]) return "inspect";
             if (button(beforeGold[pending]?"G   还原配装":"G   黄金套装",789,641,174,51,false,false,17) || !wasTyping && k[71]) {
                 if (beforeGold[pending]) {edit[pending]=beforeGold[pending];beforeGold[pending]=null;}
@@ -488,43 +500,60 @@ package dust {
                 label("暗月 "+moon+"/4    ·    "+feature,373,671,14,AQUA,"left",404);
             } else label("每件加一匣，取最高件数    /    同包两件开启幻影",373,671,14,MUTED,"left",404);
             if (button("确认装备    B",984,641,260,51,false,true,18) || !wasTyping && (k[66] || k[13])) {
-                cfg.bags=edit;cfg.bag=pending;cfg.save();
+                cfg.bags=edit;cfg.bag=pending;cfg.lowFootball=lowFootball;cfg.save();
                 if (game) game.arms.bagChange();
                 return game?origin=="pause"?"pause":"play":"lobby";
             }
             return "";
         }
-        public function get inspection():Array {
-            var out:Array=[];
-            var names:Array=["aim","draw","shoot","alt","reload","power","slash","throw","nock","pull","spin","skill","zoom","link"];
-            for each (var k:String in names) if (bank.items[selected].clips[k]) out.push(k);
-            return out;
-        }
-        public function inspectedFrame():Number {
-            var key:String=inspection[inspectClip];
-            var bounds:Array=bank.items[selected].clips[key];
-            var n:int=bounds[1]-bounds[0]+1;
-            return bounds[0]+Math.min(n-1,(inspectTime*24+n*100)%n);
-        }
+        private static const PREVIEW_LABELS:Object={aim:"持握",draw:"切出",shoot:"射击",alt:"副动作",
+            reload:"装填",power:"重刀",slash:"轻刀","throw":"投掷",nock:"上弦",pull:"蓄力",
+            spin:"预热",skill:"技能",zoom:"瞄准",link:"连接",rest:"待机",tip:"箭头",recover:"收势"};
         private function inspector(dt:Number):String {
-            shade(0,0,1280,160,BLACK,BLACK,.96,0,Math.PI*.5);
-            shade(0,570,1280,150,BLACK,BLACK,0,.97,Math.PI*.5);
-            var r:Object=bank.items[selected];
-            var list:Array=inspection;
-            var labels:Object={aim:"持握",draw:"切出",shoot:"射击",alt:"副动作",reload:"装填",power:"重刀",slash:"轻刀","throw":"投掷",
-                nock:"上弦",pull:"蓄力",spin:"预热",skill:"技能",zoom:"瞄准",link:"连接"};
-            label(selected,37,34,18,GOLD);label(r.name,126,23,31,WHITE);
+            var v:ArmoryView=viewer;
+            shade(0,0,1280,183,BLACK,BLACK,.97,0,Math.PI*.5);
+            shade(0,503,1280,217,BLACK,BLACK,0,.98,Math.PI*.5);
+            label(v.item.id,37,34,18,GOLD);
+            label(v.item.name,126,23,31,WHITE,"left",522);
             if (button("返回背包    ESC",1043,23,197,44)||mouse.taps[27]||mouse.taps[73]) return "bag";
-            if (mouse.taps[32]) freeze=!freeze;
-            if (mouse.taps[37] || mouse.taps[39]) {freeze=true;inspectTime+=(mouse.taps[39]?1:-1)/24;}
-            if (!freeze) inspectTime+=dt;
-            for (var i:int=0;i<list.length;i++)
-                if (button(labels[list[i]],37+113*i,612,105,39,i==inspectClip,false,16) || mouse.taps[49+i]) {
-                    inspectClip=i;inspectTime=0;freeze=false;tick();
+            if (v.looks.length>1) {
+                if (button(v.lookName+"     "+(v.model+1)+" / "+v.looks.length+"     R",706,23,306,44,false,false,16)
+                    || mouse.taps[82]) {v.change();tick();}
+            }
+            if (mouse.taps[32]) v.paused=!v.paused;
+            if (mouse.taps[37] || mouse.taps[39]) {
+                v.paused=true;
+                v.tick((mouse.taps[39]?1:-1)/(v.attack?60:24));
+            }
+            if (mouse.wheel) v.select(v.index+mouse.wheel);
+            if (button(v.speed.toFixed(v.speed==.25?2:1)+" ×    S",1107,612,134,39,false,false,16) || mouse.taps[83]) {
+                v.rate=(v.rate+1)%3;tick();
+            }
+            for (var i:int=0;i<v.clips.length;i++) {
+                var caption:String=PREVIEW_LABELS[v.clips[i]];
+                if (v.item.id=="C032" && v.clips[i]=="slash") caption="锯击";
+                if (button(caption,37+113*i,612,105,39,i==v.index,false,16) || mouse.taps[49+i]) {
+                    v.select(i);tick();
                 }
-            if (mouse.wheel) {inspectClip=(inspectClip+list.length+mouse.wheel)%list.length;inspectTime=0;}
-            label("空格 "+(freeze?"继续":"暂停")+"      左右键 逐帧      滚轮 切换动作",37,675,15,FROST);
-            label("FRAME    "+(1+int(inspectedFrame()))+"    /    "+r.frames,1243,675,15,GOLD,"right",361);
+            }
+            if (!v.paused) v.tick(dt*v.speed);
+            if (v.attack) {
+                if (button("命中帧    H",939,612,149,39,false,false,16) || mouse.taps[72]) v.stopAtHit();
+                var text:String=v.motor?"预热 0.60 秒    /    每秒 8 次":"命中  "+v.contact.toFixed(3)+" s    /    周期  "+v.period.toFixed(3)+" s";
+                label(text+"    /    距离  "+v.reach.toFixed(2)+" m",38,75,16,FROST,"left",640,.95,true);
+                var x:Number=39,y:Number=588,width:Number=1199;
+                var at:Number=v.age/v.period,mark:Number=v.contact/v.period;
+                box(x,y,width,3,EDGE,.92);
+                box(x,y,width*at,3,at>=mark?AQUA:GOLD);
+                for (i=0;i<(v.motor?8:1);i++) {
+                    var point:Number=x+width*(mark+(v.motor?i*v.item.stats.period/v.period:0));
+                    line(point,y-7,point,y+6,GOLD,2);
+                }
+                disk(x+width*at,y+1,5,WHITE);
+                if (v.pair) label(v.second?"左手":"右手",37,551,15,GOLD,"left",90,1,true);
+            }
+            label("空格 "+(v.paused?"继续":"暂停")+"      方向键 逐帧      滚轮 切换动作      S 播放速度",37,675,15,FROST);
+            label("FRAME    "+(1+int(v.frame))+"    /    "+v.item.frames,1243,675,15,GOLD,"right",361);
             return "";
         }
         private function strains():String {

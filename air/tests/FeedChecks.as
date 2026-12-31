@@ -168,7 +168,7 @@ package {
             }
             me.form(true);w.reset(false);me.form(false);w.reset(false);
             check(w.reserve[0]==cap-86 && w.reserve[1]==other-7 && w.mag[0]==clip-5,
-                "preserve both magazines through cure");
+                "preserve both magazines through raw state reset");
             w.refill();check(w.reserve[1]==other && w.mag[0]==clip && w.reserve[0]==cap,"supply fills all stores");
             cfg.kit[1]="B001";w.bagChange();cfg.kit[1]="B037";w.bagChange();
             check(w.reserve[0]==cap && w.reserve[1]==other,"supply restores detached segment");
@@ -199,12 +199,32 @@ package {
             check(w.reserve[0]==cap+clip-58,"gold rounds remain spent");
             cfg.bags=old;
         }
+        private function fullCure():void {
+            preset("A051");
+            var attacker:Fighter=park(1,1),target:Fighter=park(2,2);
+            var backup:Fighter=park(3,12);
+            target.form(false);backup.form(false);
+            target.protect=backup.protect=me.protect=0;game.serum=0;
+            w.mag[0]-=7;w.mag[1]-=3;w.reserve[0]-=22;w.reserve[1]-=9;w.aux=0;
+            var prior:int=w.mag[0];
+            check(game.scratch(attacker,me,true) && me.infected,"real infection");
+            check(w.saved.A051.clip==prior,"spending saved on form change");
+            check(game.scratch(me,target,true) && me.dose>0,"earned cure on own contact");
+            down(69);step();up(69);check(game.injection==2 && me.infected,"start injection");
+            check(game.damage(backup,me,20000,true,true,"test","C002") && !me.active && !me.out,
+                "committed injection survives a blade");
+            step(2*hz-1);check(!me.active && me.infected && game.injection>0,"no refill before final tick");
+            step();check(me.active && !me.infected && me.returns==1,"redeployment finishes");
+            check(w.mag[0]==w.maxima[0] && w.mag[1]==w.maxima[1] && w.reserve[0]==w.full[0] &&
+                w.reserve[1]==w.full[1] && w.aux==w.auxMax && !w.needAmmo(),"redeployment refills both weapons");
+            check(game.strength==150 && me.chain==1 && me.clawed==1,"only two infections count and streak stays");
+        }
         private function run(e:Event):void {
             removeEventListener(Event.ENTER_FRAME,run);
             loadLevel(maps[0]);
             for each (var rate:int in [30,60,120]) {
                 hz=rate;
-                reloadCycles();optics();revolver();lunar();
+                reloadCycles();optics();revolver();lunar();fullCure();
             }
             trace("FEED",count,"checks",errors,"errors");
             fscommand("quit");

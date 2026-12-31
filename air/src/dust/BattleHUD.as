@@ -354,17 +354,55 @@ package dust {
                 else if (a.jam>0) label("卡壳   "+a.jam.toFixed(1)+"s",1086,623,12,RED,"right",96);
                 else if (a.cycleLeft>.000001) label("复位   "+a.cycleLeft.toFixed(1)+"s",1086,623,12,GOLD,"right",96);
                 else if (a.bonusRound) label(a.code=="A097"?"觉醒  ×1":"暴怒弹  ×"+int(a.charge),1086,623,12,GOLD,"right",96);
-                else if (a.mounted) label(a.repeatHeld?"连续"+a.item.action:"长按右键 · "+a.item.action,1086,623,12,a.repeatHeld?GOLD:FROST,"right",100);
+                else if (a.mounted && !a.repeatableMount) label("右键 · "+a.item.action,1086,623,12,FROST,"right",102);
+                else if (a.repeatableMount) label(a.repeatHeld?"连续"+a.item.action:"长按右键 · "+a.item.action,1086,623,12,a.repeatHeld?GOLD:FROST,"right",100);
                 else if (a.tensing) label(a.heat>=.9999?"满蓄力":("蓄力  "+Math.round(a.heat*100)+"%"),1086,623,12,a.selector?AQUA:GOLD,"right",96);
                 else if (!a.beam && a.item.alt) label(a.secondaryState,1086,623,12,a.cocked||a.braced||a.selector||a.heat>=.99?GOLD:FROST,"right",96);
                 if (low && !load && a.reserve[a.slot]>0 && !m.parkour) label("R   换弹",640,424,16,RED,"center",154,1,true);
+            } else if (a.knife && (a.code=="C032" || a.code=="C035" || BladeDrive.canDeflect(a.code))) {
+                bladeMeter();
             } else {
                 var action:String=a.cutting ? a.heavy?"重击":"轻击" :
-                    me.infected||a.knife ? "左键轻击     右键重击" : "松开投掷";
+                    me.infected||a.knife ? "左键轻击     右键重击" :
+                    a.action=="pull" ? a.grenadeMode==2?"近抛    松开投掷":"远投    松开投掷" :
+                    a.action=="throw"?"投掷中":"左键远投    右键近抛";
                 label(action,1238,653,15,WHITE,"right",159);
                 box(1091,682,146,4,EDGE);
                 box(1091,682,146*(a.action?a.u:1),4,col);
             }
+        }
+        private function bladeMeter():void {
+            var drive:BladeDrive=a.bladeDrive;
+            var title:String,value:String,gauge:Number,accent:uint;
+            if (a.code=="C032") {
+                var spec:Object=a.s.saw;
+                gauge=a.battery/spec.duration;
+                var low:Boolean=gauge+.000001<spec.restart;
+                title=drive.active ? a.heat<.9999 ? "锯齿预热" : "持续锯击" :
+                    low ? "充电中" : drive.blocked?"松开左键":"按住左键";
+                value=drive.active && a.heat<.9999 ? (spec.warm-drive.spin).toFixed(1)+"s" :
+                    low ? ((spec.restart-gauge)*spec.recovery).toFixed(1)+"s" :
+                    (m.console.ammo?"∞":a.battery.toFixed(1)+"s");
+                accent=low?RED:drive.active?GOLD:AQUA;
+                if (drive.active && a.heat<.9999) gauge=a.heat;
+                label("右键重击",1077,623,12,FROST,"right",90);
+            } else if (a.code=="C035") {
+                title=drive.whirl>=1?"右键烈风":"烈风";
+                gauge=drive.whirl;value=gauge>=1?"就绪":int(gauge*100)+"%";
+                accent=gauge>=1?GOLD:0xff7991;
+                label(drive.joined?"R   拆分双镰":"R   组合长镰",1078,623,12,GOLD,"right",93);
+            } else {
+                var delay:Number=drive.parryUntil-m.clock;
+                var ready:Boolean=!a.action && !(a.locks[a.code]>m.clock+.000001);
+                title=drive.counter?"反击强化":delay>0?"迎击中":ready?"右键迎击":"收招";
+                value=drive.counter?"×2.5":delay>0?delay.toFixed(2)+"s":ready?"一闪":Math.max(0,a.duration-a.age).toFixed(1)+"s";
+                gauge=drive.counter||ready?1:delay>0?delay/BladeDrive.WARD:a.u;
+                accent=drive.counter?GOLD:delay>0||ready?AQUA:MUTED;
+            }
+            label(title,1098,652,15,WHITE,"left",80);
+            label(value,1238,650,17,accent,"right",57);
+            box(1098,681,140,4,EDGE);
+            box(1098,681,140*Math.max(0,Math.min(1,gauge)),4,accent);
         }
         private function attack():void {
             if (!me.active) return;
@@ -500,7 +538,11 @@ package dust {
                 box(679,535,64,24,BLACK,.76);
                 label(a.scopeLevel==2?"8×":"4×",711,537,16,GOLD,"center",58,1,true);
                 if (a.code=="A117") {
-                    box(679,561,64,3,BLACK,.75);box(679,561,64*a.focus,3,GOLD);
+                    var complete:Boolean=a.focus>=1-.000001;
+                    var hue:uint=complete?AQUA:GOLD;
+                    plate(679,560,97,26,BLACK,.76,4);
+                    label(complete?"满蓄    6 穿":"蓄力    "+int(a.focus*100)+"%",726,563,14,hue,"center",88);
+                    box(679,585,97,3,BLACK,.75);box(679,585,97*a.focus,3,hue);
                 }
             }
         }
@@ -571,13 +613,41 @@ package dust {
             }
         }
         private function duel():void {
-            var b:Fighter=m.units[1];
-            if (b.active && l.screen(b.body.x,b.body.y+2.04,b.body.z)) {
-                var x:Number=l.x,y:Number=l.y;
+            var b:Fighter=m.units[1],s:Sparring=m.sparring;
+            if (b.active && l.screen(b.body.x,b.body.y+2.04,b.body.z) &&
+                m.canSee(me.body,b.body)) {
+                var x:Number=l.x,y:Number=Math.max(91,l.y);
                 box(x-66,y,132,5,BLACK,.84);box(x-66,y,132*b.hp/b.maxHP,5,RED);
-                label("练习目标   "+Math.ceil(b.hp),x,y-24,14,WHITE,"center",199,1,true);
+                label(Math.ceil(b.hp)+" HP    ·    "+s.reach.toFixed(2)+" m",x,y-24,14,WHITE,"center",199,1,true);
             }
-            label("T    复位目标",38,218,14,FROST,"left",160,1,true);
+            var at:Number=m.console.enabled?244:217;
+            shade(26,at,264,130,BLACK,BLACK,.86,.23);
+            box(26,at,3,28,GOLD);
+            label("G    "+Sparring.TITLES[s.mode],40,at+5,16,GOLD);
+            label("H    "+int(b.maxHP)+" HP",259,at+7,13,FROST,"right");
+            label("近战命中   "+s.hits+" / "+s.cuts,40,at+37,14,WHITE);
+            label("T    复位",259,at+37,14,FROST,"right");
+            var latest:String=s.cuts?s.lastReach.toFixed(2)+" m    /    "+Math.round(s.lastAt*1000)+
+                " ms    /    "+(s.lastDamage?"伤害 "+s.lastDamage:"挥空"):"出手后显示距离、前摇和伤害";
+            label(latest,40,at+64,14,FROST,"left",235);
+            var guard:Boolean=BladeDrive.canDeflect(a.code);
+            if (s.mode==2) {
+                label("迎击 "+s.blocks+"    躲开 "+s.dodged+"    被抓 "+s.missed,40,at+94,14,AQUA,"left",238);
+                if (s.primed || s.closing) {
+                    var now:Boolean=s.primed && b.delayed<=BladeDrive.WARD;
+                    var color:uint=guard && now ? AQUA : ORANGE;
+                    plate(552,421,176,34,BLACK,.83);
+                    label(!guard?"躲开爪击":now?"右键迎击":"准备迎击",640,425,15,color,"center",146,1,true);
+                    box(562,449,156,3,EDGE);
+                    var fill:Number=s.primed?b.delayed/b.wind:1;
+                    box(562,449,156*fill,3,color);
+                }
+            } else label(s.mode?"跟住目标，预判横移":"按 G 切换横移、爪击训练",40,at+94,14,AQUA);
+            if (s.until>m.clock) {
+                var fade:Number=Math.min(1,(s.until-m.clock)*5);
+                plate(26,at+132,247,30,BLACK,.75*fade,5);
+                label(s.result,40,at+137,14,GOLD,"left",221,fade,true);
+            }
         }
         private function watch():void {
             shade(405,431,235,74,BLACK,BLACK,0,.81);

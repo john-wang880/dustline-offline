@@ -170,7 +170,7 @@ package dust {
             var d:Number=Match.distance(b,e);
             var shield:Boolean=target.alpha && target.skill>0;
             var closing:Number=((b.x-e.x)*e.vx+(b.z-e.z)*e.vz)/Math.max(d,.1);
-            var canMount:Boolean=able && !u.melee && !shield && (gun.alt=="butt" || gun.alt=="bayonet") &&
+            var canMount:Boolean=able && !u.melee && !shield && Arsenal.hasBladeOrStock(gun.alt) &&
                 gun.impact && gun.impact.heavy && target.hp<=gun.impact.heavy[0]*m.strength*.01;
             var finish:Boolean=able && !shield && target.hp<=920*m.strength*.01 &&
                 !canMount && d<(u.reload>0 ? 5.36 : 4.6) && target.protect<=.18;
@@ -186,7 +186,7 @@ package dust {
             // or bayonet is committed the retreat must not make his own
             // stationary target leave the contact volume before impact.
             var bracing:Boolean=able && !cutting && (canMount ||
-                u.attack>0 && (u.method=="butt" || u.method=="bayonet"));
+                u.attack>0 && Arsenal.hasBladeOrStock(u.method));
             u.pilot.finisher=bracing ? gun.reach-.34 : cutting ? 2.51 : 0;
             u.pilot.backpedal=!bracing && (cutting || u.reload>0 || d<7 && (shield || target.skill>0));
             if (u.locked && u.infected) speed*=.83;

@@ -64,14 +64,17 @@ package dust {
             }
             return sound;
         }
-        public function play(key:String,gain:Number=1,pan:Number=0,interval:Number=0):SoundChannel {
+        public function play(key:String,gain:Number=1,pan:Number=0,interval:Number=0,offset:Number=0):SoundChannel {
             if (!key || gain<=.005 || quiet || cfg.vol==0) return null;
             if (interval>0 && last[key]!=null && timer-last[key]<interval) return null;
             last[key]=timer;
             var sound:Sound=sample(key);
             if (!sound) return null;
-            if (record) trace("CUE",frame,key,gain*cfg.vol,pan);
-            return sound.play(0,0,new SoundTransform(gain*cfg.vol,pan));
+            if (record) {
+                if (offset>0) trace("CUE",frame,key,gain*cfg.vol,pan,offset);
+                else trace("CUE",frame,key,gain*cfg.vol,pan);
+            }
+            return sound.play(offset*1000,0,new SoundTransform(gain*cfg.vol,pan));
         }
     }
 }
