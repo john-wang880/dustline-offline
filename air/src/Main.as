@@ -11,6 +11,7 @@ package {
     [SWF(width="1280",height="720",frameRate="60",backgroundColor="#071421")]
     public final class Main extends Sprite {
         private var context:Context3D,bank:Archive=new Archive();
+        private var local:LocalConsole=new LocalConsole();
         private var cfg:Settings,ctl:Controls,bus:AudioBus,background:Ink,menu:Front;
         private var hud:BattleHUD,level:Levels,actors:Actors,hands:Hands,rig:FirstPerson;
         private var game:Match,common:ByteArray;
@@ -71,7 +72,7 @@ package {
         private function ready():void {
             cfg.validate(bank);
             if (!initialized) {
-                menu=new Front(ctl,cfg,bank,bus);
+                menu=new Front(ctl,cfg,bank,bus,local);
                 hud=new BattleHUD(ctl);
                 addChild(hud);addChild(menu);
             }
@@ -87,7 +88,7 @@ package {
             } else switchTo("lobby");
             startAt=last=getTimer();
             addEventListener(Event.ENTER_FRAME,update);
-            trace("READY","Dustline 0.9.1",bank.ids[0].length,bank.ids[1].length,bank.ids[2].length,bank.ids[3].length);
+            trace("READY","Dustline 0.9.2",bank.ids[0].length,bank.ids[1].length,bank.ids[2].length,bank.ids[3].length);
         }
         private function switchTo(page:String):void {
             if (page=="start") {cfg.save();startGame();return;}
@@ -117,7 +118,7 @@ package {
         }
         private function enter():void {
             if (!level) {level=new Levels(context,bank.unpack(loading),common);index=cfg.map;}
-            game=new Match(level,cfg,bank,bus,ctl,uint(flags.seed));
+            game=new Match(level,cfg,bank,bus,ctl,uint(flags.seed),local);
             for each (var id:String in cfg.kit) hands.warm(id);
             switchTo("play");
             trace("MATCH",level.id,cfg.mode,cfg.count);
@@ -142,6 +143,7 @@ package {
                 return;
             }
             if (ctl.taps[27] || ctl.focusLost) {switchTo(game.complete?"lobby":"pause");return;}
+            if (ctl.taps[114] && !game.complete && game.over<=0) {switchTo("console");return;}
             if (ctl.taps[113] && !game.complete && game.over<=0) {switchTo("options");return;}
             var adjust:int=(ctl.taps[187] || ctl.taps[107] ? 1 : 0)-(ctl.taps[189] || ctl.taps[109] ? 1 : 0);
             if (adjust && !game.complete) {
@@ -151,7 +153,7 @@ package {
                 game.hint((sight ? "开镜倍率    " : "鼠标灵敏度    ")+(sight?cfg.scope:cfg.sensitivity).toFixed(2)+"×");
                 cfg.save();
             }
-            if (ctl.taps[66] && game.me.active && !game.me.hero && !game.me.infected && game.over<=0) {
+            if (!local.flying && ctl.taps[66] && game.me.active && !game.me.hero && !game.me.infected && game.over<=0) {
                 switchTo("bag");return;
             }
             if (game.complete && ctl.taps[13]) {switchTo("lobby");return;}
@@ -170,7 +172,7 @@ package {
             context.clear(.38,.49,.56);
             level.draw(l.vp,l.eye,game.clock,cfg.highDetail);
             actors.draw(l.vp,game.clock,game.drawItems(),cfg.highDetail,cfg.effects);
-            rig.draw(game);
+            if (!local.flying) rig.draw(game);
             context.present();
         }
     }

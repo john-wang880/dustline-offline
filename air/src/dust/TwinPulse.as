@@ -13,6 +13,7 @@ package dust {
         public function reset():void {
             cells=CAPACITY;cool=refill=0;cancel();
         }
+        public function refillAll():void {cells=CAPACITY;refill=0;}
         public function cancel():void {charge=cycle=0;}
         public function get progress():Number {return cycle>0 ? 1-charge/cycle : 0;}
         public function tick(dt:Number):void {
@@ -68,7 +69,8 @@ package dust {
         }
         private function fire(m:Match,u:Fighter,dx:Number,dy:Number,dz:Number):void {
             if (cells<=0) return;
-            cells--;refill=0;
+            if (u!=m.me || !m.console.ammo) cells--;
+            refill=0;
             var left:Fighter=traceArm(m,u,dx,dy,dz,-1);
             var right:Fighter=traceArm(m,u,dx,dy,dz,1);
             if (left) m.pulseHit(u,left);

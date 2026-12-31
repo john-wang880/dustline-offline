@@ -1,10 +1,10 @@
 # 赤砂防线 · ActionScript 3 / Stage3D
 
-[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.1)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
+[Windows x64 完整包](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-stage3d-v0.9.2)　·　[操作说明](PLAY.txt)　·　[Godot 试玩 8.4.6（Windows）](https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-v3.0.10)
 
 本地单人第一人称游戏。ActionScript 3 负责战斗、移动、碰撞和界面。桌面版 Ruffle 在本机运行 SWF 和 Stage3D，运行时从同级 data 目录读取装备与关卡。六张原创地图可切换，提供终极变异、经典变异、跳箱训练和近战对练。
 
-## 0.9.1 规则
+## 0.9.2 规则
 
 - 准备结束与被感染时原地变身。保留当前视角、蹲姿、速度和本次收腿轨迹。枪杀复活和解药恢复人形仍会换位置。
 - 人类全队从 100% 攻击力开始。每完成一次感染默认增加 25 个百分点，最高 250%。开局选人、任何击杀、助攻和补给均不增加攻击力。F2 的变异规则页可调增幅。
@@ -18,6 +18,20 @@
 - 终极母体进化后按 2 切换双束射线，按 3 切回爪击。射程 36 米，两束分别判定墙体和最近目标，命中同一人只计算一次伤害。20 格能量，停止发射后每秒恢复 1 格。
 - 玩家按住左键可反复蓄力。人机出手前亮起 0.72 秒的蓄力光，瞄准点固定，可横移或找掩体。每次对同一英雄最多造成 500 伤害。防抓血清不抵挡射线。
 - 标准与困难难度下，变异体会判断守卫是否在换弹、附近有几支枪在掩护，尝试从侧面截住跑动的目标。爪击在生效帧检查距离、视野和角度。人机切短刀要先拔刀，使用刺刀或枪托时只会暂停换弹。
+
+### 本地控制台
+
+F3 进入本地控制台。1 上帝模式，2 无限弹药，3 自由飞行，4 全开，0 全关。
+
+也能输入 god on、ammo off、fly、all on 或 reset，按回车执行。
+
+飞行中角色留在原地。单独开启飞行仍可能被攻击、感染或击杀。
+
+WASD 移动镜头，空格上升，Ctrl 下降，滚轮调速，R 回身后，V 俯瞰。
+
+开关只对你生效，退出程序后全部关闭。
+
+上帝模式只保护玩家，照常进行开局预选。无限弹药不改射击间隔和伤害。控制台只接受固定名称的游戏开关和 help，不执行系统命令。
 
 ## 开局设置
 
@@ -59,11 +73,11 @@ tools/strike.py 在构建时调整 16 件上举挥砍类武器的手腕和手肘
 测试使用随游戏生成的碰撞和装备数据。保留 trace 输出，检查最后一行的 errors 字段。测试程序会在结束时请求退出。
 
 ```sh
-for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks MatchChecks
+for test in TransitionChecks RuleChecks InputChecks MovementChecks MountedChecks DefenseChecks PulseChecks HuntChecks ConsoleChecks MatchChecks
 do
   mxmlc -target-player=11.9 -swf-version=22 -compiler.external-library-path="$PLAYERGLOBAL" -source-path+=src -source-path+=build/sim -default-frame-rate=60 -use-network=false -static-link-runtime-shared-libraries -compiler.omit-trace-statements=false -output "build/$test.swf" "tests/$test.as"
   RUST_LOG=error,avm_trace=info ruffle --no-gui -v 0 "build/$test.swf"
 done
 ```
 
-PulseChecks 检查双束命中、遮挡、侧移和画面边缘裁剪。HuntChecks 检查起手与命中分离、换弹近战与武器切换。RuleChecks 包含人数边界、护盾、解药、开局阵营和近身撤退。MountedChecks 包含蓄力、镜倍率、黄金备弹、换弹中近战和攻击时序。MatchChecks 默认每张地图跑两回合，使用脚本操作和正常的伤害判定。也可以用 tools/bench.py 汇总多次模拟。TransitionChecks 逐地图比较站立、蹲伏、跳跃、手动收腿和二次空格收腿时的变身轨迹，同时检查倒地、复活与最后一击。StageReplay 是独立的画面回归程序。用与 Main 相同的参数编译并放在 data 旁，传入 -Pclip=outbreak、-Pclip=knife 或 -Pclip=mount。按 F7 逐帧前进，或传入 -Pauto=1 自动播放。前者使用真实人机对局，两个武器用例固定靶位并停用人机移动，沿用原伤害、血量和出刀时序。
+ConsoleChecks 检查本机保护、弹药消耗、指令和自由镜头。PulseChecks 检查双束命中、遮挡、侧移和画面边缘裁剪。HuntChecks 检查起手与命中分离、换弹近战与武器切换。RuleChecks 包含人数边界、护盾、解药、开局阵营和近身撤退。MountedChecks 包含蓄力、镜倍率、黄金备弹、换弹中近战和攻击时序。MatchChecks 默认每张地图跑两回合，使用脚本操作和正常的伤害判定。也可以用 tools/bench.py 汇总多次模拟。TransitionChecks 逐地图比较站立、蹲伏、跳跃、手动收腿和二次空格收腿时的变身轨迹，同时检查倒地、复活与最后一击。StageReplay 是独立的画面回归程序。用与 Main 相同的参数编译并放在 data 旁，传入 -Pclip=outbreak、-Pclip=knife 或 -Pclip=mount。按 F7 逐帧前进，或传入 -Pauto=1 自动播放。前者使用真实人机对局，两个武器用例固定靶位并停用人机移动，沿用原伤害、血量和出刀时序。

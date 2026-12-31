@@ -39,7 +39,7 @@ package dust {
         public function get scoped():Boolean {return isGun && s.sight=="scope";}
         public function get u():Number {return Math.min(1,age/Math.max(.001,duration));}
         public function get cutting():Boolean {return action=="power" || action=="slash" || action=="alt" || action=="claw";}
-        public function get infinite():Boolean {return isGun && freeAmmo>0;}
+        public function get infinite():Boolean {return isGun && (freeAmmo>0 || m.console.ammo);}
         public function get mounted():Boolean {
             return isGun && (item.alt=="bayonet" || item.alt=="butt");
         }
@@ -190,7 +190,7 @@ package dust {
             if (stun>0) stun-=dt;
             attackWait=Math.max(-.022,attackWait-dt);
             attackBuffer-=dt;
-            if (m.injection>0) return;
+            if (m.injection>0 || m.console.flying) return;
             if (!ctl.held[2] || ctl.taps[2]) suppressRight=false;
             switchKeys();
             if (ctl.taps[70]) skill();
@@ -262,7 +262,8 @@ package dust {
                     heat=Math.min(1,heat+dt/.6);
                     if (heat>=1 && battery>.1) {
                         if (m.clock-spin>.21) {audio.play("saw_drive",.36,0,.7);spin=m.clock;}
-                        battery-=.125;attackWait=.125;heavy=false;contact=.04;
+                        if (!m.console.ammo) battery-=.125;
+                        attackWait=.125;heavy=false;contact=.04;
                         hitMelee();shotAge=0;
                     }
                 } else {
@@ -276,7 +277,7 @@ package dust {
                 if (pressed==2 || wantsMount()) secondary();
                 else if (pressed==1 || burst>0 || left && (!s.single || item.alt=="warm")) {
                     if (item.alt=="warm" && heat<.99) return;
-                    if (mag[slot]>0 || freeAmmo>0) shoot(false);
+                    if (mag[slot]>0 || infinite) shoot(false);
                     else reload();
                 }
             }
@@ -321,7 +322,7 @@ package dust {
                 }
                 if (!swish && age>=rackAt) {swish=true;audio.play(s.shell?"pump":"bolt_close",.51);}
             } else if (action=="throw" && !confirmed && age>=contact) {
-                confirmed=true;thrown=true;launch(false);
+                confirmed=true;thrown=!m.console.ammo;launch(false);
             }
             if (age+.000001<duration || action=="pull") return;
             var last:String=action;
@@ -373,7 +374,7 @@ package dust {
                 case "butt":case "bayonet":case "fang":case "saber":swing(true);return;
                 case "launcher":case "scatter":
                     if (aux>0) {
-                        aux--;
+                        if (!m.console.ammo) aux--;
                         if (item.alt=="launcher") {launch(true);attackWait=.76;audio.play("cannon",.8);}
                         else shoot(true);
                     } else m.hint("下挂弹药已耗尽");
@@ -430,7 +431,7 @@ package dust {
             if (selector && item.alt=="selector" && !burst) burst=3;
             if (burst>0) burst--;
             if (mag[slot]<=1 && !infinite) burst=0;
-            if (!secondaryShot && freeAmmo<=0) mag[slot]--;
+            if (!secondaryShot && !infinite) mag[slot]--;
             side=item.dual ? -side : 1;
             if (side==1) rightAge=0;else leftAge=0;
             shotAge=0;chain++;flash=1;

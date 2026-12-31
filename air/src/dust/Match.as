@@ -6,7 +6,7 @@ package dust {
         public var world:CollisionWorld=new CollisionWorld(),nav:BotNav;
         public var units:Vector.<Fighter>=new Vector.<Fighter>(),me:Fighter,watched:Fighter;
         public var team:Array=[],poses:Array=[],drops:Array=[],events:Array=[],popups:Array=[],bursts:Array=[];
-        public var arms:Arsenal,cam:CameraRig;
+        public var arms:Arsenal,cam:CameraRig,console:LocalConsole;
         public var clock:Number=0,elapsed:Number=0,remaining:Number=180,roundNo:int=0;
         public var humanWins:int=0,mutantWins:int=0,humans:int=0,mutants:int=0;
         public var complete:Boolean=false,won:Boolean=false,started:Boolean=false,finale:Boolean=false;
@@ -28,7 +28,8 @@ package dust {
         private var seed:uint=0;
         private var tactics:Tactics;
         public var defense:DefensePlan;
-        public function Match(level:Levels,prefs:Settings,assets:Archive,sound:AudioBus,input:Controls,lock:uint=0) {
+        public function Match(level:Levels,prefs:Settings,assets:Archive,sound:AudioBus,input:Controls,lock:uint=0,session:LocalConsole=null) {
+            console=session || new LocalConsole();
             map=level;cfg=prefs;bank=assets;audio=sound;controls=input;seed=lock ? lock : (Math.random()*1000000+1);
             tactics=new Tactics(this);defense=new DefensePlan(this);
             world.load(map.boxes,map.stairs,map.ladders);
@@ -147,7 +148,7 @@ package dust {
             arms.reset(true);
             if (parkour) training(cfg.drill);
             if (practice) {duel();arms.select(2,true);say("近战对练","右键重刀    ·    T 重置目标    ·    B 配装",2.8);}
-            tally();
+            tally();console.start(this);
         }
         public function training(index:int):void {
             if (!map.drills.length) return;
@@ -309,13 +310,22 @@ package dust {
                 }
                 if (u.active) team.push(u.body);
             }
-            if (me.active) {
+            if (console.flying) {
+                // The world keeps running. No keys from the detached camera
+                // should fire, move the pawn, use a dose or cycle a weapon.
+                console.move(this,dt);
+                if (me.active) {
+                    me.body.step(dt,0,0,0,false,me.body.tuckRatio>.5);
+                    arms.step(dt);cam.advance(dt);
+                    if (me.body.y< -8) respawn(me);
+                }
+            } else if (me.active) {
                 mouseLook(dt);
                 if (me.stunned>0 || me.injection>0) {me.body.step(dt,0,0,0,false);cam.advance(dt);}
                 else {move(dt);cam.advance(dt);arms.step(dt);}
                 if (controls.taps[69]) perform();
             } else spectate();
-            if (practice && (controls.taps[84] || controls.taps[82] && !arms.isGun)) duel();
+            if (!console.flying && practice && (controls.taps[84] || controls.taps[82] && !arms.isGun)) duel();
             if (!autoTest) defense.step(dt);
             if (!parkour && !practice && !autoTest) for each (u in units)
                 if (u.active && u!=me) bot(u,dt);
@@ -415,7 +425,7 @@ package dust {
         }
         public function drawItems():Array {
             poses.length=0;
-            for each (var u:Fighter in units) if (u!=watched && (u.active || u.fall<1 || (u.out && u.body.y>=-9))) {
+            for each (var u:Fighter in units) if ((console.flying || u!=watched) && (u.active || u.fall<1 || (u.out && u.body.y>=-9))) {
                 var v:Object=u.pose(world);
                 var t:Fighter=u.enemy;
                 v.pitch=t ? Math.asin(Math.min(.88,Math.max(-.88,(t.body.chestY-u.body.chestY)/Math.max(.25,distance(u.body,t.body))))) : 0;
@@ -450,6 +460,7 @@ package dust {
         }
         private function hitHuman(a:Fighter,b:Fighter,heavy:Boolean,ray:Boolean):Boolean {
             if (!a.active || !a.infected || a.injection>0 || b.infected || !b.active || b.protect>0) return false;
+            if (b==me && console.god) return false;
             if (a==me && !ray) lastClaw=clock;
             if (!ray && b==me && serum>0 && !b.hero && !practice && !parkour) {
                 serum--;hint("血清已抵挡爪击    剩余 "+serum+" 次",1.45);
@@ -507,6 +518,7 @@ package dust {
         }
         public function damage(a:Fighter,b:Fighter,power:Number,cut:Boolean,head:Boolean,label:String):Boolean {
             if (!a.active || a.infected || !b.active || !b.infected || b.protect>0 || power<=0) return false;
+            if (b==me && console.god) return false;
             power*=strength*.01;
             var amount:int=Math.min(b.hp,Math.max(1,Math.round(power*(b.guarded?.5:1))));
             b.hp-=amount;b.hit=1;

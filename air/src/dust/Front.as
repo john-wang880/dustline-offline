@@ -3,7 +3,7 @@ package dust {
      * of them changes neither the desktop window nor the display mode. */
     public final class Front extends Ink {
         private var cfg:Settings,bank:Archive;
-        private var audio:AudioBus;
+        private var audio:AudioBus,local:LocalConsole;
         private var page:String="lobby",prev:String="",origin:String="",changed:Boolean=true;
         private var game:Match;
         private var slot:int=0,section:int=0,pending:int=0,search:String="",typing:Boolean=false;
@@ -19,8 +19,8 @@ package dust {
             "练习起跳、空中收腿和连续登箱，自由切换路线",
             "手持近战武器、枪托或刺刀，反复测试出手节奏"];
         public var selected:String="",inspectTime:Number=0,inspectClip:int=0,freeze:Boolean=false;
-        public function Front(keys:Controls,prefs:Settings,data:Archive,sound:AudioBus) {
-            super(keys);cfg=prefs;bank=data;audio=sound;activeMap=cfg.map;
+        public function Front(keys:Controls,prefs:Settings,data:Archive,sound:AudioBus,session:LocalConsole=null) {
+            super(keys);cfg=prefs;bank=data;audio=sound;activeMap=cfg.map;local=session || new LocalConsole();
         }
         public function refresh():void {changed=true;}
         public function open(p:String,session:Match,from:String=""):void {
@@ -33,7 +33,8 @@ package dust {
             }
             if (p=="inspect") {inspectClip=0;inspectTime=0;freeze=false;selected=edit[pending][slot];}
             if (p=="maps") activeMap=cfg.map;
-            if (p=="options") {origin=prev;activeMap=cfg.map;drag=-1;rulePage=false;}
+            if (p=="console") {local.open();drag=-1;}
+            if (p=="options" && prev!="console") {origin=prev;activeMap=cfg.map;drag=-1;rulePage=false;}
         }
         public function render(dt:Number):String {
             if (!changed && !mouse.focusLost && !mouse.pointer && !mouse.menuKeys.length && !mouse.wheel && !mouse.taps[1] && page!="inspect") return "";
@@ -41,6 +42,7 @@ package dust {
             var result:String="";
             if (page=="lobby") result=lobby();
             else if (page=="pause") result=pauseScreen();
+            else if (page=="console") result=consoleScreen();
             else if (page=="bag") result=armory();
             else if (page=="options") result=options();
             else if (page=="strains") result=strains();
@@ -100,7 +102,7 @@ package dust {
             line(461,0,399,720,0x7999aa,1,.25);
             poly([457,0,462,0,451,128,446,128],GOLD);
             logo(35,30,.66,GOLD);label("DUSTLINE",77,26,20,WHITE,"left",168,1,false,3,true);
-            label("0.9.1",219,30,14,GOLD,"left",56,1,false,1);
+            label("0.9.2",219,30,14,GOLD,"left",56,1,false,1);
             label("赤砂防线",34,65,56,WHITE,"left",365,1,false,3,true);
             label("S U R V I V A L    /    变 异 战",40,140,13,GOLD);
             var mode:int=cfg.mode;
@@ -137,8 +139,7 @@ package dust {
                     keyCap(lines[i][0],37,412+i*44,65,GOLD);label(lines[i][1],118,412+i*44,16,FROST,"left",280);
                 }
             }
-            label("本地单人",1057,30,14,WHITE,"right",200,1,true);
-            disk(974,40,4,GREEN);
+            if (button("控制台  F3",946,21,125,38,local.enabled,false,15)||k[114]) return "console";
             if (button("设置  F2",1084,21,111,38,false,false,15)||k[75]||k[113]) return "options";
             if (button("×",1205,21,41,38,false,false,24)) return "exit";
             for (i=0;i<4;i++) {
@@ -192,6 +193,7 @@ package dust {
             poly([412,89,878,89,878,608,851,635,412,635],NAVY,.97);
             box(412,88,466,4,GOLD);
             label("战斗暂停",460,134,35,WHITE);
+            if (button("控制台   F3",696,135,134,38,local.enabled,false,15) || mouse.taps[114]) return "console";
             label(Settings.TITLES[cfg.map]+"     /     "+Settings.MODES[cfg.mode],460,192,16,FROST);
             if (button("继续战斗    ESC",460,247,370,58,false,true,21) || mouse.taps[27] || mouse.taps[13]) return "play";
             if (button("对局设置    F2",460,319,370,55)||mouse.taps[75]||mouse.taps[113]) return "options";
@@ -279,6 +281,7 @@ package dust {
             label(game ? "对局已暂停" : "本地单人",1242,39,16,AQUA,"right");
             box(36,111,586,485,NAVY,.97);box(642,111,602,485,NAVY,.97);
             box(36,111,4,48,GOLD);box(642,111,4,48,GOLD);
+            if (button("控制台   F3",990,27,128,40,local.enabled,false,15)||k[114]) return "console";
             if (button("常规设置",660,27,138,40,!rulePage,false,16)) {rulePage=false;drag=-1;tick();}
             if (button("变异规则    Tab",806,27,176,40,rulePage,false,16)) {rulePage=true;drag=-1;tick();}
             if (k[9]) {rulePage=!rulePage;drag=-1;tick();changed=true;}
@@ -334,6 +337,54 @@ package dust {
                 if (cancel) return origin=="pause"?"pause":"play";
                 return swap ? "start" : "play";
             }
+            return "";
+        }
+        private function consoleScreen():String {
+            var k:Vector.<Boolean>=mouse.taps;
+            if (k[27] || k[114]) return prev;
+            for each (var code:int in mouse.menuKeys) local.type(game,code);
+            if (!game) darkPage();
+            else box(0,0,1280,720,BLACK,.67);
+            box(213,51,854,620,BLACK,.48);
+            poly([222,46,1058,46,1058,634,1034,658,222,658],NAVY,.99);
+            shade(222,46,836,97,0x224460,0x102132,.95,.55);
+            box(222,46,836,3,GOLD);
+            line(258,85,269,94,AQUA,4);line(269,94,258,103,AQUA,4);
+            box(273,102,15,4,AQUA);
+            label("本地控制台",303,72,31,WHITE,"left",310,1,false,1);
+            label("只对本人有效    /    重启游戏后关闭",979,82,15,FROST,"right",393);
+            if (button("×",1004,63,37,36,false,false,23)) return prev;
+            label(game?"对局已暂停":"进入对局后生效",259,148,15,AQUA);
+            label("F3    /    返回",1020,148,14,MUTED,"right");
+            for (var i:int=0;i<3;i++) {
+                var id:String=LocalConsole.KEYS[i];
+                var y:int=179+i*78;
+                var hot:Boolean=within(258,y,763,68);
+                if (hot && mouse.taps[1]) {local.execute(game,id);tick();}
+                var on:Boolean=local.has(id);
+                var col:uint=on ? AQUA : hot ? WHITE : MUTED;
+                box(258,y,763,68,hot ? 0x27445a : on ? 0x143341 : PANEL);
+                if (on) box(258,y,3,68,AQUA);
+                keyCap(String(i+1),278,y+23,28,col);
+                label(LocalConsole.TITLES[i],326,y+19,22,WHITE);
+                label(LocalConsole.NOTES[i],476,y+23,16,FROST,"left",323);
+                label(id,857,y+23,16,MUTED,"right",62);
+                label(on?"开启":"关闭",882,y+22,16,col);
+                box(940,y+23,54,22,on?0x217b80:EDGE);
+                box(on?968:944,y+26,22,16,col);
+            }
+            label("命令行",259,427,17,WHITE);
+            label("god on     /     ammo off     /     fly     /     help",1019,429,14,MUTED,"right");
+            box(258,458,621,48,BLACK);box(258,504,621,2,local.error?RED:AQUA);
+            label(">",275,467,22,AQUA);
+            label(local.line+"_",301,468,20,WHITE,"left",557);
+            if (button("执行    回车",891,458,130,48)) {local.submit(game);tick();}
+            label(local.result || "按 1、2、3 分别切换，也可以输入命令后按回车",
+                259,518,15,local.error?RED:GOLD,"left",760);
+            line(258,560,1020,560,EDGE);
+            if (button("4    全开",258,581,153,49)) {local.execute(game,"all on");tick();}
+            if (button("0    全关",425,581,153,49)) {local.execute(game,"reset");tick();}
+            if (button("返回    ESC",820,581,201,49,false,true,19)) return prev;
             return "";
         }
         private function pickSlot(index:int):void {

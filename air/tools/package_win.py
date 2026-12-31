@@ -2,7 +2,7 @@
 import argparse
 import hashlib
 import json
-import shutil
+import tempfile
 import struct
 import zipfile
 import zlib
@@ -27,6 +27,17 @@ def require(ok, why):
 
 def sha(blob):
     return hashlib.sha256(blob).hexdigest()
+
+
+def install(path, data):
+    """Replace changed builds without mutating linked copies of a prior package."""
+    require(not path.is_symlink(), str(path))
+    if path.is_file() and path.stat().st_size == len(data) and path.read_bytes() == data:
+        return
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as dest:
+        tmp = Path(dest.name)
+        dest.write(data)
+    tmp.replace(path)
 
 
 def validate(root):
@@ -72,24 +83,27 @@ def assemble(build, runtime, root):
     for directory in ("data","runtime","licenses"):
         (root/directory).mkdir(exist_ok=True)
     for name in FILES[:3]:
-        shutil.copyfile(build/name, root/name)
+        install(root/name, (build/name).read_bytes())
     for name in DATA:
-        shutil.copyfile(build/"data"/name, root/"data"/name)
+        install(root/"data"/name, (build/"data"/name).read_bytes())
     with zipfile.ZipFile(runtime) as bundle:
         for name in RUNTIME:
-            (root/"runtime"/name).write_bytes(bundle.read(name))
+            install(root/"runtime"/name, bundle.read(name))
     guide = (ROOT/"PLAY.txt").read_text(encoding="utf-8")
-    (root/"PLAY.txt").write_bytes(guide.replace("\n","\r\n").encode("utf-8-sig"))
-    shutil.copyfile(ROOT.parent/"OFL.txt", root/"licenses/OFL.txt")
+    install(root/"PLAY.txt", guide.replace("\n","\r\n").encode("utf-8-sig"))
+    install(root/"licenses/OFL.txt", (ROOT.parent/"OFL.txt").read_bytes())
     agal = (ROOT/"src/com/adobe/utils/AGALMiniAssembler.as").read_text(encoding="utf-8")
     copyright_text = agal.split("/*",1)[1].split("*/",1)[0].strip()
-    (root/"licenses/AGALMiniAssembler.txt").write_text(copyright_text+"\n", encoding="utf-8")
+    install(root/"licenses/AGALMiniAssembler.txt", (copyright_text+"\n").encode("utf-8"))
     validate(root)
     checks = [sha((root/file).read_bytes())+"  "+file for file in sorted(FILES)]
-    (root/"SHA256SUMS.txt").write_text("\n".join(checks)+"\n", encoding="ascii")
+    install(root/"SHA256SUMS.txt", ("\n".join(checks)+"\n").encode("ascii"))
 
 
 def verify(root, archive):
+    manifest = (root/"SHA256SUMS.txt").read_text(encoding="ascii").splitlines()
+    expected = [sha((root/file).read_bytes())+"  "+file for file in sorted(FILES)]
+    require(manifest == expected, "stale checksums")
     with zipfile.ZipFile(archive) as bundle:
         names = [s for s in bundle.namelist() if not s.endswith("/")]
         require(len(set(n.partition("/")[0] for n in names))==1,"single top-level folder")

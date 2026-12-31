@@ -23,6 +23,14 @@ package dust {
                 feed();awards();resultBanner();end();return;
             }
             if (mouse.held[77]) {mapScreen();end();return;}
+            if (m.console.flying) {
+                timer();feed();freeCamera();end();return;
+            }
+            if (m.console.enabled) {
+                var tools:String="F3"+(m.console.god?"    无敌":"")+(m.console.ammo?"    无限弹药":"");
+                plate(26,207,166,25,BLACK,.82,5);
+                label(tools,109,211,13,GOLD,"center",150);
+            }
             plateFX.draw(m,h);
             if (a.scoped && a.zoom>.83 && me.active) scope();
             else if (me.active) aim();
@@ -228,6 +236,16 @@ package dust {
             poly([x-19,y-9,x,y-12,x+19,y-9,x+12,y+8,x,y+13,x-12,y+8],col,alpha);
             poly([x-13,y-7,x,y-9,x+13,y-7,x+9,y+6,x,y+9,x-9,y+6],BLACK,.9*alpha);
             label("×"+n,x,y-8,13,col,"center",23,alpha);
+        }
+        private function freeCamera():void {
+            var c:LocalConsole=m.console;
+            var status:String=!me.active ? "已倒下" : (me.infected?"变异体":"人类")+"    "+me.hp+" HP";
+            plate(24,23,279,68,BLACK,.85,9);
+            label("自由镜头   /   "+c.speed+" m/s",47,33,18,AQUA);
+            label(status+(c.god?"    无敌":"    仍可受击"),47,59,14,c.god?GOLD:WHITE,"left",240);
+            plate(199,648,882,42,BLACK,.82,10);
+            label("WASD 移动    空格上升    Ctrl 下降    滚轮调速    R 回到身后    V 俯瞰    F3 控制台",
+                  640,657,17,WHITE,"center",822);
         }
         private function vitals():void {
             var f:Fighter=m.watched;
