@@ -39,6 +39,7 @@ var regrouping=false
 var formation=false
 var station=Vector3.ZERO
 var thrust=0.
+var thrust_timing=Vector2.ZERO
 var struck=false
 var intended
 var life=0
@@ -267,14 +268,15 @@ func try_finish(f,target,dist):
 	if g.duel or f.reload_time>0. or f.escape.state or not g.aux.knife_finish(f.gun): return false
 	if dist>g.aux.reach(f.gun) or target.guard_time>0. or target.protection>0.: return false
 	var from=f.upper(1.41)
-	var dir=from.direction_to(target.upper(1.28))
+	var dir=from.direction_to(target.upper(1.47 if focus>=.7 else 1.16))
 	if dir.dot(-f.basis.z)<.73: return false
 	var damage=g.Impact.blade(f.gun,from,dir,target,true,true).x*damage_scale
 	if damage<target.hp+target.shield: return false
 	intended=target
 	strike_dir=dir
 	life=target._form
-	thrust=g.aux.THRUST
+	thrust_timing=g.aux.timing(f.gun)
+	thrust=thrust_timing.y
 	struck=false
 	f.cooldown=thrust
 	f.concealed=false
@@ -287,9 +289,9 @@ func advance_thrust(f,dt):
 		cancel_thrust()
 		return
 	thrust=maxf(0.,thrust-dt)
-	if intended==null or thrust>g.aux.THRUST-g.aux.POINT: return
+	if intended==null or thrust>thrust_timing.y-thrust_timing.x+.000001: return
 	# Direction and target life were locked at the start. This is a
-	# physical contact. Keep the original narrower AI hit corridor.
+	# physical contact. Use the same bayonet reach and width as the player.
 	var target=intended
 	intended=null
 	if not is_instance_valid(target) or target._form!=life or not target.infected: return
@@ -297,7 +299,10 @@ func advance_thrust(f,dt):
 	var from=f.upper(1.41)
 	var point=target.upper(1.28)
 	var delta=point-from
-	if delta.length()>=g.aux.reach(f.gun) or delta.dot(strike_dir)<=0. or delta.cross(strike_dir).length()>.57: return
+	var width=.57
+	if g.Kit.ALT.get(f.gun)=="bayonet":
+		width=g.aux.BAYONET_HEAD_WIDTH if g.Impact.head_band(from,strike_dir,target,true) else g.aux.BAYONET_WIDTH
+	if delta.length()>=g.aux.reach(f.gun) or delta.dot(strike_dir)<=0. or delta.cross(strike_dir).length()>width: return
 	if not g.clear(from,point): return
 	var profile=g.Impact.blade(f.gun,from,strike_dir,target,true,true)
 	struck=true
@@ -364,6 +369,7 @@ func _intercept(f,flat:Vector3,length:float):
 
 func can_rush(f,dist:float,height:float):
 	if f.game.duel: return dist>5. and dist<11.
+	if not f.alpha and (f.stagger>0. or f.claw_recovery>0. or f.attack>0.): return false
 	if absf(height)>1.45 or crossing or f.climbing or f.pursuit.timer>0.: return false
 	if f.foe.protection>.36 or f.stuck>.26: return false
 	if f.game.series.mutant_ai==0: return dist>5.7 and dist<8.7

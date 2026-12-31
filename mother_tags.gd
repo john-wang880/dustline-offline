@@ -78,7 +78,7 @@ static func paint(h,g,scoped=false):
 		if f.shield>0.: h.rect(x+1,y+30,(w-2.)*minf(1.,f.shield/180.),2,Color("83ceff"))
 		var state=""
 		if f.stunned>0.: state="眩晕"
-		elif f.guard_time>0.: state="疾袭护盾"
+		elif f.guard_time>0.: state="母体护盾"
 		elif f.anchored: state="金甲" if f.fracture<=0. else "碎甲 %.1f"%f.fracture
 		elif f.chill>0. or f.stagger>.07: state="减速"
 		if state!="" and y>24.: h.txt(state,center,y-14,14,GOLD if f.anchored else h.CYAN,.5,true)

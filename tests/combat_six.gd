@@ -41,20 +41,20 @@ func melee(a,b):
 	check(not a.squad.try_finish(a,b,2.),"hold fire on attachment until lethal")
 	b.hp=10.
 	check(a.squad.try_finish(a,b,2.),"swing committed")
-	for i in 10: a.squad.advance_thrust(a,DT)
+	for i in 17: a.squad.advance_thrust(a,DT)
 	check(b.hp==10.,"no pre-contact damage")
-	b.position.x+=.91
+	b.position.x+=1.12
 	a.squad.advance_thrust(a,DT)
 	check(b.hp==10.,"a sidestep evades an AI bayonet")
-	b.position.x-=.91
+	b.position.x-=1.12
 	a.squad.try_finish(a,b,2.)
 	b.change(true)
 	b.protection=0.
 	b.hp=10.
-	a.squad.advance_thrust(a,.2)
+	a.squad.advance_thrust(a,.31)
 	check(b.hp==10.,"new life cannot inherit queued hit")
 	a.squad.try_finish(a,b,2.)
-	a.squad.advance_thrust(a,.2)
+	a.squad.advance_thrust(a,.31)
 	check(b.eliminated and a.merit()==40 and a.tactics.slays==1,"bot bayonet grants one round elimination and score")
 	check(g.reports[0].id==a.gun and g.reports[0].action=="斩杀" and g.feed.is_empty() and not g.sfx.pending_call,"other fighter earns a silent medal")
 

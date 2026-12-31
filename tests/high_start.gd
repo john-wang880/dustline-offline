@@ -45,7 +45,7 @@ func _deployment(lane:int,side:int):
 			var move=opponent.pounce
 			if opponent.ascended and move.warning(opponent,g.player)>=0. and move.state<move.FLIGHT: before_warning=true
 			if opponent.launched:
-				commanded=opponent.run_time>0. and move.state==move.FLIGHT
+				commanded=opponent.run_time==0. and move.state==move.FLIGHT
 				takeoff=opponent.position
 			if commanded: high=maxf(high,opponent.position.y-takeoff.y)
 			if commanded and opponent.has_footing() and later==Vector3.ZERO: later=opponent.position
@@ -59,7 +59,7 @@ func _deployment(lane:int,side:int):
 		step(13)
 		tap(KEY_SPACE)
 		step()
-		check(g.player.launched and g.player.run_time>0.,tag+"manual takeoff")
+		check(g.player.launched and g.player.run_time==0.,tag+"manual takeoff")
 		hold(KEY_W,false)
 	check(fixed==system.choice(g) and before==system.rotation,tag+"keeps selection")
 	g.go_menu()

@@ -407,6 +407,12 @@ func _layer(g,move,sprint,phase):
 		else:
 			tilt+=Vector3(lift,.12*lift,.32*lift)*kick
 			shift.z+=drive*kick
+	# The stock A110 take brings the bow directly across the sightline.
+	# Cant the entire view rig around the eye, keeping wrists, string
+	# and arrow registered. Leave the world camera and projectile ray alone.
+	if current=="A110":
+		var pull=smoothstep(0.,1.,g.aux.tension)
+		tilt+=Vector3(-.16,-.454+.103*pull,-.16)
 	rotation=tilt
 	position=shift
 

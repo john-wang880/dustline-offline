@@ -5,7 +5,7 @@ extends RefCounted
 const Kit=preload("res://loadouts.gd")
 const Mounted=preload("res://mounted_motion.gd")
 const UP=Vector3.UP
-# Preserve close-range bot timing. Player timing is selected per gun.
+# Fallback only for legacy entries. Both human and AI attackers read timing(id).
 const THRUST=.49
 const SPIN_READY=.9999
 const POINT=.178
@@ -86,7 +86,7 @@ func left(g,down):
 			released=true
 		return true
 	if g.reload_time>0. or g.player.respawn>0. or g.cure_time>0.: return true
-	if g.mag[g.weapon]<=0:
+	if g.mag[g.weapon]<=0 and not g.free_fire():
 		g.reload_gun()
 	elif not trigger:
 		trigger=true
@@ -103,8 +103,12 @@ func action(g,id):
 
 # The energy blade and off-hand strike share the contact animation but
 # retain their original scoring. Only a stock or bayonet grants a knife kill.
+const BAYONET_REACH=4.20
+const BAYONET_WIDTH=1.05
+const BAYONET_HEAD_WIDTH=1.32
+
 static func reach(id):
-	if id=="A064": return 2.20
+	if Kit.ALT.get(id,"")=="bayonet": return BAYONET_REACH
 	return {"butt":2.21,"saber":3.12,"fang":2.68}.get(Kit.ALT.get(id,""),2.54)
 
 static func knife_finish(id):
@@ -131,12 +135,12 @@ static func timing(id)->Vector2:
 		"A064": return Vector2(.56,1.40)
 		"A120": return Vector2(.56,1.)
 		"B036": return Vector2(.44,1.20)
-		"A097": return Vector2(.34,.74)
-		"B006": return Vector2(.15,.42)
-		"A100": return Vector2(.38,.73)
-		"A077": return Vector2(.48,.89)
-	if Kit.ALT.get(id)=="butt": return Vector2(.47,.84)
-	if id in Kit.ENTRIES: return Vector2(.23,.53)
+		"A097": return Vector2(.42,.96)
+		"B006": return Vector2(.24,.66)
+		"A100": return Vector2(.43,.87)
+		"A077": return Vector2(.54,1.04)
+	if Kit.ALT.get(id)=="butt": return Vector2(.53,1.)
+	if id in Kit.ENTRIES: return Vector2(.30,.80)
 	return Vector2(POINT,THRUST)
 
 # Both renderers use the same contact marker. Holding the pose on a
@@ -217,7 +221,7 @@ func pointer(g,down):
 		var label="三连发" if selected[id] else "单发" if Kit.GUNS[id].get("single",false) else "连续射击"
 		g.tell(label+"    "+Kit.LABELS[id],.75)
 	elif mode=="draw":
-		if g.mag[g.weapon]<=0:
+		if g.mag[g.weapon]<=0 and not g.free_fire():
 			g.reload_gun()
 			return true
 		if not trigger:
@@ -326,19 +330,19 @@ func _contact(g):
 	var nearest=reach(last_id)
 	var victim=null
 	var contact=Vector3.ZERO
-	var width=.67 if mode=="butt" else .57
+	var width=BAYONET_WIDTH if mode=="bayonet" else .67 if mode=="butt" else .57
 	for f in g.fighters:
 		if not f.infected or f.respawn>0.: continue
 		# Test at the aimed height on the torso instead of a fixed spot
-		# behind the target's cover. A stock sweeps a wider lateral band.
+		# behind the target's cover. Still require a clear path to the body.
 		var size=1.13 if f.alpha else 1.
 		var height=from.y+aim.y*(f.upper(1.28)-from).dot(aim)-f.upper(0.).y
 		var point=f.upper(clampf(height,.95*size,1.60*size))
 		var delta=point-from
 		if delta.length()>=nearest or delta.dot(aim)<=0.: continue
 		var tolerance=width
-		if mode in ["butt","bayonet"] and g.Impact.head_band(from,aim,f):
-			tolerance=.81 if mode=="butt" else .735
+		if mode in ["butt","bayonet"] and g.Impact.head_band(from,aim,f,mode=="bayonet"):
+			tolerance=.81 if mode=="butt" else BAYONET_HEAD_WIDTH
 		if delta.cross(aim).length()>tolerance: continue
 		if not g.clear(from,point): continue
 		nearest=delta.length()
@@ -348,7 +352,7 @@ func _contact(g):
 	if victim.protection>0.:
 		g.sparks(contact,Color("7edaff"))
 		return
-	var data=g.Impact.blade(last_id,from,aim,victim,true,true) if last_id in Kit.ENTRIES else (Vector2(975.,1.) if g.Impact.head_band(from,aim,victim) else Vector2(591.,0.))
+	var data=g.Impact.blade(last_id,from,aim,victim,true,true) if last_id in Kit.ENTRIES else (Vector2(roundf(975.*Kit.MELEE_HEAD_POWER),1.) if g.Impact.head_band(from,aim,victim) else Vector2(591.,0.))
 	g.strike(g.player,victim,data.x*g.attack_multiplier(),data.y>0.,"mounted",Vector3.ZERO,last_id)
 	hit_pause=.062 if victim.hp<=0. else .037
 	if mode=="saber": g.sparks(victim.upper(1.35),Color("fff4a2"))

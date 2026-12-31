@@ -20,6 +20,8 @@ func local(g,weight:float):
 	var pitch=1.025 if p.left_foot else .974
 	if p.infected: pitch*=.89
 	g.sfx.play(surface(g,p),weight,0.,pitch)
+	if not p.infected and not p.hero and not p.climbing and g.Gold.pieces(g.bags[g.bag])>=2:
+		g.Gilding.footstep(g,p)
 
 func placement(g,f):
 	var offset=f.position-g.player.position

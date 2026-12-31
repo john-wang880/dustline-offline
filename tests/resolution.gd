@@ -201,9 +201,9 @@ func mother():
 	key(KEY_F)
 	check(p.guard_time==3. and p.stunned==0.,"mother recovers input")
 	for step in 179: p.tick(DT)
-	check(p.guard_time>0. and p.run_time>0.,"ward penultimate tick")
+	check(p.guard_time>0. and p.run_time==0.,"ward penultimate tick")
 	p.tick(DT)
-	check(p.guard_time==0. and p.run_time==0. and p.special==27.,"ward and sprint expire on the same frame")
+	check(p.guard_time==0. and p.run_time==0. and p.special==27.,"ward expires without a sprint")
 	g.cure_time=.5
 	check("注射中" in display(),"disabled while injecting")
 	g.cure_time=0.

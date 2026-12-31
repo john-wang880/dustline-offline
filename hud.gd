@@ -744,7 +744,7 @@ func _game():
 		g.intercept.draw(self,g)
 	elif g.duel:
 		cut(cx-194,10,388,44,PLATE,7)
-		txt("守点对练" if g.outpost.active else ("疾袭对练" if g.rush_drill else "刀战特训"),cx-166,31,19,GOLD)
+		txt("守点对练" if g.outpost.active else ("护盾对练" if g.rush_drill else "刀战特训"),cx-166,31,19,GOLD)
 		txt("斩杀  %02d"%g.knife_kills,cx-37,31,18,CYAN)
 		txt("失守  %02d"%g.defeats,cx+80,31,18,WHITE)
 		var wait=g.fighters[1].respawn
@@ -753,7 +753,7 @@ func _game():
 		elif g.rush_drill:
 			var enemy=g.fighters[1]
 			var gap=p.position.distance_to(enemy.position)
-			var state="准备   %.1f 秒"%(1.2-enemy.time_alive) if enemy.time_alive<1.2 else ("疾袭护盾" if enemy.guard_time>0. else "继续追击")
+			var state="准备   %.1f 秒"%(1.2-enemy.time_alive) if enemy.time_alive<1.2 else ("母体护盾" if enemy.guard_time>0. else "继续追击")
 			txt(state+"    距离 %.2f 米"%gap,cx,78,17,CYAN if enemy.guard_time>0. else WHITE,.5,true)
 		else: txt("左键轻击    右键重击    Y 下一把    Shift + Y 上一把    T 重来",cx,78,16,WHITE,.5,true)
 		cut(width-249,20,225,41,PLATE,6)

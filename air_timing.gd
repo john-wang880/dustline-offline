@@ -62,8 +62,8 @@ func read(g,attempt):
 		across=(p.position-attempt.entry).dot(axis.cross(UP))
 		if absf(across)>.79 or along< -1.85 or along>3.4:
 			advice="偏离起点    T 重来"
-		elif p.run_time<=0.:
-			advice="按 F 疾袭，再按住 W" if p.special<=0. else "疾袭冷却中    T 重来"
+		elif p.guard_time<=0.:
+			advice="按 F 开盾，再按住 W" if p.special<=0. else "护盾冷却中    T 重来"
 		elif along<MIN_RUN or p.velocity.dot(axis)<7.:
 			advice="按住 W 助跑"
 		elif along<=MAX_RUN:

@@ -6,7 +6,14 @@ func ledger():
 		var current=Kit.ENTRIES[id]
 		var raw=Kit.Archive.ENTRIES[id]
 		if not current.gold:
-			if current.family!="狙击": check(raw.impact==current.impact,"normal damage unchanged "+id)
+			var blade=id.begins_with("C")
+			if blade or current.get("alt") in ["bayonet","butt","saber","fang"]:
+				for key in raw.impact:
+					for i in raw.impact[key].size():
+						var value=raw.impact[key][i]
+						if (blade or key=="heavy") and i==1: value=roundi(1.50*value)
+						check(current.impact[key][i]==value,"ordinary melee %s %s %d"%[id,key,i])
+			elif current.family!="狙击": check(raw.impact==current.impact,"normal damage unchanged "+id)
 			continue
 		var slot="ABCD".find(id.left(1))
 		counts[slot]+=1
@@ -15,6 +22,7 @@ func ledger():
 		for kind in raw.impact:
 			for k in raw.impact[kind].size():
 				var correct=2*roundi(raw.impact[kind][k]*bonus)
+				if k==1 and (slot==2 or (current.get("alt") in ["bayonet","butt","saber","fang"] and kind=="heavy")): correct=roundi(correct*1.5)
 				check(current.impact[kind][k]==correct,"gold %s %s region %d"%[id,kind,k])
 		check(is_equal_approx(t.damage*t.get("pellets",1),current.impact.base[0]),"total and pellet damage "+id)
 		if slot==2: check(t.strong==current.impact.heavy[0],"strong attack damage "+id)

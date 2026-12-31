@@ -9,9 +9,12 @@ const Archive=preload("res://armory/tables.gd")
 # stats, bot shots, hit regions, charged rounds and the generated field guide.
 static var ENTRIES=Archive.ENTRIES.duplicate(true)
 const GOLD_POWER=2
+const MELEE_HEAD_POWER=1.50
 static func _tune_damage(id:String,item):
 	var sniper=item.family=="狙击"
-	if not item.gold and not sniper: return
+	var blade=id.begins_with("C")
+	var mounted=item.get("alt","") in ["bayonet","butt","saber","fang"]
+	if not item.gold and not sniper and not blade and not mounted: return
 	var stats=item.stats
 	var scale=GOLD_POWER if item.gold else 1
 	var boost=(1.8 if stats.period<.7 else 2.3) if sniper else 1.
@@ -22,6 +25,8 @@ static func _tune_damage(id:String,item):
 		var zones=item.impact[key]
 		for i in zones.size():
 			zones[i]=roundi(raw.impact[key][i]*boost)*scale
+			if i==1 and (blade or (mounted and key=="heavy")):
+				zones[i]=roundi(zones[i]*MELEE_HEAD_POWER)
 	if id.left(1) in ["A","B"]:
 		stats.damage=float(item.impact.base[0])/stats.pellets
 	else:

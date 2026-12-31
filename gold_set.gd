@@ -18,10 +18,26 @@ static func pieces(bag):
 		if Kit.is_gold(id) and id[0]=="ABCD"[slot]: count+=1
 	return count
 
+# Each gold slot in the best single set grants one independent spare
+# magazine on every permanent gun. Copies in other bags never stack.
+static func magazines(bags):
+	var n=0
+	for bag in bags: n=maxi(n,pieces(bag))
+	return n
+
 static func active(bags):
-	for bag in bags:
-		if pieces(bag)>=3: return true
-	return false
+	return magazines(bags)>0
+
+const QUICK_SETS=[
+	["A127","B006","C003","D009"],
+	["A030","B009","C011","D009"],
+	["A031","B015","C009","D009"]]
+
+static func complete(bag,index):
+	var result=bag.duplicate()
+	for i in 4:
+		if not Kit.is_gold(bag[i]): result[i]=QUICK_SETS[index][i]
+	return result
 
 static func challenge(id):
 	if not Kit.is_gold(id) or id[0]!="A": return ""
@@ -55,7 +71,7 @@ static func _bonuses(g,id):
 	if g.player and (g.player.hero or g.player.infected): return result
 	if g.player and not g.practice and not g.duel: result=personal_pouches(id)
 	if id in Kit.MOON and g.skills.pieces(g)>=2: result.append("moon")
-	if active(g.bags): result.append("gold")
+	for i in magazines(g.bags): result.append("gold%d"%i)
 	return result
 
 static func capacity(g,id):

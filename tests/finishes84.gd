@@ -24,7 +24,23 @@ func hit_zones():
 			check(_strike(id,.69,1.61,leader)==[true,true],tag+"grazing head")
 			check(_strike(id,.05,1.62,leader,6.)==[false,false],tag+"no reach increase")
 	check(_strike("A080",.77,1.64)==[true,true],"stock extra tolerance")
-	check(_strike("B006",.77,1.64)==[false,false],"thrust still narrower than stock")
+	check(_strike("B006",1.12,1.64)==[true,true],"wide head contact")
+	check(_strike("A080",1.12,1.64)==[false,false],"stock width unchanged")
+	var bayonets=0
+	for id in Kit.ENTRIES:
+		if Kit.ALT.get(id)!="bayonet": continue
+		bayonets+=1
+		check(_strike(id,0.,1.61,false,4.13)==[true,true],id+" extended point")
+		check(_strike(id,.99,1.22,false,3.94)==[true,false],id+" lateral chest")
+		check(_strike(id,-1.12,1.61,true,3.89)==[true,true],id+" lateral mother")
+		check(_strike(id,1.26,1.61,false,3.)==[true,true],id+" wider head graze")
+		check(_strike(id,1.36,1.61,false,3.)==[false,false],id+" lateral miss")
+		check(_strike(id,0.,1.26,false,2.9)==[true,true],id+" neck")
+		check(_strike(id,0.,2.40,false,2.9)==[true,true],id+" high head")
+		check(_strike(id,0.,2.50,false,2.9)!=[true,true],id+" above head")
+		check(_strike(id,.01,1.60,false,4.23)==[false,false],id+" beyond tip")
+	check(bayonets==15,"full bayonet selection")
+	check(_strike("A080",.01,1.62,false,2.35)==[false,false],"stock reach unchanged")
 	var wall=StaticBody3D.new()
 	wall.collision_layer=1
 	var box=CollisionShape3D.new()
@@ -36,6 +52,7 @@ func hit_zones():
 	await physics_frame
 	await physics_frame
 	for id in ["C002","A080","B006"]: check(_strike(id,.2,1.65)==[false,false],"solid cover "+id)
+	check(_strike("A127",.93,1.56,false,3.84)==[false,false],"long reach does not bypass cover")
 	primary.change(true,true)
 	reset(primary,3.2)
 	g._camera(0.)
@@ -152,6 +169,27 @@ func run():
 	rear.change(true)
 	g.fighters=[g.player,primary,rear]
 	await hit_zones()
+	var readout=preload("res://equipment_hud.gd")
+	for mode in [true,false]:
+		primary.change(true)
+		ready_for("A127")
+		reset(primary,3.78,3000.)
+		g.pitch=0.
+		if mode:
+			tap(R)
+			advance(contact_ticks("A127")+1)
+			check(primary.eliminated and g.feed[0].action=="斩杀" and readout.kill_label(g.feed[0])=="刺刀爆头","kill card and execution both present")
+			g.equip(1)
+			check(readout.kill_label(g.feed[0])=="刺刀爆头","stowed weapon does not rename card")
+		else:
+			rear.change(false)
+			rear.gun="A127"
+			g.strike(rear,primary,3018.,true,"mounted",Vector3.ZERO,"A127")
+			check(readout.kill_label(g.reports[0])=="刺刀爆头","teammate bayonet headshot")
+			primary.change(true)
+			g.strike(rear,primary,9999.,true,"A127")
+			check(readout.kill_label(g.reports[0])=="爆头","bullet from same gun is never a bayonet")
+			rear.change(true)
 	roles()
 	bodies()
 	g.fighters=all

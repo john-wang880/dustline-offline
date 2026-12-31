@@ -152,7 +152,7 @@ func draw(h,g):
 	h.txt("变异技能",x+32,y+46,33,Trim.LITE)
 	h.txt("终极变异",x+207,y+47,17,Kit.COLOR[pending])
 	h.line(x+304,y+33,x+304,y+60,Trim.EDGE)
-	h.txt("被感染后生效，母体仍使用疾袭护盾。",x+327,y+47,17,Trim.COOL)
+	h.txt("仅普通变异体可用，母体按 F 开盾。",x+327,y+47,17,Trim.COOL)
 	var booster=h.button("boost_strain",x+696,y+24,261,43)
 	var perk=Trim.FROST if bonus else Trim.COOL
 	Trim.panel(h,x+696,y+24,261,43,Trim.HOT if booster else Trim.PANEL,Trim.DIM,perk if booster or bonus else Trim.EDGE,5)

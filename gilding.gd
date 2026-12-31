@@ -56,6 +56,43 @@ static func accent(g,at,kill=false,power=1.):
 		var stay=(.093 if not kill else .162)+.013*(n%6)
 		g.FX.append({"node":spark,"vel":dir*(3.53+float(n%5)*.76)*power*spread,"end":g.clock+stay,"foil":spark.scale,"life":stay})
 
+# Short double-chevron marks on real footfalls. Fade in world space;
+# don't tint the camera or give the infected a trail to track.
+static var track_mesh:ImmediateMesh
+static func footstep(g,actor):
+	var side=1. if actor.left_foot else -1.
+	var foot=actor.position+Vector3.RIGHT.rotated(Vector3.UP,g.yaw)*side*.145
+	var hit=g.ray(foot+Vector3.UP*.16,foot-Vector3.UP*.29)
+	if not hit or hit.normal.y<.9: return
+	if not track_mesh:
+		track_mesh=ImmediateMesh.new()
+		var mat=StandardMaterial3D.new()
+		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mat.vertex_color_use_as_albedo=true
+		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		track_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,mat)
+		for i in 3:
+			var z=-.156+i*.108
+			for sign_x in [-1.,1.]:
+				var tip=Vector3(0,0,z)
+				var edge=tip+Vector3(sign_x*(.121-i*.012),0,.095)
+				var tail=tip+Vector3(0,0,.053)
+				track_mesh.surface_set_color(Color("fff2b5"))
+				track_mesh.surface_add_vertex(tip)
+				track_mesh.surface_set_color(Color("ff920932"))
+				track_mesh.surface_add_vertex(edge)
+				track_mesh.surface_set_color(Color("ffca42"))
+				track_mesh.surface_add_vertex(tail)
+		track_mesh.surface_end()
+	var trace=MeshInstance3D.new()
+	trace.mesh=track_mesh
+	trace.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(trace)
+	trace.position=hit.position+Vector3.UP*.012
+	trace.rotation.y=g.yaw
+	g.FX.append({"node":trace,"boot":true,"end":g.clock+.78})
+
 static func move(fx,now,dt):
 	var ratio=clampf((fx.end-now)/fx.life,0.,1.)
 	if fx.has("shine"):

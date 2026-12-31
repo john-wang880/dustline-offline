@@ -36,7 +36,7 @@ func run():
 	check(is_equal_approx(hp-a.hp,100.) and a.guard_time>1. and g.knife_kills==0,"mounted blade does not break rush")
 	g.heavy=false
 	g.strike(p,a,100.,false,"knife")
-	check(is_equal_approx(hp-a.hp,150.) and a.run_time>0.,"light slash does not break rush")
+	check(is_equal_approx(hp-a.hp,150.) and a.run_time==0.,"light slash does not break rush")
 	a.hp=hp
 	g.shoot_time=0.
 	g.yaw=PI
@@ -55,7 +55,7 @@ func run():
 	g._local(.289)
 	check(a.hp==hp and a._claw_target==p and g.windup>0.,"winding up cannot parry")
 	g._local(.012)
-	check(is_equal_approx(hp-a.hp,881.5*g.Fighter.RUSH_FACTOR) and a.guard_time>0. and a.run_time>0.,"timed guard still reduces heavy damage")
+	check(is_equal_approx(hp-a.hp,881.5*g.Fighter.RUSH_FACTOR) and a.guard_time>0. and a.run_time==0.,"timed guard still reduces heavy damage")
 	check(a._claw_target==p and a.stunned<=0. and a.special>0.,"no heavy interruption")
 	for j in 11: a.tick(DT)
 	check(p.hp<p.max_hp and a.cooldown>0.,"committed claw follows through")
@@ -65,13 +65,13 @@ func run():
 	p=g.player
 	p.change(true,true)
 	g.power()
-	check(p.run_time==3. and p.guard_time==3. and p.special==30.,"mother skill")
+	check(p.run_time==0. and p.guard_time==3. and p.special==30.,"mother skill")
 	p.tick(.51)
 	var left=p.guard_time
 	g.power()
 	check(p.guard_time==left,"cannot refresh by spamming F")
 	p.tick(2.51)
-	check(p.guard_time==0. and p.run_time==0. and p.special>26.,"ward and speed expire together, cooldown remains")
+	check(p.guard_time==0. and p.run_time==0. and p.special>26.,"ward expires without speed boost, cooldown remains")
 	p.change(false)
 	check(p.run_time==0 and p.guard_time==0,"new form resets skill")
 	g.go_menu()
@@ -84,7 +84,7 @@ func exchange():
 	g.set_physics_process(false)
 	g.set_process(false)
 	g.equip(2)
-	for distance in [5.2,3.15,2.7,1.53]:
+	for distance in [5.2,3.15,2.53,1.53]:
 		g.start(false,0,true)
 		await physics_frame
 		g.clock=2.

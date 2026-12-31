@@ -132,9 +132,9 @@ static func ability(h,g,y):
 	var p=g.player
 	var a=g.skills
 	var id=g.weapon_id()
-	var label="母体护盾" if p.alpha else "疾袭" if p.infected else "战斗强化"
+	var label="母体护盾" if p.alpha else "疾袭" if p.infected else "无限弹药" if g.free_fire() else "战斗强化"
 	var tint=FROST if p.infected else SUN
-	var on=p.run_time if p.infected else g.boost
+	var on=p.guard_time if p.alpha else p.run_time if p.infected else g.boost
 	var wait=p.special
 	var charge=-1.
 	if id=="A113":
@@ -232,7 +232,7 @@ static func specialty(h,g,y):
 					tone=FROST
 			"selector":
 				note="右键切换    "+("三连发" if g.aux.selected.get(id,false) else "单发" if Kit.GUNS[id].get("single",false) else "连射")
-			"bayonet": note="右键   刺刀突刺"
+			"bayonet": note="右键   刺刀 4.2 米"
 			"butt": note="右键   枪托横击"
 			"fang": note="右键   左手刀击"
 			"draw": note="按住右键蓄力"

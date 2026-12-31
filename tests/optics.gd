@@ -80,7 +80,13 @@ func run():
 			total+=1
 			_scope(id)
 		elif not Kit.is_gold(id):
-			check(Kit.ENTRIES[id].impact==Kit.Archive.ENTRIES[id].impact,"untouched basic weapon "+id)
+			var tuned=Kit.ENTRIES[id].impact
+			var original=Kit.Archive.ENTRIES[id].impact
+			for part in original:
+				var expected=original[part].duplicate()
+				if id.begins_with("C") or (part=="heavy" and Kit.ALT.get(id) in g.skills.MELEE):
+					expected[1]=roundi(expected[1]*1.5)
+				check(tuned[part]==expected,"unchanged except melee head damage "+id+" "+part)
 	check(total==24,"every sniper in the inventory")
 	g.fighters=all
 	g.go_menu()

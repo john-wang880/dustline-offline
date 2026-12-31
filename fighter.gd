@@ -77,6 +77,8 @@ var concealed := false
 var hurt := 0.0
 var chill := 0.0
 var stagger := 0.
+var claw_recovery := 0.
+const CLAW_BRAKE=.58
 var slow := 0.
 const DRAG_END := .16
 const HIT_SLOW := .50
@@ -257,6 +259,7 @@ func change(mut:bool,leader:bool=false,final_form:bool=false):
 	hurt=0
 	chill=0.
 	stagger=0.
+	claw_recovery=0.
 	slow=0.
 	stunned=0.
 	howled=0.
@@ -371,7 +374,7 @@ func redeploy():
 func rush():
 	if not infected or respawn>0. or special>0. or stunned>0.: return
 	if game.duel:
-		run_time=3.2 if id==0 else 1.4
+		run_time=0. if alpha else 3.2 if id==0 else 1.4
 		special=12. if id==0 else 11.
 		if alpha: guard_time=RUSH_GUARD
 		game.skill_stage.rush(game,self)
@@ -379,7 +382,7 @@ func rush():
 	if alpha:
 		ward_length=game.rules.duration
 		guard_time=ward_length
-		run_time=ward_length
+		run_time=0.
 		special=game.rules.cooldown
 	else:
 		run_time=6.
@@ -416,11 +419,11 @@ func tagged(damage:float,head:bool,bullet:bool=true):
 	var limit=MAX_SLOW if bullet else CONTACT_SLOW
 	var strength=HIT_SLOW+impact*(.30 if bullet else .16)+(.08 if head else 0.)
 	slow=maxf(slow*smoothstep(0.,DRAG_END,stagger),minf(limit,strength))
-	stagger=maxf(stagger,.29+.09*impact+(.04 if head else 0.))
+	stagger=maxf(stagger,(.52 if bullet else .35)+.09*impact+(.04 if head else 0.))
 
 func mobility(air:bool=false):
 	var debuff=slow*smoothstep(0.,DRAG_END,stagger)
-	if guard_time>0. or anchored: debuff*=.55
+	if anchored: debuff*=.55
 	if chill>0.: debuff=maxf(debuff,.35)
 	return 1.-minf(MAX_SLOW,debuff)*(.46 if air else 1.)
 
@@ -456,6 +459,7 @@ func tick(dt:float):
 	hurt=maxf(hurt-dt*4,0)
 	chill=maxf(0.,chill-dt)
 	stagger=maxf(0.,stagger-dt)
+	claw_recovery=maxf(0.,claw_recovery-dt)
 	if stagger<=0.: slow=0.
 	if howled>0.: howled=game.after_tick(howled,dt)
 	if snared>0.: snared=game.after_tick(snared,dt)
@@ -579,7 +583,13 @@ func simulate(dt:float,direction:Vector3,speed:float,jump:bool,tuck:bool=false,a
 	if grounded and (id==0 or tuck or tuck_ratio>0.):
 		_set_tuck(1. if launch else dt,tuck and not launch,true)
 		if not launch: speed*=1.-tuck_ratio*.54
-	if infected: speed*=mobility(not grounded or launch)
+	if infected:
+		var drag=mobility(not grounded or launch)
+		# A recovering claw and a bullet use the stronger slowdown only.
+		# Both leave at least 20% mobility and neither pushes the body.
+		if claw_recovery>0. and grounded and not launch:
+			drag=minf(drag,1.-.69*smoothstep(0.,.20,claw_recovery))
+		speed*=drag
 	elif howled>0.: speed*=.53
 	if returning: speed*=RETURN_SPEED
 	var walk=direction*speed
@@ -820,6 +830,11 @@ func _resolve_claw():
 	# to a new victim, or to a new life on the same character node.
 	var target=_claw_target
 	_claw_target=null
+	# Give the defender a real sidestep after either a hit or a miss,
+	# including a scratch blocked by serum. Do not alter timed drills.
+	if infected and not game.duel and not game.practice:
+		claw_recovery=CLAW_BRAKE
+		if not alpha: run_time=0.
 	if not infected or respawn>0 or hp<=0 or not is_instance_valid(target): return
 	if target._form!=_claw_form or target.infected or target.respawn>0 or target.hp<=0: return
 	var delta:Vector3=target.position-position
@@ -999,7 +1014,8 @@ func _bot(dt:float):
 		speed=4.92
 	if not infected and not hero and squad.urgency>time_alive: speed=5.81 if reload_time>0. else 4.92
 	if game.finale and infected: speed+=.42
-	if run_time>0: speed*=1.35 if game.duel else 1.36 if alpha else 1.62
+	if not alpha and run_time>0 and (game.duel or (stagger<=0. and claw_recovery<=0.)):
+		speed*=1.35 if game.duel else 1.62
 	if bounding:
 		if jump and (game.depot or game.frontier): _lane_pace=game.map.landing_pace(position,jump_speed(),GRAVITY)
 		speed=minf(speed,_lane_pace)

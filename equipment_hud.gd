@@ -104,6 +104,9 @@ static func _wings(h,x,y,n,hit):
 	h.cut(x-21,y+14,42.,16.,metal,4.)
 	h.txt("连杀",x,y+21,13,INK,.5)
 
+static func kill_label(row):
+	return "刺刀爆头" if row.get("bayonet_head",false) else row.action
+
 static func team(h,g):
 	if g.duel or g.practice: return
 	var y=29.
@@ -122,7 +125,10 @@ static func team(h,g):
 			h.txt("×%d"%row.combo,x+19,y+14,15,SUN,.5)
 		h.txt(row.killer,x+73,y+14,16,c,.5,true)
 		_art(h,row.id,x+136,y+15,64.)
-		if row.action=="击杀":
+		if row.get("bayonet_head",false):
+			h.txt("刺刀",x+185,y+7,12,SUN,.5,true)
+			h.txt("爆头",x+185,y+21,13,HEAT,.5,true)
+		elif row.action=="击杀":
 			h.line(x+178,y+10,x+184,y+15,ICE,2.)
 			h.line(x+184,y+15,x+178,y+20,ICE,2.)
 		else:
@@ -168,8 +174,9 @@ static func streak(h,g):
 		_wings(h,x+44,y+27,card.combo,hit)
 		h.line(x+85,y+11,x+74,y+51,Color(ICE,.35))
 	_art(h,card.id,x+139,y+31,106.)
-	_badge(h,Vector2(x+214,y+21),card.action,tint)
-	Paint.fit(h,card.action,x+235,y+20,18,64,tint)
+	var special=card.get("bayonet_head",false)
+	_badge(h,Vector2(x+214,y+21),"爆头" if special else card.action,HEAT if special else tint)
+	Paint.fit(h,kill_label(card),x+233,y+20,17 if special else 18,66,SUN if special else tint)
 	Paint.fit(h,Kit.LABELS.get(card.id,"近战"),x+201,y+44,14,94,WHITE)
 	if hit>0.:
 		_strip(h,x+36+inset,y+4,245.-inset,55.,13.,Color(WHITE,.21*hit),Color(tint,0.))
@@ -212,13 +219,13 @@ static func _meter(h,right,y,n,amount,tint):
 
 static func _ammo(h,g,right,y,id):
 	var current=g.mag[g.weapon]
-	var free=g.skills.magazine_free(id)
+	var free=g.free_fire() or g.skills.magazine_free(id)
 	var cap=g.stock[g.weapon]
 	var low=not free and current<maxi(1,mini(8,ceili(cap*.22)))
 	var loading=g.reload_time>0.
 	var tint=SUN if free else HEAT if low and not loading else MINT
 	var ink=HEAT if low else SUN if free else WHITE
-	var value="∞" if free and id=="A113" else str(current)
+	var value="∞" if g.free_fire() or (free and id=="A113") else str(current)
 	var reserve="余量" if Kit.GUNS[id].effect=="cell" else str(g.reserve[g.weapon])
 	var sz=43 if value.length()<3 else 38 if value.length()==3 else 31
 	_digits(h,value,right-75,y-35,sz,ink)

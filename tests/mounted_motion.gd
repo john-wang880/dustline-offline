@@ -2,9 +2,10 @@ extends "res://tests/arsenal16.gd"
 
 # Real right-click input, physics contacts and animated muzzle tracks.
 const CLOCKS={
-	"A080":Vector2(.47,.84), "A108":Vector2(.47,.84),
+	"A033":Vector2(.30,.80), "A077":Vector2(.54,1.04), "A100":Vector2(.43,.87), "A097":Vector2(.42,.96),
+	"A080":Vector2(.53,1.), "A108":Vector2(.53,1.),
 	"A064":Vector2(.56,1.4), "A113":Vector2(.6,1.),
-	"B006":Vector2(.15,.42), "A120":Vector2(.56,1.), "B036":Vector2(.44,1.2)
+	"B006":Vector2(.24,.66), "A120":Vector2(.56,1.), "B036":Vector2(.44,1.2)
 }
 
 func view():
@@ -45,6 +46,7 @@ func arcs():
 func inputs():
 	for id in CLOCKS:
 		ready_for(id)
+		reset(primary,4.60)
 		tap(R)
 		check(is_equal_approx(g.aux.wind,CLOCKS[id].x) and is_equal_approx(g.shoot_time,CLOCKS[id].y),"timing "+id)
 		tap(R)
@@ -71,10 +73,10 @@ func contacts():
 	for id in ["A033","A080"]:
 		ready_for(id)
 		reset(primary,1.76)
-		primary.position.x+=.625
+		primary.position.x+=.91
 		tap(R)
 		advance(contact_ticks(id))
-		check((primary.hp<9000.)==(id=="A080"),"stock sweep is wider than a point "+id)
+		check((primary.hp<9000.)==(id=="A033"),"bayonet sweeps wider than an unmodified stock "+id)
 		ready_for(id)
 		reset(primary,1.76)
 		reset(rear,2.)
@@ -83,7 +85,7 @@ func contacts():
 		advance(contact_ticks(id))
 		check(g.aux.hit_pause==0. and primary.hp==9000. and rear.hp==9000.,"protection blocks the second target "+id)
 	ready_for("A064")
-	reset(primary,2.24)
+	reset(primary,4.24)
 	tap(R)
 	advance(contact_ticks("A064"))
 	check(primary.hp==9000. and g.aux.hit_pause==0.,"honour reach on raised bayonet")
@@ -102,13 +104,14 @@ func bot_contacts():
 		rear.foe=primary
 		rear.aim=true
 		check(rear.squad.try_finish(rear,primary,1.8),"bot starts finisher "+id)
-		for i in 14:
+		var contact=contact_ticks(id)
+		for i in contact+3:
 			g.clock+=DT
 			rear.squad.advance_thrust(rear,DT)
 			rear.draw_actor(g.clock)
 			check(rear.model._carrier.transform.is_finite(),"stable bot grip "+id)
-			if i==9: check(primary.hp==1.,"bot wind-up "+id)
-			if i==10: check(primary.hp==0. and rear.squad.struck,"bot hit tick "+id)
+			if i==contact-2: check(primary.hp==1.,"bot wind-up "+id)
+			if i==contact-1: check(primary.hp==0. and rear.squad.struck,"bot hit tick "+id)
 		rear.interrupt(.1)
 		check(rear.squad.thrust==0. and not rear.squad.struck,"interrupted recovery clears pose")
 

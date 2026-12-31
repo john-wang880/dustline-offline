@@ -289,7 +289,7 @@ func draw(h,g):
 		_toggle(h,"aim",right,y+553,"准星颜色","青色" if g.reticle else "白色",g.reticle==1)
 		_toggle(h,"field_animation",right+290,y+553,"第一人称动作","精细持握" if g.field_animation else "经典持握",g.field_animation)
 	h.line(x,y+613,x+1060,y+613,h.SOFT)
-	var hint="减伤 50%    ·    开启时开始冷却，下次开启时应用调整" if battle_page else "Tab  切换规则页    ·    点击左侧守点名称查看路线"
+	var hint="护盾仅减伤 50%，不加速    ·    开启时开始冷却" if battle_page else "Tab  切换规则页    ·    点击左侧守点名称查看路线"
 	if map_change and live:
 		hint="确认换图将重新开始比赛，本场积分清零"
 		if (g.duel or g.practice) and preview=="fort": hint="日灼要塞没有练习路线，确认后开启变异战"

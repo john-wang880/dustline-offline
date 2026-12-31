@@ -111,7 +111,7 @@ func feed(g):
 	var id=g.weapon_id()
 	var mode=Kit.GUNS[id].get("feed","")
 	if mode=="": return false
-	if g.mag[slot]>0: return mode=="stream"
+	if g.mag[slot]>0 or g.free_fire(): return mode=="stream"
 	if g.reserve[slot]<=0: return true
 	# The flintlock indexes and loads its next group during just one
 	# recovery. A stowed weapon keeps the remaining time, not a new cycle.
@@ -155,11 +155,13 @@ func tick(g,dt):
 # Each trigger operation consumes rounds once. One damage event per target
 # preserves shotgun hit markers, armour, kill rewards and knockback.
 func shoot(g,charge:float=-1.):
-	if g.player.hero or g.player.infected or g.weapon>1 or (g.mag[g.weapon]<=0 and not g.skills.magazine_free(g.weapon_id())): return
+	if g.player.hero or g.player.infected or g.weapon>1 or (g.mag[g.weapon]<=0 and not g.free_fire() and not g.skills.magazine_free(g.weapon_id())): return
 	var id=g.weapon_id()
 	var spec=Kit.GUNS[id]
 	var kind=spec.effect
 	var special=g.skills
+	var boosted=g.free_fire()
+	var spend=not g.console.ammo and not boosted and not special.magazine_free(id)
 	if id=="B034" and not g.aux.cocked: return
 	var clicked=buffered>0.
 	var starts=burst<=0
@@ -171,29 +173,29 @@ func shoot(g,charge:float=-1.):
 		twin=hands(id,g.mag[g.weapon])
 		var right=g.zoom or right_buffer>0.
 		var left=g.fire or buffered>0. or not right
-		if left and twin.rounds.x==0:
+		if left and twin.rounds.x==0 and not boosted:
 			if buffered>0.: special.alert(g,"左手弹匣已空   右键射击或按 R 换弹")
 			buffered=0.
-		if right and twin.rounds.y==0:
+		if right and twin.rounds.y==0 and not boosted:
 			if right_buffer>0.: special.alert(g,"右手弹匣已空   左键射击或按 R 换弹")
 			right_buffer=0.
-		left=left and twin.rounds.x>0 and twin.ready.x<=g.clock+.00001
-		right=right and twin.rounds.y>0 and twin.ready.y<=g.clock+.00001
+		left=left and (boosted or twin.rounds.x>0) and twin.ready.x<=g.clock+.00001
+		right=right and (boosted or twin.rounds.y>0) and twin.ready.y<=g.clock+.00001
 		if not left and not right: return
 		hand=0 if left and right else -1 if left else 1
 		rounds=2 if hand==0 else 1
 		if left:
-			if not g.console.ammo: twin.rounds.x-=1
+			if spend: twin.rounds.x-=1
 			buffered=0.
 		if right:
-			if not g.console.ammo: twin.rounds.y-=1
+			if spend: twin.rounds.y-=1
 			right_buffer=0.
 	else:
 		if double: next_hand=-next_hand
 		buffered=0.
 		right_buffer=0.
 	g.player.concealed=false
-	if not g.console.ammo and not special.magazine_free(id): g.mag[g.weapon]-=rounds
+	if spend: g.mag[g.weapon]-=rounds
 	if id=="A097" and special.awoken:
 		if g.announcement==special.ARMED: g.announce_time=0.
 		special.awoken=false
@@ -221,7 +223,7 @@ func shoot(g,charge:float=-1.):
 	if kind in ["pair","burst"] or g.aux.selected.get(id,false):
 		if kind not in ["pair","burst"]: interval*=.632
 		if burst<=0: burst=2 if kind=="pair" else 3
-		burst=mini(burst-1,g.mag[g.weapon])
+		burst=burst-1 if boosted else mini(burst-1,g.mag[g.weapon])
 		if burst<=0: interval=.164 if kind=="pair" else .173
 	else: burst=0
 	if id=="B032" and g.aux.selected.get(id,false): interval=.36 if burst<=0 else .07

@@ -65,14 +65,20 @@ static func blade_height(origin:Vector3,facing:Vector3,target)->float:
 	var along=radius/maxf(.25,Vector2(facing.x,facing.z).length())
 	return (origin.y+facing.y*along-feet.y)/(1.13 if target.alpha else 1.)
 
-static func head_band(origin:Vector3,facing:Vector3,target)->bool:
+const BAYONET_HEAD_LOW=1.24
+const BAYONET_HEAD_HIGH=2.46
+
+static func head_band(origin:Vector3,facing:Vector3,target,bayonet:bool=false)->bool:
 	var y=blade_height(origin,facing,target)
-	if y<HEAD_LOW or y>HEAD_HIGH: return false
+	if bayonet:
+		if y<BAYONET_HEAD_LOW or y>BAYONET_HEAD_HIGH: return false
+	elif y<HEAD_LOW or y>HEAD_HIGH: return false
 	return target.game.clear(origin,target.upper((1.13 if target.alpha else 1.)*clampf(y,1.46,1.80)))
 
 static func blade(id,origin:Vector3,facing:Vector3,target,strong:bool,mounted:bool=false):
 	var delta=target.position-origin
-	var area=zone(blade_height(origin,facing,target),head_band(origin,facing,target))
+	var bayonet=mounted and Kit.ALT.get(id,"")=="bayonet"
+	var area=zone(blade_height(origin,facing,target),head_band(origin,facing,target,bayonet))
 	var rear=not mounted and delta.normalized().dot(-target.basis.z)>.57
 	var key=("ambush" if strong else "rear") if rear else ("heavy" if strong else "base")
 	var table=Kit.ENTRIES[id].impact

@@ -223,9 +223,10 @@ func motion(f):
 	_shot=f.attack
 	_jab=0.
 	if f.squad.thrust>0.:
-		var elapsed=f.game.aux.THRUST-f.squad.thrust
-		var release=f.game.aux.POINT+(.043 if f.squad.struck else 0.)
-		_jab=smoothstep(.058,f.game.aux.POINT,elapsed)-smoothstep(release,.435,elapsed)
+		var timing=f.squad.thrust_timing
+		var elapsed=timing.y-f.squad.thrust
+		var release=timing.x+(.043 if f.squad.struck else 0.)
+		_jab=smoothstep(timing.x*.31,timing.x,elapsed)-smoothstep(release,timing.y-.052,elapsed)
 		_jab-=sin(PI*smoothstep(0.,.113,elapsed))*.37
 	if not _hero and f.reload_time>0.:
 		_reload=clampf(1.-f.reload_time/Kit.GUNS[armament].reload,.001,1.)

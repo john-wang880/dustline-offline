@@ -7,7 +7,7 @@ func charge(distance):
 	for i in 260:
 		if a.position.distance_to(p.position)<=distance: break
 		g._physics_process(DT)
-	expect(a.guard_time>0 and a.protection==0 and a.run_time>0.,"target rushing")
+	expect(a.guard_time>0 and a.protection==0 and a.run_time==0.,"target shielding at normal pace")
 	var event=InputEventMouseButton.new()
 	event.button_index=MOUSE_BUTTON_RIGHT
 	event.pressed=true

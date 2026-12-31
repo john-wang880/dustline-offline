@@ -204,7 +204,9 @@ func drive(f,dt:float)->bool:
 		launches+=1
 	var forward=state==RUN or running(f,f.position,f.velocity,elapsed,dt)
 	sprint=move_toward(sprint,1. if forward else 0.,5.*dt)
-	var speed=f.stride(CLAW_PACE,sprint,0.,f.ascended,f.run_time>0.)
+	# A committed roof leap has its own approach speed, even if the
+	# ward is unavailable. This speed ends on landing.
+	var speed=f.stride(CLAW_PACE,sprint,0.,f.ascended,true)
 	f.rotation.y=atan2(-heading.x,-heading.z)
 	f.simulate(dt,heading if forward else Vector3.ZERO,speed,launch,false,true)
 	if launch and not f.launched: clear(1.1)

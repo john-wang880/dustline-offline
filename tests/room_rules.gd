@@ -38,8 +38,11 @@ func guards():
 	var m=g.fighters[1]
 	for f in [p,m]:
 		f.change(true,true)
+		f.tagged(800.,true)
+		var slowed=f.mobility()
 		f.rush()
-		check(f.guard_time==3. and f.run_time==3. and f.special==30.,"default ward and recovery "+str(f.id))
+		check(is_equal_approx(slowed,.2) and is_equal_approx(f.mobility(),slowed),"opening the ward does not clear an existing slowdown")
+		check(f.guard_time==3. and f.run_time==0. and f.special==30.,"default ward and recovery "+str(f.id))
 		g.rules.duration=2
 		g.rules.cooldown=9
 		for step in 179: f.tick(DT)
@@ -51,7 +54,7 @@ func guards():
 		check(f.guard_time==0.,"no early reuse")
 		f.tick(.01)
 		f.rush()
-		check(f.guard_time==2. and f.run_time==2. and f.special==9.,"second cast uses new settings")
+		check(f.guard_time==2. and f.run_time==0. and f.special==9.,"second cast uses new settings")
 		g.rules.reset(g)
 		f.change(false)
 

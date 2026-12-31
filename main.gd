@@ -1140,6 +1140,9 @@ func reload_gun():
 		sfx.play("unlatch",.54,.09,clampf(1.18-.047*Motion.ROWS[weapon_id()][Motion.DRIVE],.8,1.2))
 	else: sfx.play("reload",.7)
 
+func free_fire():
+	return boost>0. and not player.infected and not player.hero
+
 func power():
 	if player.respawn>0 or cure_time>0 or skills.activate(self): return
 	if player.infected:
@@ -1149,14 +1152,14 @@ func power():
 		if strain.activate(self) or player.special>0.: return
 		player.rush()
 		sfx.play("dash")
-		if not intercept.active: tell("母体护盾   加速并减伤 50%" if player.alpha else "疾袭   移速提升",1.25)
+		if not intercept.active: tell("母体护盾   减伤 50%" if player.alpha else "疾袭   移速提升",1.25)
 	else:
 		if player.special>0.: return
 		player.special=22
 		boost=5.5
 		sfx.play("heal")
 		player.hp=minf(player.max_hp,player.hp+(540. if player.hero and not duel else 45.))
-		tell("战斗强化   恢复生命" if player.hero else "战斗强化   治疗并提升射速",1.6)
+		tell("战斗强化   恢复生命" if player.hero else "战斗强化   5.5 秒内射击不耗弹",1.6)
 
 func can_evolve():
 	if player.respawn>0. or player.ascended: return false
@@ -1309,6 +1312,7 @@ func _camera(dt:float):
 		classic_phase=lerpf(1. if load_phase>.5 else 0.,load_phase,aux.reload_weight())
 	arms.update_view(clock,dt,weapon_id(),movement,ads,classic_phase,recoil,phase,sprint,heavy)
 	var staged=hands.present(self,dt,movement,load_phase,phase,sprint)
+	if not staged and weapon_id()=="A110": arms.rotation+=Vector3(-.105,-.19,-.07)
 	arms.visible=not staged and player.respawn<=0
 	for fx in FX:
 		if fx.has("trace"): Tracer.paint(self,fx)
@@ -1447,15 +1451,18 @@ func _local(dt):
 		jump_held=false
 		tuck=false
 	var dir=Vector3(sideways,0,forward).normalized().rotated(UP,yaw)
-	# Shift has no movement binding. The mother's F jump still has its run-up.
-	var running=player.alpha and player.ascended and player.run_time>0. and forward<0. and not tuck
+	# Shift has no movement binding.
+	# Authored roof-jump drills supply their own run-up. The F ward
+	# never affects ground speed, acceleration, handling or jump distance.
+	var aerial_start=player.alpha and player.ascended and (intercept.active or (final_start.active and final_start.from_above(self)))
+	var running=aerial_start and forward<0. and not tuck
 	sprint=move_toward(sprint,1. if running else 0.,dt*5.)
 	scope_blend=move_toward(scope_blend,1. if scope_level==2 else 0.,dt*10.) if Kit.is_scope(weapon_id()) else 0.
 	ads=move_toward(ads,1. if zoom and weapon<2 and not ballistics.split(self) and reload_time<=0 else 0.,dt*6.)
 	var pace=[Fighter.RIFLE_PACE,5.55,6.28,preload("res://pounce.gd").CLAW_PACE,5.86,5.75][weapon]*(1. if practice or duel else ballistics.speed(weapon_id()))
-	var speed=Fighter.stride(pace,sprint,ads,player.infected and player.ascended,duel and player.run_time>0.)
-	if player.infected and not duel and player.run_time>0.:
-		speed*=(1.55 if player.ascended else 1.36) if player.alpha else lerpf(2.3327,1.8626,player.hp/player.max_hp)
+	var speed=Fighter.stride(pace,sprint,ads,player.infected and player.ascended,aerial_start or (duel and not player.alpha and player.run_time>0.))
+	if player.infected and not player.alpha and not duel and player.run_time>0. and player.stagger<=0.:
+		speed*=lerpf(2.3327,1.8626,player.hp/player.max_hp)
 	if strain.active>=0: speed*=strain.pace(player)
 	if skills.fast>0. and weapon_id()=="A118": speed*=1.4
 	if cure_time>0: speed*=.35
@@ -1535,7 +1542,7 @@ func _local(dt):
 				shoot_time=.78
 				sfx.play("clink",.73)
 		elif weapon>=2: swipe(edge.pending==2 if edge.pending!=0 else zoom)
-		elif mag[weapon]>0 or skills.magazine_free(weapon_id()): shoot()
+		elif mag[weapon]>0 or free_fire() or skills.magazine_free(weapon_id()): shoot()
 		else: reload_gun()
 
 func ray(a:Vector3,b:Vector3):
@@ -1688,16 +1695,16 @@ func _contact():
 			if joined: impact*=1.48
 		elif not player.infected:
 			crit=Impact.head_band(eye,facing,f)
-			if crit: impact*=1.65
+			if crit: impact*=1.65*Kit.MELEE_HEAD_POWER
 		# Training judges the timing and reach of a single committed cut.
 		# Match damage always follows the equipped weapon's profile.
-		if duel and not player.infected and blade in Kit.ENTRIES and heavy:
+		if duel and not player.infected and (blade in Kit.ENTRIES or (intercept.active and blade=="claymore")) and heavy:
 			# Preserve the practice drill's one-hit timing target. Ordinary
 			# match damage and the shield's timer are unaffected.
 			var ratio=Fighter.RUSH_FACTOR if f.alpha and f.guard_time>0. else 1.
 			impact=maxf(impact,(f.max_hp+f.shield)/ratio)
 		if player.hero and not duel:
-			impact=Valor.hero_damage(volley.power,blade=="claymore",heavy)*(1.65 if crit else 1.)
+			impact=Valor.hero_damage(volley.power,blade=="claymore",heavy)*(1.65*Kit.MELEE_HEAD_POWER if crit else 1.)
 		strike(player,f,impact,crit,weapon_id(),Vector3.ZERO,"",volley)
 		if player.infected:
 			sparks(f.upper(1.22),Color("ff6138"))
@@ -1836,14 +1843,15 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 	# blade's on-hit effects or heavy attack state.
 	var mounted_cut=source=="mounted" and (a==player or item_id==a.gun) and aux.knife_finish(credit)
 	var knife_credit=is_blade or mounted_cut or source=="hero_cut"
-	# The mother's rush stays active for its timed duration against every
-	# kind of attack. A clean practice contact affects only the scorecard.
+	# The practice swing can land just after the ward expires at normal
+	# running speed. Still report a late counter without extending the ward.
+	if b.alpha and duel and rush_drill and a==player and is_blade and heavy:
+		var clean=b.guard_time>0. and last_claw<clock-(Fighter.RUSH_GUARD-b.guard_time)-.001
+		if clean: cuts_stopped+=1
+		var result="无伤命中" if clean else "命中前已受伤   提前出刀" if last_claw>=0. else "护盾外命中"
+		drill_hint=result+"    起手 %.2f 米"%launch_gap
+		drill_until=clock+1.4
 	if b.alpha and b.guard_time>0.:
-		if duel and rush_drill and a==player and is_blade and heavy:
-			var clean=last_claw<clock-(Fighter.RUSH_GUARD-b.guard_time)-.001
-			if clean: cuts_stopped+=1
-			drill_hint=("无伤命中" if clean else "命中前已受伤   提前出刀")+"    起手 %.2f 米"%launch_gap
-			drill_until=clock+1.4
 		amount*=Fighter.WARD_RATIO
 	if b==player and player.infected:
 		if player.veiled>0.: strain.after_damage(self)
@@ -1912,7 +1920,8 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 		a.stats[0]+=1
 		if mounted_cut and a!=player: a.tactics.slays+=1
 		if knife_credit: b.react_to_blade(mounted_cut or heavy or source=="hero_cut")
-		_report(a,b,credit,"斩杀" if knife_credit else "爆头" if crit else "击杀")
+		var bayonet_head=mounted_cut and crit and Kit.ALT.get(credit)=="bayonet"
+		_report(a,b,credit,"斩杀" if knife_credit else "爆头" if crit else "击杀",bayonet_head)
 		if a==player:
 			if source=="jade": mag[1]=mini(stock[1],mag[1]+5)
 			if knife_credit:
@@ -1924,7 +1933,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 			var via=item_id if item_id!="" else credit
 			if source=="cyclone": label="烈风"
 			if source=="mounted" and not mounted_cut: label=Kit.ENTRIES[via].action if via in Kit.ENTRIES else "近战"
-			reward(label,via if via in Kit.LABELS else weapon_id(),crit,knife_credit)
+			reward(label,via if via in Kit.LABELS else weapon_id(),crit,knife_credit,bayonet_head)
 	else:
 		if intercept.active:
 			intercept.defeated(self,a,b)
@@ -1947,7 +1956,7 @@ func strike(a,b,amount:float,crit:bool,source:String="",origin:Vector3=Vector3.Z
 
 # Snapshot both teams at impact. Victims can change sides immediately,
 # and a new weapon or respawn should never rewrite an earlier event.
-func _report(a,b,item,action):
+func _report(a,b,item,action,bayonet_head=false):
 	if duel or practice: return
 	if a==player: return
 	var count=round_chain(a)+1
@@ -1955,7 +1964,7 @@ func _report(a,b,item,action):
 	if item=="hero_cut": item="claymore"
 	elif item not in ["claws","spore"] and item not in Kit.LABELS: item=a.gun
 	reports.push_front({"at":clock,"killer":a.title,"victim":b.title,"infected":a.infected,
-		"mine":b==player,"id":item,"combo":count,"action":action})
+		"mine":b==player,"id":item,"combo":count,"action":action,"bayonet_head":bayonet_head})
 	if reports.size()>4: reports.pop_back()
 
 func round_chain(actor)->int:
@@ -1972,13 +1981,13 @@ func finishing():
 	if clock-slash_time<.35 and stamp_age()<preload("res://slash.gd").DURATION: return true
 	return hud.Medal.active(self) and clock-last_kill<.35 and hud.Medal.age(self)<hud.Medal.lifetime(feed[0].combo)
 
-func reward(action,via,critical=false,blade_finish=false):
+func reward(action,via,critical=false,blade_finish=false,bayonet_head=false):
 	combo+=1
 	var simultaneous=absf(clock-last_kill)<.05
 	last_kill=clock
 	if not duel and not practice: sfx.announce(combo,action)
 	# The personal ribbon is independent of the four teammate rows.
-	feed=[{"action":action,"id":via,"at":clock,"combo":combo,"infected":player.infected}]
+	feed=[{"action":action,"id":via,"at":clock,"combo":combo,"infected":player.infected,"bayonet_head":bayonet_head}]
 	if not blade_finish and not simultaneous: sfx.confirm(combo,critical,player.infected)
 
 func _visual(mesh_instance,position_arg,color):
@@ -2026,6 +2035,9 @@ func _update_items(dt):
 			FX.remove_at(i)
 		elif fx.has("wave"): strain.wave(fx,clock)
 		elif fx.has("burst_start"): Blast.move(fx,clock)
+		elif fx.has("boot"):
+			fx.node.visible=not player.infected and not player.hero
+			fx.node.transparency=1.-smoothstep(0.,.68,fx.end-clock)
 		elif fx.has("trace"): continue
 		elif fx.has("shine") or fx.has("foil"):
 			Gilding.move(fx,clock,dt)

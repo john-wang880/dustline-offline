@@ -36,7 +36,7 @@ func begin(g):
 			actor.change(true,true)
 			g.skill_stage.evolve(g,actor)
 	g.sfx.play("roar")
-	g.tell("你是母体   按 F 加速追击" if g.player.alpha else "变异爆发   守住阵地",2.1)
+	g.tell("你是母体   按 F 开盾减伤 50%" if g.player.alpha else "变异爆发   守住阵地",2.1)
 
 var region=RID()
 var pads=[]

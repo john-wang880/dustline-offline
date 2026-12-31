@@ -14,6 +14,9 @@ func ready_for(id):
 	g.bags[0]=Kit.BASES[0].duplicate()
 	g.saved_ammo.clear()
 	setup("ABCD".find(id.left(1)),id)
+	# Aim at the chest for baseline damage checks, below the raised
+	# bayonet's expanded neck band. Head tests aim explicitly.
+	if Kit.ALT.get(id)=="bayonet": g.pitch=-.235
 	g.blast_kick=0.
 	g.player.hp=100.
 	g.player.special=0.
@@ -237,7 +240,7 @@ func abilities():
 	g.bags[0]=g.skills.MOON.duplicate()
 	g.equip(0)
 	g.full_ammo()
-	check(g.skills.pieces(g)==4 and g.reserve[0]==Kit.reserve_limit("A124")+4*g.stock[0],"full set adds one magazine to mutation reserves")
+	check(g.skills.pieces(g)==4 and g.reserve[0]==Kit.reserve_limit("A124")+(4+g.Gold.magazines(g.bags))*g.stock[0],"full set adds one magazine to mutation reserves")
 	g.shoot_time=0.
 	tap(L)
 	check(9000.-primary.hp>Kit.GUNS.A124.damage*1.6,"four piece multiplier")
@@ -404,7 +407,7 @@ func recoil():
 	var slowed=primary.mobility()
 	for i in 18: primary.tagged(114.,false)
 	check(primary.mobility()>=.19999 and primary.mobility()<=slowed+.01,"cannot stack to immobilize")
-	for i in 29: primary.tick(DT)
+	for i in 40: primary.tick(DT)
 	check(primary.mobility()==1.,"recovers without hits")
 
 func run():

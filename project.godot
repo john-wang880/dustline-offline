@@ -5,7 +5,7 @@ config/name="赤砂防线"
 config/description="Dustline | 变异生存"
 run/main_scene="res://main.tscn"
 config/icon="res://icon.svg"
-config/version="3.0.5"
+config/version="3.0.6"
 
 [display]
 window/size/viewport_width=1440

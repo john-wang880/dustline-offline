@@ -86,10 +86,10 @@ func edges():
 	var paused=g.reload_time
 	tap(R)
 	tap(R)
-	advance(44)
+	advance(ceili(g.aux.stab/DT-.0001)-6)
 	tap(R)
 	advance(6)
-	check(g.aux.stab>.74 and g.reload_time==paused,"late buffered strike stays in the same reload")
+	check(g.aux.stab>.95 and g.reload_time==paused,"late buffered strike stays in the same reload")
 	finish_reload()
 	check(g.mag[0]==2 and g.reserve[0]==0,"partial reserve exhausted once")
 

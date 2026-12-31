@@ -38,6 +38,7 @@ func controls(id,item):
 	if item.alt in Skills.MELEE:
 		var timing=secondary.timing(id)
 		notes.append("右键%s %s，%.2f 秒命中，%.2f 秒可再出手"%[item.action,pair(item.impact.heavy),timing.x,timing.y])
+		if item.alt=="bayonet": notes.append("刺刀范围 %.2f 米"%Secondary.reach(id))
 		if Secondary.reload_melee(id): notes.append("换弹中也可用，收招后继续装填")
 	elif item.alt=="launcher":
 		notes.append("右键下挂榴弹，独立备弹 %d 发"%secondary.limit(id))
@@ -66,7 +67,7 @@ func controls(id,item):
 		"A053","B016": notes.append("红色镭射")
 		"A069": notes.append("备弹已含额外一匣")
 		"A078": notes.append("每次击杀回填 5 发")
-		"A095": notes.append("整盘供弹，黄金套装使弹池增至 %d 发，拾取补给回填"%(p.stock+Gold.POOL_UNIT*(1+Gold.personal_pouches(id).size())))
+		"A095": notes.append("整盘供弹，黄金 4 件使弹池增至 %d 发，拾取补给回填"%(p.stock+Gold.POOL_UNIT*(4+Gold.personal_pouches(id).size())))
 		"A108": notes.append("环形辅助准星")
 		"A120": notes.append("爆头击杀回填 2 发")
 		"A125": notes.append("满蓄冰箭直击 ×1.58")
@@ -203,11 +204,11 @@ func catalog():
 	out.append("- **技能范围**　部分档案里限定其他玩法的特技在本作变异战中也能用，例如一闪、烈风、冰霜箭和 D016 的爆炸减速。下表以本作实战规则为准。")
 	out.append("- **读表**　以攻击力 100% 的人类对无防护变异体为准。成对伤害依次为身 / 头，爆炸列出中心值。距离用米，时间用秒。")
 	out.append("- **战斗强化**　普通人类按 `F` 恢复 45 生命，5.5 秒内射击间隔缩短 22%，装填时间缩短 35%，冷却 22 秒。手持有专属技能的主武器时，`F` 只用于释放该技能。")
-	out.append("- **黄金伤害**　30 件黄金装备单件伤害翻倍。24 把狙击枪按射击间隔先乘 1.8 或 2.3，黄金狙击再乘 2。下表已经计入，含蓄力、刺刀、枪托和背击。右键按一下开 4 倍，松开再按开 8 倍，第三次关镜。长按不跳档。")
-	out.append("- **黄金套装**　任一背包同时装备 3 件或 4 件黄金装备，所有背包的主、副武器各加一匣备弹。双持算一件。按 2016 年规则，A125 皓月神弓不计件。`H` 领用的临时枪不计件，也不享受套装备弹。")
+	out.append("- **黄金伤害**　30 件黄金装备单件伤害翻倍。24 把狙击枪按射击间隔先乘 1.8 或 2.3，黄金狙击再乘 2。近战爆头再提高 50％，包括刺刀、枪托和轻重刀。下表已经计入这些调整。右键按一下开 4 倍，松开再按开 8 倍，第三次关镜。长按不跳档。")
+	out.append("- **黄金套装**　背包内按 G 可补齐黄金套装。单包每件给所有背包主、副武器各加一匣备弹，选最高件数的背包计算，上限四匣。同包两件开启幻影。双持算一件。按 2016 年规则，A125 皓月神弓不计件。`H` 领用的临时枪不计件，也不享受套装备弹。")
 	var stock=Kit.GUNS.A127.stock
 	var reserve=Kit.reserve_limit("A127")+stock*Gold.personal_pouches("A127").size()
-	out.append("- **配装示例**　把 %s放进同一个背包，黄金AK47 的弹匣仍装 %d 发，备弹从 %d 发增至 %d 发。再配 D009 黄金高爆，备弹不变。多套黄金只加一次，可与暗月叠加。换包或拆下套装再装回时，各枪只保留没用完的额外弹药。"%[named(["A127","B006","C003"]),stock,reserve,reserve+stock])
+	out.append("- **配装示例**　把 %s放进同一个背包，黄金AK47 的弹匣仍装 %d 发，备弹从 %d 发增至 %d 发。再配 D009 黄金高爆，备弹增加至 %d 发。多个背包取最高件数，可与暗月叠加。换包或拆下套装再装回时，各枪只保留没用完的额外弹药。"%[named(["A127","B006","C003"]),stock,reserve,reserve+3*stock,reserve+4*stock])
 	out.append("- **挑战限定**　档案里的战场急救能投放医疗包，强力跳跃提高跳跃高度，撼地震击能击退敌人，狂怒咆哮提高移速和伤害。这四种技能和套装复活仅用于挑战。变异战中，手持黄金主武器按 `F` 仍是战斗强化。")
 	out.append("- **暗月套装**　%s。同一背包带 2 件，套装枪械备弹上限各增加一匣。带 3 件，用套装装备击杀触发 4 秒灰烬，套装伤害提高 12%%。集齐 4 件，暗月双鱼伤害再乘 1.72。"%named(Skills.MOON))
 	var forms=Skills.FORMS.keys()

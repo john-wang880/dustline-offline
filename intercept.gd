@@ -123,7 +123,7 @@ func spawn(g,f):
 func after(g):
 	var p=g.player
 	var f=p if attacking else g.fighters[1]
-	if waiting and (p.position.distance_squared_to(entry)>.05 or p.run_time>0. or g.melee>0. or g.weapon!=3): waiting=false
+	if waiting and (p.position.distance_squared_to(entry)>.05 or p.guard_time>0. or g.melee>0. or g.weapon!=3): waiting=false
 	if not attacking: meter.read(g,f)
 	if f.respawn>0.:
 		coach.reset()
@@ -197,8 +197,8 @@ func hint(g):
 			return "瞄准守卫    右键重爪"
 		if p.position.distance_to(perch)<3.72: return "瞄准守卫    右键重爪"
 		if first_jump>0. or p.position.y<entry.y-.30: return "沿梯子追击，或按 T 试跳"
-		if g.city and station==1 and progress>-.94 and p.run_time<=0.: return "先按 S 后退一步，再停稳"
-		if p.run_time<=0.: return "按 F 疾袭，再按住 W"
+		if g.city and station==1 and progress>-.94 and p.guard_time<=0.: return "先按 S 后退一步，再停稳"
+		if p.guard_time<=0.: return "按 F 开盾，再按住 W"
 		if progress>(-.42 if g.city and station==1 else 1.05): return "空格起跳"
 		return "按住 W 助跑"
 	if g.weapon!=2: return "按 3 切刀"

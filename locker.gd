@@ -14,6 +14,7 @@ var group=0
 var page=0
 var standard=false
 var lower_blast=false
+var before_gold={}
 var old_rotary=false
 var turn=0.
 var dragging=false
@@ -63,6 +64,9 @@ func shortcut(g,event):
 	if event.keycode==KEY_K and g.draft[g.pending_bag][g.locker_tab] in ["D015","A031"]:
 		command(g,"rotary" if g.locker_tab==0 else "blast_level")
 		return true
+	if event.keycode==KEY_G or event.physical_keycode==KEY_G:
+		command(g,"gold_set")
+		return true
 	if event.keycode==KEY_F:
 		toggle_favorite(g,g.draft[g.pending_bag][g.locker_tab])
 		return true
@@ -84,6 +88,7 @@ func choose(g,id):
 	turn=0.
 
 func open(g):
+	before_gold.clear()
 	lower_blast=g.low_football
 	old_rotary=g.classic_rotary
 	standard=false
@@ -142,6 +147,20 @@ func handle(g,event):
 
 func command(g,key):
 	if key=="demo": g.hud.demo.open(g)
+	elif key=="gold_set":
+		var slot=g.pending_bag
+		if before_gold.has(slot):
+			g.draft[slot]=before_gold[slot]
+			before_gold.erase(slot)
+		else:
+			before_gold[slot]=g.draft[slot].duplicate()
+			g.draft[slot]=g.Gold.complete(g.draft[slot],slot)
+		index.starred=false
+		index.special=false
+		standard=false
+		clear_search(g)
+		select_tab(g,0)
+		g.sfx.play("select",.61)
 	elif key=="equip" or key=="discard":
 		dragging=false
 		g.close_locker(key=="equip")
@@ -288,7 +307,8 @@ func _show(h,g,id,x,y):
 	var sub=Kit.TYPES[id]
 	if id in Kit.META and not Kit.META[id].base.is_empty(): sub+="   /   "+Kit.LABELS[Kit.META[id].base]+" 改型"
 	var gold=g.Gold.pieces(g.draft[g.pending_bag])
-	var bonus=g.Gold.active(g.draft)
+	var added=g.Gold.magazines(g.draft)
+	var bonus=added>0
 	var challenge=g.Gold.challenge(id)
 	if challenge!="": sub+="    ·    "+challenge+"（挑战限定）"
 	h.txt(sub,x+21,y+56,_fit(h,sub,15,395),DIM)
@@ -304,7 +324,7 @@ func _show(h,g,id,x,y):
 	var preview=h.viewer.view(id,g.arms._opaque,g.t,turn)
 	h.draw_texture_rect(preview,Rect2(x+12,y+66,465,223.2),false)
 	if gold>0 or bonus:
-		var note="黄金 %d/4    "%gold+("全背包备弹 +1 匣" if bonus else "同包 3 件增加备弹")
+		var note="黄金 %d/4   全背包 +%d 匣"%[gold,added]+("   ·   幻影" if gold>=2 else "")
 		h.txt(note,x+19,y+283,14,h.GOLD if bonus else h.TEXT)
 	else:
 		h.txt("拖动旋转   ·   右键复位",x+21,y+282,14,h.WHITE if dragging else DIM)
@@ -314,7 +334,7 @@ func _show(h,g,id,x,y):
 		h.poly([Vector2(x+333,y+273),Vector2(x+333,y+288),Vector2(x+344,y+280.5)],h.GOLD)
 		h.txt("I   动作演示",x+404,y+280,16,h.WHITE,.5)
 	var extra_pool=bonus and id=="A095"
-	var perk=("%d 发连续供弹，拾取补给回填"%(Kit.GUNS[id].stock+g.Gold.POOL_UNIT)) if extra_pool else Kit.PERKS[id]
+	var perk=("%d 发连续供弹，拾取补给回填"%(Kit.GUNS[id].stock+g.Gold.POOL_UNIT*(added+g.Gold.personal_pouches(id).size()))) if extra_pool else Kit.PERKS[id]
 	if id=="A031":
 		h.txt("右键预热 2 秒" if old_rotary else "免预热   ·   右键架枪",x+18,y+313,16,paint)
 		var hot=h.button("rotary",x+224,y+295,249,36)
@@ -336,7 +356,7 @@ func _show(h,g,id,x,y):
 	else: h.txt(perk,x+244,y+313,_fit(h,perk,16,455),paint,.5)
 	h.rect(x,y+336,489,101,Color("162b3c"))
 	var stats=_stats(id)
-	if extra_pool: stats[2][1]=str(Kit.GUNS[id].stock+g.Gold.POOL_UNIT)
+	if extra_pool: stats[2][1]=str(Kit.GUNS[id].stock+g.Gold.POOL_UNIT*(added+g.Gold.personal_pouches(id).size()))
 	for i in stats.size():
 		var xx=x+23+116*i
 		var s=stats[i]
@@ -388,5 +408,13 @@ func draw(h,g):
 	h.line(x+40,y+632,x+1256,y+632,h.SOFT)
 	var tip="1 / 2 / 3  选背包      滚轮  翻页      右键卡片  收藏      B  装备      Esc  取消"
 	if index.field.has_focus(): tip="输入型号或中文名，空格分隔关键词      回车  选本页首件      Esc  清空搜索"
-	h.txt(tip,x+42,y+678,17,h.TEXT)
+	h.txt(tip,x+42,y+662,16,h.TEXT)
+	var n=g.Gold.pieces(g.draft[g.pending_bag])
+	var best=g.Gold.magazines(g.draft)
+	var summary="黄金 %d / 4     全背包备弹 +%d 匣     每件 +1 匣，取单包最高     "%[n,best]+("幻影已激活" if n>=2 else "同包 2 件开启幻影")
+	h.txt(summary,x+42,y+693,16,h.GOLD if best else DIM)
+	var hot=h.button("gold_set",x+768,y+649,207,56)
+	h.Front.panel(h,x+768,y+649,207,56,Color("72502a") if hot else Color("382c21"),h.Front.DIM,h.GOLD)
+	var label="还原配装" if before_gold.has(g.pending_bag) else "黄金套装"
+	h.txt("G    "+label,x+870,y+675,20,h.WHITE if hot else h.GOLD,.5)
 	h.action("equip","装备背包",x+996,y+649,260,56)
