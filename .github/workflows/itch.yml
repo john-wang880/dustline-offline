@@ -1,0 +1,89 @@
+name: Dustline → itch.io
+
+on:
+  push:
+    branches: [main]
+    paths: [README.md]
+  schedule:
+    # Catch rebuilds of the current binary branch, which has no Actions files.
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: Validate the current Windows build without uploading
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dustline-itch-windows
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    if: github.repository == 'john-wang880/dustline-offline' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      changed: ${{ steps.plan.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/itch
+          sparse-checkout-cone-mode: false
+      - name: Compare the recommended build with the published channel
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/itch/sync.py plan
+
+  publish:
+    needs: resolve
+    if: needs.resolve.outputs.changed == 'true' || inputs.check_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: itch-production
+      url: https://john-wang880.itch.io/dustline
+    env:
+      BUILD: ${{ needs.resolve.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/itch
+          sparse-checkout-cone-mode: false
+      - name: Download the exact Windows commit and verify every file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/itch/sync.py prepare
+      - name: Verify and unpack official Butler 15.32.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --max-time 150 -o butler.zip \
+            https://github.com/itchio/butler/releases/download/v15.32.0/butler-linux-amd64.zip
+          echo '5db7b053fc9b578b86ffaf3520a12b952eb95c9225171cc5720dfbc9fe4574b3  butler.zip' | sha256sum --check
+          unzip -q butler.zip
+          chmod +x linux-amd64/butler
+          linux-amd64/butler version
+      - name: Check for a newer release before upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/itch/sync.py recheck
+      - name: Push verified game files to the Windows channel
+        if: ${{ !inputs.check_only }}
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          : "${BUTLER_API_KEY:?Missing BUTLER_API_KEY in itch-production}"
+          linux-amd64/butler push game john-wang880/dustline:windows-x64 --userversion "$ITCH_VERSION"
+      - name: Confirm the build is available from itch.io
+        if: ${{ !inputs.check_only }}
+        run: python3 .github/itch/sync.py verify
