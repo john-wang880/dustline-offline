@@ -12,6 +12,9 @@ from pathlib import Path
 
 REPO = "john-wang880/dustline-offline"
 LATEST = "https://api.itch.io/wharf/latest?game_id=5878495&channel_name=windows-x64"
+# This build is already on the public page as a manual ZIP. Do not duplicate
+# it on a scheduled check or a documentation-only push before migration.
+MANUAL_BUILD = "3.0.10+d5bb8fbcd91bf6649f26b345e7ca2b0650f6f46f"
 VERSION = r"\d+\.\d+\.\d+"
 REQUIRED = {
     "Dustline.exe", "Dustline.pck", "PLAY.txt", "GODOT-COPYRIGHT.txt",
@@ -70,8 +73,10 @@ def label(build):
 
 
 def changed(build, previous):
-    if not previous:
-        return True
+    if previous is None:
+        if build == MANUAL_BUILD and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+            return True
+        previous = label(MANUAL_BUILD)
     if not re.fullmatch(VERSION + r"(?:\+[a-f0-9]{12})?", previous):
         raise ValueError("Unexpected channel version, check the destination manually")
     def numbers(value):

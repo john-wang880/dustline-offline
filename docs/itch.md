@@ -10,7 +10,9 @@
    `https://codeload.github.com/john-wang880/dustline-offline/zip/refs/heads/windows-vX.Y.Z`
 3. 推送 README 后，Actions 对照 itch.io 当前版本，校验成品，使用 Butler 上传到 `john-wang880/dustline:windows-x64`，并从 itch.io 回读版本。玩家始终从同一个页面下载。版本显示为 `X.Y.Z+提交前12位`。
 
-同一版本分支有修订时，每 4 小时的定时检查会补发。想立即同步可以在 Actions 选择 **Dustline → itch.io → Run workflow → main**。勾选 **check_only** 只下载校验，不上传。新版本号和提交均相同时跳过上传。分支中的历史版本、实验版、源码、网页文案和截图不自动发布。项目不会自动导出 Godot 包。
+同一版本分支有修订时，每 4 小时的定时检查会补发。想立即同步可以在 Actions 选择 **Dustline → itch.io → Run workflow → main**。手动运行默认勾选 **check_only**，只下载校验。取消勾选才会执行同步。版本号和提交均相同时跳过上传。分支中的历史版本、实验版、源码、网页文案和截图不自动发布。项目不会自动导出 Godot 包。
+
+初始手动上传的 3.0.10 对应提交 `d5bb8fbcd91b`。在 Butler 通道尚未创建时，定时检查及 README 推送将该提交视作已发布。首次主动迁移或后续新版首次发布会创建独立的下载项。新通道就绪后可在 itch.io 隐藏手动 ZIP，保留回退副本。以后始终更新同一通道。
 
 ## 维护与恢复
 
